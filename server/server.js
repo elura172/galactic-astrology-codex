@@ -2,6 +2,7 @@ import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
+import { runStage2Alchemist } from './ai-alchemist.js'
 
 const port = Number(process.env.SKY_PORT || 8787)
 const cacheDirectory = new URL('../.cache/ephemeris/', import.meta.url)
@@ -98,6 +99,19 @@ createServer(async (request, response) => {
       return json(response, 200, { query, results })
     } catch (error) {
       return json(response, 200, { query, results: [], error: error.message })
+    }
+  }
+  if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
+    try {
+      const body = await requestBody(request)
+      const result = await runStage2Alchemist({
+        packet: body.packet || body,
+        preferredEngine: body.preferredEngine || 'auto',
+        bypassCache: Boolean(body.bypassCache),
+      })
+      return json(response, 200, result)
+    } catch (error) {
+      return json(response, 500, { ok: false, error: error.message })
     }
   }
   if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })

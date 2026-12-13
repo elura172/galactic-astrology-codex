@@ -5,6 +5,9 @@
   "functions": {
     "api/ephemeris.js": {
       "maxDuration": 30
+    },
+    "api/synthesize.js": {
+      "maxDuration": 60
     }
   },
   "redirects": [

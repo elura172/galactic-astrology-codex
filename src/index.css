@@ -1,27 +1,27 @@
 @import "tailwindcss";
 
 @theme {
-  --color-astral-void: #060709;
-  --color-astral-dark: #0c0e14;
-  --color-obsidian-surface: #10141d;
-  --color-gold-vow: #d4af37;
-  --color-gold-bright: #f5d77f;
-  --color-azure-signal: #7696a8;
-  --color-rose-invoked: #c07080;
-  --color-violet-axial: #705b73;
-  --font-serif: 'Cormorant Garamond', 'Spectral', Georgia, serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', monospace;
+  --color-astral-void: #faf8f4;
+  --color-astral-dark: #f3f0ea;
+  --color-obsidian-surface: #ece8e0;
+  --color-gold-vow: #0037b0;
+  --color-gold-bright: #1d4ed8;
+  --color-azure-signal: #0037b0;
+  --color-rose-invoked: #b51d04;
+  --color-violet-axial: #5800c0;
+  --font-serif: 'Playfair Display', 'Iowan Old Style', Baskerville, Georgia, serif;
+  --font-sans: Alata, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Spline Sans Mono', 'SFMono-Regular', Consolas, monospace;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   margin: 0;
-  background-color: #060709;
-  color: #f1ede2;
+  background-color: #faf8f4;
+  color: #141413;
   font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -33,12 +33,32 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(6, 7, 9, 0.5);
+  background: rgba(20, 20, 19, 0.04);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(212, 175, 55, 0.2);
+  background: rgba(0, 55, 176, 0.22);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(212, 175, 55, 0.4);
+  background: rgba(0, 55, 176, 0.42);
+}
+
+/* 80mm Thermal POS Printer stylesheet */
+@media print {
+  @page {
+    size: 80mm auto;
+    margin: 0mm;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  #galactic-thermal-receipt {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    padding: 3mm 4mm !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+  }
 }

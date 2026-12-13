@@ -25,7 +25,7 @@ const FACE_COLORS = [
   '#514761', '#b38f52',
 ]
 
-export default function RadialMandala() {
+export default function RadialMandala({ showChords = true }) {
   const {
     glyphs,
     selectedSeat,
@@ -343,12 +343,12 @@ export default function RadialMandala() {
         })}
 
         {/* Active Chords from Selected Seat */}
-        {activeChords.map(({ chord, glyph, from, to }) => {
+        {showChords && activeChords.map(({ chord, glyph, from, to }) => {
           const chordStroke =
-            chord.name === 'Vow' ? '#d4af37' :
-            chord.name === 'Mirror' ? '#c07080' :
-            chord.name === 'Spiral' ? '#9a7892' :
-            chord.name === 'Gift' ? '#7893a3' : '#7696a8'
+            chord.name === 'Vow' ? '#b51d04' :
+            chord.name === 'Mirror' ? '#5800c0' :
+            chord.name === 'Spiral' ? '#712edd' :
+            chord.name === 'Gift' ? '#1d4ed8' : '#0037b0'
 
           return (
             <g key={`chord-${chord.name}-${glyph.number}`}>
