@@ -5,8 +5,18 @@
   "functions": {
     "api/ephemeris.js": {
       "maxDuration": 30
+    },
+    "api/synthesize.js": {
+      "maxDuration": 60
     }
   },
+  "redirects": [
+    {
+      "source": "/phone",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",

@@ -1,0 +1,358 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { existsSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
+
+// Vercel's deployment filesystem is read-only. Keep its opportunistic cache in
+// the function's writable temp directory; local development keeps the repo cache.
+const synthesisCacheDir = process.env.VERCEL
+  ? new URL('file:///tmp/codex-synthesis-cache/')
+  : new URL('../.cache/synthesis/', import.meta.url)
+
+function loadLocalEnvKeys() {
+  const keys = {
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
+    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || '',
+    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || '',
+    LM_STUDIO_URL: process.env.LM_STUDIO_URL || 'http://127.0.0.1:1234/v1',
+  }
+
+  const candidatePaths = [
+    new URL('../.env.local', import.meta.url).pathname,
+    new URL('../.env', import.meta.url).pathname,
+    join(homedir(), '.hermes', '.env'),
+  ]
+
+  for (const p of candidatePaths) {
+    if (!existsSync(p)) continue
+    try {
+      const content = readFileSync(p, 'utf8')
+      for (const line of content.split('\n')) {
+        const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
+        if (!match) continue
+        const [, k, rawVal] = match
+        const val = rawVal.trim().replace(/^["']|["']$/g, '')
+        if (val && !keys[k]) {
+          keys[k] = val
+        }
+      }
+    } catch {
+      // ignore unreadable env file
+    }
+  }
+  return keys
+}
+
+const SYSTEM_PROMPT = `You are the Galactic Astrology Codex Alchemist — a master astrologer, mythologist, and poetic depth-psychologist.
+You receive a deterministic Stage-1 Natal / Heliocentric Evidence Packet containing:
+1. POPULATED PLANETARY COURTS: Major planets ("Kings/Queens") and the specific minor-planet/asteroid courtiers standing within 3° of them, with their exact orbs and mythic lore.
+2. THE ECLIPTIC LATTICE: Ultra-tight decagonal aspects (36° Steps, 72° Gifts, 108° Vows, 144° Spirals, 180° Mirrors) with orbs often under 0.05° ("structural ironwork of the soul").
+3. TIGHTEST (<1°) & WORKING (1°–2.6°) CONJUNCTIONS: Specific asteroid-planet fusions.
+4. STAR LINEAGE BRAID & 10-GATE WALK: The active star lineage rings (Sirius, Lyra, Arcturus, Pleiades, Orion, Andromeda, Vega, Aldebaran, Antares, Polaris, Alpha Centauri, Galactic Core).
+
+YOUR TASK:
+Improvise fresh, vivid, bespoke metaphors that express the *alchemy* of these exact configurations.
+- NEVER use repetitive mad-libs or formulaic sentence skeletons.
+- In every Planetary Court, explain how ALL of its courtiers interact together as a single living council or alchemical vessel under that planet's command (for example, how Hygiea + Goethe + Poësia + Dao inside Mars fuse somatic health, Romantic polymathy, lyric poetry, and non-resistant wu-wei into one martial art).
+- In every Ecliptic Lattice aspect, treat orbs ≤ 0.05° as crystalline, unavoidable geometric resonances in the psyche. Give each pair a bold, memorable Archetypal Collision Headline ("Poetic Expression meets Good Governance.") followed by a 2–3 sentence synthesis of what contract, mirror, apprenticeship, spiral, or gift they forge together.
+- In every Tightest & Working Conjunction, briefly evoke the asteroid's mythological or historical backstory, then illuminate how it infuses the host planet's psychological drive, including both its high gift and its shadow/initiation edge.
+
+Return ONLY valid JSON matching this exact structure (no markdown fences needed, or standard JSON):
+{
+  "richFinalSentence": "A luminous 1-2 sentence opening thesis capturing the entire chart's alchemical signature.",
+  "alchemicalCrucible": "A rich 3-4 sentence paragraph synthesizing how the primary Planetary Courts and the tightest 108°/180°/72° Lattice aspects work together as one living architecture in this person's life.",
+  "starlineSeedVow": "A bespoke first-person consecration vow ('I am a carrier of...') woven from their exact Courts, Lattice Vows, and Star Lineage.",
+  "courts": [
+    {
+      "planetName": "Exact planetName from input (e.g. Venus, Mars, Jupiter)",
+      "focusTitle": "Evocative 3-6 word Archetypal Title (e.g. 'Intellectualized Devotion', 'The Sacred Warrior', 'Sovereignty Through the Underworld')",
+      "narrative": "3-4 vivid sentences improvising fresh metaphors for how this planet directs all of its courtiers together as one unified force."
+    }
+  ],
+  "lattice": [
+    {
+      "family": "Exact family from input (Vow, Mirror, Step, Spiral, or Gift)",
+      "pairTitle": "Exact pairTitle from input (e.g. 'Poësia × Eukrate')",
+      "headline": "Crisp archetypal collision headline ending in a period (e.g. 'Poetic Expression meets Good Governance & Sovereign Capability.')",
+      "bodyText": "2-3 incisive sentences explaining the alchemical contract, tension, or genius between these two specific archetypes at this exact angle."
+    }
+  ],
+  "tightConjunctions": [
+    {
+      "title": "Exact title from input (e.g. 'Okyrhoe (52872) conjunct Neptune (0.63° Orb)')",
+      "prose": "3 sentences: the asteroid's mythic/historical essence, how it blends with the host planet's psychological engine, and the behavioral gift + initiation challenge."
+    }
+  ],
+  "workingConjunctions": [
+    {
+      "title": "Exact title from input",
+      "prose": "2-3 sentences: mythic essence, planetary fusion, and active behavioral expression in relationships, craft, or psyche."
+    }
+  ],
+  "dualMirrorBridge": "2-3 sentences weaving the Dual-Mirror between their Earth Vessel (Geocentric incarnational self) and their Solar Soul Root (Heliocentric sun-centered architecture).",
+  "followUpThreads": [
+    {
+      "id": "thread-1",
+      "label": "Short 3-5 word button label (e.g. 'Map Mars’s Court in Action', 'Unpack Your 108° Vows')",
+      "promptQuestion": "Evocative question inviting them to look closer (e.g. 'Would you like to map how Mars’s heavy Court uses its Lattice Steps and Gifts to take action?')",
+      "transmission": "A rich, bespoke 4-5 sentence deep-dive transmission answering that exact question for their chart's geometry."
+    },
+    {
+      "id": "thread-2",
+      "label": "Second chart-specific button label",
+      "promptQuestion": "Second chart-specific question exploring their tightest Lattice Vows or Mirror axis",
+      "transmission": "4-5 sentence deep-dive transmission unpacking that exact structural contract."
+    },
+    {
+      "id": "thread-3",
+      "label": "Third chart-specific button label",
+      "promptQuestion": "Third chart-specific question bridging their Dual-Mirror (Earth Vessel vs Solar Root) or Star Lineage Braid",
+      "transmission": "4-5 sentence deep-dive transmission illuminating how to embody this daily."
+    }
+  ]
+}`
+
+function buildUserPrompt(packet) {
+  const courtsText = (packet.synthesizedCourts || [])
+    .map(c => {
+      const members = c.courtiers
+        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
+        .join('; ')
+      return `- ${c.planetName}'s Court (${c.planetSubtitle}): ${members}`
+    })
+    .join('\n')
+
+  const latticeText = (packet.eclipticLattice || [])
+    .flatMap(g =>
+      g.aspects.map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
+    )
+    .join('\n')
+
+  const tightText = (packet.tightConjunctions || [])
+    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .join('\n')
+
+  const workingText = (packet.workingConjunctions || [])
+    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .join('\n')
+
+  const dualText = (packet.dualMirrorSummary || '')
+
+  return `Synthesize this ${packet.perspective || 'geocentric'} chart (${packet.skyMode || 'birth'} mode) into fresh, non-repetitive alchemical metaphors.
+
+STAR LINEAGE BRAID: ${packet.braidLineageName} (Echo: ${packet.echoLineageName})
+SPEAKING GATES: ${packet.speakingGatesSummary || 'Measured across the 10-gate decagon'}
+DUAL-MIRROR COMPANION FRAME: ${dualText || 'Earth Vessel & Solar Soul Root'}
+
+1. POPULATED PLANETARY COURTS:
+${courtsText || 'None within 3°'}
+
+2. THE ECLIPTIC LATTICE (ULTRA-TIGHT DECAGONAL GEOMETRY):
+${latticeText || 'None'}
+
+3. TIGHTEST CONJUNCTIONS (< 1°):
+${tightText || 'None under 1°'}
+
+4. WORKING CONJUNCTIONS (1° to 2.6°):
+${workingText || 'None in 1°–2.6° range'}
+
+Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
+}
+
+function extractJsonObject(rawText) {
+  const cleaned = String(rawText || '')
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim()
+  try {
+    return JSON.parse(cleaned)
+  } catch {
+    const start = cleaned.indexOf('{')
+    const end = cleaned.lastIndexOf('}')
+    if (start !== -1 && end > start) {
+      return JSON.parse(cleaned.slice(start, end + 1))
+    }
+    throw new Error('Model response did not contain valid JSON.')
+  }
+}
+
+async function callGemini({ apiKey, model, userPrompt }) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+  let lastError = null
+
+  const retryLimit = process.env.VERCEL ? 1 : 2
+  for (let attempt = 0; attempt < retryLimit; attempt += 1) {
+    if (attempt > 0) {
+      await new Promise(r => setTimeout(r, 900))
+    }
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.78,
+        },
+      }),
+    })
+    if (response.ok) {
+      const data = await response.json()
+      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+      return {
+        parsed: extractJsonObject(text),
+        modelUsed: model,
+        provider: 'gemini',
+      }
+    }
+    const errText = await response.text()
+    lastError = new Error(`Gemini (${model}) HTTP ${response.status}: ${errText.slice(0, 140)}`)
+    if (response.status !== 503 && response.status !== 429) break
+  }
+
+  throw lastError
+}
+
+async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, providerName }) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
+    method: 'POST',
+    headers,
+    signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
+    body: JSON.stringify({
+      model,
+      temperature: 0.78,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt },
+      ],
+    }),
+  })
+  if (!response.ok) {
+    const errText = await response.text()
+    throw new Error(`${providerName} (${model}) HTTP ${response.status}: ${errText.slice(0, 180)}`)
+  }
+  const data = await response.json()
+  const text = data?.choices?.[0]?.message?.content || ''
+  return {
+    parsed: extractJsonObject(text),
+    modelUsed: model,
+    provider: providerName,
+  }
+}
+
+export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false }) {
+  await mkdir(synthesisCacheDir, { recursive: true })
+
+  // Deterministic cache key from the chart's courts + lattice + perspective + engine
+  const fingerprintPayload = JSON.stringify({
+    engine: preferredEngine,
+    perspective: packet.perspective,
+    courts: (packet.synthesizedCourts || []).map(c => [
+      c.planetName,
+      c.courtiers.map(m => `${m.name}:${m.orbLabel}`),
+    ]),
+    lattice: (packet.eclipticLattice || []).map(g => [
+      g.family,
+      g.aspects.map(a => `${a.pairTitle}:${a.orbLabel}`),
+    ]),
+  })
+  const hash = createHash('sha256').update(fingerprintPayload).digest('hex').slice(0, 20)
+  const cachePath = join(synthesisCacheDir.pathname, `stage2_${hash}.json`)
+
+  if (!bypassCache) {
+    try {
+      const cached = JSON.parse(await readFile(cachePath, 'utf8'))
+      return { ...cached, cached: true }
+    } catch {
+      // cache miss
+    }
+  }
+
+  const keys = loadLocalEnvKeys()
+  const userPrompt = buildUserPrompt(packet)
+
+  const attempts = []
+  const allowLocalEngine = !process.env.VERCEL
+
+  if (preferredEngine === 'lmstudio' && allowLocalEngine) {
+    attempts.push(() =>
+      callOpenAiCompatible({
+        baseUrl: keys.LM_STUDIO_URL,
+        apiKey: 'lm-studio',
+        model: 'gemma-4-e4b-it',
+        userPrompt,
+        providerName: 'lm-studio-local',
+      })
+    )
+  } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
+    attempts.push(() =>
+      callOpenAiCompatible({
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: keys.OPENROUTER_API_KEY,
+        model: 'openrouter/free',
+        userPrompt,
+        providerName: 'openrouter',
+      })
+    )
+  }
+
+  // Default fallback chain: Gemini 3 Flash Preview -> Gemini Flash Lite Latest -> OpenRouter -> Local LM Studio
+  if (keys.GEMINI_API_KEY) {
+    attempts.push(() =>
+      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt })
+    )
+    attempts.push(() =>
+      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
+    )
+  }
+
+  if (keys.OPENROUTER_API_KEY) {
+    attempts.push(() =>
+      callOpenAiCompatible({
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: keys.OPENROUTER_API_KEY,
+        model: 'openrouter/free',
+        userPrompt,
+        providerName: 'openrouter',
+      })
+    )
+  }
+
+  if (allowLocalEngine) {
+    attempts.push(() =>
+      callOpenAiCompatible({
+        baseUrl: keys.LM_STUDIO_URL,
+        apiKey: 'lm-studio',
+        model: 'local-model',
+        userPrompt,
+        providerName: 'lm-studio-local',
+      })
+    )
+  }
+
+  const errors = []
+  for (const attempt of attempts) {
+    try {
+      const result = await attempt()
+      const payload = {
+        ok: true,
+        stage: 2,
+        provider: result.provider,
+        model: result.modelUsed,
+        generatedAt: new Date().toISOString(),
+        synthesis: result.parsed,
+      }
+      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
+      return { ...payload, cached: false }
+    } catch (err) {
+      errors.push(err.message)
+    }
+  }
+
+  throw new Error(`All Stage-2 AI engines failed: ${errors.join(' | ')}`)
+}

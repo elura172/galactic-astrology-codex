@@ -1,0 +1,108 @@
+import React, { lazy, Suspense, useState } from 'react'
+import { CodexProvider, useCodex } from './context/CodexContext'
+import CelestialBackground from './components/background/CelestialBackground'
+import TopBar from './components/navigation/TopBar'
+import FloatingDock from './components/navigation/FloatingDock'
+import RadialMandala from './components/mandala/RadialMandala'
+import SeatInspector from './components/mandala/SeatInspector'
+const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
+const ReadingFolio = lazy(() => import('./components/oracle/ReadingFolio'))
+const LineageGrid = lazy(() => import('./components/lineages/LineageGrid'))
+const CodexArchive = lazy(() => import('./components/codex/CodexArchive'))
+const VendingKiosk = lazy(() => import('./components/vending/VendingKiosk'))
+const HeliocentricOrrery3D = lazy(() => import('./components/orrery/HeliocentricOrrery3D'))
+const ChamberWorkspace = lazy(() => import('./components/oracle/ChamberWorkspace'))
+const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
+
+function MainContent() {
+  const { activeTab } = useCodex()
+  const [showInspector, setShowInspector] = useState(true)
+
+  return (
+    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+      <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
+      {/* 1. Mandala Wheel Realm */}
+      {activeTab === 'mandala' && (
+        <div className="flex flex-col lg:flex-row items-start gap-6 animate-in fade-in duration-300">
+          <div className="w-full lg:flex-1">
+            <RadialMandala showChords={false} />
+          </div>
+          {showInspector && (
+            <div className="w-full lg:w-96 shrink-0">
+              <SeatInspector onClose={() => setShowInspector(false)} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'chords' && (
+        <div className="flex flex-col lg:flex-row items-start gap-6 animate-in fade-in duration-300">
+          <div className="w-full lg:flex-1"><RadialMandala showChords /></div>
+          <div className="w-full lg:w-96 shrink-0"><SeatInspector /></div>
+        </div>
+      )}
+
+      {activeTab === 'chamber' && (
+        <div className="mx-auto w-full max-w-4xl animate-in fade-in duration-300">
+          <ChamberWorkspace />
+        </div>
+      )}
+
+      {/* 2. Oracle Reading Realm */}
+      {activeTab === 'reading' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in duration-300">
+          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            <CastingForm />
+          </div>
+          <div className="lg:col-span-8">
+            <ReadingFolio />
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'sky' && <SkyCalibration />}
+
+      {/* 3. Astrology Vending Kiosk & Receipt Dispenser */}
+      {activeTab === 'vending' && (
+        <div className="animate-in fade-in duration-300">
+          <VendingKiosk />
+        </div>
+      )}
+
+      {/* 4. 12 Lineages Realm */}
+      {activeTab === 'lineages' && (
+        <div className="animate-in fade-in duration-300">
+          <LineageGrid />
+        </div>
+      )}
+
+      {/* 5. Codex Archive Realm */}
+      {activeTab === 'codex' && (
+        <div className="animate-in fade-in duration-300">
+          <CodexArchive />
+        </div>
+      )}
+
+      {/* 6. 3D Heliocentric Orrery & Dodecahedral Vow Lattice Realm */}
+      {activeTab === 'orrery' && (
+        <div className="animate-in fade-in duration-300">
+          <HeliocentricOrrery3D />
+        </div>
+      )}
+      </Suspense>
+    </main>
+  )
+}
+
+export default function App() {
+  return (
+    <CodexProvider>
+      <div className="astrolabe-shell min-h-screen relative selection:bg-blue-200 selection:text-[#141413]">
+        <CelestialBackground />
+        <TopBar />
+        <MainContent />
+        <FloatingDock />
+      </div>
+    </CodexProvider>
+  )
+}

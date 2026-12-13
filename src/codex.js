@@ -68,12 +68,19 @@ export function seamCounterpart(glyph, glyphs) {
 }
 
 export function chordDestinations(glyph, glyphByNumber) {
-  if (glyph.groupIndex > 9) return []
+  if (!glyph || glyph.groupIndex > 9) return []
+  const map = glyphByNumber instanceof Map
+    ? glyphByNumber
+    : new Map((glyphByNumber || []).map(candidate => [candidate.number, candidate]))
   const within = (glyph.number - 1) % 9
-  return CHORDS.map(chord => ({
-    chord,
-    target: glyphByNumber.get(((glyph.groupIndex + chord.offset) % 10) * 9 + within + 1),
-  }))
+  return CHORDS.map(chord => {
+    const target = map.get(((glyph.groupIndex + chord.offset) % 10) * 9 + within + 1)
+    return {
+      chord,
+      target,
+      glyph: target,
+    }
+  })
 }
 
 export function adjacentFaces(glyph) {
