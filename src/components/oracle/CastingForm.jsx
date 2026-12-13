@@ -22,11 +22,17 @@ export default function CastingForm() {
 
   // Local moment state
   const [momentDate, setMomentDate] = useState(() => {
-    return new Date().toISOString().slice(0, 10)
+    return (birthParams.moment || new Date().toISOString()).slice(0, 10)
   })
   const [momentTime, setMomentTime] = useState(() => {
-    return new Date().toTimeString().slice(0, 5)
+    return (birthParams.moment || new Date().toISOString()).slice(11, 16) || '12:00'
   })
+
+  useEffect(() => {
+    if (!birthParams.moment) return
+    setMomentDate(birthParams.moment.slice(0, 10))
+    setMomentTime(birthParams.moment.slice(11, 16) || '12:00')
+  }, [birthParams.moment])
 
   // City autocomplete debounced
   useEffect(() => {
@@ -88,8 +94,11 @@ export default function CastingForm() {
         persp: perspective,
       })
     } else {
-      // Birth mode: Combine date and time
-      const dateTimeStr = `${momentDate}T${momentTime || '12:00'}:00`
+      // Unknown birth times use noon deterministically, regardless of stale UI time.
+      const submittedTime = birthParams.confidence === 'unknown' ? '12:00' : (momentTime || '12:00')
+      const dateTimeStr = `${momentDate}T${submittedTime}:00`
+      setMomentTime(submittedTime)
+      setBirthParams(prev => ({ ...prev, moment: `${momentDate}T${submittedTime}`, confidence: prev.confidence }))
       calculateSky({
         mode: 'birth',
         momentIso: dateTimeStr,

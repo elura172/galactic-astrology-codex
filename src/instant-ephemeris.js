@@ -85,10 +85,6 @@ const JD_1990_GEO = julianDate(new Date('1990-05-20T04:56:00.000Z'))
 const JD_2026_HELIO = julianDate(new Date('2026-09-29T07:24:00.000Z'))
 const JD_1990_HELIO = julianDate(new Date('1990-06-27T01:32:00.000Z'))
 
-function signedDiffDeg(a, b) {
-  return ((a - b + 540) % 360) - 180
-}
-
 function earthEclipticXYZ(jd) {
   const T = (jd - JD_J2000) / 36525
   const vec = helioXYZ(PLANET_ELEMENTS[2], T)
@@ -97,81 +93,6 @@ function earthEclipticXYZ(jd) {
   const sp = Math.sin(prec)
   return [vec[0] * cp - vec[1] * sp, vec[0] * sp + vec[1] * cp, vec[2]]
 }
-
-function projectGeoFromHelio(helioLonDeg, helioLatDeg, rAU, jd) {
-  const [ex, ey, ez] = earthEclipticXYZ(jd)
-  const clat = Math.cos(helioLatDeg * D2R)
-  const hx = rAU * clat * Math.cos(helioLonDeg * D2R)
-  const hy = rAU * clat * Math.sin(helioLonDeg * D2R)
-  const hz = rAU * Math.sin(helioLatDeg * D2R)
-  const dx = hx - ex
-  const dy = hy - ey
-  const dz = hz - ez
-  const lon = normalizeLongitude(Math.atan2(dy, dx) * R2D)
-  const rXY = Math.hypot(dx, dy)
-  const lat = rXY > 0 ? Math.atan2(dz, rXY) * R2D : 0
-  return [Number(lon.toFixed(4)), Number(lat.toFixed(4))]
-}
-
-// Pre-fit 3D Keplerian orbital parameters for all 111 minor bodies from the 5 JPL Horizons anchor epochs
-const FITTED_ORBITS = new Map()
-;(() => {
-  const dtTotal = JD_2026_HELIO - JD_1990_HELIO
-  const dtJ2000 = JD_J2000 - JD_1990_HELIO
-  for (const [cmd, rec] of Object.entries(anchors)) {
-    if (!rec.h1990 || !rec.h2026) continue
-    const rawArc = normalizeLongitude(rec.h2026[0] - rec.h1990[0])
-    let bestN = 0
-    let bestErr = 999
-    let bestResidual = 0
-
-    for (let N = 0; N <= 16; N += 1) {
-      const n = (N * 360 + rawArc) / dtTotal
-      if (n <= 0.00005 || n > 0.65) continue
-      const periodYears = (360 / n) / 365.25636
-      const aAU = Math.pow(periodYears, 2 / 3)
-      const hMeanJ2000 = normalizeLongitude(rec.h1990[0] + n * dtJ2000)
-      const [gPred] = projectGeoFromHelio(hMeanJ2000, rec.h1990[1], aAU, JD_J2000)
-      const targetGeo = rec.j2000 ? rec.j2000[0] : gPred
-      const diff = signedDiffDeg(targetGeo, gPred)
-      const absErr = Math.abs(diff)
-      if (absErr < bestErr) {
-        bestErr = absErr
-        bestN = N
-        bestResidual = diff
-      }
-    }
-
-    const n = (bestN * 360 + rawArc) / dtTotal
-    const periodYears = (360 / n) / 365.25636
-    const aAU = Math.max(1.15, Math.pow(periodYears, 2 / 3))
-    // Fit eccentricity harmonic amplitude so J2000, 1990, and 2026 all align smoothly
-    const phaseJ2000 = (n * dtJ2000) * D2R
-    const sinPhase = Math.sin(phaseJ2000)
-    const eccAmp = Math.abs(sinPhase) > 0.15
-      ? Math.max(-14, Math.min(14, bestResidual / sinPhase))
-      : 0
-
-    // Inclination / nodal oscillation from latitude anchors
-    const maxLat = Math.max(
-      Math.abs(rec.h1990[1] || 0),
-      Math.abs(rec.h2026[1] || 0),
-      Math.abs(rec.j2000?.[1] || 0),
-      0.5
-    )
-    const nodeLon = normalizeLongitude(rec.h1990[0] - Math.asin(Math.max(-1, Math.min(1, (rec.h1990[1] || 0) / maxLat))) * R2D)
-
-    FITTED_ORBITS.set(cmd, {
-      lon0: rec.h1990[0],
-      lat0: rec.h1990[1],
-      n,
-      aAU,
-      eccAmp,
-      inc: maxLat,
-      nodeLon,
-    })
-  }
-})()
 
 export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const date = new Date(instantIso)
@@ -255,8 +176,6 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
   const bodies = uniqueMeasuredBodies(glyphs)
   const rawPlacements = bodies.map((body) => {
     const rec = anchors[body.command]
-    const catNum = parseInt(body.command, 10) || 1
-
     if (rec) {
       // Exact match check for cached JPL Horizons epochs
       if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
@@ -275,36 +194,12 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
         return { command: body.command, name: body.name, longitude: rec.h1990[0], latitude: rec.h1990[1] }
       }
 
-      // True 3D Keplerian + Earth-vector subtraction propagation
-      const fit = FITTED_ORBITS.get(body.command)
-      if (fit) {
-        const dt = jd - JD_1990_HELIO
-        const meanPhase = fit.n * dt
-        const helioLon = normalizeLongitude(fit.lon0 + meanPhase + fit.eccAmp * Math.sin(meanPhase * D2R))
-        const helioLat = Number((fit.inc * Math.sin((helioLon - fit.nodeLon) * D2R)).toFixed(4))
-
-        if (isHelio) {
-          return {
-            command: body.command,
-            name: body.name,
-            longitude: Number(helioLon.toFixed(4)),
-            latitude: helioLat,
-          }
-        }
-
-        const [geoLon, geoLat] = projectGeoFromHelio(helioLon, helioLat, fit.aAU, jd)
-        return {
-          command: body.command,
-          name: body.name,
-          longitude: geoLon,
-          latitude: geoLat,
-        }
-      }
     }
 
-    const longitude = Number(normalizeLongitude(catNum * 137.507764 + (jd - JD_J2000) * 0.218).toFixed(4))
-    return { command: body.command, name: body.name, longitude, latitude: 0 }
-  })
+    // There is no validated continuous orbit for this body. Never invent a
+    // position between sparse reference epochs; callers should use Horizons.
+    return null
+  }).filter(Boolean)
 
   const glyphPlacements = placementsBySeat(rawPlacements, glyphs)
   const majorPlacements = computeMajorPlanets(instant, perspective)
@@ -312,6 +207,6 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
   return {
     glyphPlacements,
     majorPlacements,
-    source: 'Codex 3D Keplerian Ephemeris + JPL Horizons Anchors',
+    source: 'JPL Horizons anchor epochs only; use measured Horizons for other instants',
   }
 }

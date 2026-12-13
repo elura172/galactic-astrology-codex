@@ -433,7 +433,7 @@ export default function VendingKiosk() {
       coords: { latitude: qLat, longitude: qLon },
       confidence: 'exact',
       persp: qPersp,
-      engine: 'instant',
+      engine: 'horizons',
     })
   }, [])
 
@@ -557,7 +557,7 @@ export default function VendingKiosk() {
         : { latitude: 43.6479, longitude: -79.4001 },
       confidence: birthParams.confidence || 'exact',
       persp: perspective,
-      engine: 'instant',
+      engine: 'horizons',
     })
   }
 
@@ -603,7 +603,7 @@ export default function VendingKiosk() {
       coords: { latitude: preset.latitude, longitude: preset.longitude },
       confidence: 'exact',
       persp: targetPersp,
-      engine: 'instant',
+      engine: 'horizons',
     })
   }
 
@@ -933,7 +933,7 @@ export default function VendingKiosk() {
                           : { latitude: 43.6479, longitude: -79.4001 },
                         confidence: birthParams.confidence || 'exact',
                         persp: 'geocentric',
-                        engine: 'instant',
+                        engine: 'horizons',
                       })
                     }}
                     className={`py-1.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${
@@ -957,7 +957,7 @@ export default function VendingKiosk() {
                           : { latitude: 43.6479, longitude: -79.4001 },
                         confidence: birthParams.confidence || 'exact',
                         persp: 'heliocentric',
-                        engine: 'instant',
+                        engine: 'horizons',
                       })
                     }}
                     className={`py-1.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${

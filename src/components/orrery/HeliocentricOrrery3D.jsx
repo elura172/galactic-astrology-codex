@@ -301,14 +301,14 @@ export default function HeliocentricOrrery3D() {
         coords: { latitude: preset.latitude, longitude: preset.longitude },
         confidence: 'exact',
         persp: 'heliocentric',
-        engine: 'instant',
+        engine: 'horizons',
       })
     } else {
       calculateSky({
         mode: 'live',
         momentIso: targetIso,
         persp: 'heliocentric',
-        engine: 'instant',
+        engine: 'horizons',
       })
     }
   }, [calculateSky, setBirthParams, setPerspective])
@@ -1358,6 +1358,9 @@ export default function HeliocentricOrrery3D() {
             </span>
           </div>
         </div>
+        <p className="text-[10px] font-mono text-[#8f897d] mt-2">
+          Timeline scrubbing shows planets between epochs; minor-body markers appear only at stored JPL anchors. Use Set the Sky for measured positions.
+        </p>
       </div>
 
       {/* Main 3D Viewport + Side Inspector Grid */}

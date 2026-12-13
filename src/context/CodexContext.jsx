@@ -402,7 +402,7 @@ export function CodexProvider({ children }) {
     ianaTimezone = null,
     confidence = 'exact',
     persp = perspective,
-    engine = 'instant', // 'instant' | 'horizons'
+    engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
   } = {}) => {
     if (abortController) {
       abortController.abort()
@@ -443,31 +443,23 @@ export function CodexProvider({ children }) {
       let sourceLabel = 'Codex Instant Keplerian + JPL Epoch Anchors'
 
       if (engine === 'horizons') {
-        try {
-          const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-          const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-          const result = await fetchEphemerisInBatches({
-            timestamp: instant,
-            bodies,
-            center: persp,
-            signal: controller.signal,
-            onProgress: ({ completed, total }) => {
-              setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
-            },
-          })
-          glyphPlacements = placementsBySeat(result.placements, glyphs)
-          majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
-            const meta = majorBodies.find(b => b.command === p.command)
-            return { ...p, symbol: meta?.symbol || '✦' }
-          })
-          sourceLabel = 'NASA/JPL Horizons Ephemeris'
-        } catch (err) {
-          if (err.name === 'AbortError') throw err
-          const fallback = computeInstantSky({ glyphs, instant, perspective: persp })
-          glyphPlacements = fallback.glyphPlacements
-          majors = fallback.majorPlacements
-          sourceLabel = fallback.source
-        }
+        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
+        const result = await fetchEphemerisInBatches({
+          timestamp: instant,
+          bodies,
+          center: persp,
+          signal: controller.signal,
+          onProgress: ({ completed, total }) => {
+            setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
+          },
+        })
+        glyphPlacements = placementsBySeat(result.placements, glyphs)
+        majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
+          const meta = majorBodies.find(b => b.command === p.command)
+          return { ...p, symbol: meta?.symbol || '✦' }
+        })
+        sourceLabel = 'NASA/JPL Horizons Ephemeris'
       } else {
         const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
         glyphPlacements = instantResult.glyphPlacements
@@ -535,7 +527,7 @@ export function CodexProvider({ children }) {
       coords: { latitude: 43.6479, longitude: -79.4001 },
       confidence: 'exact',
       persp: 'geocentric',
-      engine: 'instant',
+      engine: 'horizons',
     })
   }, [])
 
