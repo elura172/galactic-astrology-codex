@@ -13,6 +13,7 @@ const VendingKiosk = lazy(() => import('./components/vending/VendingKiosk'))
 const HeliocentricOrrery3D = lazy(() => import('./components/orrery/HeliocentricOrrery3D'))
 const ChamberWorkspace = lazy(() => import('./components/oracle/ChamberWorkspace'))
 const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
+const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
 
 function MainContent() {
   const { activeTab } = useCodex()
@@ -70,6 +71,8 @@ function MainContent() {
         )}
 
         {activeTab === 'sky' && <SkyCalibration />}
+
+        {activeTab === 'walk' && <InitiatoryWalk />}
 
         {/* 3. Astrology Vending Kiosk & Receipt Dispenser */}
         {activeTab === 'vending' && <VendingKiosk />}

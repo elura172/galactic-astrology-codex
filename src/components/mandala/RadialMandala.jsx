@@ -1,8 +1,25 @@
-import React, { useState, useRef, useMemo } from 'react'
+import React, { useState, useRef, useMemo, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { chordDestinations } from '../../codex'
+import { chordDestinations, seamCounterpart } from '../../codex'
 import { zodiacLabel } from '../../sky'
-import { ZoomIn, ZoomOut, RotateCcw, PanelRightOpen } from 'lucide-react'
+import {
+  collectNineSeams,
+  seatAcousticProfile,
+  playSeatBell,
+  playChordInterval,
+  playFiveChordArpeggio,
+} from '../../sound-field'
+import {
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  PanelRightOpen,
+  Volume2,
+  VolumeX,
+  Link2,
+  Play,
+  Square,
+} from 'lucide-react'
 
 const ZODIAC_SIGNS = [
   { sign: '♈\uFE0E', name: 'Aries', deg: 0 },
@@ -27,11 +44,11 @@ const FACE_COLORS = [
 ]
 
 const CHORD_STYLES = {
-  Step: { stroke: '#0037b0', width: 1.15, dash: 'none', opacity: 0.7, angle: '36°' },
-  Gift: { stroke: '#1d4ed8', width: 1.45, dash: '6 3', opacity: 0.78, angle: '72°' },
-  Vow: { stroke: '#b51d04', width: 2.2, dash: 'none', opacity: 0.94, angle: '108°' },
-  Spiral: { stroke: '#712edd', width: 1.4, dash: '4 3', opacity: 0.78, angle: '144°' },
-  Mirror: { stroke: '#5800c0', width: 1.5, dash: '8 3 2 3', opacity: 0.82, angle: '180°' },
+  Step: { stroke: '#0037b0', width: 1.2, dash: 'none', opacity: 0.72, angle: '36°', ratio: '10:9' },
+  Gift: { stroke: '#1d4ed8', width: 1.45, dash: '6 3', opacity: 0.78, angle: '72°', ratio: '5:4' },
+  Vow: { stroke: '#b51d04', width: 2.2, dash: 'none', opacity: 0.94, angle: '108°', ratio: '4:3' },
+  Spiral: { stroke: '#712edd', width: 1.45, dash: '4 3', opacity: 0.78, angle: '144°', ratio: '8:5' },
+  Mirror: { stroke: '#5800c0', width: 1.55, dash: '8 3 2 3', opacity: 0.84, angle: '180°', ratio: '3:2' },
 }
 
 const FACE_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
@@ -54,13 +71,20 @@ export default function RadialMandala({
     chartAngles,
     houses,
     activeHighlight,
+    soundingEnabled,
+    setSoundingEnabled,
   } = useCodex()
 
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const [isDragging, setIsDragging] = useState(false)
   const [hoveredInfo, setHoveredInfo] = useState(null)
+  const [showNineSeams, setShowNineSeams] = useState(false)
+  const [activeSoundingChord, setActiveSoundingChord] = useState(null)
+  const [isArpeggiating, setIsArpeggiating] = useState(false)
+  const [ripple, setRipple] = useState(null) // { x, y, color, key }
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 })
+  const cancelArpeggioRef = useRef(null)
 
   const isHelio = perspective === 'heliocentric'
 
@@ -87,6 +111,8 @@ export default function RadialMandala({
     return polar(group === 10 ? 96 : 158, -90 + within * 40)
   }
 
+  const nineSeams = useMemo(() => collectNineSeams(glyphs), [glyphs])
+
   const activeChords = useMemo(() => {
     if (!selectedGlyph) return []
     const fromPos = getSeatPos(selectedGlyph)
@@ -106,6 +132,86 @@ export default function RadialMandala({
     if (!showChords) return new Set()
     return new Set(activeChords.map(c => c.glyph.number))
   }, [showChords, activeChords])
+
+  // Cancel any active chord arpeggio on unmount or seat change
+  useEffect(() => {
+    return () => {
+      if (cancelArpeggioRef.current) {
+        cancelArpeggioRef.current()
+        cancelArpeggioRef.current = null
+      }
+    }
+  }, [selectedSeat, showChords])
+
+  const triggerRipple = (pos, color = '#0037b0') => {
+    setRipple({ x: pos.x, y: pos.y, color, key: Date.now() + Math.random() })
+  }
+
+  const ringGlyph = (glyph) => {
+    if (!glyph) return
+    const profile = seatAcousticProfile(glyph, groups)
+    let counterpartHz = null
+    if (glyph.seam) {
+      const other = seamCounterpart(glyph, glyphs)
+      if (other) counterpartHz = seatAcousticProfile(other, groups).seatHz
+    }
+    playSeatBell(profile, { isSeam: glyph.seam, counterpartHz })
+    triggerRipple(getSeatPos(glyph), glyph.seam ? '#b51d04' : '#0037b0')
+  }
+
+  const toggleSounding = () => {
+    const next = !soundingEnabled
+    setSoundingEnabled(next)
+    if (next && selectedGlyph) {
+      ringGlyph(selectedGlyph)
+    }
+  }
+
+  const handleToggleFiveChordArpeggio = () => {
+    if (isArpeggiating) {
+      if (cancelArpeggioRef.current) cancelArpeggioRef.current()
+      cancelArpeggioRef.current = null
+      setIsArpeggiating(false)
+      setActiveSoundingChord(null)
+      return
+    }
+    if (!selectedGlyph || activeChords.length === 0) return
+
+    setSoundingEnabled(true)
+    setIsArpeggiating(true)
+    const profile = seatAcousticProfile(selectedGlyph, groups)
+    triggerRipple(getSeatPos(selectedGlyph), '#0037b0')
+
+    cancelArpeggioRef.current = playFiveChordArpeggio(profile.rootHz, {
+      stepDelayMs: 480,
+      onStep: (chordName) => {
+        setActiveSoundingChord(chordName)
+        const match = activeChords.find(c => c.chord.name === chordName)
+        if (match) {
+          const stroke = CHORD_STYLES[chordName]?.stroke || '#0037b0'
+          triggerRipple(match.to, stroke)
+        }
+      },
+      onComplete: () => {
+        setIsArpeggiating(false)
+        setActiveSoundingChord(null)
+        cancelArpeggioRef.current = null
+      },
+    })
+  }
+
+  const handleStrikeSingleChord = (chordName) => {
+    if (!selectedGlyph) return
+    setSoundingEnabled(true)
+    const profile = seatAcousticProfile(selectedGlyph, groups)
+    playChordInterval(profile.rootHz, chordName)
+    setActiveSoundingChord(chordName)
+    const match = activeChords.find(c => c.chord.name === chordName)
+    if (match) triggerRipple(match.to, CHORD_STYLES[chordName]?.stroke || '#0037b0')
+    setTimeout(() => {
+      setActiveSoundingChord(prev => (prev === chordName ? null : prev))
+    }, 1100)
+  }
 
   const clampPan = (x, y, currentZoom) => {
     const limit = 220 * Math.max(1, currentZoom)
@@ -167,13 +273,34 @@ export default function RadialMandala({
     setPan({ x: 0, y: 0 })
   }
 
-  const handleSelectSeat = (seatNumber) => {
+  const handleSelectSeat = (glyph) => {
     if (dragRef.current.moved) return
-    setSelectedSeat(seatNumber)
-    if (onSeatSelect) onSeatSelect(seatNumber)
+    if (cancelArpeggioRef.current) {
+      cancelArpeggioRef.current()
+      cancelArpeggioRef.current = null
+      setIsArpeggiating(false)
+      setActiveSoundingChord(null)
+    }
+    setSelectedSeat(glyph.number)
+    if (soundingEnabled) {
+      ringGlyph(glyph)
+    }
+    if (onSeatSelect) onSeatSelect(glyph.number)
   }
 
   const hoveredSeatNumber = hoveredInfo?.type === 'seat' ? hoveredInfo.id : null
+  const selectedProfile = useMemo(() => seatAcousticProfile(selectedGlyph, groups), [selectedGlyph, groups])
+
+  // Determine which seams to draw: all 9 when Nine Seams overlay is active, or the active seat's seam pair if selected
+  const visibleSeams = useMemo(() => {
+    if (showNineSeams) return nineSeams
+    if (selectedGlyph?.seam) {
+      return nineSeams.filter(
+        pair => pair.first.number === selectedGlyph.number || pair.second.number === selectedGlyph.number
+      )
+    }
+    return []
+  }, [showNineSeams, nineSeams, selectedGlyph])
 
   return (
     <div
@@ -186,17 +313,66 @@ export default function RadialMandala({
       onWheel={handleWheel}
       style={{ touchAction: 'none' }}
     >
-      {/* Top-Left Mode Badge */}
-      <div className="absolute top-3.5 left-3.5 z-20 pointer-events-none flex items-center gap-2">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+      {/* Top-Left Instrument Mode & Acoustic / Seam Controls */}
+      <div
+        className="absolute top-3.5 left-3.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[70%]"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
           <span
             className="w-2 h-2 rounded-full"
             style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
           />
           <span className="text-[11px] font-mono text-[#141413] tracking-tight">
-            {isHelio ? 'Heliocentric · 10 Decagonal Gates' : 'Geocentric · Whole-Sign Mandala'}
+            {isHelio ? 'Heliocentric · 10 Gates' : 'Geocentric · Whole-Sign'}
           </span>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowNineSeams(v => !v)}
+          aria-pressed={showNineSeams}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+            showNineSeams
+              ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
+              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
+          }`}
+          title="Illuminate the Nine Seams where repeated voices stitch across the wheel"
+        >
+          <Link2 className="w-3.5 h-3.5" />
+          <span>9 Seams</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={toggleSounding}
+          aria-pressed={soundingEnabled}
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+            soundingEnabled
+              ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
+              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
+          }`}
+          title="Toggle harmonic astrolabe sounding (sevenfold chamber frequencies & seam echoes)"
+        >
+          {soundingEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+          <span>{soundingEnabled ? `${selectedProfile.chamber} · ${selectedProfile.rootHz} Hz` : 'Sounding'}</span>
+        </button>
+
+        {showChords && activeChords.length > 0 && (
+          <button
+            type="button"
+            onClick={handleToggleFiveChordArpeggio}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+              isArpeggiating
+                ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
+                : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
+            }`}
+            title="Play the five decagonal chord ratios sequentially while illuminating each beam"
+          >
+            {isArpeggiating ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
+            <span>{isArpeggiating ? (activeSoundingChord || 'Sounding…') : 'Sound 5 Chords'}</span>
+          </button>
+        )}
       </div>
 
       {/* Top-Right Zoom & Inspector Controls */}
@@ -279,14 +455,7 @@ export default function RadialMandala({
           const isSelectedFace = selectedGlyph?.groupIndex === idx
           return (
             <g key={`face-div-${roman}`}>
-              <line
-                x1={p1.x}
-                y1={p1.y}
-                x2={p2.x}
-                y2={p2.y}
-                stroke="#e3dfd6"
-                strokeWidth="0.8"
-              />
+              <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#e3dfd6" strokeWidth="0.8" />
               <text
                 x={labelPos.x}
                 y={labelPos.y}
@@ -356,6 +525,34 @@ export default function RadialMandala({
                 {sign}
                 <title>{name} ({deg}°)</title>
               </text>
+            </g>
+          )
+        })}
+
+        {/* Nine Seams Vermilion Silk Threading */}
+        {visibleSeams.map((pair) => {
+          const a = getSeatPos(pair.first)
+          const b = getSeatPos(pair.second)
+          const midX = (a.x + b.x) / 2
+          const midY = (a.y + b.y) / 2
+          const ctrlX = midX + (CX - midX) * 0.28
+          const ctrlY = midY + (CY - midY) * 0.28
+          const isPairActive =
+            selectedSeat === pair.first.number ||
+            selectedSeat === pair.second.number ||
+            hoveredSeatNumber === pair.first.number ||
+            hoveredSeatNumber === pair.second.number
+
+          return (
+            <g key={`seam-thread-${pair.id}`} pointerEvents="none">
+              <path
+                d={`M ${a.x} ${a.y} Q ${ctrlX} ${ctrlY} ${b.x} ${b.y}`}
+                fill="none"
+                stroke="#b51d04"
+                strokeWidth={isPairActive ? 1.85 : 1.05}
+                strokeDasharray={isPairActive ? 'none' : '3 3'}
+                opacity={isPairActive ? 0.88 : 0.42}
+              />
             </g>
           )
         })}
@@ -483,6 +680,8 @@ export default function RadialMandala({
         {showChords && activeChords.map(({ chord, glyph, from, to }) => {
           const style = CHORD_STYLES[chord.name] || CHORD_STYLES.Step
           const isSpiral = chord.name === 'Spiral'
+          const isThisSounding = activeSoundingChord === chord.name
+          const isDimmed = activeSoundingChord && activeSoundingChord !== 'Root' && !isThisSounding
           const midX = (from.x + to.x) / 2
           const midY = (from.y + to.y) / 2
           const ctrlX = midX + (CX - midX) * 0.32
@@ -495,9 +694,9 @@ export default function RadialMandala({
                   d={`M ${from.x} ${from.y} Q ${ctrlX} ${ctrlY} ${to.x} ${to.y}`}
                   fill="none"
                   stroke={style.stroke}
-                  strokeWidth={style.width}
-                  strokeDasharray={style.dash}
-                  opacity={style.opacity}
+                  strokeWidth={isThisSounding ? style.width + 1.4 : style.width}
+                  strokeDasharray={isThisSounding ? 'none' : style.dash}
+                  opacity={isDimmed ? 0.22 : isThisSounding ? 1 : style.opacity}
                 />
               ) : (
                 <line
@@ -506,25 +705,40 @@ export default function RadialMandala({
                   x2={to.x}
                   y2={to.y}
                   stroke={style.stroke}
-                  strokeWidth={style.width}
-                  strokeDasharray={style.dash}
-                  opacity={style.opacity}
+                  strokeWidth={isThisSounding ? style.width + 1.4 : style.width}
+                  strokeDasharray={isThisSounding ? 'none' : style.dash}
+                  opacity={isDimmed ? 0.22 : isThisSounding ? 1 : style.opacity}
                 />
               )}
-              {chord.name === 'Vow' && (
+              {(chord.name === 'Vow' || isThisSounding) && (
                 <circle
                   cx={to.x}
                   cy={to.y}
-                  r="8"
+                  r={isThisSounding ? 10.5 : 8}
                   fill="none"
                   stroke={style.stroke}
-                  strokeWidth="1.2"
-                  opacity="0.8"
+                  strokeWidth={isThisSounding ? 1.8 : 1.2}
+                  opacity={isThisSounding ? 0.95 : 0.8}
                 />
               )}
             </g>
           )
         })}
+
+        {/* Acoustic Strike Ripple */}
+        {ripple && (
+          <circle
+            key={ripple.key}
+            cx={ripple.x}
+            cy={ripple.y}
+            r="14"
+            fill="none"
+            stroke={ripple.color}
+            strokeWidth="1.4"
+            className="mandala-ripple-ring"
+            pointerEvents="none"
+          />
+        )}
 
         {/* Major Planetary Bodies */}
         {majorPlacements.map((placement) => {
@@ -588,7 +802,7 @@ export default function RadialMandala({
               className="cursor-pointer"
               onClick={(e) => {
                 e.stopPropagation()
-                handleSelectSeat(glyph.number)
+                handleSelectSeat(glyph)
               }}
               onMouseEnter={() =>
                 setHoveredInfo({
@@ -600,7 +814,7 @@ export default function RadialMandala({
               }
               onMouseLeave={() => setHoveredInfo(null)}
             >
-              {/* Invisible generous hit target for effortless clicking */}
+              {/* Invisible generous hit target */}
               <circle cx={pos.x} cy={pos.y} r="11.5" fill="transparent" />
 
               {/* Selected or Active Highlight Reticle */}
@@ -629,7 +843,7 @@ export default function RadialMandala({
                 </g>
               )}
 
-              {/* Crisp Hover Ring (centered at pos.x, pos.y — zero jump!) */}
+              {/* Crisp Hover Ring */}
               {isHovered && !isSelected && (
                 <circle
                   cx={pos.x}
@@ -650,7 +864,7 @@ export default function RadialMandala({
                   r="8.5"
                   fill="none"
                   stroke="#b51d04"
-                  strokeWidth="1"
+                  strokeWidth={showNineSeams ? 1.25 : 1}
                   strokeDasharray="2 2"
                   pointerEvents="none"
                 />
@@ -690,7 +904,7 @@ export default function RadialMandala({
       </svg>
 
       {/* Bottom-Left Live Hover / Selection Telemetry */}
-      <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[60%]">
+      <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]">
         {hoveredInfo ? (
           <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
             <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
@@ -703,28 +917,42 @@ export default function RadialMandala({
         ) : selectedGlyph ? (
           <div className="px-3 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4]/90 backdrop-blur-sm">
             <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
-              Selected: <span className="text-[#141413] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span> · Drag to pan
+              Selected: <span className="text-[#141413] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span>
+              {showNineSeams ? ' · 9 Seams visible' : ' · Drag to pan'}
             </div>
           </div>
         ) : null}
       </div>
 
-      {/* Bottom-Right Chord Legend (when in Chords mode) */}
+      {/* Bottom-Right Interactive Chord Legend (in Chords mode) */}
       {showChords && (
         <div
-          className="hidden sm:flex absolute bottom-3.5 right-3.5 z-20 items-center gap-2.5 px-3 py-1.5 rounded border border-[#c9c6be] bg-white/95 backdrop-blur-sm text-[10px] font-mono text-[#5e606e]"
+          className="hidden sm:flex absolute bottom-3.5 right-3.5 z-20 items-center gap-1 p-1 rounded border border-[#c9c6be] bg-white/95 backdrop-blur-sm text-[10px] font-mono"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          {Object.entries(CHORD_STYLES).map(([name, style]) => (
-            <span key={name} className="inline-flex items-center gap-1.5">
-              <span
-                className="inline-block w-3.5 h-0.5 rounded-full"
-                style={{ backgroundColor: style.stroke }}
-              />
-              <span className="text-[#141413]">{name}</span>
-              <span className="text-[#8b8d99]">{style.angle}</span>
-            </span>
-          ))}
+          {Object.entries(CHORD_STYLES).map(([name, style]) => {
+            const isActive = activeSoundingChord === name
+            return (
+              <button
+                key={name}
+                type="button"
+                onClick={() => handleStrikeSingleChord(name)}
+                title={`Sound ${name} (${style.angle} · ${style.ratio})`}
+                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
+                    : 'text-[#5e606e] hover:bg-[#faf8f4] hover:text-[#141413]'
+                }`}
+              >
+                <span
+                  className="inline-block w-3 h-0.5 rounded-full"
+                  style={{ backgroundColor: style.stroke }}
+                />
+                <span className="text-[#141413]">{name}</span>
+                <span className="text-[#8b8d99]">{style.angle}</span>
+              </button>
+            )
+          })}
         </div>
       )}
     </div>
