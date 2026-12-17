@@ -1,132 +1,160 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { Sparkles, ArrowRight, X, Gem, Compass } from 'lucide-react'
+
+const FACE_COLORS = [
+  '#456d63', '#3f6a82', '#7a5272', '#9e4733', '#996f24',
+  '#3e5c82', '#644a75', '#3e7369', '#944a5a', '#6d6b34',
+  '#4d4069', '#8f671e',
+]
 
 export default function LineageGrid() {
   const { lineages, groups, setSelectedSeat, setActiveTab } = useCodex()
   const [activeLineage, setActiveLineage] = useState(null)
 
+  useEffect(() => {
+    if (!activeLineage) return
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setActiveLineage(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [activeLineage])
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Intro Header */}
       <div className="text-center max-w-2xl mx-auto">
-        <span className="text-[10px] font-mono uppercase tracking-widest px-3 py-1 rounded-full border border-gold-vow/40 bg-gold-vow/10 text-gold-vow font-semibold">
+        <span className="inline-block text-[10px] font-mono uppercase tracking-widest px-3 py-1 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
           The Twelve Star Lineages
         </span>
-        <h2 className="font-serif text-3xl sm:text-4xl font-light text-[#f5f2ea] mt-3">
-          The Braid & The Echoes
+        <h2 className="font-serif text-3xl sm:text-4xl font-medium text-[#141413] mt-3 tracking-tight">
+          The Braid &amp; The Echoes
         </h2>
-        <p className="font-serif italic text-sm sm:text-base text-[#8f897d] mt-2">
+        <p className="font-serif italic text-sm sm:text-base text-[#5e606e] mt-2">
           The braid is where a lineage stands; the echoes are where it sings.
         </p>
       </div>
 
-      {/* Grid of 12 Lineages */}
+      {/* Grid of 12 Lineages — ordered canonically Face I through Face XII */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {lineages.map((lineage, index) => {
-          const groupMeta = groups[index] || {}
+        {groups.map((groupMeta, index) => {
+          const lineage =
+            lineages.find(l => l.name.toLowerCase() === (groupMeta.lineage || '').toLowerCase()) ||
+            lineages[index] ||
+            { name: groupMeta.lineage, essence: '', echoes: [] }
+          const pigment = FACE_COLORS[index] || '#0037b0'
+          const originShort = (lineage.starOrigin || '').split('·')[0].trim()
           return (
-            <div
-              key={lineage.name || index}
-              onClick={() => setActiveLineage(lineage)}
-              className="p-5 rounded-2xl border border-white/[0.08] bg-[#0c0f17]/80 backdrop-blur-md hover:border-gold-vow/40 hover:bg-[#121622]/90 transition-all duration-300 cursor-pointer group flex flex-col justify-between shadow-lg"
+            <button
+              key={groupMeta.short || index}
+              type="button"
+              onClick={() => setActiveLineage({ ...lineage, groupMeta, pigment })}
+              className="p-5 rounded-md border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:shadow-[0_6px_22px_rgba(20,20,19,0.06)] transition-all cursor-pointer group flex flex-col justify-between text-left"
             >
               <div>
-                <div className="flex items-center justify-between text-xs font-mono text-[#8f897d] mb-2">
-                  <span className="text-gold-vow font-semibold">
-                    Face {groupMeta.short || index + 1}
+                <div className="flex items-center justify-between text-xs font-mono text-[#5e606e] mb-2.5">
+                  <span className="inline-flex items-center gap-1.5 text-[#0037b0] font-semibold">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: pigment }} />
+                    Face {groupMeta.short || index + 1} · {groupMeta.name}
                   </span>
-                  <span>{groupMeta.gate}</span>
+                  <span className="shrink-0">{groupMeta.gate}</span>
                 </div>
-                <h3 className="font-serif text-2xl font-light text-[#f5f2ea] group-hover:text-gold-vow transition">
+                <h3 className="font-serif text-2xl font-medium text-[#141413] group-hover:text-[#0037b0] transition-colors">
                   {lineage.name}
                 </h3>
-                <p className="text-xs font-mono text-gold-vow/80 mt-0.5">
-                  {groupMeta.lineage} · {lineage.starOrigin}
-                </p>
-                <p className="text-xs font-sans text-[#a7a296] leading-relaxed mt-2.5 line-clamp-2">
+                {originShort && (
+                  <p className="text-[11px] font-mono text-[#5e606e] mt-1 line-clamp-1">
+                    {originShort}
+                  </p>
+                )}
+                <p className="text-xs sm:text-sm font-sans text-[#343438] leading-relaxed mt-2.5 line-clamp-2">
                   {lineage.essence || lineage.subtitle}
                 </p>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs font-mono text-[#8f897d] group-hover:text-[#f1ede2]">
+              <div className="mt-4 pt-3 border-t border-[#dfdcd4] flex items-center justify-between text-xs font-mono text-[#5e606e]">
                 <span>{lineage.echoes?.length || 0} Glyph Echoes</span>
-                <span className="flex items-center gap-1 group-hover:translate-x-1 transition-transform text-gold-vow">
-                  Enter <ArrowRight className="w-3.5 h-3.5" />
+                <span className="flex items-center gap-1 group-hover:translate-x-0.5 transition-transform text-[#0037b0] font-medium">
+                  Inspect <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </div>
-            </div>
+            </button>
           )
         })}
       </div>
 
-      {/* Lineage Detail Modal */}
+      {/* Lineage Detail Sanctuary Dialog */}
       {activeLineage && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#141413]/45 backdrop-blur-xs"
           onClick={() => setActiveLineage(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="lineage-dialog-title"
         >
           <div
-            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-3xl border border-white/[0.14] bg-[#0c0f17] p-6 sm:p-8 shadow-2xl space-y-6"
+            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md border border-[#c9c6be] bg-white p-6 sm:p-8 shadow-[0_24px_60px_rgba(20,20,19,0.22)] space-y-6"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
             <button
               type="button"
               onClick={() => setActiveLineage(null)}
-              className="absolute top-5 right-5 p-2 rounded-full text-[#8f897d] hover:text-[#f1ede2] hover:bg-white/[0.08] transition"
+              className="absolute top-5 right-5 p-2 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] transition-colors cursor-pointer"
               aria-label="Close lineage details"
             >
               <X className="w-5 h-5" />
             </button>
 
-            <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-gold-vow block">
-                Star Lineage Sanctuary
+            <div className="pr-8">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: activeLineage.pigment }} />
+                Star Lineage Sanctuary · Face {activeLineage.groupMeta?.short}
               </span>
-              <h2 className="font-serif text-3xl sm:text-4xl font-light text-[#f5f2ea] mt-1">
+              <h2 id="lineage-dialog-title" className="font-serif text-3xl sm:text-4xl font-medium text-[#141413] mt-2">
                 {activeLineage.name}
               </h2>
-              <p className="text-sm font-mono text-[#8f897d] mt-1">
-                Origin: <span className="text-[#f1ede2]">{activeLineage.starOrigin}</span>
+              <p className="text-xs font-mono text-[#5e606e] mt-1">
+                Origin: <span className="text-[#141413] font-medium">{activeLineage.starOrigin}</span>
               </p>
             </div>
 
             {activeLineage.quote && (
-              <blockquote className="p-4 rounded-xl border-l-2 border-gold-vow bg-gold-vow/5 font-serif italic text-base sm:text-lg text-[#f5e6b8] leading-relaxed">
+              <blockquote className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] font-serif italic text-base sm:text-lg text-[#141413] leading-relaxed">
                 “{activeLineage.quote}”
               </blockquote>
             )}
 
             {activeLineage.functions && (
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#8f897d] block mb-1">
-                  Core Functions & Office
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#5e606e] block mb-1">
+                  Core Functions &amp; Office
                 </span>
-                <p className="text-sm font-sans text-[#cfcbbf] leading-relaxed">
+                <p className="text-sm font-sans text-[#343438] leading-relaxed">
                   {activeLineage.functions}
                 </p>
               </div>
             )}
 
             {activeLineage.mantra && (
-              <div className="p-4 rounded-xl border border-white/[0.08] bg-white/[0.02]">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-gold-vow block mb-1 flex items-center gap-1.5">
+              <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/55">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-1 flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Ritual Mantra
                 </span>
-                <p className="font-serif italic text-base text-[#f5f2ea]">
+                <p className="font-serif italic text-base text-[#141413]">
                   “{activeLineage.mantra}”
                 </p>
               </div>
             )}
 
             {activeLineage.crystals && (
-              <div className="flex items-start gap-2.5 text-xs font-mono text-[#a7a296]">
-                <Gem className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2.5 text-xs font-mono text-[#5e606e]">
+                <Gem className="w-4 h-4 text-[#166534] shrink-0 mt-0.5" />
                 <div>
-                  <span className="text-[#8f897d] block uppercase text-[10px]">Crystal Allies</span>
-                  <span className="text-[#f1ede2]">{activeLineage.crystals}</span>
+                  <span className="text-[#5e606e] block uppercase text-[10px]">Crystal Allies</span>
+                  <span className="text-[#141413] font-medium">{activeLineage.crystals}</span>
                 </div>
               </div>
             )}
@@ -134,7 +162,7 @@ export default function LineageGrid() {
             {/* Glyph Echoes */}
             {activeLineage.echoes && activeLineage.echoes.length > 0 && (
               <div>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-gold-vow block mb-2 flex items-center gap-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-2.5 flex items-center gap-1.5">
                   <Compass className="w-3.5 h-3.5" />
                   Glyph Echoes ({activeLineage.echoes.length} Stations)
                 </span>
@@ -150,13 +178,17 @@ export default function LineageGrid() {
                           setActiveLineage(null)
                         }
                       }}
-                      className="p-2.5 rounded-xl border border-white/[0.05] bg-white/[0.02] hover:bg-gold-vow/10 hover:border-gold-vow/30 text-left transition"
+                      className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
                     >
-                      <div className="font-serif text-xs text-[#f1ede2] font-medium flex items-center justify-between">
+                      <div className="font-serif text-sm text-[#141413] font-medium flex items-center justify-between gap-2">
                         <span>{echo.body}</span>
-                        {echo.seat && <span className="text-[10px] font-mono text-gold-vow">Seat #{echo.seat}</span>}
+                        {echo.seat && (
+                          <span className="text-[10.5px] font-mono text-[#0037b0] font-semibold">
+                            Seat #{echo.seat}
+                          </span>
+                        )}
                       </div>
-                      <div className="text-[11px] font-sans text-[#8f897d] line-clamp-1 mt-0.5">
+                      <div className="text-xs font-sans text-[#5e606e] line-clamp-1 mt-0.5">
                         {echo.office}
                       </div>
                     </button>

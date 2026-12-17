@@ -10,19 +10,53 @@ const lenses = [
 ]
 
 export default function TopBar() {
-  const { activeTab, setActiveTab, skyTimestamp, isCalculating, skyMode, perspective } = useCodex()
+  const {
+    activeTab,
+    setActiveTab,
+    skyTimestamp,
+    isCalculating,
+    skyMode,
+    perspective,
+    setPerspective,
+    birthParams,
+    calculateSky,
+  } = useCodex()
+
   const dateLabel = React.useMemo(() => {
-    try { return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(skyTimestamp)) }
-    catch { return skyTimestamp }
+    try {
+      return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(skyTimestamp))
+    } catch {
+      return skyTimestamp
+    }
   }, [skyTimestamp])
+
+  const handleTogglePerspective = () => {
+    const next = perspective === 'heliocentric' ? 'geocentric' : 'heliocentric'
+    setPerspective(next)
+    calculateSky({
+      mode: skyMode,
+      momentIso: skyMode === 'live' ? new Date().toISOString() : (birthParams.moment || skyTimestamp),
+      ianaTimezone: skyMode === 'live' ? null : (birthParams.timezone || null),
+      coords:
+        skyMode === 'birth' && birthParams.latitude !== '' && birthParams.longitude !== ''
+          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+          : null,
+      confidence: birthParams.confidence || 'exact',
+      persp: next,
+    })
+  }
 
   return (
     <header className="astrolabe-header print:hidden">
       <div className="astrolabe-brand">
-        <div className="astrolabe-seal" aria-hidden="true"><Compass size={19} strokeWidth={1.4} /></div>
+        <div className="astrolabe-seal" aria-hidden="true">
+          <Compass size={19} strokeWidth={1.4} />
+        </div>
         <div className="astrolabe-wordmark">
           <h1>The Codex of Celestial Glyphs</h1>
-          <p><span>108</span> seats <i /> 12 faces <i /> 99 voices <i /> 9 seams</p>
+          <p>
+            <span>108</span> seats <i /> 12 faces <i /> 99 voices <i /> 9 seams
+          </p>
         </div>
       </div>
 
@@ -35,21 +69,35 @@ export default function TopBar() {
             className={activeTab === lens.id ? 'is-active' : ''}
             onClick={() => setActiveTab(lens.id)}
           >
-            <span className="lens-number">{lens.number}</span>{lens.label}
+            <span className="lens-number">{lens.number}</span>
+            {lens.label}
           </button>
         ))}
       </nav>
 
       <div className="astrolabe-status">
         <div className="status-reading">
-          <span className="status-mark" />
+          <span className={`status-mark ${isCalculating ? 'is-busy' : ''}`} />
           <span>{isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}</span>
         </div>
         <span className="status-date">{dateLabel}</span>
-        <span className="status-frame"><Orbit size={13} />{perspective === 'heliocentric' ? 'Solar' : 'Earth'}</span>
+        <button
+          type="button"
+          className="status-frame"
+          onClick={handleTogglePerspective}
+          title="Switch between Earth (Geocentric) and Solar (Heliocentric) frame"
+        >
+          <Orbit size={13} />
+          <span>{perspective === 'heliocentric' ? 'Solar' : 'Earth'}</span>
+        </button>
       </div>
 
-      <button type="button" className="astrolabe-sky-button" onClick={() => setActiveTab('sky')}>
+      <button
+        type="button"
+        className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
+        aria-current={activeTab === 'sky' ? 'page' : undefined}
+        onClick={() => setActiveTab('sky')}
+      >
         <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
       </button>
     </header>

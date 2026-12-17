@@ -24,7 +24,9 @@ export default function ChamberWorkspace() {
       <h2 id="chamber-title">{selectedGlyph.name}</h2>
       <p className="chamber-subtitle">{selectedGlyph.catalogue}</p>
 
-      {selectedGlyph.mirror && <blockquote>“{selectedGlyph.mirror}”</blockquote>}
+      {selectedGlyph.mirror && (
+        <blockquote>“{selectedGlyph.mirror.replace(/^["“]+|["”]+$/g, '')}”</blockquote>
+      )}
 
       <section className="chamber-reading" aria-labelledby="chamber-reading-title">
         <header><h3 id="chamber-reading-title">Chamber reading</h3><span>Seat {seat} / 108</span></header>
