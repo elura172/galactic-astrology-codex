@@ -1,16 +1,15 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
-import { X, ArrowRight, Sparkles, Compass } from 'lucide-react'
+import { X, ArrowRight, Compass, ArrowUpRight } from 'lucide-react'
 
 export default function SeatInspector({ onClose }) {
   const {
     glyphs,
-    selectedSeat,
     setSelectedSeat,
     selectedGlyph,
     groups,
-    chords,
+    setActiveTab,
   } = useCodex()
 
   if (!selectedGlyph) return null
@@ -22,25 +21,25 @@ export default function SeatInspector({ onClose }) {
   return (
     <aside
       aria-label="Glyph Seat Inspector"
-      className="w-full lg:w-96 rounded-2xl border border-white/[0.12] bg-[#0c0f17]/90 backdrop-blur-xl p-5 shadow-[0_16px_50px_rgba(0,0,0,0.7)] flex flex-col max-h-[85vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className="w-full lg:w-96 rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-col max-h-[82vh] overflow-y-auto"
     >
       {/* Top Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono px-2 py-0.5 rounded-full border border-gold-vow/40 bg-gold-vow/10 text-gold-vow font-semibold">
+      <div className="flex items-start justify-between gap-3 border-b border-[#dfdcd4] pb-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
               Seat {String(selectedGlyph.number).padStart(3, '0')}
             </span>
             {selectedGlyph.seam && (
-              <span className="text-[10px] font-mono tracking-widest uppercase px-1.5 py-0.5 rounded border border-rose-invoked/40 bg-rose-invoked/10 text-rose-invoked">
+              <span className="text-[10px] font-mono tracking-wider uppercase px-1.5 py-0.5 rounded border border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-medium">
                 Seam Voice
               </span>
             )}
           </div>
-          <h2 className="font-serif text-2xl font-light text-[#f5f2ea] mt-1.5">
+          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2 leading-tight">
             {selectedGlyph.name}
           </h2>
-          <p className="text-xs font-mono text-[#8f897d] mt-0.5">
+          <p className="text-xs font-mono text-[#5e606e] mt-1">
             {selectedGlyph.catalogue}
           </p>
         </div>
@@ -49,7 +48,7 @@ export default function SeatInspector({ onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-full text-[#8f897d] hover:text-[#f1ede2] hover:bg-white/[0.06] transition"
+            className="p-1.5 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] transition-colors cursor-pointer"
             aria-label="Close seat inspection"
           >
             <X className="w-4 h-4" />
@@ -58,33 +57,36 @@ export default function SeatInspector({ onClose }) {
       </div>
 
       {/* Face & Lineage Station */}
-      <div className="py-3.5 border-b border-white/[0.08] flex items-center justify-between text-xs font-mono">
-        <div>
-          <span className="text-[#8f897d] block text-[10px] uppercase tracking-wider">Lineage Face</span>
-          <span className="text-[#f1ede2] font-medium">{face?.name} ({face?.lineage})</span>
+      <div className="py-3.5 border-b border-[#dfdcd4] flex items-center justify-between gap-3 text-xs font-mono">
+        <div className="min-w-0">
+          <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Lineage Face</span>
+          <span className="text-[#141413] font-medium block truncate">
+            {face?.name} ({face?.lineage})
+          </span>
         </div>
-        <div className="text-right">
-          <span className="text-[#8f897d] block text-[10px] uppercase tracking-wider">Gate Axis</span>
-          <span className="text-gold-vow">{face?.gate}</span>
+        <div className="text-right shrink-0">
+          <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Gate Axis</span>
+          <span className="text-[#0037b0] font-medium">{face?.gate}</span>
         </div>
       </div>
 
       {/* Seam Counterpart Notice */}
       {seamSeat && (
-        <div className="my-3 p-3 rounded-lg border border-rose-invoked/30 bg-rose-invoked/5 flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-rose-invoked block">
+        <div className="mt-3.5 p-3 rounded border border-[#e7b5ab] bg-[#fdf0ed] flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#b51d04] font-semibold block">
               Seam Counterpart
             </span>
-            <span className="text-xs font-serif text-[#f1ede2]">
+            <span className="text-xs font-serif text-[#141413] block truncate mt-0.5">
               Seat {String(seamSeat.number).padStart(3, '0')} · {seamSeat.name}
             </span>
           </div>
           <button
             type="button"
             onClick={() => setSelectedSeat(seamSeat.number)}
-            className="p-1.5 rounded-full hover:bg-rose-invoked/20 text-rose-invoked transition"
+            className="p-1.5 rounded border border-[#e7b5ab] bg-white hover:bg-[#b51d04] text-[#b51d04] hover:text-white transition-colors cursor-pointer shrink-0"
             title="Jump to seam counterpart"
+            aria-label="Jump to seam counterpart"
           >
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
@@ -92,66 +94,82 @@ export default function SeatInspector({ onClose }) {
       )}
 
       {/* Prose & Function */}
-      <div className="py-3.5 space-y-3">
+      <div className="py-4 space-y-3.5">
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f897d] block">
-            Office & Function
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
+            Office &amp; Function
           </span>
-          <p className="text-sm font-sans text-[#cfcbbf] leading-relaxed mt-1">
+          <p className="text-sm font-sans text-[#242423] leading-relaxed mt-1">
             {selectedGlyph.function}
           </p>
         </div>
 
         {selectedGlyph.craft && (
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f897d] block">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
               Craft Thread
             </span>
-            <p className="text-xs font-sans text-[#a7a296] leading-relaxed mt-1">
+            <p className="text-xs font-sans text-[#4a4c57] leading-relaxed mt-1">
               {selectedGlyph.craft}
             </p>
           </div>
         )}
 
         {selectedGlyph.mirror && (
-          <blockquote className="p-3 rounded-lg border-l-2 border-gold-vow bg-gold-vow/5 italic font-serif text-sm text-[#f5e6b8] leading-snug">
-            “{selectedGlyph.mirror}”
+          <blockquote className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] italic font-serif text-sm text-[#141413] leading-relaxed">
+            “{selectedGlyph.mirror.replace(/^["“]+|["”]+$/g, '')}”
           </blockquote>
         )}
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('chamber')}
+          className="w-full min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-xs font-mono text-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+        >
+          <span>Enter Astral Chamber</span>
+          <ArrowUpRight className="w-3.5 h-3.5" />
+        </button>
       </div>
 
       {/* Five Decagonal Chords */}
       {destinations.length > 0 && (
-        <div className="mt-auto pt-3 border-t border-white/[0.08]">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-gold-vow block mb-2 flex items-center gap-1.5">
-            <Compass className="w-3 h-3" />
+        <div className="mt-auto pt-3.5 border-t border-[#dfdcd4]">
+          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-2.5 flex items-center gap-1.5">
+            <Compass className="w-3.5 h-3.5" />
             Decagonal Chord Gateways (36°–180°)
           </span>
           <div className="grid grid-cols-1 gap-1.5">
-            {destinations.map(({ chord, glyph }) => (
-              <button
-                key={`${chord.name}-${glyph.number}`}
-                type="button"
-                onClick={() => setSelectedSeat(glyph.number)}
-                className="flex items-center justify-between p-2 rounded-lg border border-white/[0.05] bg-white/[0.02] hover:bg-gold-vow/10 hover:border-gold-vow/30 transition text-left group"
-              >
-                <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded ${
-                    chord.name === 'Vow' ? 'bg-gold-vow/20 text-gold-vow' :
-                    chord.name === 'Mirror' ? 'bg-rose-invoked/20 text-rose-invoked' :
-                    'bg-white/10 text-[#d1d5db]'
-                  }`}>
-                    {chord.name} {chord.angle}
+            {destinations.map(({ chord, glyph }) => {
+              const badgeClass =
+                chord.name === 'Vow'
+                  ? 'bg-[#fdf0ed] text-[#b51d04] border-[#e7b5ab]'
+                  : chord.name === 'Mirror'
+                  ? 'bg-[#f3ecfc] text-[#5800c0] border-[#d7c2f3]'
+                  : chord.name === 'Spiral'
+                  ? 'bg-[#f3ecfc] text-[#6d28d9] border-[#ddd0f5]'
+                  : 'bg-[#e9eefb] text-[#0037b0] border-[#b8c8ef]'
+
+              return (
+                <button
+                  key={`${chord.name}-${glyph.number}`}
+                  type="button"
+                  onClick={() => setSelectedSeat(glyph.number)}
+                  className="flex items-center justify-between gap-2 p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] transition-colors text-left group cursor-pointer"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}`}>
+                      {chord.name} {chord.angle}
+                    </span>
+                    <span className="text-xs font-serif text-[#141413] group-hover:text-[#0037b0] transition-colors truncate">
+                      {glyph.name}
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-mono text-[#5e606e] shrink-0">
+                    #{String(glyph.number).padStart(3, '0')}
                   </span>
-                  <span className="text-xs font-serif text-[#f1ede2] group-hover:text-gold-vow transition">
-                    {glyph.name}
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono text-[#8f897d]">
-                  #{String(glyph.number).padStart(3, '0')}
-                </span>
-              </button>
-            ))}
+                </button>
+              )
+            })}
           </div>
         </div>
       )}

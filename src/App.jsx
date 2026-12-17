@@ -21,74 +21,67 @@ function MainContent() {
   return (
     <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
-      {/* 1. Mandala Wheel Realm */}
-      {activeTab === 'mandala' && (
-        <div className="flex flex-col lg:flex-row items-start gap-6 animate-in fade-in duration-300">
-          <div className="w-full lg:flex-1">
-            <RadialMandala showChords={false} />
-          </div>
-          {showInspector && (
-            <div className="w-full lg:w-96 shrink-0">
-              <SeatInspector onClose={() => setShowInspector(false)} />
+        {/* 1. Mandala Wheel Realm */}
+        {activeTab === 'mandala' && (
+          <div className="flex flex-col lg:flex-row items-start gap-6">
+            <div className="w-full lg:flex-1">
+              <RadialMandala
+                showChords={false}
+                onSeatSelect={() => setShowInspector(true)}
+                inspectorHidden={!showInspector}
+                onShowInspector={() => setShowInspector(true)}
+              />
             </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'chords' && (
-        <div className="flex flex-col lg:flex-row items-start gap-6 animate-in fade-in duration-300">
-          <div className="w-full lg:flex-1"><RadialMandala showChords /></div>
-          <div className="w-full lg:w-96 shrink-0"><SeatInspector /></div>
-        </div>
-      )}
-
-      {activeTab === 'chamber' && (
-        <div className="mx-auto w-full max-w-4xl animate-in fade-in duration-300">
-          <ChamberWorkspace />
-        </div>
-      )}
-
-      {/* 2. Oracle Reading Realm */}
-      {activeTab === 'reading' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in duration-300">
-          <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
-            <CastingForm />
+            {showInspector && (
+              <div className="w-full lg:w-96 shrink-0">
+                <SeatInspector onClose={() => setShowInspector(false)} />
+              </div>
+            )}
           </div>
-          <div className="lg:col-span-8">
-            <ReadingFolio />
+        )}
+
+        {activeTab === 'chords' && (
+          <div className="flex flex-col lg:flex-row items-start gap-6">
+            <div className="w-full lg:flex-1">
+              <RadialMandala showChords />
+            </div>
+            <div className="w-full lg:w-96 shrink-0">
+              <SeatInspector />
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {activeTab === 'sky' && <SkyCalibration />}
+        {activeTab === 'chamber' && (
+          <div className="mx-auto w-full max-w-4xl">
+            <ChamberWorkspace />
+          </div>
+        )}
 
-      {/* 3. Astrology Vending Kiosk & Receipt Dispenser */}
-      {activeTab === 'vending' && (
-        <div className="animate-in fade-in duration-300">
-          <VendingKiosk />
-        </div>
-      )}
+        {/* 2. Oracle Reading Realm */}
+        {activeTab === 'reading' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+              <CastingForm />
+            </div>
+            <div className="lg:col-span-8">
+              <ReadingFolio />
+            </div>
+          </div>
+        )}
 
-      {/* 4. 12 Lineages Realm */}
-      {activeTab === 'lineages' && (
-        <div className="animate-in fade-in duration-300">
-          <LineageGrid />
-        </div>
-      )}
+        {activeTab === 'sky' && <SkyCalibration />}
 
-      {/* 5. Codex Archive Realm */}
-      {activeTab === 'codex' && (
-        <div className="animate-in fade-in duration-300">
-          <CodexArchive />
-        </div>
-      )}
+        {/* 3. Astrology Vending Kiosk & Receipt Dispenser */}
+        {activeTab === 'vending' && <VendingKiosk />}
 
-      {/* 6. 3D Heliocentric Orrery & Dodecahedral Vow Lattice Realm */}
-      {activeTab === 'orrery' && (
-        <div className="animate-in fade-in duration-300">
-          <HeliocentricOrrery3D />
-        </div>
-      )}
+        {/* 4. 12 Lineages Realm */}
+        {activeTab === 'lineages' && <LineageGrid />}
+
+        {/* 5. Codex Archive Realm */}
+        {activeTab === 'codex' && <CodexArchive />}
+
+        {/* 6. 3D Heliocentric Orrery & Dodecahedral Vow Lattice Realm */}
+        {activeTab === 'orrery' && <HeliocentricOrrery3D />}
       </Suspense>
     </main>
   )
@@ -97,7 +90,7 @@ function MainContent() {
 export default function App() {
   return (
     <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-blue-200 selection:text-[#141413]">
+      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
         <CelestialBackground />
         <TopBar />
         <MainContent />

@@ -141,7 +141,10 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
     }
   }
 
-  const signGlyphs = ['♈', '♉', '♊', '♋', '♌', '♍', '♎', '♏', '♐', '♑', '♒', '♓']
+  const signGlyphs = [
+    '♈\uFE0E', '♉\uFE0E', '♊\uFE0E', '♋\uFE0E', '♌\uFE0E', '♍\uFE0E',
+    '♎\uFE0E', '♏\uFE0E', '♐\uFE0E', '♑\uFE0E', '♒\uFE0E', '♓\uFE0E',
+  ]
   const glyphPoints = useMemo(() => {
     if (!skyPlacements) return []
     return [...skyPlacements.values()]
@@ -174,8 +177,8 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
               textAnchor="middle"
               dominantBaseline="central"
               fill={strokeColor}
-              fontSize="9"
-              fontFamily="monospace"
+              fontSize="10"
+              fontFamily="'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', Georgia, serif"
             >
               {sym}
             </text>
@@ -363,14 +366,27 @@ export default function VendingKiosk() {
     ephemerisSource,
   ])
 
-  // City search autocomplete
+  // City search autocomplete (online + offline fallback)
   useEffect(() => {
-    if (!dropdownOpen || !cityQuery || cityQuery.length < 2) {
+    if (!dropdownOpen || !cityQuery || cityQuery.trim().length < 2) {
       setCitySuggestions([])
       return
     }
-    const fallback = searchOfflineCities(cityQuery, { limit: 6 })
-    setCitySuggestions(fallback)
+    let cancelled = false
+    const trimmed = cityQuery.trim()
+    setCitySuggestions(searchOfflineCities(trimmed, { limit: 6 }))
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchCities(trimmed, { limit: 6 })
+        if (!cancelled && results?.length) setCitySuggestions(results)
+      } catch {
+        // Offline suggestions already shown
+      }
+    }, 220)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [cityQuery, dropdownOpen])
 
   useEffect(() => {
@@ -733,24 +749,24 @@ export default function VendingKiosk() {
   }
 
   return (
-    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#060709] p-4 sm:p-8' : ''}`}>
+    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}>
       {/* Top Kiosk Marquee Banner */}
-      <div className="mb-6 rounded-2xl border border-gold-vow/30 bg-gradient-to-r from-[#12100e] via-[#171411] to-[#12100e] p-4 shadow-[0_10px_40px_rgba(0,0,0,0.75)] flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <div className="mb-6 rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl border-2 border-gold-vow/60 bg-gold-vow/10 flex items-center justify-center text-gold-bright shadow-[0_0_20px_rgba(212,175,55,0.25)]">
+          <div className="w-11 h-11 rounded border border-[#b8c8ef] bg-[#e9eefb] flex items-center justify-center text-[#0037b0]">
             <Printer className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] px-2 py-0.5 rounded bg-gold-vow text-[#060709] font-bold">
-                PUBLIC KIOSK PROTOTYPE
+              <span className="text-[10px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded bg-[#0037b0] text-white font-semibold">
+                Public Kiosk Prototype
               </span>
-              <span className="text-xs font-mono text-gold-vow/90">
+              <span className="text-xs font-mono text-[#5e606e]">
                 UNIT #0172 · WATERWORKS TORONTO (505 BRANT ST)
               </span>
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl text-[#f5f2ea] tracking-wide mt-0.5">
-              Galactic Ephemeris &amp; Sound Field Vending Machine
+            <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#141413] mt-1">
+              Galactic Ephemeris &amp; Sound Field Dispenser
             </h2>
           </div>
         </div>
@@ -759,17 +775,17 @@ export default function VendingKiosk() {
           <button
             type="button"
             onClick={() => setSoundEffectsMuted(m => !m)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/10 bg-white/[0.03] text-xs font-mono text-[#d6d1c4] hover:border-gold-vow/40 transition cursor-pointer"
+            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Toggle mechanical printer stepper sound"
           >
-            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-gold-vow" />}
+            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[#b51d04]" /> : <Volume2 className="w-4 h-4 text-[#0037b0]" />}
             <span className="hidden sm:inline">{soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setKioskFullscreen(f => !f)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gold-vow/30 bg-gold-vow/10 text-xs font-mono text-gold-bright hover:bg-gold-vow/20 transition cursor-pointer"
+            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
             title="Toggle dedicated Kiosk installation screen"
           >
             {kioskFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -779,18 +795,18 @@ export default function VendingKiosk() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* LEFT COLUMN: THE PHYSICAL VENDING MACHINE CONSOLE */}
+        {/* LEFT COLUMN: THE ARCHIVAL VENDING MACHINE CONSOLE */}
         <div className="lg:col-span-5 space-y-5 print:hidden">
-          {/* 1. Coin / Token Slot & Quick Demo Tokens */}
-          <div className="rounded-2xl border border-gold-vow/25 bg-[#0c0e14]/95 p-5 shadow-[0_16px_50px_rgba(0,0,0,0.75)] relative overflow-hidden">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+          {/* 1. Token Slot & Quick Demo Tokens */}
+          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] relative">
+            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3 mb-4">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-gold-vow font-semibold">
-                  01 · Quick Brass Tokens (Demo Presets)
+                <span className="w-2 h-2 rounded-full bg-[#166534]" />
+                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
+                  01 · Quick Tokens (Demo Presets)
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[#8f897d]">NO COIN REQUIRED</span>
+              <span className="text-[10px] font-mono text-[#5e606e]">NO COIN REQUIRED</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -799,14 +815,14 @@ export default function VendingKiosk() {
                   key={token.id}
                   type="button"
                   onClick={() => handleSelectPreset(token)}
-                  className="group p-2.5 rounded-xl border border-gold-vow/20 bg-gradient-to-b from-white/[0.05] to-white/[0.01] hover:border-gold-vow hover:from-gold-vow/15 hover:to-gold-vow/5 text-left transition-all cursor-pointer shadow-inner"
+                  className="group p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/55 text-left transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-[#f5f2ea] group-hover:text-gold-bright">
-                      🪙 {token.label}
+                    <span className="text-xs font-mono font-semibold text-[#141413] group-hover:text-[#0037b0]">
+                      {token.label}
                     </span>
                   </div>
-                  <div className="text-[10px] font-mono text-[#8f897d] mt-0.5 truncate">
+                  <div className="text-[10px] font-mono text-[#5e606e] mt-0.5 truncate">
                     {token.sub}
                   </div>
                 </button>
@@ -817,19 +833,19 @@ export default function VendingKiosk() {
           {/* 2. Birth Moment Keypad & Controls */}
           <form
             onSubmit={handleDispense}
-            className="rounded-2xl border border-gold-vow/30 bg-[#0c0e14]/95 p-5 shadow-[0_16px_50px_rgba(0,0,0,0.75)] space-y-4"
+            className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-gold-vow font-semibold">
+            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3">
+              <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
                 02 · Enter Natal Coordinates
               </span>
-              <span className="text-[10px] font-mono text-[#8f897d]">108-SEAT EPHEMERIS</span>
+              <span className="text-[10px] font-mono text-[#5e606e]">108-SEAT EPHEMERIS</span>
             </div>
 
             {/* Seeker Stamp */}
             <div>
-              <label className="text-[11px] font-mono text-[#a8a29e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-gold-vow" />
+              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-[#0037b0]" />
                 Seeker Name / Receipt Stamp
               </label>
               <input
@@ -838,15 +854,15 @@ export default function VendingKiosk() {
                 value={seekerName}
                 onChange={(e) => setSeekerName(e.target.value)}
                 placeholder="e.g. WANDERER #0172"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/50 text-xs font-mono text-gold-bright uppercase tracking-wider focus:outline-none focus:border-gold-vow"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] uppercase tracking-wider focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
             </div>
 
             {/* Date & Time Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-mono text-[#a8a29e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-gold-vow" />
+                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
                   Birth Date
                 </label>
                 <input
@@ -854,13 +870,13 @@ export default function VendingKiosk() {
                   required
                   value={momentDate}
                   onChange={(e) => setMomentDate(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-white/15 bg-black/50 text-xs font-mono text-[#f5f2ea] focus:outline-none focus:border-gold-vow"
+                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-mono text-[#a8a29e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-gold-vow" />
+                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
                   Exact Local Time
                 </label>
                 <input
@@ -868,46 +884,47 @@ export default function VendingKiosk() {
                   required
                   value={momentTime}
                   onChange={(e) => setMomentTime(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-white/15 bg-black/50 text-xs font-mono text-[#f5f2ea] focus:outline-none focus:border-gold-vow"
+                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
                 />
               </div>
             </div>
 
             {/* Birthplace City Search */}
             <div className="relative" ref={dropdownRef}>
-              <label className="text-[11px] font-mono text-[#a8a29e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-gold-vow" />
+              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0037b0]" />
                 Birthplace City
               </label>
               <input
                 type="text"
+                autoComplete="off"
                 value={cityQuery}
-                onFocus={() => citySuggestions.length > 0 && setDropdownOpen(true)}
+                onFocus={() => cityQuery.trim().length >= 2 && setDropdownOpen(true)}
                 onChange={(e) => {
                   setCityQuery(e.target.value)
                   setDropdownOpen(true)
                 }}
                 placeholder="Search city (e.g. Toronto, Kyoto, Paris)"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-white/15 bg-black/50 text-xs font-mono text-[#f5f2ea] focus:outline-none focus:border-gold-vow"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
 
               {dropdownOpen && citySuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl border border-gold-vow/30 bg-[#0c1018] shadow-2xl max-h-48 overflow-y-auto">
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]">
                   {citySuggestions.map((city, idx) => (
                     <button
                       key={`${city.name}-${idx}`}
                       type="button"
                       onClick={() => handleSelectCity(city)}
-                      className="w-full px-3.5 py-2.5 text-left hover:bg-gold-vow/15 border-b border-white/5 last:border-0 flex items-center justify-between text-xs font-mono"
+                      className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
                     >
-                      <span className="text-[#f5f2ea]">{city.displayName || city.name}</span>
-                      <span className="text-[10px] text-gold-vow">{city.timezone}</span>
+                      <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
+                      <span className="text-[10.5px] text-[#5e606e] shrink-0">{city.timezone}</span>
                     </button>
                   ))}
                 </div>
               )}
 
-              <div className="mt-1.5 flex items-center justify-between text-[10px] font-mono text-[#8f897d]">
+              <div className="mt-1.5 flex items-center justify-between text-[10.5px] font-mono text-[#5e606e]">
                 <span>Coords: {receipt.coordsDisplay}</span>
                 <span>TZ: {receipt.timezoneDisplay}</span>
               </div>
@@ -916,10 +933,10 @@ export default function VendingKiosk() {
             {/* Frame & Paper Stock Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[10px] font-mono text-[#a8a29e] uppercase tracking-wider mb-1">
+                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
                   Celestial Frame
                 </label>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl border border-white/10 bg-black/40">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]">
                   <button
                     type="button"
                     onClick={() => {
@@ -936,10 +953,10 @@ export default function VendingKiosk() {
                         engine: 'horizons',
                       })
                     }}
-                    className={`py-1.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${
+                    className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                       perspective === 'geocentric'
-                        ? 'bg-gold-vow text-[#060709] font-bold'
-                        : 'text-[#8f897d] hover:text-white'
+                        ? 'bg-[#0037b0] text-white font-semibold'
+                        : 'text-[#5e606e] hover:text-[#141413]'
                     }`}
                   >
                     ⊕ Earth
@@ -960,10 +977,10 @@ export default function VendingKiosk() {
                         engine: 'horizons',
                       })
                     }}
-                    className={`py-1.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${
+                    className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                       perspective === 'heliocentric'
-                        ? 'bg-gold-vow text-[#060709] font-bold'
-                        : 'text-[#8f897d] hover:text-white'
+                        ? 'bg-[#5800c0] text-white font-semibold'
+                        : 'text-[#5e606e] hover:text-[#141413]'
                     }`}
                   >
                     ☉ Solar
@@ -972,16 +989,16 @@ export default function VendingKiosk() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-mono text-[#a8a29e] uppercase tracking-wider mb-1">
+                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
                   Thermal Paper Roll
                 </label>
                 <select
                   value={paperStockId}
                   onChange={(e) => setPaperStockId(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-xl border border-white/15 bg-black/50 text-xs font-mono text-[#f5f2ea] focus:outline-none focus:border-gold-vow"
+                  className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
                 >
                   {PAPER_STOCKS.map(stock => (
-                    <option key={stock.id} value={stock.id} className="bg-[#0c0e14]">
+                    <option key={stock.id} value={stock.id}>
                       {stock.label}
                     </option>
                   ))}
@@ -993,41 +1010,41 @@ export default function VendingKiosk() {
             <button
               type="submit"
               disabled={isCalculating || isPrintingReceipt || isCalibratingHold}
-              className="w-full py-4 px-5 rounded-2xl border-2 border-gold-bright bg-gradient-to-b from-gold-bright via-gold-vow to-[#9e7b1c] text-[#060709] font-mono text-sm font-extrabold tracking-[0.15em] uppercase shadow-[0_6px_0_#59430a,0_12px_30px_rgba(212,175,55,0.4)] active:translate-y-1 active:shadow-[0_2px_0_#59430a] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+              className="w-full min-h-[48px] py-3.5 px-5 rounded-md border border-[#002b8a] bg-[#0037b0] hover:bg-[#002b8a] active:translate-y-0.5 text-white font-mono text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase shadow-[0_4px_0_#001e63] active:shadow-[0_1px_0_#001e63] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
             >
-              <Printer className={`w-5 h-5 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`} />
+              <Printer className={`w-4 h-4 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`} />
               <span>
                 {isCalibratingHold
-                  ? 'PHASE 1: SOUNDING 108 SEATS & AI ALCHEMY…'
+                  ? 'Phase 1: Sounding 108 Seats & Alchemy…'
                   : isPrintingReceipt
-                    ? `PHASE 2: FEEDING THERMAL PAPER (${printProgress}%)…`
-                    : 'DISPENSE NATAL RECEIPT'}
+                    ? `Phase 2: Feeding Thermal Paper (${printProgress}%)…`
+                    : 'Dispense Natal Receipt'}
               </span>
             </button>
 
             {/* 2-STAGE HYBRID AI ALCHEMIST CONSOLE */}
-            <div className="pt-2 border-t border-white/10 space-y-2.5">
+            <div className="pt-3 border-t border-[#dfdcd4] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'text-amber-400 animate-spin' : 'text-emerald-400'}`} />
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-gold-vow font-bold">
+                  <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'text-[#8f671e] animate-spin' : 'text-[#166534]'}`} />
+                  <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
                     2-Stage Hybrid Alchemist
                   </span>
                 </div>
                 <span
-                  className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
                     isSynthesizingAi
-                      ? 'border-amber-400/50 bg-amber-400/10 text-amber-300 animate-pulse'
+                      ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
                       : receipt.deepSynthesis?.stage === 2
-                        ? 'border-emerald-400/50 bg-emerald-400/10 text-emerald-300'
-                        : 'border-white/20 bg-white/5 text-[#a8a29e]'
+                        ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
+                        : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
                   }`}
                 >
                   {isSynthesizingAi
-                    ? '⚡ IMPROVISING METAPHORS…'
+                    ? 'Improvising Metaphors…'
                     : receipt.deepSynthesis?.stage === 2
-                      ? `✦ STAGE 2 · ${(receipt.deepSynthesis.aiModel || 'AI').toUpperCase()}`
-                      : 'STAGE 1 · DETERMINISTIC SEED'}
+                      ? `Stage 2 · ${(receipt.deepSynthesis.aiModel || 'AI').toUpperCase()}`
+                      : 'Stage 1 · Deterministic Seed'}
                 </span>
               </div>
 
@@ -1039,11 +1056,11 @@ export default function VendingKiosk() {
                     setAiEnginePreference(nextEngine)
                     triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine })
                   }}
-                  className="px-2.5 py-2 rounded-xl border border-white/15 bg-black/50 text-[11px] font-mono text-[#f5f2ea] focus:outline-none focus:border-gold-vow"
+                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
                 >
-                  <option value="auto" className="bg-[#0c0e14]">Auto · Gemini 3 Flash</option>
-                  <option value="openrouter" className="bg-[#0c0e14]">OpenRouter (Nemotron Ultra)</option>
-                  <option value="lmstudio" className="bg-[#0c0e14]">Local LM Studio (127.0.0.1:1234)</option>
+                  <option value="auto">Auto · Gemini 3 Flash</option>
+                  <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
+                  <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
                 </select>
 
                 <button
@@ -1053,7 +1070,7 @@ export default function VendingKiosk() {
                     triggerReceiptFeed()
                     triggerStage2Alchemy({ bypassCache: true })
                   }}
-                  className="px-3 py-2 rounded-xl border border-gold-vow/40 bg-gold-vow/15 hover:bg-gold-vow/25 text-[11px] font-mono text-gold-bright font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50"
+                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
                   title="Generate a brand-new set of improvised metaphors for this chart"
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
@@ -1062,7 +1079,7 @@ export default function VendingKiosk() {
               </div>
 
               {aiSynthesisError && (
-                <div className="text-[10px] font-mono text-amber-300/90 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2.5 py-1.5">
+                <div className="text-[10.5px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">
                   Stage-1 Deterministic Seed active ({aiSynthesisError.slice(0, 90)})
                 </div>
               )}
@@ -1070,56 +1087,56 @@ export default function VendingKiosk() {
           </form>
 
           {/* 3. Built-In Headphone / Handset Sound Field Station */}
-          <div className="rounded-2xl border border-gold-vow/35 bg-gradient-to-b from-[#131621] to-[#0b0d13] p-5 shadow-[0_16px_50px_rgba(0,0,0,0.8)] space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4">
+            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3">
               <div className="flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-gold-bright" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-gold-bright font-semibold">
-                  03 · Kiosk Headphone / Handset Jack
+                <Headphones className="w-4 h-4 text-[#0037b0]" />
+                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
+                  03 · Sound Field Station
                 </span>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full border border-gold-vow/40 bg-gold-vow/10 text-gold-vow">
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-medium">
                 {receipt.soundPrescription.signatureCode}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2.5 rounded-xl border border-white/10 bg-black/40">
-                <div className="text-[10px] font-mono text-[#8f897d]">CHAMBER</div>
-                <div className="font-serif text-sm text-gold-bright font-semibold mt-0.5">
+              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
+                <div className="text-[9.5px] font-mono text-[#5e606e]">CHAMBER</div>
+                <div className="font-serif text-sm text-[#0037b0] font-semibold mt-0.5">
                   {receipt.soundPrescription.chamber}
                 </div>
-                <div className="text-[10px] font-mono text-[#a8a29e]">
+                <div className="text-[10px] font-mono text-[#5e606e]">
                   {receipt.soundPrescription.lineage}
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl border border-white/10 bg-black/40">
-                <div className="text-[10px] font-mono text-[#8f897d]">CARRIER ROOT</div>
-                <div className="font-mono text-sm text-[#f5f2ea] font-bold mt-0.5">
+              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
+                <div className="text-[9.5px] font-mono text-[#5e606e]">CARRIER ROOT</div>
+                <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
                   {receipt.soundPrescription.rootHz} Hz
                 </div>
-                <div className="text-[10px] font-mono text-emerald-400">
+                <div className="text-[10px] font-mono text-[#166534] font-medium">
                   +{receipt.soundPrescription.binauralHz} Hz Binaural
                 </div>
               </div>
-              <div className="p-2.5 rounded-xl border border-white/10 bg-black/40">
-                <div className="text-[10px] font-mono text-[#8f897d]">PARTIALS</div>
-                <div className="font-mono text-sm text-[#f5f2ea] font-bold mt-0.5">
+              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
+                <div className="text-[9.5px] font-mono text-[#5e606e]">PARTIALS</div>
+                <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
                   {receipt.soundPrescription.overtones.length} Voices
                 </div>
-                <div className="text-[10px] font-mono text-[#a8a29e]">
+                <div className="text-[10px] font-mono text-[#5e606e]">
                   + Planetary Bells
                 </div>
               </div>
             </div>
 
-            {/* Live Oscilloscope Monitor */}
-            <div className="relative h-16 rounded-xl border border-gold-vow/25 bg-[#05070a] overflow-hidden flex items-center justify-center">
+            {/* Live Oscilloscope Monitor — intentionally dark optical phosphor screen */}
+            <div className="relative h-16 rounded border border-[#1f2433] bg-[#0a0e17] overflow-hidden flex items-center justify-center">
               <canvas ref={canvasRef} width={360} height={64} className="w-full h-full" />
               {!isListening && (
-                <div className="absolute inset-0 flex items-center justify-center text-[11px] font-mono text-[#8f897d] gap-2">
-                  <Radio className="w-3.5 h-3.5 text-gold-vow/60" />
-                  <span>PICK UP HANDSET OR PUT ON HEADPHONES TO MONITOR</span>
+                <div className="absolute inset-0 flex items-center justify-center text-[10.5px] font-mono text-[#a6a39a] gap-2 px-3 text-center">
+                  <Radio className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />
+                  <span>PUT ON HEADPHONES TO MONITOR LIVE SOUND FIELD</span>
                 </div>
               )}
             </div>
@@ -1128,31 +1145,31 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={toggleHeadphoneListen}
-                className={`py-3 px-3 rounded-xl font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer ${
+                className={`min-h-[42px] py-2.5 px-3 rounded font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   isListening
-                    ? 'bg-rose-500/20 border border-rose-400 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.3)]'
-                    : 'bg-gold-vow/15 border border-gold-vow/50 text-gold-bright hover:bg-gold-vow/25'
+                    ? 'bg-[#b51d04] border border-[#b51d04] text-white hover:bg-[#961703]'
+                    : 'bg-[#e9eefb] border border-[#b8c8ef] text-[#0037b0] hover:bg-[#dce5f9]'
                 }`}
               >
-                <Headphones className={`w-4 h-4 ${isListening ? 'animate-pulse' : ''}`} />
-                <span>{isListening ? 'Hang Up Handset' : 'Listen in Headphones'}</span>
+                <Headphones className="w-4 h-4" />
+                <span>{isListening ? 'Stop Monitor' : 'Listen Live'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleDownloadWav}
                 disabled={isRenderingWav}
-                className="py-3 px-3 rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] hover:border-gold-vow/40 font-mono text-xs text-[#f5f2ea] uppercase tracking-wider flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50"
+                className="min-h-[42px] py-2.5 px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-xs text-[#141413] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isRenderingWav ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-gold-vow" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[#0037b0]" />
                     <span>Synthesizing…</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-gold-vow" />
-                    <span>Download .WAV Field</span>
+                    <Download className="w-4 h-4 text-[#0037b0]" />
+                    <span>Download .WAV</span>
                   </>
                 )}
               </button>
@@ -1162,21 +1179,21 @@ export default function VendingKiosk() {
 
         {/* RIGHT COLUMN: THE 80MM THERMAL RECEIPT DISPENSER CHUTE */}
         <div className="lg:col-span-7 flex flex-col items-center">
-          {/* Recessed Brass Thermal Printer Mouth */}
-          <div className="w-full max-w-[430px] rounded-t-2xl border-2 border-[#3a3222] bg-gradient-to-b from-[#1e1b16] to-[#0d0c09] p-3.5 shadow-[0_14px_30px_rgba(0,0,0,0.85)] relative z-20 print:hidden">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#a3967a] mb-2 px-1">
+          {/* Recessed Machined Thermal Printer Mouth */}
+          <div className="w-full max-w-[430px] rounded-t-lg border border-[#2d2e33] bg-[#1c1d21] p-3.5 shadow-[0_10px_24px_rgba(20,20,19,0.22)] relative z-20 print:hidden">
+            <div className="flex items-center justify-between text-[10px] font-mono text-[#c5c2b9] mb-2 px-1">
               <span className="flex items-center gap-1.5">
                 <span className={`w-2 h-2 rounded-full ${isPrintingReceipt || isCalibratingHold ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
                 {isCalibratingHold
-                  ? 'PHASE 1 · SOUNDING 108 SEATS & AI ALCHEMY…'
+                  ? 'PHASE 1 · SOUNDING 108 SEATS…'
                   : isPrintingReceipt
-                    ? 'PHASE 2 · STEPPER FEED ACTIVE · 203 DPI'
+                    ? 'PHASE 2 · STEPPER FEED · 203 DPI'
                     : 'THERMAL HEAD READY · 80MM ROLL'}
               </span>
-              <span>EPSON ESC/POS COMPATIBLE</span>
+              <span>ESC/POS READY</span>
             </div>
             {/* The dark paper slot opening */}
-            <div className="h-3.5 w-full rounded-full bg-[#040404] border border-gold-vow/25 shadow-inner" />
+            <div className="h-3 w-full rounded-full bg-[#09090b] border border-white/10 shadow-inner" />
           </div>
 
           {/* THE EXTRUDED 80MM THERMAL RECEIPT */}
@@ -1189,7 +1206,7 @@ export default function VendingKiosk() {
                   : '14000px',
               transition: isPrintingReceipt || isCalibratingHold ? 'none' : 'max-height 0.4s ease-out',
             }}
-            className="w-full max-w-[424px] overflow-hidden -mt-1.5 relative z-10 shadow-[0_25px_70px_rgba(0,0,0,0.85)] print:max-w-none print:w-[80mm] print:shadow-none print:m-0"
+            className="w-full max-w-[424px] overflow-hidden -mt-1.5 relative z-10 shadow-[0_18px_48px_rgba(20,20,19,0.16)] border-x border-[#c9c6be]/60 print:max-w-none print:w-[80mm] print:shadow-none print:border-0 print:m-0"
           >
             <article
               id="galactic-thermal-receipt"
@@ -1709,7 +1726,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handlePrintThermal}
-                className="py-2.5 px-2.5 rounded-xl border border-gold-vow/40 bg-gold-vow/15 text-gold-bright hover:bg-gold-vow/25 font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] hover:bg-[#dce5f9] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 title="Standard 80mm OS Print Dialog"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1719,7 +1736,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleHardwareEscPosPrint}
-                className="py-2.5 px-2.5 rounded-xl border border-emerald-400/40 bg-emerald-400/10 text-emerald-200 hover:bg-emerald-400/20 font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 title="Direct WebUSB / WebSerial ESC/POS Hardware Thermal Printer (Epson / Star)"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1729,33 +1746,33 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleDownloadTxt}
-                className="py-2.5 px-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-[#f5f2ea] hover:border-gold-vow/40 font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5 text-gold-vow" />
+                <FileText className="w-3.5 h-3.5 text-[#0037b0]" />
                 <span>.TXT Slip</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyTxt}
-                className="py-2.5 px-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-[#f5f2ea] hover:border-gold-vow/40 font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                {copiedSlip ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5 text-gold-vow" />}
+                {copiedSlip ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 text-[#0037b0]" />}
                 <span>{copiedSlip ? 'Copied!' : 'Copy'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={triggerReceiptFeed}
-                className="py-2.5 px-2.5 rounded-xl border border-white/15 bg-white/[0.04] text-[#f5f2ea] hover:border-gold-vow/40 font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-gold-vow" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#0037b0]" />
                 <span>Re-Feed</span>
               </button>
             </div>
 
             {printerStatusMsg && (
-              <div className="text-center text-[10.5px] font-mono text-gold-bright bg-gold-vow/10 border border-gold-vow/30 rounded-xl py-1.5 px-3">
+              <div className="text-center text-[10.5px] font-mono text-[#0037b0] bg-[#e9eefb] border border-[#b8c8ef] rounded py-1.5 px-3">
                 {printerStatusMsg}
               </div>
             )}
