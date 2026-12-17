@@ -1,8 +1,9 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { BookOpen, Printer, Sparkles, Orbit } from 'lucide-react'
+import { BookOpen, Printer, Sparkles, Orbit, Waypoints } from 'lucide-react'
 
 const tools = [
+  { id: 'walk', label: 'Walk', icon: Waypoints },
   { id: 'reading', label: 'Reading', icon: Sparkles },
   { id: 'vending', label: 'Print folio', icon: Printer },
   { id: 'codex', label: 'Library', icon: BookOpen },
@@ -14,8 +15,15 @@ export default function FloatingDock() {
   return (
     <nav aria-label="Codex tools" className="astrolabe-tools print:hidden">
       {tools.map(({ id, label, icon: Icon }) => (
-        <button key={id} type="button" onClick={() => setActiveTab(id)} aria-current={activeTab === id ? 'page' : undefined} className={activeTab === id ? 'is-active' : ''}>
-          <Icon size={15} strokeWidth={1.6} /><span>{label}</span>
+        <button
+          key={id}
+          type="button"
+          onClick={() => setActiveTab(id)}
+          aria-current={activeTab === id ? 'page' : undefined}
+          className={activeTab === id ? 'is-active' : ''}
+        >
+          <Icon size={15} strokeWidth={1.6} />
+          <span>{label}</span>
         </button>
       ))}
     </nav>

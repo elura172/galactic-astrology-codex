@@ -26,6 +26,288 @@ export const CHORD_RATIOS = {
   Mirror: { ratio: 3 / 2, label: '3:2 · Perfect Fifth Axis (180°)', angle: 180 },
 }
 
+export const SEAT_INTERVALS = [
+  { ratio: 1, label: '1:1 · Unison' },
+  { ratio: 9 / 8, label: '9:8 · Whole Step' },
+  { ratio: 5 / 4, label: '5:4 · Just Third' },
+  { ratio: 4 / 3, label: '4:3 · Vow Fourth' },
+  { ratio: 3 / 2, label: '3:2 · Mirror Fifth' },
+  { ratio: 8 / 5, label: '8:5 · Golden Sixth' },
+  { ratio: 16 / 9, label: '16:9 · Seventh' },
+  { ratio: 2, label: '2:1 · Octave' },
+  { ratio: 9 / 4, label: '9:4 · Ninth' },
+]
+
+export function seatAcousticProfile(glyph, groups = []) {
+  if (!glyph) {
+    return {
+      chamber: "Om'Mir",
+      lineage: 'Pleiades',
+      rootHz: 107.0,
+      bellBaseHz: 214.0,
+      seatHz: 214.0,
+      ratioLabel: '1:1 · Unison',
+      binauralHz: 7.83,
+      domain: 'Earth Grid & Fundamental Pulse',
+    }
+  }
+  const group = groups[glyph.groupIndex]
+  const lineage = group?.lineage || 'Pleiades'
+  const info = CHAMBER_MAP[lineage] || CHAMBER_MAP.Pleiades
+  const within = ((glyph.number - 1) % 9 + 9) % 9
+  const interval = SEAT_INTERVALS[within] || SEAT_INTERVALS[0]
+  // Lift sub-165 Hz roots up one octave for clear acoustic bell resonance while retaining exact chamber root
+  const bellBaseHz = info.hz < 165 ? info.hz * 2 : info.hz
+  const seatHz = Number((bellBaseHz * interval.ratio).toFixed(2))
+
+  return {
+    chamber: info.chamber,
+    lineage,
+    rootHz: info.hz,
+    bellBaseHz: Number(bellBaseHz.toFixed(2)),
+    seatHz,
+    ratioLabel: interval.label,
+    binauralHz: info.binaural,
+    domain: info.domain,
+  }
+}
+
+export function collectNineSeams(glyphs = []) {
+  const byName = new Map()
+  const pairs = []
+  for (const glyph of glyphs) {
+    if (!glyph?.seam) continue
+    const existing = byName.get(glyph.name)
+    if (existing) {
+      pairs.push({
+        id: `${existing.number}-${glyph.number}`,
+        name: glyph.name,
+        first: existing,
+        second: glyph,
+      })
+    } else {
+      byName.set(glyph.name, glyph)
+    }
+  }
+  return pairs
+}
+
+let sharedAstrolabeCtx = null
+
+function getAstrolabeAudioContext() {
+  if (typeof window === 'undefined') return null
+  const AudioCtx = window.AudioContext || window.webkitAudioContext
+  if (!AudioCtx) return null
+  if (!sharedAstrolabeCtx || sharedAstrolabeCtx.state === 'closed') {
+    sharedAstrolabeCtx = new AudioCtx()
+  }
+  if (sharedAstrolabeCtx.state === 'suspended') {
+    sharedAstrolabeCtx.resume().catch(() => {})
+  }
+  return sharedAstrolabeCtx
+}
+
+function strikeHarmonicBell(ctx, freqHz, { startOffset = 0, duration = 2.4, volume = 0.14, pan = 0 } = {}) {
+  const now = ctx.currentTime + startOffset
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(Math.min(3200, freqHz * 4.5), now)
+  filter.frequency.exponentialRampToValueAtTime(Math.max(420, freqHz * 1.4), now + duration)
+
+  const env = ctx.createGain()
+  env.gain.setValueAtTime(0.0001, now)
+  env.gain.linearRampToValueAtTime(volume, now + 0.022)
+  env.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+
+  const osc1 = ctx.createOscillator()
+  osc1.type = 'sine'
+  osc1.frequency.setValueAtTime(freqHz, now)
+
+  const osc2 = ctx.createOscillator()
+  const osc2Gain = ctx.createGain()
+  osc2.type = 'triangle'
+  osc2.frequency.setValueAtTime(freqHz * 2, now)
+  osc2Gain.gain.setValueAtTime(0.16, now)
+
+  const osc3 = ctx.createOscillator()
+  const osc3Gain = ctx.createGain()
+  osc3.type = 'sine'
+  osc3.frequency.setValueAtTime(freqHz * 3, now)
+  osc3Gain.gain.setValueAtTime(0.045, now)
+
+  osc1.connect(filter)
+  osc2.connect(osc2Gain).connect(filter)
+  osc3.connect(osc3Gain).connect(filter)
+
+  if (typeof ctx.createStereoPanner === 'function') {
+    const panner = ctx.createStereoPanner()
+    panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), now)
+    filter.connect(env).connect(panner).connect(ctx.destination)
+  } else {
+    filter.connect(env).connect(ctx.destination)
+  }
+
+  osc1.start(now)
+  osc2.start(now)
+  osc3.start(now)
+  osc1.stop(now + duration + 0.08)
+  osc2.stop(now + duration + 0.08)
+  osc3.stop(now + duration + 0.08)
+}
+
+export function playSeatBell(profile, { isSeam = false, counterpartHz = null } = {}) {
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx || !profile) return
+  strikeHarmonicBell(ctx, profile.seatHz, { duration: 2.3, volume: 0.13, pan: isSeam ? -0.25 : 0 })
+  // Subtle warm chamber root underneath
+  if (profile.rootHz && Math.abs(profile.rootHz - profile.seatHz) > 20) {
+    strikeHarmonicBell(ctx, profile.rootHz, { duration: 2.6, volume: 0.055, pan: 0 })
+  }
+  // Nine-Seam echo: answer across the dodecahedron 170ms later
+  if (isSeam && counterpartHz) {
+    strikeHarmonicBell(ctx, counterpartHz, { startOffset: 0.17, duration: 2.5, volume: 0.085, pan: 0.28 })
+  }
+}
+
+export function playChordInterval(baseHz, chordName) {
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx) return
+  const spec = CHORD_RATIOS[chordName] || CHORD_RATIOS.Vow
+  const root = baseHz < 165 ? baseHz * 2 : baseHz
+  strikeHarmonicBell(ctx, root, { startOffset: 0, duration: 2.6, volume: 0.11, pan: -0.22 })
+  strikeHarmonicBell(ctx, root * spec.ratio, { startOffset: 0.12, duration: 2.8, volume: 0.12, pan: 0.22 })
+}
+
+export function playFiveChordArpeggio(baseHz, { onStep, onComplete, stepDelayMs = 460 } = {}) {
+  const ctx = getAstrolabeAudioContext()
+  const root = baseHz < 165 ? baseHz * 2 : baseHz
+  const order = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror']
+  const pans = [-0.45, -0.22, 0, 0.22, 0.45]
+  const timers = []
+  let cancelled = false
+
+  if (ctx) {
+    strikeHarmonicBell(ctx, root, { startOffset: 0, duration: 3.6, volume: 0.11, pan: 0 })
+  }
+  if (onStep) onStep('Root', -1)
+
+  order.forEach((chordName, idx) => {
+    const t = setTimeout(() => {
+      if (cancelled) return
+      const spec = CHORD_RATIOS[chordName]
+      if (ctx && spec) {
+        strikeHarmonicBell(ctx, root * spec.ratio, {
+          startOffset: 0,
+          duration: 3.2 - idx * 0.18,
+          volume: chordName === 'Vow' ? 0.13 : 0.095,
+          pan: pans[idx],
+        })
+      }
+      if (onStep) onStep(chordName, idx)
+    }, (idx + 1) * stepDelayMs)
+    timers.push(t)
+  })
+
+  const doneTimer = setTimeout(() => {
+    if (!cancelled && onComplete) onComplete()
+  }, (order.length + 2) * stepDelayMs)
+  timers.push(doneTimer)
+
+  return () => {
+    cancelled = true
+    timers.forEach(clearTimeout)
+  }
+}
+
+export function playGateWalkTone(gateStep) {
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx || !gateStep) return
+  if (gateStep.silent) {
+    // Xy'Mir measured stillness — soft low breath whisper at 107Hz (-32dB)
+    strikeHarmonicBell(ctx, 107.0, { duration: 1.1, volume: 0.018, pan: 0 })
+    return
+  }
+  const info = CHAMBER_MAP[gateStep.lineage] || CHAMBER_MAP.Pleiades
+  const base = info.hz < 165 ? info.hz * 2 : info.hz
+  const isUpper = gateStep.course === 'upper'
+  const freq = isUpper ? base * 1.25 : base
+  strikeHarmonicBell(ctx, freq, {
+    duration: 2.2,
+    volume: 0.115,
+    pan: isUpper ? 0.18 : -0.18,
+  })
+  if (gateStep.contacts?.length > 1) {
+    strikeHarmonicBell(ctx, freq * (4 / 3), {
+      startOffset: 0.14,
+      duration: 2.0,
+      volume: 0.065,
+      pan: isUpper ? -0.15 : 0.15,
+    })
+  }
+}
+
+export function createChamberDrone(profile) {
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx || !profile) return { stop: () => {} }
+
+  const now = ctx.currentTime
+  const master = ctx.createGain()
+  master.gain.setValueAtTime(0.0001, now)
+  master.gain.linearRampToValueAtTime(0.11, now + 1.2)
+  master.connect(ctx.destination)
+
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(680, now)
+  filter.connect(master)
+
+  const left = ctx.createOscillator()
+  const right = ctx.createOscillator()
+  const fifth = ctx.createOscillator()
+  const fifthGain = ctx.createGain()
+
+  left.type = 'sine'
+  right.type = 'sine'
+  fifth.type = 'triangle'
+  left.frequency.setValueAtTime(profile.rootHz, now)
+  right.frequency.setValueAtTime(profile.rootHz + (profile.binauralHz || 4.5), now)
+  fifth.frequency.setValueAtTime(profile.rootHz * 1.5, now)
+  fifthGain.gain.setValueAtTime(0.14, now)
+
+  if (typeof ctx.createStereoPanner === 'function') {
+    const lp = ctx.createStereoPanner()
+    const rp = ctx.createStereoPanner()
+    lp.pan.setValueAtTime(-0.55, now)
+    rp.pan.setValueAtTime(0.55, now)
+    left.connect(lp).connect(filter)
+    right.connect(rp).connect(filter)
+  } else {
+    left.connect(filter)
+    right.connect(filter)
+  }
+  fifth.connect(fifthGain).connect(filter)
+
+  left.start(now)
+  right.start(now)
+  fifth.start(now)
+
+  return {
+    stop: () => {
+      try {
+        const t = ctx.currentTime
+        master.gain.cancelScheduledValues(t)
+        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), t)
+        master.gain.exponentialRampToValueAtTime(0.0001, t + 0.55)
+        setTimeout(() => {
+          ;[left, right, fifth].forEach(o => {
+            try { o.stop() } catch {}
+          })
+        }, 620)
+      } catch {}
+    },
+  }
+}
+
 export function deriveSoundFieldPrescription(readingData, majorPlacements = []) {
   if (!readingData) {
     return {

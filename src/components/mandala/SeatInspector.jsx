@@ -1,7 +1,8 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
-import { X, ArrowRight, Compass, ArrowUpRight } from 'lucide-react'
+import { seatAcousticProfile, playSeatBell, playChordInterval } from '../../sound-field'
+import { X, ArrowRight, Compass, ArrowUpRight, Volume2 } from 'lucide-react'
 
 export default function SeatInspector({ onClose }) {
   const {
@@ -10,13 +11,24 @@ export default function SeatInspector({ onClose }) {
     selectedGlyph,
     groups,
     setActiveTab,
+    soundingEnabled,
   } = useCodex()
+
+  const acoustic = useMemo(
+    () => seatAcousticProfile(selectedGlyph, groups),
+    [selectedGlyph, groups]
+  )
 
   if (!selectedGlyph) return null
 
   const face = groups[selectedGlyph.groupIndex]
   const seamSeat = selectedGlyph.seam ? seamCounterpart(selectedGlyph, glyphs) : null
   const destinations = chordDestinations(selectedGlyph, glyphs)
+
+  const handleStrikeSeat = () => {
+    const counterpartHz = seamSeat ? seatAcousticProfile(seamSeat, groups).seatHz : null
+    playSeatBell(acoustic, { isSeam: selectedGlyph.seam, counterpartHz })
+  }
 
   return (
     <aside
@@ -56,18 +68,35 @@ export default function SeatInspector({ onClose }) {
         )}
       </div>
 
-      {/* Face & Lineage Station */}
-      <div className="py-3.5 border-b border-[#dfdcd4] flex items-center justify-between gap-3 text-xs font-mono">
-        <div className="min-w-0">
-          <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Lineage Face</span>
-          <span className="text-[#141413] font-medium block truncate">
-            {face?.name} ({face?.lineage})
+      {/* Face, Gate Axis & Chamber Frequency */}
+      <div className="py-3.5 border-b border-[#dfdcd4] space-y-2.5 text-xs font-mono">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Lineage Face</span>
+            <span className="text-[#141413] font-medium block truncate">
+              {face?.name} ({face?.lineage})
+            </span>
+          </div>
+          <div className="text-right shrink-0">
+            <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Gate Axis</span>
+            <span className="text-[#0037b0] font-medium">{face?.gate}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleStrikeSeat}
+          className="w-full px-2.5 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/60 text-[11px] font-mono text-[#343438] hover:text-[#0037b0] flex items-center justify-between transition-colors cursor-pointer"
+          title="Strike this seat's chamber resonance bell"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
+            <span>{acoustic.chamber} · {acoustic.rootHz} Hz</span>
           </span>
-        </div>
-        <div className="text-right shrink-0">
-          <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Gate Axis</span>
-          <span className="text-[#0037b0] font-medium">{face?.gate}</span>
-        </div>
+          <span className="text-[10px] text-[#5e606e]">
+            {acoustic.seatHz} Hz ({acoustic.ratioLabel.split('·')[0].trim()})
+          </span>
+        </button>
       </div>
 
       {/* Seam Counterpart Notice */}
@@ -83,7 +112,15 @@ export default function SeatInspector({ onClose }) {
           </div>
           <button
             type="button"
-            onClick={() => setSelectedSeat(seamSeat.number)}
+            onClick={() => {
+              setSelectedSeat(seamSeat.number)
+              if (soundingEnabled) {
+                playSeatBell(seatAcousticProfile(seamSeat, groups), {
+                  isSeam: true,
+                  counterpartHz: acoustic.seatHz,
+                })
+              }
+            }}
             className="p-1.5 rounded border border-[#e7b5ab] bg-white hover:bg-[#b51d04] text-[#b51d04] hover:text-white transition-colors cursor-pointer shrink-0"
             title="Jump to seam counterpart"
             aria-label="Jump to seam counterpart"
@@ -153,7 +190,10 @@ export default function SeatInspector({ onClose }) {
                 <button
                   key={`${chord.name}-${glyph.number}`}
                   type="button"
-                  onClick={() => setSelectedSeat(glyph.number)}
+                  onClick={() => {
+                    if (soundingEnabled) playChordInterval(acoustic.rootHz, chord.name)
+                    setSelectedSeat(glyph.number)
+                  }}
                   className="flex items-center justify-between gap-2 p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">

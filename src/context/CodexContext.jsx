@@ -104,6 +104,8 @@ export function CodexProvider({ children }) {
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
   const [activeHighlight, setActiveHighlight] = useState(null) // { type: 'seat'|'node'|'planet'|'chord', id: string|number }
+  const [soundingEnabled, setSoundingEnabled] = useState(false)
+  const [chamberNotes, setChamberNotes] = useState({}) // { [seatNumber]: string } kept in session memory only
 
   // Sky & Calculation state
   const [skyMode, setSkyMode] = useState('birth') // 'live' | 'birth'
@@ -553,6 +555,10 @@ export function CodexProvider({ children }) {
     setSelectedLineage,
     activeHighlight,
     setActiveHighlight,
+    soundingEnabled,
+    setSoundingEnabled,
+    chamberNotes,
+    setChamberNotes,
     skyMode,
     setSkyMode,
     skyTimestamp,
