@@ -25,6 +25,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const shellPath = join(root, 'phone-shell/shell.html')
 const enginePath = join(root, 'dist-phone/codex-data.js')
 const componentPath = join(root, 'dist-phone/canvas-component.patched.html')
+const splashPath = join(root, 'phone-shell/splash-bg.webp')
 const outPath = join(root, 'public/phone/index.html')
 
 // The uuid the shell's ext_resources map assigns to `codexData`. Read from the
@@ -35,6 +36,15 @@ function engineUuid(shell) {
   const entry = list.find(item => item.id === 'codexData')
   if (!entry) throw new Error('The shell declares no "codexData" resource — is phone-shell/shell.html the right export?')
   return entry.uuid
+}
+
+// The uuid of the splash background <img> inside the Threshold screen. Read from
+// the component rather than hard-coded, so a shell re-export that renumbers
+// assets still resolves the right manifest entry.
+function splashUuid(component) {
+  const match = /data-screen-label="Threshold"[\s\S]*?<img\b[^>]*\bsrc="([^"]+)"/.exec(component)
+  if (!match) throw new Error('The component has no Threshold splash <img> — is dist-phone/canvas-component.patched.html current?')
+  return match[1]
 }
 
 function sectionMatch(shell, type) {
@@ -72,6 +82,14 @@ const manifest = JSON.parse(section(shell, 'manifest'))
 if (!manifest[uuid]) throw new Error(`The manifest has no entry for the engine (${uuid}).`)
 manifest[uuid] = { ...manifest[uuid], compressed: true, data: gzipSync(engine, { level: 9 }).toString('base64') }
 
+let splashId = null
+if (existsSync(splashPath)) {
+  splashId = splashUuid(component)
+  if (!manifest[splashId]) throw new Error(`The manifest has no entry for the Threshold splash image (${splashId}).`)
+  const splash = readFileSync(splashPath)
+  manifest[splashId] = { ...manifest[splashId], mime: 'image/webp', compressed: false, data: splash.toString('base64') }
+}
+
 // Replace the component first, then re-locate the manifest block in the edited
 // document — the earlier splice moves every offset after it.
 const templateSpan = sectionMatch(shell, 'template')
@@ -99,3 +117,4 @@ writeFileSync(outPath, out)
 console.log(`wrote ${outPath}`)
 console.log(`  ${(out.length / 1048576).toFixed(2)} MB · engine ${(engine.length / 1024).toFixed(1)} KB · component ${(component.length / 1024).toFixed(1)} KB`)
 console.log(`  engine resource: ${uuid}`)
+if (splashId) console.log(`  splash resource: ${splashId} (image/webp)`)
