@@ -6,17 +6,25 @@ import { createHash } from 'node:crypto'
 
 // Vercel's deployment filesystem is read-only. Keep its opportunistic cache in
 // the function's writable temp directory; local development keeps the repo cache.
-const synthesisCacheDir = process.env.VERCEL
-  ? new URL('file:///tmp/codex-synthesis-cache/')
-  : new URL('../.cache/synthesis/', import.meta.url)
+export const VERCEL_TOTAL_BUDGET_MS = 52_000
+export const VERCEL_ATTEMPT_TIMEOUT_MS = 16_000
+export const LOCAL_ATTEMPT_TIMEOUT_MS = 28_000
 
-function loadLocalEnvKeys() {
+function defaultSynthesisCacheDir(isVercel) {
+  return isVercel
+    ? new URL('file:///tmp/codex-synthesis-cache/').pathname
+    : new URL('../.cache/synthesis/', import.meta.url).pathname
+}
+
+function loadLocalEnvKeys(env = process.env, { loadEnvFiles = true } = {}) {
   const keys = {
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
-    OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY || '',
-    DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY || '',
-    LM_STUDIO_URL: process.env.LM_STUDIO_URL || 'http://127.0.0.1:1234/v1',
+    GEMINI_API_KEY: env.GEMINI_API_KEY || '',
+    OPENROUTER_API_KEY: env.OPENROUTER_API_KEY || '',
+    DEEPSEEK_API_KEY: env.DEEPSEEK_API_KEY || '',
+    LM_STUDIO_URL: env.LM_STUDIO_URL || 'http://127.0.0.1:1234/v1',
   }
+
+  if (!loadEnvFiles) return keys
 
   const candidatePaths = [
     new URL('../.env.local', import.meta.url).pathname,
@@ -178,19 +186,35 @@ function extractJsonObject(rawText) {
   }
 }
 
-async function callGemini({ apiKey, model, userPrompt }) {
+async function callGemini({
+  apiKey,
+  model,
+  userPrompt,
+  isVercel = false,
+  fetchImpl = fetch,
+  timeoutMs,
+  sleep = ms => new Promise(r => setTimeout(r, ms)),
+  getRemainingMs = () => Infinity,
+}) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
   let lastError = null
 
-  const retryLimit = process.env.VERCEL ? 1 : 2
+  const retryLimit = isVercel ? 1 : 2
   for (let attempt = 0; attempt < retryLimit; attempt += 1) {
     if (attempt > 0) {
-      await new Promise(r => setTimeout(r, 900))
+      if (getRemainingMs() <= 900) break
+      await sleep(900)
     }
-    const response = await fetch(url, {
+    const remaining = getRemainingMs()
+    if (remaining <= 0) {
+      lastError = new Error('Stage-2 AI synthesis exceeded the time budget.')
+      break
+    }
+    const effectiveTimeout = Math.max(1, Math.floor(Math.min(timeoutMs, remaining)))
+    const response = await fetchImpl(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
+      signal: AbortSignal.timeout(effectiveTimeout),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -216,13 +240,22 @@ async function callGemini({ apiKey, model, userPrompt }) {
   throw lastError
 }
 
-async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, providerName }) {
+async function callOpenAiCompatible({
+  baseUrl,
+  apiKey,
+  model,
+  userPrompt,
+  providerName,
+  fetchImpl = fetch,
+  timeoutMs,
+}) {
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
+  const effectiveTimeout = Math.max(1, Math.floor(timeoutMs))
+  const response = await fetchImpl(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers,
-    signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
+    signal: AbortSignal.timeout(effectiveTimeout),
     body: JSON.stringify({
       model,
       temperature: 0.78,
@@ -245,8 +278,35 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
   }
 }
 
-export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false }) {
-  await mkdir(synthesisCacheDir, { recursive: true })
+export async function runStage2Alchemist({
+  packet,
+  preferredEngine = 'auto',
+  bypassCache = false,
+  fetchImpl = fetch,
+  cacheDir = null,
+  fsOps = null,
+  env = process.env,
+  loadEnvFiles = true,
+  now = () => Date.now(),
+  totalBudgetMs = null,
+  attemptTimeoutMs = null,
+  sleep = ms => new Promise(r => setTimeout(r, ms)),
+}) {
+  const isVercel = Boolean(env?.VERCEL)
+  const fs = {
+    mkdir: fsOps?.mkdir || mkdir,
+    readFile: fsOps?.readFile || readFile,
+    writeFile: fsOps?.writeFile || writeFile,
+  }
+  const resolvedCacheDir = cacheDir
+    ? (cacheDir instanceof URL ? cacheDir.pathname : String(cacheDir))
+    : defaultSynthesisCacheDir(isVercel)
+
+  try {
+    await fs.mkdir(resolvedCacheDir, { recursive: true })
+  } catch {
+    // Cache directory creation is opportunistic and non-fatal.
+  }
 
   // Deterministic cache key from the chart's courts + lattice + perspective + engine
   const fingerprintPayload = JSON.stringify({
@@ -254,104 +314,169 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
     perspective: packet.perspective,
     courts: (packet.synthesizedCourts || []).map(c => [
       c.planetName,
-      c.courtiers.map(m => `${m.name}:${m.orbLabel}`),
+      (c.courtiers || []).map(m => `${m.name}:${m.orbLabel}`),
     ]),
     lattice: (packet.eclipticLattice || []).map(g => [
       g.family,
-      g.aspects.map(a => `${a.pairTitle}:${a.orbLabel}`),
+      (g.aspects || []).map(a => `${a.pairTitle}:${a.orbLabel}`),
     ]),
   })
   const hash = createHash('sha256').update(fingerprintPayload).digest('hex').slice(0, 20)
-  const cachePath = join(synthesisCacheDir.pathname, `stage2_${hash}.json`)
+  const cachePath = join(resolvedCacheDir, `stage2_${hash}.json`)
 
   if (!bypassCache) {
     try {
-      const cached = JSON.parse(await readFile(cachePath, 'utf8'))
+      const cached = JSON.parse(await fs.readFile(cachePath, 'utf8'))
       return { ...cached, cached: true }
     } catch {
       // cache miss
     }
   }
 
-  const keys = loadLocalEnvKeys()
+  const keys = loadLocalEnvKeys(env, { loadEnvFiles })
   const userPrompt = buildUserPrompt(packet)
 
+  const effectiveTotalBudgetMs =
+    totalBudgetMs ?? (isVercel ? VERCEL_TOTAL_BUDGET_MS : Infinity)
+  const effectiveAttemptTimeoutMs =
+    attemptTimeoutMs ?? (isVercel ? VERCEL_ATTEMPT_TIMEOUT_MS : LOCAL_ATTEMPT_TIMEOUT_MS)
+  const deadlineMs = Number.isFinite(effectiveTotalBudgetMs)
+    ? now() + effectiveTotalBudgetMs
+    : Infinity
+  const getRemainingMs = () => (Number.isFinite(deadlineMs) ? deadlineMs - now() : Infinity)
+
   const attempts = []
-  const allowLocalEngine = !process.env.VERCEL
+  const queuedKeys = new Set()
+  const queueAttempt = (attemptKey, fn) => {
+    if (queuedKeys.has(attemptKey)) return
+    queuedKeys.add(attemptKey)
+    attempts.push(fn)
+  }
+
+  const allowLocalEngine = !isVercel
 
   if (preferredEngine === 'lmstudio' && allowLocalEngine) {
-    attempts.push(() =>
+    queueAttempt('lm-studio-local:gemma-4-e4b-it', timeoutMs =>
       callOpenAiCompatible({
         baseUrl: keys.LM_STUDIO_URL,
         apiKey: 'lm-studio',
         model: 'gemma-4-e4b-it',
         userPrompt,
         providerName: 'lm-studio-local',
-      })
+        fetchImpl,
+        timeoutMs,
+      }),
     )
   } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
+    queueAttempt('openrouter:openrouter/free', timeoutMs =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
         model: 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
-      })
+        fetchImpl,
+        timeoutMs,
+      }),
     )
   }
 
   // Default fallback chain: Gemini 3 Flash Preview -> Gemini Flash Lite Latest -> OpenRouter -> Local LM Studio
   if (keys.GEMINI_API_KEY) {
-    attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt })
+    queueAttempt('gemini:gemini-3-flash-preview', timeoutMs =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: 'gemini-3-flash-preview',
+        userPrompt,
+        isVercel,
+        fetchImpl,
+        timeoutMs,
+        sleep,
+        getRemainingMs,
+      }),
     )
-    attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
+    queueAttempt('gemini:gemini-flash-lite-latest', timeoutMs =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: 'gemini-flash-lite-latest',
+        userPrompt,
+        isVercel,
+        fetchImpl,
+        timeoutMs,
+        sleep,
+        getRemainingMs,
+      }),
     )
   }
 
   if (keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
+    queueAttempt('openrouter:openrouter/free', timeoutMs =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
         model: 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
-      })
+        fetchImpl,
+        timeoutMs,
+      }),
     )
   }
 
   if (allowLocalEngine) {
-    attempts.push(() =>
+    queueAttempt('lm-studio-local:local-model', timeoutMs =>
       callOpenAiCompatible({
         baseUrl: keys.LM_STUDIO_URL,
         apiKey: 'lm-studio',
         model: 'local-model',
         userPrompt,
         providerName: 'lm-studio-local',
-      })
+        fetchImpl,
+        timeoutMs,
+      }),
     )
+  }
+
+  if (!attempts.length) {
+    const error = new Error('AI synthesis is not configured for this deployment.')
+    error.code = 'AI_NOT_CONFIGURED'
+    error.status = 503
+    throw error
   }
 
   const errors = []
   for (const attempt of attempts) {
+    const remainingMs = getRemainingMs()
+    if (remainingMs <= 0) {
+      errors.push('Stage-2 AI synthesis exceeded the time budget.')
+      break
+    }
+    const perAttemptTimeout = Math.min(effectiveAttemptTimeoutMs, remainingMs)
+    let result
     try {
-      const result = await attempt()
-      const payload = {
-        ok: true,
-        stage: 2,
-        provider: result.provider,
-        model: result.modelUsed,
-        generatedAt: new Date().toISOString(),
-        synthesis: result.parsed,
-      }
-      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
-      return { ...payload, cached: false }
+      result = await attempt(perAttemptTimeout)
     } catch (err) {
       errors.push(err.message)
+      continue
     }
+
+    const payload = {
+      ok: true,
+      stage: 2,
+      provider: result.provider,
+      model: result.modelUsed,
+      generatedAt: new Date(now()).toISOString(),
+      synthesis: result.parsed,
+    }
+
+    try {
+      await fs.mkdir(resolvedCacheDir, { recursive: true })
+      await fs.writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
+    } catch {
+      // Cache write failure is non-fatal; never discard a valid AI synthesis response.
+    }
+
+    return { ...payload, cached: false }
   }
 
   throw new Error(`All Stage-2 AI engines failed: ${errors.join(' | ')}`)
