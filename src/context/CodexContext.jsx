@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
 import {
@@ -118,7 +118,7 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
-  const [abortController, setAbortController] = useState(null)
+  const abortControllerRef = useRef(null)
 
   // Birth chart parameters (Defaulting to Waterworks Toronto coordinates for kiosk readiness)
   const [birthParams, setBirthParams] = useState({
@@ -342,7 +342,7 @@ export function CodexProvider({ children }) {
 
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return
+    if (!aiSynthesisEnabled || !stage1ReadingData?.deepSynthesis) return null
     const targetKey = stage1ReadingData.chartKey
     const engine = engineOverride || aiEnginePreference
 
@@ -386,7 +386,7 @@ export function CodexProvider({ children }) {
     } finally {
       setIsSynthesizingAi(false)
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [aiSynthesisEnabled, stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
   // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles
   useEffect(() => {
@@ -406,11 +406,11 @@ export function CodexProvider({ children }) {
     persp = perspective,
     engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
   } = {}) => {
-    if (abortController) {
-      abortController.abort()
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
     }
     const controller = new AbortController()
-    setAbortController(controller)
+    abortControllerRef.current = controller
     setIsCalculating(true)
     setProgressMsg('Attuning to the celestial ephemeris…')
 
@@ -469,6 +469,10 @@ export function CodexProvider({ children }) {
         sourceLabel = instantResult.source
       }
 
+      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+        return
+      }
+
       setSkyPlacements(glyphPlacements)
       setMajorPlacements(majors)
       setEphemerisSource(sourceLabel)
@@ -507,9 +511,16 @@ export function CodexProvider({ children }) {
         })
       }
 
-      setProgressMsg('')
-      setIsCalculating(false)
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null
+        setProgressMsg('')
+        setIsCalculating(false)
+      }
     } catch (err) {
+      if (abortControllerRef.current !== controller) {
+        return
+      }
+      abortControllerRef.current = null
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
@@ -518,7 +529,7 @@ export function CodexProvider({ children }) {
       }
       setIsCalculating(false)
     }
-  }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
+  }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
 
   // Auto-calculate initial natal chart on mount
   useEffect(() => {

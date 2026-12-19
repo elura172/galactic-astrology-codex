@@ -1152,7 +1152,7 @@ export default function HeliocentricOrrery3D() {
       sceneData,
       dodecahedron,
       showNodes: showVowNodes,
-      showCanonicalGates: wheelAnchorMode === 'canonical',
+      showCanonicalGates: wheelAnchorMode === 'canonical' || wheelAnchorMode === 'both',
       showGlyphs,
       showDodecahedron,
       hitRadiusScale: 1.15,
@@ -1164,8 +1164,12 @@ export default function HeliocentricOrrery3D() {
     const wasMoved = dragRef.current.moved
     dragRef.current.active = false
 
-    if (!wasMoved && e.changedTouches == null) {
-      const { mx, my, width, height } = getCanvasRelativeCoords(e.clientX, e.clientY)
+    if (!wasMoved) {
+      const point = e.changedTouches?.[0] || e
+      const clientX = point?.clientX
+      const clientY = point?.clientY
+      if (typeof clientX !== 'number' || typeof clientY !== 'number') return
+      const { mx, my, width, height } = getCanvasRelativeCoords(clientX, clientY)
       const hit = pickSceneTarget({
         mx,
         my,
@@ -1173,7 +1177,7 @@ export default function HeliocentricOrrery3D() {
         sceneData,
         dodecahedron,
         showNodes: showVowNodes,
-        showCanonicalGates: wheelAnchorMode === 'canonical',
+        showCanonicalGates: wheelAnchorMode === 'canonical' || wheelAnchorMode === 'both',
         showGlyphs,
         showDodecahedron,
         hitRadiusScale: 1.25,
