@@ -60,7 +60,7 @@ export default function SeatInspector({ onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center p-1.5 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] transition-colors cursor-pointer shrink-0"
             aria-label="Close seat inspection"
           >
             <X className="w-4 h-4" />
@@ -86,7 +86,7 @@ export default function SeatInspector({ onClose }) {
         <button
           type="button"
           onClick={handleStrikeSeat}
-          className="w-full px-2.5 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/60 text-[11px] font-mono text-[#343438] hover:text-[#0037b0] flex items-center justify-between transition-colors cursor-pointer"
+          className="touch-target w-full px-2.5 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/60 text-[11px] font-mono text-[#343438] hover:text-[#0037b0] flex items-center justify-between transition-colors cursor-pointer"
           title="Strike this seat's chamber resonance bell"
         >
           <span className="inline-flex items-center gap-1.5">
@@ -121,7 +121,7 @@ export default function SeatInspector({ onClose }) {
                 })
               }
             }}
-            className="p-1.5 rounded border border-[#e7b5ab] bg-white hover:bg-[#b51d04] text-[#b51d04] hover:text-white transition-colors cursor-pointer shrink-0"
+            className="touch-target inline-flex items-center justify-center p-1.5 rounded border border-[#e7b5ab] bg-white hover:bg-[#b51d04] text-[#b51d04] hover:text-white transition-colors cursor-pointer shrink-0"
             title="Jump to seam counterpart"
             aria-label="Jump to seam counterpart"
           >
@@ -161,7 +161,7 @@ export default function SeatInspector({ onClose }) {
         <button
           type="button"
           onClick={() => setActiveTab('chamber')}
-          className="w-full min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-xs font-mono text-[#141413] flex items-center justify-between transition-colors cursor-pointer"
+          className="touch-target w-full min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-xs font-mono text-[#141413] flex items-center justify-between transition-colors cursor-pointer"
         >
           <span>Enter Astral Chamber</span>
           <ArrowUpRight className="w-3.5 h-3.5" />
@@ -194,7 +194,7 @@ export default function SeatInspector({ onClose }) {
                     if (soundingEnabled) playChordInterval(acoustic.rootHz, chord.name)
                     setSelectedSeat(glyph.number)
                   }}
-                  className="flex items-center justify-between gap-2 p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] transition-colors text-left group cursor-pointer"
+                  className="touch-target flex items-center justify-between gap-2 p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
                     <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}`}>

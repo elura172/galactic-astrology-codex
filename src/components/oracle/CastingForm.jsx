@@ -184,7 +184,7 @@ export default function CastingForm({ embedded = false }) {
           <button
             type="button"
             onClick={() => setSkyMode('live')}
-            className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
+            className={`touch-target min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'live'
                 ? 'bg-[#0037b0] text-white font-medium shadow-xs'
                 : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
@@ -195,7 +195,7 @@ export default function CastingForm({ embedded = false }) {
           <button
             type="button"
             onClick={() => setSkyMode('birth')}
-            className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
+            className={`touch-target min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'birth'
                 ? 'bg-[#0037b0] text-white font-medium shadow-xs'
                 : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
@@ -206,7 +206,7 @@ export default function CastingForm({ embedded = false }) {
         </div>
 
         {/* Celestial Frame Selector */}
-        <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-md border border-[#dfdcd4] bg-[#faf8f4]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-[#dfdcd4] bg-[#faf8f4]">
           <span className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5">
             <Orbit className="w-3.5 h-3.5 text-[#5800c0]" />
             Reference Frame
@@ -215,7 +215,7 @@ export default function CastingForm({ embedded = false }) {
             <button
               type="button"
               onClick={() => setPerspective('geocentric')}
-              className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
+              className={`touch-target inline-flex items-center justify-center px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'geocentric'
                   ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
                   : 'text-[#5e606e] hover:text-[#141413]'
@@ -226,7 +226,7 @@ export default function CastingForm({ embedded = false }) {
             <button
               type="button"
               onClick={() => setPerspective('heliocentric')}
-              className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
+              className={`touch-target inline-flex items-center justify-center px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'heliocentric'
                   ? 'bg-[#f3ecfc] text-[#5800c0] font-semibold'
                   : 'text-[#5e606e] hover:text-[#141413]'
@@ -256,7 +256,7 @@ export default function CastingForm({ embedded = false }) {
                 required
                 value={momentDate}
                 onChange={(e) => setMomentDate(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="touch-target w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
             </div>
 
@@ -272,7 +272,7 @@ export default function CastingForm({ embedded = false }) {
                 <button
                   type="button"
                   onClick={setNow}
-                  className="text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
+                  className="touch-target inline-flex items-center justify-center px-2 sm:px-0 text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
                 >
                   Set Now
                 </button>
@@ -283,7 +283,7 @@ export default function CastingForm({ embedded = false }) {
                 disabled={isUnknownTime}
                 value={isUnknownTime ? '12:00' : momentTime}
                 onChange={(e) => setMomentTime(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
+                className="touch-target w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
               />
             </div>
           </div>
@@ -300,7 +300,7 @@ export default function CastingForm({ embedded = false }) {
               id="casting-time-confidence"
               value={birthParams.confidence}
               onChange={(e) => setBirthParams(prev => ({ ...prev, confidence: e.target.value }))}
-              className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
+              className="touch-target w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
             >
               <option value="exact">Exact · House angles included</option>
               <option value="approximate">Approximate · Angles marked provisional</option>
@@ -333,7 +333,7 @@ export default function CastingForm({ embedded = false }) {
                   setCityQuery(e.target.value)
                 }}
                 onKeyDown={handleCityKeyDown}
-                className="w-full min-h-[42px] pl-3 pr-9 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="touch-target w-full min-h-[42px] pl-3 pr-11 sm:pr-9 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
 
               {isSearchingCities ? (
@@ -348,7 +348,7 @@ export default function CastingForm({ embedded = false }) {
                     setDropdownOpen(false)
                   }}
                   aria-label="Clear city search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
+                  className="touch-target inline-flex items-center justify-center absolute right-0 sm:right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
