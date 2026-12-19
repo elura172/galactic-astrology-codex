@@ -9,7 +9,17 @@
 // app itself; they are sent anyway so the canvas editor (a different origin)
 // can point `ephemerisEndpoint` here while a design is being worked on.
 
-import { CENTERS, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
+import {
+  CENTERS,
+  DEFAULT_ATTEMPT_TIMEOUT_MS,
+  DEFAULT_BATCH_DEADLINE_MS,
+  classifyProxyError,
+  fetchHorizonsWithRetry,
+  horizonsUrl,
+  mapConcurrent,
+  parseHorizonsPlacement,
+  validationError,
+} from '../server/horizons.js'
 
 // A placement for a fixed body at a fixed instant never changes, so anything
 // already fetched can be answered from memory. Per-instance and lost on a cold
@@ -27,32 +37,29 @@ const CORS = {
 
 function validate(body) {
   const timestamp = new Date(body?.timestamp)
-  if (!Number.isFinite(timestamp.getTime())) throw new Error('A valid ISO timestamp is required.')
-  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new Error('Supply between 1 and 110 bodies.')
+  if (!Number.isFinite(timestamp.getTime())) throw validationError('A valid ISO timestamp is required.')
+  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw validationError('Supply between 1 and 110 bodies.')
   body.bodies.forEach(item => {
-    if (!/^\d+;?$/.test(item?.command)) throw new Error('Every body requires a numeric Horizons command.')
+    if (!/^\d+;?$/.test(item?.command)) throw validationError('Every body requires a numeric Horizons command.')
   })
   const frame = body.frame || body.center || 'heliocentric'
-  if (!CENTERS[frame]) throw new Error('Frame must be heliocentric or geocentric.')
+  if (!CENTERS[frame]) throw validationError('Frame must be heliocentric or geocentric.')
   return { timestamp: timestamp.toISOString(), bodies: body.bodies, frame }
 }
 
-async function placement(body, timestamp, frame) {
+async function placement(body, timestamp, frame, { deadlineAt, attemptTimeoutMs = DEFAULT_ATTEMPT_TIMEOUT_MS, signal } = {}) {
   const key = `${body.command}|${timestamp}|${frame}`
   const cached = memo.get(key)
   if (cached) return { ...cached, seat: body.seat ?? null, name: body.name ?? null }
 
-  // Horizons is a shared public service and throttles a burst; a 429 or a 5xx
-  // means wait, not fail. Without this one throttled body fails a whole batch,
-  // which the client then reports as a lost reading.
-  let payload
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (attempt - 1)))
-    const response = await fetch(horizonsUrl(body.command, timestamp, frame), { signal: AbortSignal.timeout(20000) })
-    if (response.ok) { payload = await response.json(); break }
-    if (response.status !== 429 && response.status < 500) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
-    if (attempt === 2) throw new Error(`Horizons is unavailable (HTTP ${response.status}).`)
-  }
+  // Horizons is a shared public service and throttles a burst; a 429, 5xx,
+  // network drop, or timeout means wait within the batch budget, not fail.
+  const payload = await fetchHorizonsWithRetry(horizonsUrl(body.command, timestamp, frame), {
+    attempts: 3,
+    attemptTimeoutMs,
+    deadlineAt,
+    signal,
+  })
   const position = parseHorizonsPlacement(payload)
   const result = {
     command: body.command, ...position, timestamp,
@@ -68,21 +75,31 @@ export default async function handler(request, response) {
 
   if (request.method === 'OPTIONS') return response.status(204).end()
   if (request.method === 'GET') return response.status(200).json({ ok: true, service: 'codex-ephemeris', cached: memo.size })
-  if (request.method !== 'POST') return response.status(405).json({ error: 'Method not allowed.' })
+  if (request.method !== 'POST') {
+    response.setHeader('cache-control', 'no-store')
+    return response.status(405).json({ error: 'Method not allowed.' })
+  }
 
+  const batchController = new AbortController()
   try {
     const body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
     const input = validate(body)
+    const deadlineAt = Date.now() + DEFAULT_BATCH_DEADLINE_MS
     // Two at a time: Horizons is a shared public service and the client already
     // batches, so this stays polite without making a reading feel slow.
-    const placements = await mapConcurrent(input.bodies, 2, item => placement(item, input.timestamp, input.frame))
+    const placements = await mapConcurrent(input.bodies, 2, item => placement(item, input.timestamp, input.frame, {
+      deadlineAt,
+      signal: batchController.signal,
+    }))
     // An ephemeris for a past instant is immutable; let the CDN and the browser
     // keep it. Readings for "now" vary by the minute, which the timestamp in the
     // request body already distinguishes.
     response.setHeader('cache-control', 'public, max-age=31536000, immutable')
     return response.status(200).json({ timestamp: input.timestamp, frame: input.frame, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
+    batchController.abort()
+    const { status, message } = classifyProxyError(error)
     response.setHeader('cache-control', 'no-store')
-    return response.status(400).json({ error: error.message })
+    return response.status(status).json({ error: message })
   }
 }
