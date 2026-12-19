@@ -7,13 +7,12 @@ const SIGNS_SHORT = ['ARI', 'TAU', 'GEM', 'CAN', 'LEO', 'VIR', 'LIB', 'SCO', 'SA
 export function formatDegreeShort(longitude) {
   if (!Number.isFinite(longitude)) return '---'
   const norm = ((longitude % 360) + 360) % 360
-  const signIdx = Math.floor(norm / 30)
-  const degInSign = norm % 30
-  const deg = Math.floor(degInSign)
-  const min = Math.round((degInSign - deg) * 60)
-  const adjDeg = min === 60 ? deg + 1 : deg
-  const adjMin = min === 60 ? 0 : min
-  return `${String(adjDeg).padStart(2, '0')}°${String(adjMin).padStart(2, '0')}' ${SIGNS_SHORT[signIdx]}`
+  const totalMinutes = Math.round(norm * 60) % (360 * 60)
+  const signIdx = Math.floor(totalMinutes / (30 * 60))
+  const minInSign = totalMinutes % (30 * 60)
+  const deg = Math.floor(minInSign / 60)
+  const min = minInSign % 60
+  return `${String(deg).padStart(2, '0')}°${String(min).padStart(2, '0')}' ${SIGNS_SHORT[signIdx]}`
 }
 
 function hashString(str) {

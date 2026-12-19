@@ -129,7 +129,7 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
 
   const T = (jd - JD_J2000) / 36525
   const earth = helioXYZ(PLANET_ELEMENTS[2], T)
-  const prec = 1.39775 * T
+  const prec = isHelio ? 0 : 1.39775 * T
 
   const eclipticFromVec = (v) => {
     const lon = normalizeLongitude((Math.atan2(v[1], v[0]) * R2D) + prec)

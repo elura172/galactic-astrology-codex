@@ -16,7 +16,8 @@ function sanitizeForEscPos(text) {
     .replace(/[—–]/g, '-')
     .replace(/°/g, ' deg ')
     .replace(/\s+deg\s+/g, 'deg ')
-    .replace(/ë/g, 'e')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^\x20-\x7E\n]/g, '')
 }
 
