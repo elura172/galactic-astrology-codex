@@ -308,6 +308,7 @@ export default function VendingKiosk() {
   const [cityQuery, setCityQuery] = useState(birthParams.city || 'Toronto, Ontario, Canada')
   const [citySuggestions, setCitySuggestions] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [activeCityIndex, setActiveCityIndex] = useState(-1)
   const [paperStockId, setPaperStockId] = useState('bone')
   const [soundEffectsMuted, setSoundEffectsMuted] = useState(false)
   const [kioskFullscreen, setKioskFullscreen] = useState(false)
@@ -333,6 +334,9 @@ export default function VendingKiosk() {
   const canvasRef = useRef(null)
   const animFrameRef = useRef(null)
   const dropdownRef = useRef(null)
+  const fullscreenButtonRef = useRef(null)
+
+  const isCityListboxOpen = dropdownOpen && citySuggestions.length > 0
 
   const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
 
@@ -370,15 +374,20 @@ export default function VendingKiosk() {
   useEffect(() => {
     if (!dropdownOpen || !cityQuery || cityQuery.trim().length < 2) {
       setCitySuggestions([])
+      setActiveCityIndex(-1)
       return
     }
     let cancelled = false
     const trimmed = cityQuery.trim()
     setCitySuggestions(searchOfflineCities(trimmed, { limit: 6 }))
+    setActiveCityIndex(-1)
     const timer = setTimeout(async () => {
       try {
         const results = await searchCities(trimmed, { limit: 6 })
-        if (!cancelled && results?.length) setCitySuggestions(results)
+        if (!cancelled && results?.length) {
+          setCitySuggestions(results)
+          setActiveCityIndex(-1)
+        }
       } catch {
         // Offline suggestions already shown
       }
@@ -393,11 +402,34 @@ export default function VendingKiosk() {
     const handleOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false)
+        setActiveCityIndex(-1)
       }
     }
     document.addEventListener('mousedown', handleOutside)
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
+
+  // Dismiss city dropdown first, otherwise exit fullscreen dialog on Escape and restore focus
+  useEffect(() => {
+    if (!kioskFullscreen) return
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (isCityListboxOpen) {
+        e.preventDefault()
+        setDropdownOpen(false)
+        setActiveCityIndex(-1)
+        return
+      }
+      setDropdownOpen(false)
+      setActiveCityIndex(-1)
+      setKioskFullscreen(false)
+      requestAnimationFrame(() => {
+        fullscreenButtonRef.current?.focus()
+      })
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [kioskFullscreen, isCityListboxOpen])
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -635,6 +667,25 @@ export default function VendingKiosk() {
       placeResolved: city,
     }))
     setDropdownOpen(false)
+    setActiveCityIndex(-1)
+  }
+
+  const handleCityKeyDown = (e) => {
+    if (!isCityListboxOpen) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveCityIndex(prev => (prev < 0 ? 0 : (prev + 1) % citySuggestions.length))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveCityIndex(prev => (prev <= 0 ? citySuggestions.length - 1 : prev - 1))
+    } else if (e.key === 'Enter' && activeCityIndex >= 0 && citySuggestions[activeCityIndex]) {
+      e.preventDefault()
+      handleSelectCity(citySuggestions[activeCityIndex])
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setDropdownOpen(false)
+      setActiveCityIndex(-1)
+    }
   }
 
   // Toggle live Headphone / Handset Sound Field
@@ -749,7 +800,12 @@ export default function VendingKiosk() {
   }
 
   return (
-    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}>
+    <div
+      role={kioskFullscreen ? 'dialog' : undefined}
+      aria-modal={kioskFullscreen ? 'true' : undefined}
+      aria-label={kioskFullscreen ? 'Galactic Ephemeris & Sound Field Dispenser Kiosk' : undefined}
+      className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}
+    >
       {/* Top Kiosk Marquee Banner */}
       <div className="mb-6 rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3.5">
@@ -775,6 +831,8 @@ export default function VendingKiosk() {
           <button
             type="button"
             onClick={() => setSoundEffectsMuted(m => !m)}
+            aria-label={soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}
+            aria-pressed={!soundEffectsMuted}
             className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Toggle mechanical printer stepper sound"
           >
@@ -783,6 +841,7 @@ export default function VendingKiosk() {
           </button>
 
           <button
+            ref={fullscreenButtonRef}
             type="button"
             onClick={() => setKioskFullscreen(f => !f)}
             className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
@@ -844,11 +903,15 @@ export default function VendingKiosk() {
 
             {/* Seeker Stamp */}
             <div>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <label
+                htmlFor="kiosk-seeker-name"
+                className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+              >
                 <User className="w-3.5 h-3.5 text-[#0037b0]" />
                 Seeker Name / Receipt Stamp
               </label>
               <input
+                id="kiosk-seeker-name"
                 type="text"
                 maxLength={28}
                 value={seekerName}
@@ -861,11 +924,15 @@ export default function VendingKiosk() {
             {/* Date & Time Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <label
+                  htmlFor="kiosk-birth-date"
+                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+                >
                   <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
                   Birth Date
                 </label>
                 <input
+                  id="kiosk-birth-date"
                   type="date"
                   required
                   value={momentDate}
@@ -875,11 +942,15 @@ export default function VendingKiosk() {
               </div>
 
               <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <label
+                  htmlFor="kiosk-local-time"
+                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+                >
                   <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
                   Exact Local Time
                 </label>
                 <input
+                  id="kiosk-local-time"
                   type="time"
                   required
                   value={momentTime}
@@ -891,36 +962,69 @@ export default function VendingKiosk() {
 
             {/* Birthplace City Search */}
             <div className="relative" ref={dropdownRef}>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <label
+                htmlFor="kiosk-birthplace-city"
+                className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+              >
                 <MapPin className="w-3.5 h-3.5 text-[#0037b0]" />
                 Birthplace City
               </label>
               <input
+                id="kiosk-birthplace-city"
                 type="text"
                 autoComplete="off"
+                role="combobox"
+                aria-expanded={isCityListboxOpen}
+                aria-autocomplete="list"
+                aria-controls="kiosk-city-listbox"
+                aria-activedescendant={
+                  isCityListboxOpen && activeCityIndex >= 0
+                    ? `kiosk-city-option-${activeCityIndex}`
+                    : undefined
+                }
                 value={cityQuery}
                 onFocus={() => cityQuery.trim().length >= 2 && setDropdownOpen(true)}
                 onChange={(e) => {
                   setCityQuery(e.target.value)
                   setDropdownOpen(true)
+                  setActiveCityIndex(-1)
                 }}
+                onKeyDown={handleCityKeyDown}
                 placeholder="Search city (e.g. Toronto, Kyoto, Paris)"
                 className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
 
-              {dropdownOpen && citySuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]">
-                  {citySuggestions.map((city, idx) => (
-                    <button
-                      key={`${city.name}-${idx}`}
-                      type="button"
-                      onClick={() => handleSelectCity(city)}
-                      className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
-                    >
-                      <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
-                      <span className="text-[10.5px] text-[#5e606e] shrink-0">{city.timezone}</span>
-                    </button>
-                  ))}
+              {isCityListboxOpen && (
+                <div
+                  id="kiosk-city-listbox"
+                  role="listbox"
+                  aria-label="Birthplace city suggestions"
+                  className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]"
+                >
+                  {citySuggestions.map((city, idx) => {
+                    const isActive = idx === activeCityIndex
+                    return (
+                      <button
+                        key={`${city.name}-${idx}`}
+                        id={`kiosk-city-option-${idx}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        onMouseEnter={() => setActiveCityIndex(idx)}
+                        onClick={() => handleSelectCity(city)}
+                        className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[#e9eefb] text-[#0037b0]'
+                            : 'bg-white text-[#141413] hover:bg-[#e9eefb] hover:text-[#0037b0]'
+                        }`}
+                      >
+                        <span className="font-medium truncate">{city.displayName || city.name}</span>
+                        <span className={`text-[10.5px] shrink-0 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}>
+                          {city.timezone}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               )}
 
@@ -933,10 +1037,17 @@ export default function VendingKiosk() {
             {/* Frame & Paper Stock Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
+                <span
+                  id="kiosk-celestial-frame-label"
+                  className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5"
+                >
                   Celestial Frame
-                </label>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]">
+                </span>
+                <div
+                  role="group"
+                  aria-labelledby="kiosk-celestial-frame-label"
+                  className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]"
+                >
                   <button
                     type="button"
                     onClick={() => {
@@ -989,10 +1100,14 @@ export default function VendingKiosk() {
               </div>
 
               <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
+                <label
+                  htmlFor="kiosk-paper-roll"
+                  className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5"
+                >
                   Thermal Paper Roll
                 </label>
                 <select
+                  id="kiosk-paper-roll"
                   value={paperStockId}
                   onChange={(e) => setPaperStockId(e.target.value)}
                   className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
@@ -1048,8 +1163,12 @@ export default function VendingKiosk() {
                 </span>
               </div>
 
+              <label htmlFor="kiosk-ai-engine" className="sr-only">
+                AI Engine
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select
+                  id="kiosk-ai-engine"
                   value={aiEnginePreference}
                   onChange={(e) => {
                     const nextEngine = e.target.value
