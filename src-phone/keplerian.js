@@ -1,3 +1,5 @@
+import { julianDate } from '../src/chart.js'
+
 // --- Real planetary positions: JPL approximate Keplerian elements (1800-2050), geocentric ecliptic of date ---
 const PLANET_ELEMENTS = [
   ['Mercury', 0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],

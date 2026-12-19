@@ -1,3 +1,5 @@
+import { conjunction, decagonalChord } from '../src/astrology.js'
+
 // Deterministic sample chart (golden-angle spread). Illustrative only — never a real sky.
 export function computeSampleReading(glyphs) {
   const lonByName = new Map()
