@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -9,6 +9,206 @@ import { createHash } from 'node:crypto'
 const synthesisCacheDir = process.env.VERCEL
   ? new URL('file:///tmp/codex-synthesis-cache/')
   : new URL('../.cache/synthesis/', import.meta.url)
+
+const ALLOWED_PERSPECTIVES = new Set(['geocentric', 'heliocentric'])
+const ALLOWED_SKY_MODES = new Set(['birth', 'live'])
+const ALLOWED_ENGINES = new Set(['auto', 'openrouter', 'lmstudio'])
+const MAX_CACHE_ENTRIES = 200
+
+export class PacketValidationError extends Error {
+  constructor(message) {
+    super(message)
+    this.name = 'PacketValidationError'
+    this.statusCode = 400
+  }
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function validateString(value, fieldName, { required = false, maxLength = 200, defaultValue = '' } = {}) {
+  if (value === undefined || value === null) {
+    if (required) throw new PacketValidationError(`${fieldName} is required.`)
+    return defaultValue
+  }
+  if (typeof value !== 'string') {
+    throw new PacketValidationError(`${fieldName} must be a string.`)
+  }
+  if (value.length > maxLength) {
+    throw new PacketValidationError(`${fieldName} exceeds maximum length of ${maxLength} characters.`)
+  }
+  return value
+}
+
+function validateStringOrNumber(value, fieldName, { maxLength = 40, defaultValue = '' } = {}) {
+  if (value === undefined || value === null) return defaultValue
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new PacketValidationError(`${fieldName} must be a finite number or string.`)
+    const str = String(value)
+    if (str.length > maxLength) {
+      throw new PacketValidationError(`${fieldName} exceeds maximum length of ${maxLength} characters.`)
+    }
+    return str
+  }
+  return validateString(value, fieldName, { maxLength, defaultValue })
+}
+
+function validateEnum(value, fieldName, allowedSet, defaultValue) {
+  if (value === undefined || value === null || value === '') return defaultValue
+  if (typeof value !== 'string' || !allowedSet.has(value)) {
+    throw new PacketValidationError(`${fieldName} must be one of: ${[...allowedSet].join(', ')}.`)
+  }
+  return value
+}
+
+export function validateSynthesisPacket(packet) {
+  if (!isPlainObject(packet)) {
+    throw new PacketValidationError('A valid synthesis packet object is required.')
+  }
+
+  const perspective = validateEnum(packet.perspective, 'perspective', ALLOWED_PERSPECTIVES, 'geocentric')
+  const skyMode = validateEnum(packet.skyMode, 'skyMode', ALLOWED_SKY_MODES, 'birth')
+  const braidLineageName = validateString(packet.braidLineageName, 'braidLineageName', { maxLength: 80 })
+  const echoLineageName = validateString(packet.echoLineageName, 'echoLineageName', { maxLength: 80 })
+  const speakingGatesSummary = validateString(packet.speakingGatesSummary, 'speakingGatesSummary', { maxLength: 1200 })
+  const dualMirrorSummary = validateString(packet.dualMirrorSummary, 'dualMirrorSummary', { maxLength: 1500 })
+
+  const rawCourts = packet.synthesizedCourts ?? []
+  if (!Array.isArray(rawCourts)) {
+    throw new PacketValidationError('synthesizedCourts must be an array.')
+  }
+  if (rawCourts.length > 20) {
+    throw new PacketValidationError('synthesizedCourts exceeds maximum of 20 items.')
+  }
+  const synthesizedCourts = rawCourts.map((court, i) => {
+    if (!isPlainObject(court)) {
+      throw new PacketValidationError(`synthesizedCourts[${i}] must be an object.`)
+    }
+    const rawCourtiers = court.courtiers ?? []
+    if (!Array.isArray(rawCourtiers)) {
+      throw new PacketValidationError(`synthesizedCourts[${i}].courtiers must be an array.`)
+    }
+    if (rawCourtiers.length > 40) {
+      throw new PacketValidationError(`synthesizedCourts[${i}].courtiers exceeds maximum of 40 items.`)
+    }
+    return {
+      planetName: validateString(court.planetName, `synthesizedCourts[${i}].planetName`, { required: true, maxLength: 60 }),
+      planetSubtitle: validateString(court.planetSubtitle, `synthesizedCourts[${i}].planetSubtitle`, { maxLength: 160 }),
+      courtiers: rawCourtiers.map((member, j) => {
+        if (!isPlainObject(member)) {
+          throw new PacketValidationError(`synthesizedCourts[${i}].courtiers[${j}] must be an object.`)
+        }
+        return {
+          name: validateString(member.name, `synthesizedCourts[${i}].courtiers[${j}].name`, { required: true, maxLength: 80 }),
+          cat: validateStringOrNumber(member.cat, `synthesizedCourts[${i}].courtiers[${j}].cat`, { maxLength: 40 }),
+          orbLabel: validateString(member.orbLabel, `synthesizedCourts[${i}].courtiers[${j}].orbLabel`, { maxLength: 30 }),
+          tier: validateString(member.tier, `synthesizedCourts[${i}].courtiers[${j}].tier`, { maxLength: 40 }),
+          epithet: validateString(member.epithet, `synthesizedCourts[${i}].courtiers[${j}].epithet`, { maxLength: 160 }),
+          office: validateString(member.office, `synthesizedCourts[${i}].courtiers[${j}].office`, { maxLength: 300 }),
+        }
+      }),
+    }
+  })
+
+  const rawLattice = packet.eclipticLattice ?? []
+  if (!Array.isArray(rawLattice)) {
+    throw new PacketValidationError('eclipticLattice must be an array.')
+  }
+  if (rawLattice.length > 10) {
+    throw new PacketValidationError('eclipticLattice exceeds maximum of 10 groups.')
+  }
+  const eclipticLattice = rawLattice.map((group, i) => {
+    if (!isPlainObject(group)) {
+      throw new PacketValidationError(`eclipticLattice[${i}] must be an object.`)
+    }
+    const rawAspects = group.aspects ?? []
+    if (!Array.isArray(rawAspects)) {
+      throw new PacketValidationError(`eclipticLattice[${i}].aspects must be an array.`)
+    }
+    if (rawAspects.length > 20) {
+      throw new PacketValidationError(`eclipticLattice[${i}].aspects exceeds maximum of 20 items.`)
+    }
+    return {
+      family: validateString(group.family, `eclipticLattice[${i}].family`, { required: true, maxLength: 40 }),
+      title: validateString(group.title, `eclipticLattice[${i}].title`, { maxLength: 160 }),
+      aspects: rawAspects.map((aspect, j) => {
+        if (!isPlainObject(aspect)) {
+          throw new PacketValidationError(`eclipticLattice[${i}].aspects[${j}] must be an object.`)
+        }
+        return {
+          pairTitle: validateString(aspect.pairTitle, `eclipticLattice[${i}].aspects[${j}].pairTitle`, { required: true, maxLength: 120 }),
+          orbLabel: validateString(aspect.orbLabel, `eclipticLattice[${i}].aspects[${j}].orbLabel`, { maxLength: 30 }),
+          headline: validateString(aspect.headline, `eclipticLattice[${i}].aspects[${j}].headline`, { maxLength: 300 }),
+        }
+      }),
+    }
+  })
+
+  const validateConjunctionList = (rawList, fieldName) => {
+    const list = rawList ?? []
+    if (!Array.isArray(list)) {
+      throw new PacketValidationError(`${fieldName} must be an array.`)
+    }
+    if (list.length > 20) {
+      throw new PacketValidationError(`${fieldName} exceeds maximum of 20 items.`)
+    }
+    return list.map((item, i) => {
+      if (!isPlainObject(item)) {
+        throw new PacketValidationError(`${fieldName}[${i}] must be an object.`)
+      }
+      return {
+        title: validateString(item.title, `${fieldName}[${i}].title`, { required: true, maxLength: 160 }),
+        prose: validateString(item.prose, `${fieldName}[${i}].prose`, { maxLength: 1200 }),
+      }
+    })
+  }
+
+  const tightConjunctions = validateConjunctionList(packet.tightConjunctions, 'tightConjunctions')
+  const workingConjunctions = validateConjunctionList(packet.workingConjunctions, 'workingConjunctions')
+
+  return {
+    perspective,
+    skyMode,
+    braidLineageName,
+    echoLineageName,
+    speakingGatesSummary,
+    dualMirrorSummary,
+    synthesizedCourts,
+    eclipticLattice,
+    tightConjunctions,
+    workingConjunctions,
+  }
+}
+
+async function pruneCacheDirectory(dirPath, maxEntries = MAX_CACHE_ENTRIES) {
+  try {
+    const entries = (await readdir(dirPath)).filter(name => name.startsWith('stage2_') && name.endsWith('.json'))
+    if (entries.length <= maxEntries) return
+    const withMtime = await Promise.all(
+      entries.map(async name => {
+        const fullPath = join(dirPath, name)
+        try {
+          const info = await stat(fullPath)
+          return { fullPath, mtimeMs: info.mtimeMs }
+        } catch {
+          return null
+        }
+      })
+    )
+    const valid = withMtime.filter(Boolean).sort((a, b) => a.mtimeMs - b.mtimeMs)
+    const excess = valid.length - maxEntries
+    for (let i = 0; i < excess; i += 1) {
+      try {
+        await unlink(valid[i].fullPath)
+      } catch {
+        // ignore concurrent deletion
+      }
+    }
+  } catch {
+    // cache pruning is best-effort
+  }
+}
 
 function loadLocalEnvKeys() {
   const keys = {
@@ -113,10 +313,10 @@ Return ONLY valid JSON matching this exact structure (no markdown fences needed,
   ]
 }`
 
-function buildUserPrompt(packet) {
+export function buildUserPrompt(packet) {
   const courtsText = (packet.synthesizedCourts || [])
     .map(c => {
-      const members = c.courtiers
+      const members = (c.courtiers || [])
         .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
         .join('; ')
       return `- ${c.planetName}'s Court (${c.planetSubtitle}): ${members}`
@@ -125,7 +325,7 @@ function buildUserPrompt(packet) {
 
   const latticeText = (packet.eclipticLattice || [])
     .flatMap(g =>
-      g.aspects.map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
+      (g.aspects || []).map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
     )
     .join('\n')
 
@@ -158,6 +358,20 @@ ${tightText || 'None under 1°'}
 ${workingText || 'None in 1°–2.6° range'}
 
 Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
+}
+
+export function computeStage2CacheKey({ packet, userPrompt, preferredEngine = 'auto' }) {
+  const normalizedEngine = validateEnum(preferredEngine, 'preferredEngine', ALLOWED_ENGINES, 'auto')
+  const renderedPrompt = typeof userPrompt === 'string'
+    ? userPrompt
+    : buildUserPrompt(validateSynthesisPacket(packet))
+
+  const fingerprintPayload = JSON.stringify({
+    engine: normalizedEngine,
+    systemPrompt: SYSTEM_PROMPT,
+    userPrompt: renderedPrompt,
+  })
+  return createHash('sha256').update(fingerprintPayload).digest('hex')
 }
 
 function extractJsonObject(rawText) {
@@ -245,24 +459,17 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
   }
 }
 
-export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false }) {
-  await mkdir(synthesisCacheDir, { recursive: true })
+export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false, cacheDir = null }) {
+  const validatedPacket = validateSynthesisPacket(packet)
+  const normalizedEngine = validateEnum(preferredEngine, 'preferredEngine', ALLOWED_ENGINES, 'auto')
+  const effectiveCacheDir = cacheDir || synthesisCacheDir.pathname
 
-  // Deterministic cache key from the chart's courts + lattice + perspective + engine
-  const fingerprintPayload = JSON.stringify({
-    engine: preferredEngine,
-    perspective: packet.perspective,
-    courts: (packet.synthesizedCourts || []).map(c => [
-      c.planetName,
-      c.courtiers.map(m => `${m.name}:${m.orbLabel}`),
-    ]),
-    lattice: (packet.eclipticLattice || []).map(g => [
-      g.family,
-      g.aspects.map(a => `${a.pairTitle}:${a.orbLabel}`),
-    ]),
-  })
-  const hash = createHash('sha256').update(fingerprintPayload).digest('hex').slice(0, 20)
-  const cachePath = join(synthesisCacheDir.pathname, `stage2_${hash}.json`)
+  await mkdir(effectiveCacheDir, { recursive: true })
+
+  // Build the full rendered prompt before deriving the cache key so every interpolated field is hashed.
+  const userPrompt = buildUserPrompt(validatedPacket)
+  const hash = computeStage2CacheKey({ userPrompt, preferredEngine: normalizedEngine })
+  const cachePath = join(effectiveCacheDir, `stage2_${hash}.json`)
 
   if (!bypassCache) {
     try {
@@ -274,12 +481,11 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
   }
 
   const keys = loadLocalEnvKeys()
-  const userPrompt = buildUserPrompt(packet)
 
   const attempts = []
   const allowLocalEngine = !process.env.VERCEL
 
-  if (preferredEngine === 'lmstudio' && allowLocalEngine) {
+  if (normalizedEngine === 'lmstudio' && allowLocalEngine) {
     attempts.push(() =>
       callOpenAiCompatible({
         baseUrl: keys.LM_STUDIO_URL,
@@ -289,7 +495,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         providerName: 'lm-studio-local',
       })
     )
-  } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
+  } else if (normalizedEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
     attempts.push(() =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
@@ -347,7 +553,10 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         generatedAt: new Date().toISOString(),
         synthesis: result.parsed,
       }
-      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
+      if (!bypassCache) {
+        await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
+        await pruneCacheDirectory(effectiveCacheDir)
+      }
       return { ...payload, cached: false }
     } catch (err) {
       errors.push(err.message)

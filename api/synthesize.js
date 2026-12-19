@@ -1,4 +1,4 @@
-import { runStage2Alchemist } from '../server/ai-alchemist.js'
+import { PacketValidationError, runStage2Alchemist, validateSynthesisPacket } from '../server/ai-alchemist.js'
 
 const WINDOW_MS = 10 * 60_000
 const LIMIT = 10
@@ -49,17 +49,30 @@ export default async function handler(request, response) {
   const packet = body.packet || body
   if (!packet || typeof packet !== 'object' || Array.isArray(packet)) return respond(response, 400, { ok: false, error: 'A valid synthesis packet is required.' })
 
+  let validatedPacket
+  try {
+    validatedPacket = validateSynthesisPacket(packet)
+  } catch (error) {
+    if (error instanceof PacketValidationError) {
+      return respond(response, 400, { ok: false, error: error.message })
+    }
+    throw error
+  }
+
   const hasRemoteProvider = Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY)
   if (!hasRemoteProvider) return respond(response, 503, { ok: false, error: 'AI synthesis is not configured for this deployment.' })
 
   try {
     const result = await runStage2Alchemist({
-      packet,
+      packet: validatedPacket,
       preferredEngine: body.preferredEngine === 'openrouter' ? 'openrouter' : 'auto',
       bypassCache: Boolean(body.bypassCache),
     })
     return respond(response, 200, result)
   } catch (error) {
+    if (error instanceof PacketValidationError) {
+      return respond(response, 400, { ok: false, error: error.message })
+    }
     return respond(response, 502, { ok: false, error: error.message || 'The configured AI provider could not complete synthesis.' })
   }
 }
