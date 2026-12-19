@@ -199,7 +199,7 @@ export default function InitiatoryWalk({ compact = false }) {
               type="button"
               onClick={() => setSoundingEnabled(v => !v)}
               aria-pressed={soundingEnabled}
-              className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded border text-xs font-mono transition-colors cursor-pointer ${
+              className={`touch-target inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 rounded border text-xs font-mono transition-colors cursor-pointer ${
                 soundingEnabled
                   ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
                   : 'border-[#c9c6be] bg-[#faf8f4] text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
@@ -213,7 +213,7 @@ export default function InitiatoryWalk({ compact = false }) {
             <button
               type="button"
               onClick={startWalk}
-              className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded border text-xs font-mono font-medium transition-colors cursor-pointer ${
+              className={`touch-target inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 rounded border text-xs font-mono font-medium transition-colors cursor-pointer ${
                 isWalking
                   ? 'border-[#b51d04] bg-[#b51d04] text-white'
                   : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
@@ -475,7 +475,7 @@ export default function InitiatoryWalk({ compact = false }) {
                   <button
                     type="button"
                     onClick={() => handleSelectGate(mirrorGate)}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-[#d7c2f3] bg-[#f3ecfc] text-[#5800c0] hover:bg-[#e8d9fa] transition-colors cursor-pointer"
+                    className="touch-target inline-flex items-center justify-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-[#d7c2f3] bg-[#f3ecfc] text-[#5800c0] hover:bg-[#e8d9fa] transition-colors cursor-pointer"
                   >
                     <ArrowLeftRight className="w-3 h-3" />
                     <span>Mirror: Gate {mirrorGate.gate} ({mirrorGate.name})</span>
@@ -532,7 +532,7 @@ export default function InitiatoryWalk({ compact = false }) {
                     <button
                       type="button"
                       onClick={() => setActiveTab('sky')}
-                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
+                      className="touch-target inline-flex items-center justify-center gap-1 px-2 text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
                     >
                       <span>{hasMeasuredSky ? 'Recalibrate Sky' : 'Set the Sky'}</span>
                       <ArrowUpRight className="w-3 h-3" />

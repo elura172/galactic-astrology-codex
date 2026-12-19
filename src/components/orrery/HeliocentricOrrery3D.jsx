@@ -1230,7 +1230,7 @@ export default function HeliocentricOrrery3D() {
               <button
                 type="button"
                 onClick={inspectVowCrown}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono border border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5] font-medium transition-colors cursor-pointer"
+                className="touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono border border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5] font-medium transition-colors cursor-pointer"
                 title="Focus Vow Crown (Vega · Ring I · 160.5 Hz)"
               >
                 <Radio className="w-3 h-3" />
@@ -1276,7 +1276,7 @@ export default function HeliocentricOrrery3D() {
             <button
               type="button"
               onClick={() => setIsPlayingTime(p => !p)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
+              className={`touch-target inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
                 isPlayingTime
                   ? 'border-[#0e7490] bg-[#0e7490] text-white'
                   : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
@@ -1287,13 +1287,13 @@ export default function HeliocentricOrrery3D() {
             </button>
 
             {/* Speed Selector */}
-            <div className="inline-flex items-center rounded border border-[#c9c6be] bg-[#f3f0ea] p-0.5">
+            <div className="inline-flex flex-wrap items-center gap-1 sm:gap-0 rounded border border-[#c9c6be] bg-[#f3f0ea] p-1 sm:p-0.5">
               {SPEED_OPTIONS.map((opt, idx) => (
                 <button
                   key={opt.label}
                   type="button"
                   onClick={() => setSpeedIndex(idx)}
-                  className={`px-2 py-1 rounded-xs text-[10.5px] font-mono transition-colors cursor-pointer ${
+                  className={`touch-target inline-flex items-center justify-center px-2 py-1 rounded-xs text-[10.5px] font-mono transition-colors cursor-pointer ${
                     speedIndex === idx
                       ? 'bg-[#0037b0] text-white font-semibold'
                       : 'text-[#5e606e] hover:text-[#141413]'
@@ -1305,32 +1305,32 @@ export default function HeliocentricOrrery3D() {
             </div>
 
             {/* Step Buttons */}
-            <div className="inline-flex items-center gap-1">
+            <div className="inline-flex flex-wrap items-center gap-1">
               <button
                 type="button"
                 onClick={() => stepTimeByDays(-30)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="touch-target inline-flex items-center justify-center px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
               >
                 -30d
               </button>
               <button
                 type="button"
                 onClick={() => stepTimeByDays(-1)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="touch-target inline-flex items-center justify-center px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
               >
                 -1d
               </button>
               <button
                 type="button"
                 onClick={() => stepTimeByDays(1)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="touch-target inline-flex items-center justify-center px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
               >
                 +1d
               </button>
               <button
                 type="button"
                 onClick={() => stepTimeByDays(30)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="touch-target inline-flex items-center justify-center px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
               >
                 +30d
               </button>
@@ -1338,7 +1338,7 @@ export default function HeliocentricOrrery3D() {
           </div>
 
           {/* Continuous Time Scrubber Slider */}
-          <div className="flex-1 max-w-xl flex items-center gap-3">
+          <div className="flex-1 max-w-xl flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
             <span className="text-[11px] font-mono text-[#5e606e] whitespace-nowrap flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
               Scrub Epoch:
@@ -1351,7 +1351,7 @@ export default function HeliocentricOrrery3D() {
               value={scrubDaysOffset}
               onChange={handleScrubberChange}
               aria-label="Orbital Time Scrubber"
-              className="w-full accent-[#0037b0] cursor-pointer"
+              className="touch-target flex-1 min-w-[140px] w-full accent-[#0037b0] cursor-pointer"
             />
             <span className="text-xs font-mono text-[#0037b0] font-medium whitespace-nowrap px-2.5 py-1 rounded border border-[#b8c8ef] bg-[#e9eefb]">
               {formatUtcTimestamp(orreryIso)}
@@ -1381,16 +1381,11 @@ export default function HeliocentricOrrery3D() {
             onTouchMove={handlePointerMove}
             onTouchEnd={handlePointerUp}
             onWheel={handleWheel}
-            className="relative w-full h-[64vh] sm:h-[70vh] min-h-[520px] rounded-md border border-[#1f2433] bg-[#060709] overflow-hidden shadow-[0_12px_36px_rgba(20,20,19,0.16)] select-none cursor-grab active:cursor-grabbing"
+            className="relative w-full sm:h-[70vh] sm:min-h-[520px] rounded-md border border-[#1f2433] bg-[#060709] overflow-hidden shadow-[0_12px_36px_rgba(20,20,19,0.16)] select-none cursor-grab active:cursor-grabbing flex flex-col sm:block"
           >
-            <canvas
-              ref={canvasRef}
-              className="w-full h-full block"
-            />
-
             {/* Top-Left Camera Preset & Auto-Orbit Bar */}
             <div
-              className="absolute top-3.5 left-3.5 right-16 z-20 flex flex-wrap items-center gap-1.5 pointer-events-auto"
+              className="relative sm:absolute sm:top-3.5 sm:left-3.5 sm:right-16 z-20 flex flex-wrap items-center gap-1.5 p-2.5 pb-1 sm:p-0 pointer-events-auto"
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             >
@@ -1399,7 +1394,7 @@ export default function HeliocentricOrrery3D() {
                   key={preset.id}
                   type="button"
                   onClick={() => selectCameraPreset(preset.id)}
-                  className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
+                  className={`touch-target inline-flex items-center justify-center px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
                     activeCameraPreset === preset.id
                       ? 'border-[#e0b84c] bg-[#e0b84c]/25 text-[#faf8f4] font-semibold'
                       : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30'
@@ -1411,7 +1406,7 @@ export default function HeliocentricOrrery3D() {
               <button
                 type="button"
                 onClick={() => setAutoOrbit(a => !a)}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
+                className={`touch-target inline-flex items-center justify-center px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
                   autoOrbit
                     ? 'border-[#64dfdf] bg-[#64dfdf]/20 text-[#8ff0f0] font-semibold'
                     : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30'
@@ -1421,48 +1416,55 @@ export default function HeliocentricOrrery3D() {
               </button>
             </div>
 
-            {/* Top-Right Zoom Controls */}
-            <div
-              className="absolute top-3.5 right-3.5 z-20 flex flex-col gap-1 p-1 rounded border border-white/15 bg-[#0a0d14]/88 backdrop-blur-md"
-              onMouseDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  setCamera(prev => ({ ...prev, zoom: Math.min(2.8, prev.zoom + 0.2) }))
-                }
-                className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
-                title="Zoom In"
-                aria-label="Zoom in 3D view"
+            <div className="relative h-[320px] sm:h-full w-full">
+              <canvas
+                ref={canvasRef}
+                className="w-full h-full block"
+              />
+
+              {/* Top-Right Zoom Controls */}
+              <div
+                className="absolute top-3.5 right-3.5 z-20 flex flex-col gap-1 p-1 rounded border border-white/15 bg-[#0a0d14]/88 backdrop-blur-md"
+                onMouseDown={(e) => e.stopPropagation()}
+                onTouchStart={(e) => e.stopPropagation()}
               >
-                <ZoomIn className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  setCamera(prev => ({ ...prev, zoom: Math.max(0.45, prev.zoom - 0.2) }))
-                }
-                className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
-                title="Zoom Out"
-                aria-label="Zoom out 3D view"
-              >
-                <ZoomOut className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => selectCameraPreset('isometric')}
-                className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
-                title="Reset 3D View"
-                aria-label="Reset 3D camera view"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCamera(prev => ({ ...prev, zoom: Math.min(2.8, prev.zoom + 0.2) }))
+                  }
+                  className="touch-target inline-flex items-center justify-center p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
+                  title="Zoom In"
+                  aria-label="Zoom in 3D view"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCamera(prev => ({ ...prev, zoom: Math.max(0.45, prev.zoom - 0.2) }))
+                  }
+                  className="touch-target inline-flex items-center justify-center p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
+                  title="Zoom Out"
+                  aria-label="Zoom out 3D view"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => selectCameraPreset('isometric')}
+                  className="touch-target inline-flex items-center justify-center p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
+                  title="Reset 3D View"
+                  aria-label="Reset 3D camera view"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
 
             {/* Bottom Sacred Geometry Layer Toggles */}
             <div
-              className="absolute bottom-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-auto"
+              className="relative sm:absolute sm:bottom-3.5 sm:left-3.5 sm:right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 p-2.5 pt-1 sm:p-0 pointer-events-auto"
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             >
@@ -1470,7 +1472,7 @@ export default function HeliocentricOrrery3D() {
                 <button
                   type="button"
                   onClick={() => setShowDodecahedron(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
+                  className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showDodecahedron
                       ? 'bg-[#e0b84c]/20 text-[#f6dfa0] border-[#e0b84c]/50'
                       : 'border-transparent text-[#9c9990] hover:text-white'
@@ -1483,7 +1485,7 @@ export default function HeliocentricOrrery3D() {
                 <button
                   type="button"
                   onClick={() => setShowVowNodes(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
+                  className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showVowNodes
                       ? 'bg-[#64dfdf]/20 text-[#8ff0f0] border-[#64dfdf]/50'
                       : 'border-transparent text-[#9c9990] hover:text-white'
@@ -1500,7 +1502,7 @@ export default function HeliocentricOrrery3D() {
                       m === 'decagonal' ? 'canonical' : m === 'canonical' ? 'both' : 'decagonal'
                     )
                   }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono border border-white/15 bg-white/5 text-[#ece9e0] hover:border-[#e0b84c]/60 transition-colors cursor-pointer"
+                  className="touch-target inline-flex items-center justify-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono border border-white/15 bg-white/5 text-[#ece9e0] hover:border-[#e0b84c]/60 transition-colors cursor-pointer"
                   title="Switch between 0° Aries Decagonal Vow Wheel, 27° Sagittarius Canonical Gate Wheel, or Both"
                 >
                   Wheel:{' '}
@@ -1516,7 +1518,7 @@ export default function HeliocentricOrrery3D() {
                 <button
                   type="button"
                   onClick={() => setShowChords(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
+                  className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showChords
                       ? 'bg-[#38bdf8]/20 text-[#7dd3fc] border-[#38bdf8]/50'
                       : 'border-transparent text-[#9c9990] hover:text-white'
@@ -1528,7 +1530,7 @@ export default function HeliocentricOrrery3D() {
                 <button
                   type="button"
                   onClick={() => setShowGlyphs(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
+                  className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showGlyphs
                       ? 'bg-white/12 text-white border-white/25'
                       : 'border-transparent text-[#9c9990] hover:text-white'
@@ -1573,7 +1575,7 @@ export default function HeliocentricOrrery3D() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Five Chords Filter Card */}
             <div className="rounded-md border border-[#c9c6be] bg-white p-4">
-              <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Decagonal Chord Lattice ({visibleChords.length})
@@ -1582,7 +1584,7 @@ export default function HeliocentricOrrery3D() {
                   value={maxChordOrb}
                   onChange={e => setMaxChordOrb(Number(e.target.value))}
                   aria-label="Maximum Chord Orb"
-                  className="bg-[#faf8f4] border border-[#c9c6be] rounded px-2 py-1 text-[11px] font-mono text-[#141413] cursor-pointer"
+                  className="touch-target bg-[#faf8f4] border border-[#c9c6be] rounded px-2 py-1 text-[11px] font-mono text-[#141413] cursor-pointer"
                 >
                   <option value={0.15}>Orb ≤ 0.15° (Ultra-Laser)</option>
                   <option value={0.5}>Orb ≤ 0.50° (Canonical)</option>
@@ -1600,7 +1602,7 @@ export default function HeliocentricOrrery3D() {
                         setShowChords(true)
                         setChordFamilyFilter(fam.id)
                       }}
-                      className={`px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
+                      className={`touch-target inline-flex items-center justify-center px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                         active
                           ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0] font-semibold'
                           : 'border-[#dfdcd4] bg-[#faf8f4] text-[#4a4c57] hover:border-[#0037b0] hover:text-[#141413]'
@@ -1610,7 +1612,7 @@ export default function HeliocentricOrrery3D() {
                         className="inline-block w-2 h-2 rounded-full mr-1.5"
                         style={{ backgroundColor: fam.color }}
                       />
-                      {fam.label} <span className="opacity-70">{fam.angle}</span>
+                      {fam.label} <span className="opacity-70 ml-1">{fam.angle}</span>
                     </button>
                   )
                 })}
@@ -1624,7 +1626,7 @@ export default function HeliocentricOrrery3D() {
                       key={chord.id}
                       type="button"
                       onClick={() => setSelectedTarget({ type: 'chord', item: chord })}
-                      className="text-[10.5px] font-mono px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-[#141413] transition-colors cursor-pointer"
+                      className="touch-target inline-flex items-center justify-center text-[10.5px] font-mono px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-[#141413] transition-colors cursor-pointer"
                     >
                       {chord.first.name} × {chord.second.name}{' '}
                       <span className="text-[#0037b0] font-semibold">
@@ -1657,7 +1659,7 @@ export default function HeliocentricOrrery3D() {
                       key={face.id}
                       type="button"
                       onClick={() => inspectDodecaFace(face)}
-                      className={`px-2 py-1.5 rounded border text-left transition-colors cursor-pointer truncate ${
+                      className={`touch-target px-2 py-1.5 rounded border text-left transition-colors cursor-pointer truncate ${
                         isSel
                           ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
                           : face.isVowCrown
@@ -1866,7 +1868,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
           <button
             type="button"
             onClick={() => onSelectTarget({ type: 'face', item: matchingFace })}
-            className="w-full py-2 px-3 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium flex items-center justify-between transition-colors cursor-pointer"
+            className="touch-target w-full py-2 px-3 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium flex items-center justify-between transition-colors cursor-pointer"
           >
             <span>Inspect Dodecahedral Face {matchingFace.ring} ({matchingFace.lineage})</span>
             <ChevronRight className="w-4 h-4" />
@@ -2072,7 +2074,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                 const p = sceneData.planets.find(pl => pl.name === item.hostPlanet)
                 if (p) onSelectTarget({ type: 'planet', item: p })
               }}
-              className="px-2.5 py-1 rounded bg-[#0037b0] text-white text-[10px] font-mono hover:bg-[#002b8a] transition-colors cursor-pointer shrink-0"
+              className="touch-target inline-flex items-center justify-center px-2.5 py-1 rounded bg-[#0037b0] text-white text-[10px] font-mono hover:bg-[#002b8a] transition-colors cursor-pointer shrink-0"
             >
               Inspect {item.hostPlanet}
             </button>

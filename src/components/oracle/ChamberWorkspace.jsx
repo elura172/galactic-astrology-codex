@@ -132,7 +132,7 @@ export default function ChamberWorkspace() {
           <button
             type="button"
             onClick={handleStrikeBell}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
             title={`Strike ${acoustic.chamber} bell (${acoustic.seatHz} Hz)`}
           >
             <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
@@ -143,7 +143,7 @@ export default function ChamberWorkspace() {
             type="button"
             onClick={handleToggleDrone}
             aria-pressed={isHoldingTone}
-            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+            className={`touch-target inline-flex items-center justify-center gap-1.5 min-h-[36px] px-3 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
               isHoldingTone
                 ? 'border-[#5800c0] bg-[#5800c0] text-white font-medium'
                 : 'border-[#c9c6be] bg-white hover:border-[#5800c0] hover:text-[#5800c0] text-[#5e606e]'
@@ -174,7 +174,7 @@ export default function ChamberWorkspace() {
           <button
             type="button"
             onClick={() => setSelectedSeat(seamSeat.number)}
-            className="text-[11px] font-mono text-[#b51d04] hover:underline shrink-0 cursor-pointer"
+            className="touch-target inline-flex items-center justify-center px-2 text-[11px] font-mono text-[#b51d04] hover:underline shrink-0 cursor-pointer"
           >
             Cross Seam →
           </button>
@@ -200,7 +200,7 @@ export default function ChamberWorkspace() {
             <button
               type="button"
               onClick={handleExportNotes}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#5e606e] transition-colors cursor-pointer"
+              className="touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#5e606e] transition-colors cursor-pointer"
             >
               <Download className="w-3 h-3" />
               <span>Export {sealedCount} {sealedCount === 1 ? 'Note' : 'Notes'} (.md)</span>

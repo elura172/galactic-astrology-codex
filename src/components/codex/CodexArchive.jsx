@@ -52,7 +52,7 @@ export default function CodexArchive() {
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
+              className="touch-target inline-flex items-center justify-center absolute right-1 sm:right-3 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -64,7 +64,7 @@ export default function CodexArchive() {
           <button
             type="button"
             onClick={() => setFilterMode('all')}
-            className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
+            className={`touch-target inline-flex items-center justify-center px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
               filterMode === 'all'
                 ? 'bg-[#0037b0] border-[#0037b0] text-white font-medium'
                 : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
@@ -75,7 +75,7 @@ export default function CodexArchive() {
           <button
             type="button"
             onClick={() => setFilterMode('seams')}
-            className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
+            className={`touch-target inline-flex items-center justify-center px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
               filterMode === 'seams'
                 ? 'bg-[#b51d04] border-[#b51d04] text-white font-medium'
                 : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
@@ -88,7 +88,7 @@ export default function CodexArchive() {
               key={group.short}
               type="button"
               onClick={() => setFilterMode(idx)}
-              className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
+              className={`touch-target px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer inline-flex items-center justify-center gap-1.5 ${
                 filterMode === idx
                   ? 'bg-[#0037b0] border-[#0037b0] text-white font-medium'
                   : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'

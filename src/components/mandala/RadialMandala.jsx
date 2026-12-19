@@ -304,7 +304,7 @@ export default function RadialMandala({
 
   return (
     <div
-      className="relative w-full h-[64vh] sm:h-[74vh] lg:h-[80vh] min-h-[480px] rounded-md border border-[#c9c6be] bg-white overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+      className="relative w-full sm:h-[74vh] lg:h-[80vh] sm:min-h-[480px] rounded-md border border-[#c9c6be] bg-white overflow-hidden flex flex-col sm:flex-row sm:items-center sm:justify-center cursor-grab active:cursor-grabbing select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -315,10 +315,10 @@ export default function RadialMandala({
     >
       {/* Top-Left Instrument Mode & Acoustic / Seam Controls */}
       <div
-        className="absolute top-3.5 left-3.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[70%]"
+        className="relative sm:absolute sm:top-3.5 sm:left-3.5 z-20 flex flex-wrap items-center gap-2 sm:gap-1.5 px-3 pt-3 sm:p-0 sm:max-w-[70%]"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 min-h-[44px] sm:min-h-0 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
           <span
             className="w-2 h-2 rounded-full"
             style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
@@ -332,7 +332,7 @@ export default function RadialMandala({
           type="button"
           onClick={() => setShowNineSeams(v => !v)}
           aria-pressed={showNineSeams}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+          className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
             showNineSeams
               ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
               : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
@@ -347,7 +347,7 @@ export default function RadialMandala({
           type="button"
           onClick={toggleSounding}
           aria-pressed={soundingEnabled}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+          className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
             soundingEnabled
               ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
               : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
@@ -362,7 +362,7 @@ export default function RadialMandala({
           <button
             type="button"
             onClick={handleToggleFiveChordArpeggio}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+            className={`touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
               isArpeggiating
                 ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
                 : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
@@ -377,25 +377,25 @@ export default function RadialMandala({
 
       {/* Top-Right Zoom & Inspector Controls */}
       <div
-        className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2"
+        className="relative sm:absolute sm:top-3.5 sm:right-3.5 z-20 flex flex-wrap items-center gap-2 px-3 pt-2 sm:p-0"
         onPointerDown={(e) => e.stopPropagation()}
       >
         {inspectorHidden && onShowInspector && (
           <button
             type="button"
             onClick={onShowInspector}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
           >
             <PanelRightOpen className="w-3.5 h-3.5" />
             <span>Inspector</span>
           </button>
         )}
 
-        <div className="flex items-center gap-0.5 p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+        <div className="flex items-center gap-1 sm:gap-0.5 p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
           <button
             type="button"
             onClick={() => adjustZoom(0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
             title="Zoom in"
             aria-label="Zoom in"
           >
@@ -407,7 +407,7 @@ export default function RadialMandala({
           <button
             type="button"
             onClick={() => adjustZoom(-0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
             title="Zoom out"
             aria-label="Zoom out"
           >
@@ -416,7 +416,7 @@ export default function RadialMandala({
           <button
             type="button"
             onClick={resetView}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+            className="touch-target inline-flex items-center justify-center p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
             title="Reset perspective"
             aria-label="Reset view"
           >
@@ -430,7 +430,7 @@ export default function RadialMandala({
         viewBox="0 0 860 860"
         role="img"
         aria-label="108-seat Galactic Astrology Mandala"
-        className={`w-full h-full max-w-[820px] max-h-[820px] ${
+        className={`w-full aspect-square sm:aspect-auto sm:h-full max-w-[820px] max-h-[820px] my-1 sm:my-0 ${
           isDragging ? '' : 'transition-transform duration-200 ease-out'
         }`}
         style={{
@@ -904,7 +904,7 @@ export default function RadialMandala({
       </svg>
 
       {/* Bottom-Left Live Hover / Selection Telemetry */}
-      <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]">
+      <div className="relative sm:absolute sm:bottom-3.5 sm:left-3.5 z-20 pointer-events-none px-3 pb-3 sm:p-0 sm:max-w-[55%]">
         {hoveredInfo ? (
           <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
             <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
