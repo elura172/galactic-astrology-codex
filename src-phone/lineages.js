@@ -1,3 +1,5 @@
+import { clean } from '../src/codex.js'
+
 export function parseLineages(markdown) {
   // Core essences from the overview table
   const essences = new Map()
