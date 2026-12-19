@@ -94,6 +94,24 @@ function earthEclipticXYZ(jd) {
   return [vec[0] * cp - vec[1] * sp, vec[0] * sp + vec[1] * cp, vec[2]]
 }
 
+function resolveAnchorEpochKey(jd, perspective = 'geocentric') {
+  const isHelio = perspective === 'heliocentric'
+  if (!isHelio) {
+    if (Math.abs(jd - JD_J2000) < 0.01) return 'j2000'
+    if (Math.abs(jd - JD_1990_GEO) < 0.01) return 'y1990'
+    if (Math.abs(jd - JD_2026_GEO) < 0.01) return 'y2026'
+    return null
+  }
+  if (Math.abs(jd - JD_2026_HELIO) < 0.01) return 'h2026'
+  if (Math.abs(jd - JD_1990_HELIO) < 0.01) return 'h1990'
+  return null
+}
+
+function hasAnchorCoords(command, epochKey) {
+  const coords = anchors[command]?.[epochKey]
+  return Array.isArray(coords) && coords.length >= 2 && Number.isFinite(coords[0]) && Number.isFinite(coords[1])
+}
+
 export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const date = new Date(instantIso)
   const jd = julianDate(date)
@@ -101,14 +119,7 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
 
   // Check if we match an exact JPL Horizons cached epoch for the major bodies
   const majorBodiesList = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-  const epochKey = !isHelio
-    ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
-      : Math.abs(jd - JD_1990_GEO) < 0.01 ? 'y1990'
-      : Math.abs(jd - JD_2026_GEO) < 0.01 ? 'y2026'
-      : null)
-    : (Math.abs(jd - JD_2026_HELIO) < 0.01 ? 'h2026'
-      : Math.abs(jd - JD_1990_HELIO) < 0.01 ? 'h1990'
-      : null)
+  const epochKey = resolveAnchorEpochKey(jd, perspective)
 
   if (epochKey) {
     const anchoredMajors = majorBodiesList.map(b => {
@@ -168,32 +179,32 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   return results
 }
 
+export function hasCompleteHorizonsAnchor({ glyphs, instant, perspective = 'geocentric' } = {}) {
+  if (!Array.isArray(glyphs)) return false
+  const date = new Date(instant)
+  if (!Number.isFinite(date.getTime())) return false
+
+  const epochKey = resolveAnchorEpochKey(julianDate(date), perspective)
+  if (!epochKey) return false
+
+  const isHelio = perspective === 'heliocentric'
+  const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+  const measuredBodies = uniqueMeasuredBodies(glyphs)
+
+  return measuredBodies.every(body => hasAnchorCoords(body.command, epochKey))
+    && majorBodies.every(body => hasAnchorCoords(body.command, epochKey))
+}
+
 export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' }) {
   const date = new Date(instant)
   const jd = julianDate(date)
-  const isHelio = perspective === 'heliocentric'
+  const epochKey = resolveAnchorEpochKey(jd, perspective)
 
   const bodies = uniqueMeasuredBodies(glyphs)
   const rawPlacements = bodies.map((body) => {
-    const rec = anchors[body.command]
-    if (rec) {
-      // Exact match check for cached JPL Horizons epochs
-      if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
-        return { command: body.command, name: body.name, longitude: rec.j2000[0], latitude: rec.j2000[1] }
-      }
-      if (!isHelio && Math.abs(jd - JD_1990_GEO) < 0.01 && rec.y1990) {
-        return { command: body.command, name: body.name, longitude: rec.y1990[0], latitude: rec.y1990[1] }
-      }
-      if (!isHelio && Math.abs(jd - JD_2026_GEO) < 0.01 && rec.y2026) {
-        return { command: body.command, name: body.name, longitude: rec.y2026[0], latitude: rec.y2026[1] }
-      }
-      if (isHelio && Math.abs(jd - JD_2026_HELIO) < 0.01 && rec.h2026) {
-        return { command: body.command, name: body.name, longitude: rec.h2026[0], latitude: rec.h2026[1] }
-      }
-      if (isHelio && Math.abs(jd - JD_1990_HELIO) < 0.01 && rec.h1990) {
-        return { command: body.command, name: body.name, longitude: rec.h1990[0], latitude: rec.h1990[1] }
-      }
-
+    const coords = epochKey ? anchors[body.command]?.[epochKey] : null
+    if (coords) {
+      return { command: body.command, name: body.name, longitude: coords[0], latitude: coords[1] }
     }
 
     // There is no validated continuous orbit for this body. Never invent a

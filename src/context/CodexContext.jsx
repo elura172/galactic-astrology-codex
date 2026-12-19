@@ -25,7 +25,7 @@ import {
 import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gates.js'
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
-import { computeInstantSky } from '../instant-ephemeris.js'
+import { computeInstantSky, hasCompleteHorizonsAnchor } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 
 const cleanText = value => value
@@ -445,23 +445,30 @@ export function CodexProvider({ children }) {
       let sourceLabel = 'Codex Instant Keplerian + JPL Epoch Anchors'
 
       if (engine === 'horizons') {
-        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-        const result = await fetchEphemerisInBatches({
-          timestamp: instant,
-          bodies,
-          center: persp,
-          signal: controller.signal,
-          onProgress: ({ completed, total }) => {
-            setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
-          },
-        })
-        glyphPlacements = placementsBySeat(result.placements, glyphs)
-        majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
-          const meta = majorBodies.find(b => b.command === p.command)
-          return { ...p, symbol: meta?.symbol || '✦' }
-        })
-        sourceLabel = 'NASA/JPL Horizons Ephemeris'
+        if (hasCompleteHorizonsAnchor({ glyphs, instant, perspective: persp })) {
+          const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
+          glyphPlacements = instantResult.glyphPlacements
+          majors = instantResult.majorPlacements
+          sourceLabel = 'NASA/JPL Horizons Ephemeris (Bundled Anchor)'
+        } else {
+          const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+          const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
+          const result = await fetchEphemerisInBatches({
+            timestamp: instant,
+            bodies,
+            center: persp,
+            signal: controller.signal,
+            onProgress: ({ completed, total }) => {
+              setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
+            },
+          })
+          glyphPlacements = placementsBySeat(result.placements, glyphs)
+          majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
+            const meta = majorBodies.find(b => b.command === p.command)
+            return { ...p, symbol: meta?.symbol || '✦' }
+          })
+          sourceLabel = 'NASA/JPL Horizons Ephemeris'
+        }
       } else {
         const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
         glyphPlacements = instantResult.glyphPlacements
