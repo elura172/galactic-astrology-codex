@@ -52,6 +52,142 @@ export function cacheKey(command, timestamp, frame = 'geocentric') {
   return createHash('sha256').update(`${command}|${new Date(timestamp).toISOString()}|${centerCode}|31`).digest('hex')
 }
 
+export const DEFAULT_ATTEMPT_TIMEOUT_MS = 5500
+export const DEFAULT_BATCH_DEADLINE_MS = 25000
+
+export class EphemerisError extends Error {
+  constructor(message, status = 502, options = {}) {
+    super(message, options.cause ? { cause: options.cause } : undefined)
+    this.name = 'EphemerisError'
+    this.status = status
+    this.retryable = Boolean(options.retryable)
+  }
+}
+
+export function validationError(message) {
+  return new EphemerisError(message, 400, { retryable: false })
+}
+
+export function upstreamError(message, status = 502, options = {}) {
+  return new EphemerisError(message, status, options)
+}
+
+export function classifyProxyError(error) {
+  if (error instanceof EphemerisError && Number.isInteger(error.status) && error.status >= 400 && error.status < 600) {
+    return { status: error.status, message: error.message }
+  }
+  if (error instanceof SyntaxError) {
+    return { status: 400, message: error.message || 'Invalid JSON request body.' }
+  }
+  if (error?.name === 'TimeoutError' || error?.code === 'ETIMEDOUT' || error?.name === 'AbortError') {
+    return { status: 504, message: error.message || 'Horizons request timed out.' }
+  }
+  if (error instanceof TypeError) {
+    return { status: 503, message: error.message || 'Horizons network request failed.' }
+  }
+  return { status: 502, message: error?.message || 'Horizons upstream request failed.' }
+}
+
+function defaultSleep(ms, signal) {
+  if (ms <= 0) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason || new DOMException('Aborted', 'AbortError'))
+      return
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    function onAbort() {
+      clearTimeout(timer)
+      reject(signal.reason || new DOMException('Aborted', 'AbortError'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+function mapUpstreamStatus(status) {
+  if (status === 429) return { status: 429, retryable: true }
+  if (status === 408 || status === 504) return { status: 504, retryable: true }
+  if (status === 503) return { status: 503, retryable: true }
+  if (status === 502) return { status: 502, retryable: true }
+  if (status >= 500) return { status: 503, retryable: true }
+  return { status: 502, retryable: false }
+}
+
+export async function fetchHorizonsWithRetry(url, {
+  fetcher = fetch,
+  attempts = 3,
+  attemptTimeoutMs = DEFAULT_ATTEMPT_TIMEOUT_MS,
+  deadlineAt = null,
+  baseDelayMs = 300,
+  maxDelayMs = 2000,
+  sleep = defaultSleep,
+  random = Math.random,
+  signal = null,
+} = {}) {
+  let lastError
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (signal?.aborted) throw signal.reason || new DOMException('Horizons request aborted.', 'AbortError')
+
+    if (deadlineAt != null) {
+      const remaining = deadlineAt - Date.now()
+      if (remaining <= 0) throw upstreamError('Horizons batch deadline exceeded.', 504)
+    }
+
+    if (attempt > 0) {
+      const expDelay = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt - 1))
+      const delayMs = Math.round(expDelay * (0.5 + random() * 0.5))
+      if (deadlineAt != null) {
+        const remaining = deadlineAt - Date.now()
+        if (remaining <= delayMs + 50) throw upstreamError('Horizons batch deadline exceeded.', 504)
+      }
+      await sleep(delayMs, signal)
+      if (deadlineAt != null && deadlineAt - Date.now() <= 0) {
+        throw upstreamError('Horizons batch deadline exceeded.', 504)
+      }
+    }
+
+    const remaining = deadlineAt != null ? deadlineAt - Date.now() : attemptTimeoutMs
+    if (remaining <= 0) throw upstreamError('Horizons batch deadline exceeded.', 504)
+    const timeoutMs = Math.max(1, Math.min(attemptTimeoutMs, remaining))
+    const timeoutSignal = AbortSignal.timeout(timeoutMs)
+    const attemptSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal
+
+    try {
+      const response = await fetcher(url, { signal: attemptSignal })
+      if (response.ok) {
+        try {
+          return await response.json()
+        } catch (parseError) {
+          throw upstreamError('Horizons returned invalid JSON.', 502, { retryable: true, cause: parseError })
+        }
+      }
+      const mapped = mapUpstreamStatus(response.status)
+      const message = mapped.retryable
+        ? `Horizons is unavailable (HTTP ${response.status}).`
+        : `Horizons request failed with HTTP ${response.status}.`
+      const error = upstreamError(message, mapped.status, { retryable: mapped.retryable })
+      if (!mapped.retryable) throw error
+      lastError = error
+    } catch (error) {
+      if (signal?.aborted) throw error
+      if (error instanceof EphemerisError) {
+        if (!error.retryable) throw error
+        lastError = error
+      } else if (error?.name === 'TimeoutError' || error?.code === 'ETIMEDOUT' || error?.name === 'AbortError') {
+        lastError = upstreamError('Horizons request timed out.', 504, { retryable: true, cause: error })
+      } else if (error instanceof TypeError) {
+        lastError = upstreamError(`Horizons network error: ${error.message}`, 503, { retryable: true, cause: error })
+      } else {
+        throw upstreamError(error?.message || 'Horizons upstream request failed.', 502, { retryable: false, cause: error })
+      }
+    }
+  }
+  throw lastError || upstreamError('Horizons is unavailable.', 503)
+}
+
 export async function mapConcurrent(items, limit, operation) {
   const output = new Array(items.length)
   let cursor = 0

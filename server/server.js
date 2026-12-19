@@ -1,7 +1,18 @@
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
+import { fileURLToPath } from 'node:url'
+import {
+  DEFAULT_ATTEMPT_TIMEOUT_MS,
+  DEFAULT_BATCH_DEADLINE_MS,
+  cacheKey,
+  classifyProxyError,
+  fetchHorizonsWithRetry,
+  horizonsUrl,
+  mapConcurrent,
+  parseHorizonsPlacement,
+  validationError,
+} from './horizons.js'
 import { runStage2Alchemist } from './ai-alchemist.js'
 
 const port = Number(process.env.SKY_PORT || 8787)
@@ -52,33 +63,37 @@ async function requestBody(request) {
   let length = 0
   for await (const chunk of request) {
     length += chunk.length
-    if (length > 250000) throw new Error('Request body is too large.')
+    if (length > 250000) throw validationError('Request body is too large.')
     chunks.push(chunk)
   }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
 function validate(body) {
-  const timestamp = new Date(body.timestamp)
-  if (!Number.isFinite(timestamp.getTime())) throw new Error('A valid ISO timestamp is required.')
-  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new Error('Supply between 1 and 110 bodies.')
+  const timestamp = new Date(body?.timestamp)
+  if (!Number.isFinite(timestamp.getTime())) throw validationError('A valid ISO timestamp is required.')
+  if (!Array.isArray(body?.bodies) || !body.bodies.length || body.bodies.length > 110) throw validationError('Supply between 1 and 110 bodies.')
   body.bodies.forEach(item => {
-    if (!/^\d+;?$/.test(item.command)) throw new Error('Every body requires a numeric Horizons command.')
+    if (!/^\d+;?$/.test(item?.command)) throw validationError('Every body requires a numeric Horizons command.')
   })
   const center = (body.center || body.frame) === 'heliocentric' ? 'heliocentric' : 'geocentric'
   return { timestamp: timestamp.toISOString(), bodies: body.bodies, center }
 }
 
-async function placement(body, timestamp, center = 'geocentric') {
+async function placement(body, timestamp, center = 'geocentric', { deadlineAt, attemptTimeoutMs = DEFAULT_ATTEMPT_TIMEOUT_MS, signal } = {}) {
   const path = join(cacheDirectory.pathname, `${cacheKey(body.command, timestamp, center)}.json`)
   try {
     return JSON.parse(await readFile(path, 'utf8'))
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  const response = await fetch(horizonsUrl(body.command, timestamp, center), { signal: AbortSignal.timeout(30000) })
-  if (!response.ok) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
-  const position = parseHorizonsPlacement(await response.json())
+  const payload = await fetchHorizonsWithRetry(horizonsUrl(body.command, timestamp, center), {
+    attempts: 3,
+    attemptTimeoutMs,
+    deadlineAt,
+    signal,
+  })
+  const position = parseHorizonsPlacement(payload)
   const result = {
     command: body.command, seat: body.seat ?? null, name: body.name ?? null, ...position, timestamp,
     center, frame: center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
@@ -87,39 +102,53 @@ async function placement(body, timestamp, center = 'geocentric') {
   return result
 }
 
-createServer(async (request, response) => {
-  const parsedUrl = new URL(request.url, `http://127.0.0.1:${port}`)
-  if (request.method === 'GET' && parsedUrl.pathname === '/health') return json(response, 200, { ok: true, service: 'codex-ephemeris' })
-  if (request.method === 'GET' && parsedUrl.pathname === '/api/geocode') {
-    const query = (parsedUrl.searchParams.get('q') || parsedUrl.searchParams.get('name') || '').trim()
-    if (query.length < 2) return json(response, 200, { query, results: [] })
-    if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
-    try {
-      const results = await geocodeCity(query)
-      return json(response, 200, { query, results })
-    } catch (error) {
-      return json(response, 200, { query, results: [], error: error.message })
+export function createAppServer() {
+  return createServer(async (request, response) => {
+    const parsedUrl = new URL(request.url, `http://127.0.0.1:${port}`)
+    if (request.method === 'GET' && parsedUrl.pathname === '/health') return json(response, 200, { ok: true, service: 'codex-ephemeris' })
+    if (request.method === 'GET' && parsedUrl.pathname === '/api/geocode') {
+      const query = (parsedUrl.searchParams.get('q') || parsedUrl.searchParams.get('name') || '').trim()
+      if (query.length < 2) return json(response, 200, { query, results: [] })
+      if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
+      try {
+        const results = await geocodeCity(query)
+        return json(response, 200, { query, results })
+      } catch (error) {
+        return json(response, 200, { query, results: [], error: error.message })
+      }
     }
-  }
-  if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
-    try {
-      const body = await requestBody(request)
-      const result = await runStage2Alchemist({
-        packet: body.packet || body,
-        preferredEngine: body.preferredEngine || 'auto',
-        bypassCache: Boolean(body.bypassCache),
-      })
-      return json(response, 200, result)
-    } catch (error) {
-      return json(response, 500, { ok: false, error: error.message })
+    if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
+      try {
+        const body = await requestBody(request)
+        const result = await runStage2Alchemist({
+          packet: body.packet || body,
+          preferredEngine: body.preferredEngine || 'auto',
+          bypassCache: Boolean(body.bypassCache),
+        })
+        return json(response, 200, result)
+      } catch (error) {
+        return json(response, 500, { ok: false, error: error.message })
+      }
     }
-  }
-  if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
-  try {
-    const input = validate(await requestBody(request))
-    const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
-    return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
-  } catch (error) {
-    return json(response, 400, { error: error.message })
-  }
-}).listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
+    if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
+    const batchController = new AbortController()
+    try {
+      const input = validate(await requestBody(request))
+      const deadlineAt = Date.now() + DEFAULT_BATCH_DEADLINE_MS
+      const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center, {
+        deadlineAt,
+        signal: batchController.signal,
+      }))
+      return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
+    } catch (error) {
+      batchController.abort()
+      const { status, message } = classifyProxyError(error)
+      return json(response, status, { error: message })
+    }
+  })
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]
+if (isMain) {
+  createAppServer().listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
+}
