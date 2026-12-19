@@ -249,23 +249,21 @@ export default function RadialMandala({
     setIsDragging(false)
   }
 
+  const applyZoomDelta = (delta) => {
+    const next = Math.max(0.7, Math.min(2.4, Number((zoom + delta).toFixed(2))))
+    setZoom(next)
+    setPan(p => clampPan(p.x, p.y, next))
+  }
+
   const handleWheel = (e) => {
     if (!e.ctrlKey && !e.metaKey) return
     e.preventDefault()
     const delta = e.deltaY < 0 ? 0.14 : -0.14
-    setZoom(z => {
-      const next = Math.max(0.7, Math.min(2.4, Number((z + delta).toFixed(2))))
-      setPan(p => clampPan(p.x, p.y, next))
-      return next
-    })
+    applyZoomDelta(delta)
   }
 
   const adjustZoom = (delta) => {
-    setZoom(z => {
-      const next = Math.max(0.7, Math.min(2.4, Number((z + delta).toFixed(2))))
-      setPan(p => clampPan(p.x, p.y, next))
-      return next
-    })
+    applyZoomDelta(delta)
   }
 
   const resetView = () => {
