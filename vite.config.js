@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { runStage2Alchemist } from './server/ai-alchemist.js'
+import { PacketValidationError, runStage2Alchemist, validateSynthesisPacket } from './server/ai-alchemist.js'
+
+const MAX_SYNTHESIS_BODY_BYTES = 250_000
 
 function codexHybridApiPlugin() {
   return {
@@ -20,12 +22,32 @@ function codexHybridApiPlugin() {
 
         try {
           const chunks = []
+          let totalBytes = 0
           for await (const chunk of req) {
+            totalBytes += chunk.length
+            if (totalBytes > MAX_SYNTHESIS_BODY_BYTES) {
+              res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' })
+              res.end(JSON.stringify({ ok: false, error: 'The synthesis packet is too large.' }))
+              return
+            }
             chunks.push(chunk)
           }
-          const body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+          let body
+          try {
+            body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+          } catch {
+            res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' })
+            res.end(JSON.stringify({ ok: false, error: 'A valid JSON synthesis packet is required.' }))
+            return
+          }
+          if (!body || typeof body !== 'object' || Array.isArray(body)) {
+            res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' })
+            res.end(JSON.stringify({ ok: false, error: 'A JSON synthesis packet is required.' }))
+            return
+          }
+          const validatedPacket = validateSynthesisPacket(body.packet || body)
           const result = await runStage2Alchemist({
-            packet: body.packet || body,
+            packet: validatedPacket,
             preferredEngine: body.preferredEngine || 'auto',
             bypassCache: Boolean(body.bypassCache),
           })
@@ -35,7 +57,8 @@ function codexHybridApiPlugin() {
           })
           res.end(JSON.stringify(result))
         } catch (err) {
-          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' })
+          const status = err instanceof PacketValidationError ? 400 : 500
+          res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' })
           res.end(JSON.stringify({ ok: false, error: err.message }))
         }
       })
