@@ -1,7 +1,9 @@
+import { createRateLimiter } from './_rate-limit.js'
+
 const memo = new Map()
 const WINDOW_MS = 60_000
 const LIMIT = 40
-const requests = new Map()
+const rateLimiter = createRateLimiter({ windowMs: WINDOW_MS, limit: LIMIT })
 
 function json(response, status, value) {
   response.setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400')
@@ -14,14 +16,11 @@ export default async function handler(request, response) {
   if (query.length < 2) return json(response, 200, { query, results: [] })
   if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
 
-  const now = Date.now()
-  const address = String(request.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim()
-  const bucket = requests.get(address)
-  if (bucket && now - bucket.start < WINDOW_MS && bucket.count >= LIMIT) {
-    response.setHeader('retry-after', String(Math.ceil((WINDOW_MS - (now - bucket.start)) / 1000)))
+  const limitState = rateLimiter.check(request)
+  if (limitState.limited) {
+    response.setHeader('retry-after', String(limitState.retryAfterSeconds))
     return json(response, 429, { error: 'City search limit reached. Try again shortly.' })
   }
-  requests.set(address, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
 
   const cacheKey = query.toLocaleLowerCase()
   if (memo.has(cacheKey)) return json(response, 200, { query, results: memo.get(cacheKey) })
