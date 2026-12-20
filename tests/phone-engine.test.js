@@ -442,4 +442,26 @@ test('resolveBirthplaceAsync resolves both known offline cities and async fallba
   const torontoMatch = await engine.resolveBirthplaceAsync('Toronto, Canada')
   assert.ok(torontoMatch, 'Toronto should resolve from expanded register')
   assert.equal(torontoMatch.country, 'Canada')
+  assert.equal(torontoMatch.latitude, 43.6532)
+  assert.equal(torontoMatch.longitude, -79.3832)
+
+  const delhiMatch = await engine.resolveBirthplaceAsync('Delhi, India')
+  assert.ok(delhiMatch, 'Delhi should resolve with canonical downtown coordinates')
+  assert.equal(delhiMatch.latitude, 28.6139)
+  assert.equal(delhiMatch.longitude, 77.209)
+})
+
+test('phone engine ships a single unified gazetteer with web parity', async () => {
+  const bundleSource = readFileSync(join(root, 'dist-phone/codex-data.js'), 'utf8')
+  assert.ok(!bundleSource.includes('src-phone/places.js'), 'dist-phone/codex-data.js should not include src-phone/places.js')
+  assert.ok(!bundleSource.includes("typeof MAJOR_CITIES !== 'undefined'"), 'dist-phone/codex-data.js should not contain duplicate runtime MAJOR_CITIES merge')
+
+  const webCities = await import('../src/cities.js')
+  assert.deepEqual(engine.placeLabels(), webCities.placeLabels())
+
+  for (const label of engine.placeLabels()) {
+    const phonePlace = engine.resolveBirthplace(label)
+    const webPlace = webCities.resolveBirthplace(label)
+    assert.deepEqual(phonePlace, webPlace, `web and phone should resolve ${label} identically`)
+  }
 })
