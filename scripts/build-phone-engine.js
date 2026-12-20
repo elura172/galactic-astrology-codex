@@ -37,7 +37,7 @@ const SOURCES = [
   'src-phone/display.js',
   'src-phone/places.js',
   'src-phone/keplerian.js',
-  'src-phone/lineages.js',
+  'src/lineage-parser.js',
   'src-phone/render.js',
   'src-phone/ephemeris.js',
   'src-phone/sample.js',
