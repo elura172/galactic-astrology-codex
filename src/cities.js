@@ -126,10 +126,28 @@ export function formatCityDisplay(city) {
   return parts.join(', ')
 }
 
-export function searchOfflineCities(rawQuery, limit = 8) {
-  const query = rawQuery.trim().toLowerCase()
+const SEARCH_CACHE_LIMIT = 100
+const searchCache = new Map()
+
+function normalizeLimit(limitOrOptions, fallback = 8) {
+  const raw = typeof limitOrOptions === 'object' && limitOrOptions !== null
+    ? limitOrOptions.limit
+    : limitOrOptions
+  if (raw === undefined || raw === null) return fallback
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed) || parsed < 0) return fallback
+  return Math.floor(parsed)
+}
+
+export function clearCitySearchCache() {
+  searchCache.clear()
+}
+
+export function searchOfflineCities(rawQuery, limitOrOptions = 8) {
+  const query = String(rawQuery || '').trim().toLowerCase()
   if (query.length < 2) return []
 
+  const limit = normalizeLimit(limitOrOptions, 8)
   const matches = []
   for (const city of MAJOR_CITIES) {
     const name = city.name.toLowerCase()
@@ -156,10 +174,25 @@ export function searchOfflineCities(rawQuery, limit = 8) {
 }
 
 export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
-  const query = rawQuery.trim()
+  const query = String(rawQuery || '').trim()
   if (query.length < 2) return []
 
-  const offline = searchOfflineCities(query, limit)
+  if (signal?.aborted) {
+    const abortError = new Error('The operation was aborted.')
+    abortError.name = 'AbortError'
+    throw abortError
+  }
+
+  const normalizedLimit = normalizeLimit(limit, 8)
+  const cacheKey = `${apiEndpoint}|${normalizedLimit}|${query.toLowerCase()}`
+  if (searchCache.has(cacheKey)) {
+    const cached = searchCache.get(cacheKey)
+    searchCache.delete(cacheKey)
+    searchCache.set(cacheKey, cached)
+    return cached.map(item => ({ ...item }))
+  }
+
+  const offline = searchOfflineCities(query, normalizedLimit)
 
   try {
     const url = `${apiEndpoint}?q=${encodeURIComponent(query)}`
@@ -186,13 +219,18 @@ export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geoco
             seen.add(key)
             merged.push(item)
           }
-          if (merged.length >= limit) break
+          if (merged.length >= normalizedLimit) break
         }
-        return merged
+        if (searchCache.size >= SEARCH_CACHE_LIMIT) {
+          const oldestKey = searchCache.keys().next().value
+          searchCache.delete(oldestKey)
+        }
+        searchCache.set(cacheKey, merged)
+        return merged.map(item => ({ ...item }))
       }
     }
   } catch (error) {
-    if (error.name === 'AbortError') throw error
+    if (error?.name === 'AbortError') throw error
     // Graceful offline fallback
   }
 

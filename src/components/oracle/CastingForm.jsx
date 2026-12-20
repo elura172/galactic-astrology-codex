@@ -54,22 +54,31 @@ export default function CastingForm({ embedded = false }) {
       setCitySuggestions([])
       setDropdownOpen(false)
       setActiveIndex(-1)
+      setIsSearchingCities(false)
       return
     }
 
     let cancelled = false
+    const controller = new AbortController()
+    const offline = searchOfflineCities(trimmed, 6)
+    if (offline.length > 0) {
+      setCitySuggestions(offline)
+      setDropdownOpen(true)
+      setActiveIndex(0)
+    }
+
     const timer = setTimeout(async () => {
       setIsSearchingCities(true)
       try {
-        const results = await searchCities(trimmed, { limit: 6 })
+        const results = await searchCities(trimmed, { limit: 6, signal: controller.signal })
         if (cancelled) return
         const list = results || []
         setCitySuggestions(list)
         setDropdownOpen(true)
         setActiveIndex(list.length > 0 ? 0 : -1)
-      } catch {
-        if (cancelled) return
-        const fallback = searchOfflineCities(trimmed, { limit: 6 })
+      } catch (error) {
+        if (cancelled || error?.name === 'AbortError') return
+        const fallback = searchOfflineCities(trimmed, 6)
         setCitySuggestions(fallback)
         setDropdownOpen(true)
         setActiveIndex(fallback.length > 0 ? 0 : -1)
@@ -81,6 +90,7 @@ export default function CastingForm({ embedded = false }) {
     return () => {
       cancelled = true
       clearTimeout(timer)
+      controller.abort()
     }
   }, [cityQuery])
 
