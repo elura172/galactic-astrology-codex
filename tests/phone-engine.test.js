@@ -4,6 +4,14 @@ import { readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { REQUIRED_EXPORTS, extractCanvasModExports } from '../scripts/build-phone-engine.js'
+import * as renderModule from '../src-phone/render.js'
+import { parseLineages as parseLineagesStandalone } from '../src-phone/lineages.js'
+import { computeSampleReading as computeSampleReadingStandalone } from '../src-phone/sample.js'
+import {
+  parseHorizonsPlacement as parseHorizonsPlacementStandalone,
+  fetchGlyphLongitudesDirect as fetchGlyphLongitudesDirectStandalone,
+} from '../src-phone/ephemeris.js'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const engine = await import('../dist-phone/codex-data.js')
@@ -28,13 +36,49 @@ const INTERFACE_EXPORTS = [
   'dodecaFaceDataUri', 'dodecaFaces', 'fetchGlyphLongitudes',
   'fetchGlyphLongitudesDirect', 'fixtureLongitudes', 'latticeDataUri',
   'lineageSigilDataUri', 'moonLongitude', 'parseCodex', 'parseLineages',
-  'planetLongitudes', 'seamCounterpart', 'sigilDataUri',
+  'planetLongitudes', 'resolveBirthplace', 'resolveBirthplaceAsync',
+  'seamCounterpart', 'sigilDataUri',
 ]
 
 test('the generated module keeps every export the interface calls', () => {
   for (const name of INTERFACE_EXPORTS) {
     assert.ok(name in engine, `the phone interface calls mod.${name}, which the build no longer exports`)
   }
+})
+
+test('every mod property referenced by dist-phone/canvas-component.patched.html is enforced and exported', () => {
+  const html = readFileSync(join(root, 'dist-phone', 'canvas-component.patched.html'), 'utf8')
+  const canvasRefs = extractCanvasModExports(html)
+
+  assert.ok(canvasRefs.length > 0, 'canvas component should reference mod exports')
+  assert.ok(canvasRefs.includes('resolveBirthplace'), 'canvas component invokes mod.resolveBirthplace')
+  assert.ok(canvasRefs.includes('resolveBirthplaceAsync'), 'canvas component invokes mod.resolveBirthplaceAsync')
+
+  for (const name of canvasRefs) {
+    assert.ok(name in engine, `canvas references mod.${name}, which is missing from dist-phone/codex-data.js`)
+    assert.ok(INTERFACE_EXPORTS.includes(name), `canvas references mod.${name}, which is missing from INTERFACE_EXPORTS`)
+    assert.ok(REQUIRED_EXPORTS.includes(name), `canvas references mod.${name}, which is missing from REQUIRED_EXPORTS`)
+  }
+})
+
+test('every src-phone/ module imports its dependencies explicitly and dist-phone/codex-data.js is self-contained', async () => {
+  const phoneFiles = [
+    'display.js',
+    'ephemeris.js',
+    'keplerian.js',
+    'lineages.js',
+    'places.js',
+    'reading-pass.js',
+    'render.js',
+    'sample.js',
+  ]
+  for (const file of phoneFiles) {
+    const mod = await import(`../src-phone/${file}`)
+    assert.ok(Object.keys(mod).length > 0, `src-phone/${file} should export symbols when imported directly`)
+  }
+
+  const bundleSource = readFileSync(join(root, 'dist-phone', 'codex-data.js'), 'utf8')
+  assert.equal(/^\s*import\s+/m.test(bundleSource), false, 'dist-phone/codex-data.js must have no external runtime imports')
 })
 
 test('the committed build matches its sources', () => {
@@ -442,4 +486,198 @@ test('resolveBirthplaceAsync resolves both known offline cities and async fallba
   const torontoMatch = await engine.resolveBirthplaceAsync('Toronto, Canada')
   assert.ok(torontoMatch, 'Toronto should resolve from expanded register')
   assert.equal(torontoMatch.country, 'Canada')
+})
+
+function decodeSvgDataUri(uri) {
+  assert.ok(uri.startsWith('data:image/svg+xml,'), 'expected SVG data URI prefix')
+  const svg = decodeURIComponent(uri.slice('data:image/svg+xml,'.length))
+  assert.ok(svg.startsWith('<svg ') && svg.endsWith('</svg>'), 'decoded URI should be a complete SVG document')
+  return svg
+}
+
+test('src-phone/render.js exports valid SVG renderers and geometry helpers', () => {
+  const ringGlyph = glyphs.find(g => g.groupIndex <= 9 && !g.seam && !g.invoked)
+  const seamGlyph = glyphs.find(g => g.seam)
+  const invokedGlyph = glyphs.find(g => g.invoked)
+  const nadirGlyph = glyphs.find(g => g.groupIndex === 10)
+  const zenithGlyph = glyphs.find(g => g.groupIndex === 11)
+
+  // 1. sigilDataUri
+  const ringSvg = decodeSvgDataUri(renderModule.sigilDataUri(ringGlyph))
+  assert.ok(ringSvg.includes('<line '), 'ring glyph sigil draws chord spokes')
+  const seamSvg = decodeSvgDataUri(renderModule.sigilDataUri(seamGlyph, { ink: '#111', gold: '#daa520' }))
+  assert.ok(seamSvg.includes('#daa520'), 'custom gold option is applied')
+  assert.ok((seamSvg.match(/<path /g) || []).length >= 2, 'seam glyph adds a second broken ring')
+  const invokedSvg = decodeSvgDataUri(renderModule.sigilDataUri(invokedGlyph))
+  assert.ok(invokedSvg.includes('cx="50" cy="50" r="2"'), 'invoked glyph renders center dot')
+  const nadirSvg = decodeSvgDataUri(renderModule.sigilDataUri(nadirGlyph))
+  assert.ok(nadirSvg.includes('cy="90"'), 'nadir axial glyph places gold node at bottom')
+  const zenithSvg = decodeSvgDataUri(renderModule.sigilDataUri(zenithGlyph))
+  assert.ok(zenithSvg.includes('cy="10"'), 'zenith axial glyph places gold node at top')
+
+  // 2. lineageSigilDataUri
+  const lineageNames = [
+    'Vega', 'Lyra', 'Arcturus', 'Orion', 'Aldebaran', 'Sirius',
+    'Antares', 'Andromeda', 'Alpha Centauri', 'Pleiades', 'Galactic Core', 'Polaris',
+  ]
+  lineageNames.forEach((name, idx) => {
+    const svg = decodeSvgDataUri(renderModule.lineageSigilDataUri(idx, { name }))
+    assert.ok(svg.includes('<g transform='), `${name} lineage sigil wraps motif in scaled group`)
+    assert.ok(svg.length > 140, `${name} lineage sigil draws motif geometry`)
+  })
+  const fallbackLineageSvg = decodeSvgDataUri(renderModule.lineageSigilDataUri(0, { name: 'Unknown' }))
+  assert.ok(fallbackLineageSvg.includes('<g transform='), 'unknown lineage name still returns valid SVG')
+
+  // 3. wheelDataUri
+  const wheelSvg = decodeSvgDataUri(renderModule.wheelDataUri({ ink: '#222', gold: '#c90' }))
+  assert.ok(wheelSvg.includes('#222') && wheelSvg.includes('#c90'))
+  assert.equal((wheelSvg.match(/<line /g) || []).length, 11, 'wheel draws 10 gate spokes plus central axis')
+
+  // 4. wheelSeatPosition
+  for (const glyph of [ringGlyph, nadirGlyph, zenithGlyph]) {
+    const pos = renderModule.wheelSeatPosition(glyph)
+    assert.ok(Number.isFinite(pos.left) && pos.left >= 0 && pos.left <= 100)
+    assert.ok(Number.isFinite(pos.top) && pos.top >= 0 && pos.top <= 100)
+  }
+  assert.ok(renderModule.wheelSeatPosition(zenithGlyph).top < 50, 'zenith sits in upper half of wheel')
+  assert.ok(renderModule.wheelSeatPosition(nadirGlyph).top > 50, 'nadir sits in lower half of wheel')
+
+  // 5. dodecaFaceDataUri
+  const faceSeats = glyphs.slice(0, 9)
+  const faceUpSvg = decodeSvgDataUri(renderModule.dodecaFaceDataUri(faceSeats))
+  const faceDownSvg = decodeSvgDataUri(renderModule.dodecaFaceDataUri(faceSeats, { pointDown: true }))
+  assert.ok(faceUpSvg.includes('<polygon '), 'face renders pentagon polygon')
+  assert.notEqual(faceUpSvg, faceDownSvg, 'pointDown rotates the pentagon vertices')
+
+  // 6. dodecaFaces
+  const faces = renderModule.dodecaFaces(engine.GROUPS, 60)
+  assert.equal(faces.length, 12, 'dodecahedron has 12 faces')
+  assert.equal(faces[0].index, 11, 'Zenith crowns first')
+  assert.equal(faces[1].index, 10, 'Nadir grounds second')
+  assert.ok(faces.every(f => typeof f.transform === 'string' && f.transform.includes('translateZ(')))
+  assert.ok(faces.every(f => typeof f.pointDown === 'boolean'))
+
+  // 7. chordSigilDataUri
+  for (const offset of [1, 2, 3, 4, 5]) {
+    const svg = decodeSvgDataUri(renderModule.chordSigilDataUri(offset))
+    assert.ok(svg.includes('<circle '), `chord offset ${offset} draws anchor nodes`)
+  }
+
+  // 8. latticeDataUri
+  const reading = pass()
+  const latticeSvg = decodeSvgDataUri(renderModule.latticeDataUri(
+    [...reading.chords, { first: 'MissingA', second: 'MissingB', tier: 'whisper' }],
+    reading.points,
+  ))
+  assert.ok(latticeSvg.includes('<circle cx="50" cy="50" r="46"'), 'lattice draws outer ecliptic ring')
+  assert.ok(latticeSvg.includes('stroke="#B98438"'), 'lattice draws gold chord lines')
+})
+
+test('src-phone/lineages.js parses all twelve canonical Star Lineages cleanly', () => {
+  const markdown = readFileSync(join(root, 'star_lineage_companion_codex.md'), 'utf8')
+  const lineages = parseLineagesStandalone(markdown)
+
+  assert.equal(lineages.length, 12, 'must parse all 12 ratified Star Lineages')
+  for (const lineage of lineages) {
+    assert.ok(lineage.name.length > 0, 'lineage has a name')
+    assert.ok(lineage.essence.length > 0, `${lineage.name} has an essence from overview table`)
+    assert.ok(lineage.starOrigin.length > 0, `${lineage.name} has starOrigin`)
+    assert.ok(lineage.functions.length > 0, `${lineage.name} has functions`)
+    assert.ok(!lineage.subtitle.includes('*'), `${lineage.name} subtitle is stripped of markdown asterisks`)
+    assert.ok(Array.isArray(lineage.echoes) && lineage.echoes.length > 0, `${lineage.name} has glyph echoes`)
+    for (const echo of lineage.echoes) {
+      assert.ok(echo.body && echo.cat && echo.station && echo.office)
+      assert.ok(echo.seat === null || Number.isInteger(echo.seat))
+    }
+  }
+})
+
+test('src-phone/sample.js computes a deterministic illustrative sample reading', () => {
+  const first = computeSampleReadingStandalone(glyphs)
+  const second = computeSampleReadingStandalone(glyphs)
+
+  assert.deepEqual(first, second, 'sample reading must be deterministic')
+  assert.ok(first.conjunctions.length > 0 && first.conjunctions.length <= 6)
+  assert.ok(first.courts.length > 0 && first.courts.length <= 3)
+  assert.ok(first.chords.length > 0 && first.chords.length <= 5)
+  assert.ok(first.activations.length > 0 && first.activations.length <= 3)
+
+  for (let i = 1; i < first.conjunctions.length; i += 1) {
+    assert.ok(first.conjunctions[i].orb >= first.conjunctions[i - 1].orb, 'conjunctions sorted by orb')
+  }
+  for (const chord of first.chords) {
+    assert.equal(chord.name, chord.aspect, 'chord exposes name matching aspect for interface bindings')
+    assert.equal(typeof chord.first, 'string')
+    assert.equal(typeof chord.second, 'string')
+  }
+})
+
+test('src-phone/ephemeris.js parses Horizons placements and validates malformed payloads', () => {
+  const valid = parseHorizonsPlacementStandalone({
+    result: 'Header\n$$SOE\n 1988-Mar-12 04:32:00.000, , , 123.456789, -1.234567\n$$EOE\nFooter',
+  })
+  assert.deepEqual(valid, { longitude: 123.456789, latitude: -1.234567 })
+
+  assert.throws(
+    () => parseHorizonsPlacementStandalone({ error: 'Unknown target' }),
+    /Horizons: Unknown target/,
+  )
+  assert.throws(
+    () => parseHorizonsPlacementStandalone({ result: 'No ephemeris block here' }),
+    /no ephemeris row/,
+  )
+  assert.throws(
+    () => parseHorizonsPlacementStandalone({ result: '$$SOE\n1988-Mar-12, n.a., n.a.\n$$EOE' }),
+    /Invalid ecliptic position/,
+  )
+})
+
+test('src-phone/ephemeris.js fetchGlyphLongitudesDirect fetches, caches in localStorage, and reports progress', async () => {
+  const subset = glyphs.filter(g => g.catalogueId).slice(0, 5)
+  const realFetch = globalThis.fetch
+  const realLocalStorage = globalThis.localStorage
+  const store = new Map()
+  let fetchCalls = 0
+
+  globalThis.localStorage = {
+    getItem: key => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => { store.set(key, String(value)) },
+  }
+  globalThis.fetch = async (url) => {
+    fetchCalls += 1
+    const lon = (fetchCalls * 37.5) % 360
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        result: `$$SOE\n 1988-Mar-12 04:32:00.000, , , ${lon.toFixed(4)}, 0.5000\n$$EOE`,
+      }),
+    }
+  }
+
+  try {
+    const progress = []
+    const first = await fetchGlyphLongitudesDirectStandalone(subset, INSTANT, p => progress.push(p), 'heliocentric')
+    assert.equal(fetchCalls, subset.length, 'each uncached body triggers one Horizons request')
+    assert.equal(first.placements.length, subset.length)
+    assert.equal(progress.length, subset.length)
+    assert.deepEqual(progress.at(-1), { completed: subset.length, total: subset.length })
+    assert.equal(store.size, subset.length, 'placements are cached in localStorage')
+
+    // Second call with same timestamp and frame should hit localStorage without network fetches.
+    const second = await fetchGlyphLongitudesDirectStandalone(subset, INSTANT, () => {}, 'heliocentric')
+    assert.equal(fetchCalls, subset.length, 'cached bodies are not re-fetched')
+    assert.equal(second.placements.length, subset.length)
+
+    // Non-OK HTTP status rejects cleanly.
+    store.clear()
+    globalThis.fetch = async () => ({ ok: false, status: 503 })
+    await assert.rejects(
+      fetchGlyphLongitudesDirectStandalone(subset.slice(0, 1), INSTANT),
+      /Horizons HTTP 503/,
+    )
+  } finally {
+    globalThis.fetch = realFetch
+    globalThis.localStorage = realLocalStorage
+  }
 })
