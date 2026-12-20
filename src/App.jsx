@@ -21,7 +21,13 @@ function MainContent() {
 
   return (
     <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
-      <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
+      <Suspense
+        fallback={
+          <div className="astrolabe-loading" role="status">
+            Opening the instrument…
+          </div>
+        }
+      >
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
           <div className="flex flex-col lg:flex-row items-start gap-6">

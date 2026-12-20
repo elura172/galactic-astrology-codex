@@ -156,26 +156,44 @@ export const PLANET_ORBITAL_CANON = {
 }
 
 export const LINEAGE_COLORS = {
-  Vega: '#64dfdf',           // Ring I · Vow Crown (ice-cyan)
-  Lyra: '#a8dadc',           // Ring II · Signal Path
-  Arcturus: '#74c0fc',       // Ring III · Dream Circuit
-  Orion: '#f4a261',          // Ring IV · Flame Gate (ember-gold)
-  Aldebaran: '#d4af37',      // Ring V · Mirror-Bond (antique gold)
-  Sirius: '#38bdf8',         // Ring VI · Codex Mirror (electric Sirius blue)
-  Antares: '#e63946',        // Ring VII · Threshold Warden (ruby crimson)
-  Andromeda: '#b5179e',      // Ring VIII · Bio-Architect (violet-magenta)
+  Vega: '#64dfdf', // Ring I · Vow Crown (ice-cyan)
+  Lyra: '#a8dadc', // Ring II · Signal Path
+  Arcturus: '#74c0fc', // Ring III · Dream Circuit
+  Orion: '#f4a261', // Ring IV · Flame Gate (ember-gold)
+  Aldebaran: '#d4af37', // Ring V · Mirror-Bond (antique gold)
+  Sirius: '#38bdf8', // Ring VI · Codex Mirror (electric Sirius blue)
+  Antares: '#e63946', // Ring VII · Threshold Warden (ruby crimson)
+  Andromeda: '#b5179e', // Ring VIII · Bio-Architect (violet-magenta)
   'Alpha Centauri': '#52b788', // Ring IX · Heart Beacon (emerald-rose)
-  Pleiades: '#80ed99',       // Ring X · Earth Grid (moss-jade)
+  Pleiades: '#80ed99', // Ring X · Earth Grid (moss-jade)
   'Galactic Core': '#f5cb5c', // Nadir · Deep Court (white-gold)
-  Polaris: '#f8f9fa',        // Zenith · Crown Court (diamond white)
+  Polaris: '#f8f9fa', // Zenith · Crown Court (diamond white)
 }
 
 export const CHORD_VISUALS = {
   Vow: { name: 'Vow', angle: 108, color: '#d4af37', glow: 'rgba(212, 175, 55, 0.55)', dash: [] },
-  Mirror: { name: 'Mirror', angle: 180, color: '#64dfdf', glow: 'rgba(100, 223, 223, 0.5)', dash: [6, 4] },
+  Mirror: {
+    name: 'Mirror',
+    angle: 180,
+    color: '#64dfdf',
+    glow: 'rgba(100, 223, 223, 0.5)',
+    dash: [6, 4],
+  },
   Gift: { name: 'Gift', angle: 72, color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.45)', dash: [] },
-  Spiral: { name: 'Spiral', angle: 144, color: '#c77dff', glow: 'rgba(199, 125, 255, 0.45)', dash: [4, 3] },
-  Step: { name: 'Step', angle: 36, color: '#80ed99', glow: 'rgba(128, 237, 153, 0.42)', dash: [2, 3] },
+  Spiral: {
+    name: 'Spiral',
+    angle: 144,
+    color: '#c77dff',
+    glow: 'rgba(199, 125, 255, 0.45)',
+    dash: [4, 3],
+  },
+  Step: {
+    name: 'Step',
+    angle: 36,
+    color: '#80ed99',
+    glow: 'rgba(128, 237, 153, 0.42)',
+    dash: [2, 3],
+  },
 }
 
 export const CAMERA_PRESETS = {
@@ -282,7 +300,7 @@ function estimateBodyRadiusAU(command, ringIndex = 0) {
     const isCentaurOrOuter = [2060, 5145, 7066, 8405, 10199, 10370, 52872, 136199].includes(catNum)
     const orbits = isCentaurOrOuter ? (rawArc > 180 ? 0 : 1) : 7 + (catNum % 4)
     const n = (orbits * 360 + rawArc) / dtDays
-    const periodYears = (360 / n) / 365.25636
+    const periodYears = 360 / n / 365.25636
     const aAU = Math.pow(periodYears, 2 / 3)
     if (Number.isFinite(aAU) && aAU >= 1.1 && aAU <= 45) {
       return Number(aAU.toFixed(4))
@@ -298,7 +316,14 @@ function estimateBodyRadiusAU(command, ringIndex = 0) {
 /**
  * Generates 3D orbit ring points passing smoothly through the planet's current 3D position.
  */
-function buildPlanetOrbitPoints(planetLonDeg, planetLatDeg, displayRadius, inclinationDeg, ascendingNodeDeg, segments = 96) {
+function buildPlanetOrbitPoints(
+  planetLonDeg,
+  planetLatDeg,
+  displayRadius,
+  inclinationDeg,
+  ascendingNodeDeg,
+  segments = 96,
+) {
   const inc = Math.max(Math.abs(inclinationDeg || 0), Math.abs(planetLatDeg || 0))
   // Phase-align the nodal crossing so that at theta === planetLonDeg, the orbit latitude equals planetLatDeg
   let nodeLon = ascendingNodeDeg || 0
@@ -340,23 +365,33 @@ export function buildHeliocentricSceneData({
   gateRingRadius = 198,
 } = {}) {
   // Normalize skyPlacements whether passed as a Map<seatNumber, placement> or Array
-  const placementsMap = skyPlacements instanceof Map
-    ? skyPlacements
-    : new Map(
-        (Array.isArray(skyPlacements) ? skyPlacements : []).map(p => [p.seat ?? p.number, p])
-      )
+  const placementsMap =
+    skyPlacements instanceof Map
+      ? skyPlacements
+      : new Map(
+          (Array.isArray(skyPlacements) ? skyPlacements : []).map((p) => [p.seat ?? p.number, p]),
+        )
 
   // 1A. Map Heliocentric Major Planets (ordered from Mercury -> Pluto by radiusAU)
-  const planetOrder = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']
+  const planetOrder = [
+    'Mercury',
+    'Venus',
+    'Earth',
+    'Mars',
+    'Jupiter',
+    'Saturn',
+    'Uranus',
+    'Neptune',
+    'Pluto',
+  ]
   const rawPlanets = majorPlacements.length
     ? majorPlacements
-    : HELIOCENTRIC_MAJOR_BODIES.map(b => ({ ...b, longitude: 0, latitude: 0 }))
+    : HELIOCENTRIC_MAJOR_BODIES.map((b) => ({ ...b, longitude: 0, latitude: 0 }))
 
   const planets = rawPlanets
-    .map(placement => {
-      const meta =
-        PLANET_ORBITAL_CANON[placement.name] ||
-        Object.values(PLANET_ORBITAL_CANON).find(p => p.command === placement.command) || {
+    .map((placement) => {
+      const meta = PLANET_ORBITAL_CANON[placement.name] ||
+        Object.values(PLANET_ORBITAL_CANON).find((p) => p.command === placement.command) || {
           command: placement.command || '399',
           name: placement.name || 'Planet',
           symbol: placement.symbol || '✦',
@@ -375,16 +410,17 @@ export function buildHeliocentricSceneData({
       const radiusAU = meta.radiusAU
       const displayRadius = meta.displayRadius || auToSceneRadius(radiusAU)
       const pos = eclipticTo3D(longitude, latitude, displayRadius)
-      const orbitPoints = displayRadius > 0
-        ? buildPlanetOrbitPoints(
-            longitude,
-            latitude,
-            displayRadius,
-            meta.inclinationDeg,
-            meta.ascendingNodeDeg,
-            96
-          )
-        : []
+      const orbitPoints =
+        displayRadius > 0
+          ? buildPlanetOrbitPoints(
+              longitude,
+              latitude,
+              displayRadius,
+              meta.inclinationDeg,
+              meta.ascendingNodeDeg,
+              96,
+            )
+          : []
 
       const domain = PLANET_DOMAINS[meta.name] || PLANET_DOMAINS.Sun
 
@@ -421,17 +457,17 @@ export function buildHeliocentricSceneData({
       return a.radiusAU - b.radiusAU
     })
 
-  const planetByName = new Map(planets.map(p => [p.name, p]))
+  const planetByName = new Map(planets.map((p) => [p.name, p]))
 
   // 1B. Map Measured Codex Glyphs to 3D + detect Planet-Glyph Conjunctions (<= 3°)
-  const glyphBySeat = new Map((glyphs || []).map(g => [g.number, g]))
+  const glyphBySeat = new Map((glyphs || []).map((g) => [g.number, g]))
   const conjunctions = []
   const seenConjunctionKeys = new Set()
 
   const glyphNodes = []
   const iterateSeats = glyphs.length
     ? glyphs
-    : [...placementsMap.values()].map(p => ({
+    : [...placementsMap.values()].map((p) => ({
         number: p.seat || 1,
         name: p.name || 'Glyph',
         groupIndex: Math.floor(((p.seat || 1) - 1) / 9),
@@ -548,7 +584,7 @@ export function buildHeliocentricSceneData({
   }
 
   // Sort planet contacts and all conjunctions by orb ascending
-  planets.forEach(p => p.contacts.sort((a, b) => a.orb - b.orb))
+  planets.forEach((p) => p.contacts.sort((a, b) => a.orb - b.orb))
   conjunctions.sort((a, b) => a.orb - b.orb)
 
   // 1C. Detect Ultra-Tight Decagonal Chords (36° Step, 72° Gift, 108° Vow, 144° Spiral, 180° Mirror with orb <= maxChordOrb)
@@ -578,7 +614,7 @@ export function buildHeliocentricSceneData({
     })
   }
 
-  const planetChordPoints = planets.map(p => ({
+  const planetChordPoints = planets.map((p) => ({
     id: `planet:${p.command}`,
     kind: 'planet',
     seat: null,
@@ -644,61 +680,65 @@ export function buildHeliocentricSceneData({
   chords.sort((a, b) => a.orb - b.orb || Number(b.involvesPlanet) - Number(a.involvesPlanet))
 
   const chordsByFamily = {
-    Vow: chords.filter(c => c.aspect === 'Vow'),
-    Mirror: chords.filter(c => c.aspect === 'Mirror'),
-    Gift: chords.filter(c => c.aspect === 'Gift'),
-    Spiral: chords.filter(c => c.aspect === 'Spiral'),
-    Step: chords.filter(c => c.aspect === 'Step'),
+    Vow: chords.filter((c) => c.aspect === 'Vow'),
+    Mirror: chords.filter((c) => c.aspect === 'Mirror'),
+    Gift: chords.filter((c) => c.aspect === 'Gift'),
+    Spiral: chords.filter((c) => c.aspect === 'Spiral'),
+    Step: chords.filter((c) => c.aspect === 'Step'),
   }
 
   // 1D. Map the 10 Decagonal Nodes (0° Aries Vow Crown / Vega anchor, 36° steps) onto a 3D perimeter ring
-  const mappedDecagonalNodes = (decagonalNodes || DECAGONAL_NODES).map(node => {
+  const mappedDecagonalNodes = (decagonalNodes || DECAGONAL_NODES).map((node) => {
     const longitude = normalizeLongitude(node.angle)
     const pos = eclipticTo3D(longitude, 0, nodeRingRadius)
-    const group = GROUPS[node.groupIndex] || GROUPS.find(g => g.short === node.face) || GROUPS[0]
+    const group = GROUPS[node.groupIndex] || GROUPS.find((g) => g.short === node.face) || GROUPS[0]
     const canon = LINEAGE_COMPANION_CANON[node.lineage] || null
     const isVowCrown = node.index === 1 || node.gate === 'Vow Crown' || node.lineage === 'Vega'
 
-    const planetContacts = planets.flatMap(planet => {
+    const planetContacts = planets.flatMap((planet) => {
       const c = conjunction(planet.longitude, longitude)
       return c
-        ? [{
-            kind: 'planet',
-            name: planet.name,
-            symbol: planet.symbol,
-            command: planet.command,
-            longitude: planet.longitude,
-            latitude: planet.latitude,
-            x: planet.x,
-            y: planet.y,
-            z: planet.z,
-            orb: Number(c.orb.toFixed(4)),
-            orbLabel: `${c.orb.toFixed(2)}°`,
-            tier: c.tier,
-          }]
+        ? [
+            {
+              kind: 'planet',
+              name: planet.name,
+              symbol: planet.symbol,
+              command: planet.command,
+              longitude: planet.longitude,
+              latitude: planet.latitude,
+              x: planet.x,
+              y: planet.y,
+              z: planet.z,
+              orb: Number(c.orb.toFixed(4)),
+              orbLabel: `${c.orb.toFixed(2)}°`,
+              tier: c.tier,
+            },
+          ]
         : []
     })
 
-    const glyphContacts = glyphNodes.flatMap(g => {
+    const glyphContacts = glyphNodes.flatMap((g) => {
       const c = conjunction(g.longitude, longitude)
       return c
-        ? [{
-            kind: 'glyph',
-            seat: g.seat,
-            name: g.name,
-            command: g.command,
-            ring: g.ring,
-            lineage: g.lineage,
-            function: g.function,
-            longitude: g.longitude,
-            latitude: g.latitude,
-            x: g.x,
-            y: g.y,
-            z: g.z,
-            orb: Number(c.orb.toFixed(4)),
-            orbLabel: `${c.orb.toFixed(2)}°`,
-            tier: c.tier,
-          }]
+        ? [
+            {
+              kind: 'glyph',
+              seat: g.seat,
+              name: g.name,
+              command: g.command,
+              ring: g.ring,
+              lineage: g.lineage,
+              function: g.function,
+              longitude: g.longitude,
+              latitude: g.latitude,
+              x: g.x,
+              y: g.y,
+              z: g.z,
+              orb: Number(c.orb.toFixed(4)),
+              orbLabel: `${c.orb.toFixed(2)}°`,
+              tier: c.tier,
+            },
+          ]
         : []
     })
 
@@ -732,52 +772,56 @@ export function buildHeliocentricSceneData({
   })
 
   // 1E. Map the 10 Canonical Gates (anchored at 27° Sagittarius / 267° for Gate 1 Vow Crown / Vega)
-  const mappedCanonicalGates = (gates || GATES).map(gate => {
+  const mappedCanonicalGates = (gates || GATES).map((gate) => {
     const longitude = normalizeLongitude(gate.longitude)
     const pos = eclipticTo3D(longitude, 0, gateRingRadius)
     const canon = LINEAGE_COMPANION_CANON[gate.lineage] || null
     const isVowCrown = gate.gate === 1 || gate.name === 'Vow Crown' || gate.lineage === 'Vega'
 
-    const planetContacts = planets.flatMap(planet => {
+    const planetContacts = planets.flatMap((planet) => {
       const c = conjunction(planet.longitude, longitude)
       return c
-        ? [{
-            kind: 'planet',
-            name: planet.name,
-            symbol: planet.symbol,
-            command: planet.command,
-            longitude: planet.longitude,
-            latitude: planet.latitude,
-            x: planet.x,
-            y: planet.y,
-            z: planet.z,
-            orb: Number(c.orb.toFixed(4)),
-            orbLabel: `${c.orb.toFixed(2)}°`,
-            tier: c.tier,
-          }]
+        ? [
+            {
+              kind: 'planet',
+              name: planet.name,
+              symbol: planet.symbol,
+              command: planet.command,
+              longitude: planet.longitude,
+              latitude: planet.latitude,
+              x: planet.x,
+              y: planet.y,
+              z: planet.z,
+              orb: Number(c.orb.toFixed(4)),
+              orbLabel: `${c.orb.toFixed(2)}°`,
+              tier: c.tier,
+            },
+          ]
         : []
     })
 
-    const glyphContacts = glyphNodes.flatMap(g => {
+    const glyphContacts = glyphNodes.flatMap((g) => {
       const c = conjunction(g.longitude, longitude)
       return c
-        ? [{
-            kind: 'glyph',
-            seat: g.seat,
-            name: g.name,
-            command: g.command,
-            ring: g.ring,
-            lineage: g.lineage,
-            function: g.function,
-            longitude: g.longitude,
-            latitude: g.latitude,
-            x: g.x,
-            y: g.y,
-            z: g.z,
-            orb: Number(c.orb.toFixed(4)),
-            orbLabel: `${c.orb.toFixed(2)}°`,
-            tier: c.tier,
-          }]
+        ? [
+            {
+              kind: 'glyph',
+              seat: g.seat,
+              name: g.name,
+              command: g.command,
+              ring: g.ring,
+              lineage: g.lineage,
+              function: g.function,
+              longitude: g.longitude,
+              latitude: g.latitude,
+              x: g.x,
+              y: g.y,
+              z: g.z,
+              orb: Number(c.orb.toFixed(4)),
+              orbLabel: `${c.orb.toFixed(2)}°`,
+              tier: c.tier,
+            },
+          ]
         : []
     })
 
@@ -841,8 +885,8 @@ export function buildHeliocentricSceneData({
     decagonalNodes: mappedDecagonalNodes,
     canonicalGates: mappedCanonicalGates,
     gates: mappedCanonicalGates,
-    vowCrownNode: mappedDecagonalNodes.find(n => n.isVowCrown) || mappedDecagonalNodes[0],
-    vowCrownGate: mappedCanonicalGates.find(g => g.isVowCrown) || mappedCanonicalGates[0],
+    vowCrownNode: mappedDecagonalNodes.find((n) => n.isVowCrown) || mappedDecagonalNodes[0],
+    vowCrownGate: mappedCanonicalGates.find((g) => g.isVowCrown) || mappedCanonicalGates[0],
     perimeterRingPoints,
     bounds: {
       minOrbitRadius: 30,
@@ -952,7 +996,7 @@ export function buildDodecahedronLattice(radius = 210) {
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ]
-  const norm3 = v => {
+  const norm3 = (v) => {
     const len = Math.hypot(v[0], v[1], v[2]) || 1
     return [v[0] / len, v[1] / len, v[2] / len]
   }
@@ -1000,7 +1044,7 @@ export function buildDodecahedronLattice(radius = 210) {
 
   // Build the 12 pentagonal faces with counter-clockwise ordered polygonVertices around each face normal
   const faces = faceSpecs.map((face, fIdx) => {
-    const memberVertices = vertices.filter(v => v.faceIndices.includes(fIdx))
+    const memberVertices = vertices.filter((v) => v.faceIndices.includes(fIdx))
     const n = face.normal
 
     // Build orthonormal tangent basis (u, v) in the face plane
@@ -1021,8 +1065,14 @@ export function buildDodecahedronLattice(radius = 210) {
       const dbx = b.x - cx
       const dby = b.y - cy
       const dbz = b.z - cz
-      const angA = Math.atan2(dax * v[0] + day * v[1] + daz * v[2], dax * u[0] + day * u[1] + daz * u[2])
-      const angB = Math.atan2(dbx * v[0] + dby * v[1] + dbz * v[2], dbx * u[0] + dby * u[1] + dbz * u[2])
+      const angA = Math.atan2(
+        dax * v[0] + day * v[1] + daz * v[2],
+        dax * u[0] + day * u[1] + daz * u[2],
+      )
+      const angB = Math.atan2(
+        dbx * v[0] + dby * v[1] + dbz * v[2],
+        dbx * u[0] + dby * u[1] + dbz * u[2],
+      )
       return angA - angB
     })
 
@@ -1045,8 +1095,8 @@ export function buildDodecahedronLattice(radius = 210) {
       seatRange: face.seatRange,
       center,
       normal: face.normal,
-      vertexIndices: sortedMembers.map(m => m.index),
-      polygonVertices: sortedMembers.map(m => [m.x, m.y, m.z]),
+      vertexIndices: sortedMembers.map((m) => m.index),
+      polygonVertices: sortedMembers.map((m) => [m.x, m.y, m.z]),
     }
   })
 
@@ -1054,7 +1104,7 @@ export function buildDodecahedronLattice(radius = 210) {
   const edges = []
   for (let i = 0; i < vertices.length; i += 1) {
     for (let j = i + 1; j < vertices.length; j += 1) {
-      const sharedFaces = vertices[i].faceIndices.filter(f => vertices[j].faceIndices.includes(f))
+      const sharedFaces = vertices[i].faceIndices.filter((f) => vertices[j].faceIndices.includes(f))
       if (sharedFaces.length === 2) {
         const fA = faces[sharedFaces[0]]
         const fB = faces[sharedFaces[1]]
@@ -1204,7 +1254,7 @@ export function project3D(point, camera = {}) {
     }
   }
 
-  const focalLength = (Math.min(width, height) * 0.5) / Math.tan((fovDeg * 0.5) * D2R)
+  const focalLength = (Math.min(width, height) * 0.5) / Math.tan(fovDeg * 0.5 * D2R)
   const scale = (focalLength * zoom) / depth
 
   const sx = width * 0.5 + cx * scale
@@ -1229,10 +1279,9 @@ export function project3D(point, camera = {}) {
  * and computes its average depth and view-space normal orientation (front-facing vs back-facing).
  */
 export function projectPolygon3D(polygonVertices, camera = {}, faceNormal = null) {
-  const projected = polygonVertices.map(v => project3D(v, camera))
-  const visible = projected.every(p => p.visible)
-  const avgDepth =
-    projected.reduce((acc, p) => acc + p.depth, 0) / Math.max(1, projected.length)
+  const projected = polygonVertices.map((v) => project3D(v, camera))
+  const visible = projected.every((p) => p.visible)
+  const avgDepth = projected.reduce((acc, p) => acc + p.depth, 0) / Math.max(1, projected.length)
 
   let facingRatio = 0
   if (faceNormal) {
@@ -1261,8 +1310,7 @@ export function pointInPolygon2D(px, py, polygonPoints) {
     const xj = polygonPoints[j].sx ?? polygonPoints[j].x ?? polygonPoints[j][0]
     const yj = polygonPoints[j].sy ?? polygonPoints[j].y ?? polygonPoints[j][1]
 
-    const intersect =
-      yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi
+    const intersect = yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi
     if (intersect) inside = !inside
   }
   return inside
@@ -1347,7 +1395,9 @@ export function pickSceneTarget({
   }
 
   if (candidates.length > 0) {
-    candidates.sort((a, b) => a.priority - b.priority || a.dist - b.dist || a.projected.depth - b.projected.depth)
+    candidates.sort(
+      (a, b) => a.priority - b.priority || a.dist - b.dist || a.projected.depth - b.projected.depth,
+    )
     return candidates[0]
   }
 
@@ -1368,7 +1418,9 @@ export function pickSceneTarget({
       }
     }
     if (faceHits.length > 0) {
-      faceHits.sort((a, b) => Number(b.isFrontFacing) - Number(a.isFrontFacing) || a.depth - b.depth)
+      faceHits.sort(
+        (a, b) => Number(b.isFrontFacing) - Number(a.isFrontFacing) || a.depth - b.depth,
+      )
       return faceHits[0]
     }
   }

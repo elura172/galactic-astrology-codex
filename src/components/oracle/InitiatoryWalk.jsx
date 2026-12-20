@@ -41,10 +41,13 @@ export default function InitiatoryWalk({ compact = false }) {
   }, [readingData])
 
   const hasMeasuredSky = Boolean(readingData?.walk?.steps?.length === 10)
-  const speakingCount = useMemo(() => walkSteps.filter(s => !s.silent).length, [walkSteps])
+  const speakingCount = useMemo(() => walkSteps.filter((s) => !s.silent).length, [walkSteps])
   const silentCount = 10 - speakingCount
-  const courseCrossings = useMemo(() => walkSteps.filter(s => s.crossesCourse).length, [walkSteps])
-  const opensAt = useMemo(() => walkSteps.find(s => !s.silent) || walkSteps[0], [walkSteps])
+  const courseCrossings = useMemo(
+    () => walkSteps.filter((s) => s.crossesCourse).length,
+    [walkSteps],
+  )
+  const opensAt = useMemo(() => walkSteps.find((s) => !s.silent) || walkSteps[0], [walkSteps])
 
   const [activeGateNum, setActiveGateNum] = useState(1)
   const [hoveredGateNum, setHoveredGateNum] = useState(null)
@@ -101,10 +104,10 @@ export default function InitiatoryWalk({ compact = false }) {
     if (soundingEnabled) playGateWalkTone(step)
   }
 
-  const selectedGate = walkSteps.find(s => s.gate === activeGateNum) || walkSteps[0]
+  const selectedGate = walkSteps.find((s) => s.gate === activeGateNum) || walkSteps[0]
   const focusedGateNum = hoveredGateNum ?? activeGateNum
-  const focusedGate = walkSteps.find(s => s.gate === focusedGateNum) || selectedGate
-  const mirrorGate = walkSteps.find(s => s.gate === focusedGate?.mirror) || null
+  const focusedGate = walkSteps.find((s) => s.gate === focusedGateNum) || selectedGate
+  const mirrorGate = walkSteps.find((s) => s.gate === focusedGate?.mirror) || null
   const chamberInfo = CHAMBER_MAP[selectedGate?.lineage] || CHAMBER_MAP.Vega
 
   // SVG Layout geometry for 10 gates across Upper / Lower courses
@@ -123,7 +126,7 @@ export default function InitiatoryWalk({ compact = false }) {
         x: PAD_X + i * STEP_X,
         y: step.course === 'upper' ? UPPER_Y : LOWER_Y,
       })),
-    [walkSteps]
+    [walkSteps],
   )
 
   // Smooth cubic bezier path through all 10 gates
@@ -139,8 +142,8 @@ export default function InitiatoryWalk({ compact = false }) {
 
   const mirrorArcPath = useMemo(() => {
     if (!focusedGate || !mirrorGate) return null
-    const a = coords.find(c => c.step.gate === focusedGate.gate)
-    const b = coords.find(c => c.step.gate === mirrorGate.gate)
+    const a = coords.find((c) => c.step.gate === focusedGate.gate)
+    const b = coords.find((c) => c.step.gate === mirrorGate.gate)
     if (!a || !b) return null
     const midX = (a.x + b.x) / 2
     const bendY = a.y === b.y ? (a.y === UPPER_Y ? 28 : H - 28) : MID_Y - 38
@@ -184,7 +187,7 @@ export default function InitiatoryWalk({ compact = false }) {
             </h2>
             <p className="text-xs sm:text-sm font-sans text-[#5e606e] mt-1 max-w-2xl">
               {hasMeasuredSky
-                ? `${skyMode === 'live' ? 'Live sky' : (birthParams.city || 'Natal chart')} (${perspective === 'heliocentric' ? 'Solar' : 'Earth'} frame). ${
+                ? `${skyMode === 'live' ? 'Live sky' : birthParams.city || 'Natal chart'} (${perspective === 'heliocentric' ? 'Solar' : 'Earth'} frame). ${
                     speakingCount > 0
                       ? `The walk opens at Gate ${opensAt.gate} (${opensAt.name}).`
                       : 'All ten gates rest in measured silence for this instant.'
@@ -197,7 +200,7 @@ export default function InitiatoryWalk({ compact = false }) {
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setSoundingEnabled(v => !v)}
+              onClick={() => setSoundingEnabled((v) => !v)}
               aria-pressed={soundingEnabled}
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded border text-xs font-mono transition-colors cursor-pointer ${
                 soundingEnabled
@@ -206,7 +209,11 @@ export default function InitiatoryWalk({ compact = false }) {
               }`}
               title="Toggle harmonic tones during the gate walk"
             >
-              {soundingEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              {soundingEnabled ? (
+                <Volume2 className="w-3.5 h-3.5" />
+              ) : (
+                <VolumeX className="w-3.5 h-3.5" />
+              )}
               <span>{soundingEnabled ? 'Sounding On' : 'Silent Walk'}</span>
             </button>
 
@@ -219,7 +226,11 @@ export default function InitiatoryWalk({ compact = false }) {
                   : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
               }`}
             >
-              {isWalking ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+              {isWalking ? (
+                <Square className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              )}
               <span>{isWalking ? `Walking Gate ${activeGateNum}/10` : 'Walk the 10 Gates'}</span>
             </button>
           </div>
@@ -234,8 +245,26 @@ export default function InitiatoryWalk({ compact = false }) {
             className="w-full min-w-[680px] h-auto block"
           >
             {/* Subtle Course Bands */}
-            <rect x="16" y="16" width={W - 32} height={MID_Y - 16} rx="4" fill="#faf8f4" stroke="#e4e0d7" strokeWidth="0.8" />
-            <rect x="16" y={MID_Y} width={W - 32} height={H - MID_Y - 16} rx="4" fill="#ffffff" stroke="#e4e0d7" strokeWidth="0.8" />
+            <rect
+              x="16"
+              y="16"
+              width={W - 32}
+              height={MID_Y - 16}
+              rx="4"
+              fill="#faf8f4"
+              stroke="#e4e0d7"
+              strokeWidth="0.8"
+            />
+            <rect
+              x="16"
+              y={MID_Y}
+              width={W - 32}
+              height={H - MID_Y - 16}
+              rx="4"
+              fill="#ffffff"
+              stroke="#e4e0d7"
+              strokeWidth="0.8"
+            />
 
             {/* Course Labels */}
             <text
@@ -478,7 +507,9 @@ export default function InitiatoryWalk({ compact = false }) {
                     className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-[#d7c2f3] bg-[#f3ecfc] text-[#5800c0] hover:bg-[#e8d9fa] transition-colors cursor-pointer"
                   >
                     <ArrowLeftRight className="w-3 h-3" />
-                    <span>Mirror: Gate {mirrorGate.gate} ({mirrorGate.name})</span>
+                    <span>
+                      Mirror: Gate {mirrorGate.gate} ({mirrorGate.name})
+                    </span>
                   </button>
                 )}
               </div>
@@ -494,7 +525,9 @@ export default function InitiatoryWalk({ compact = false }) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {selectedGate.contacts.map((contact, idx) => {
                       const isGlyph = contact.kind === 'glyph' && contact.glyph
-                      const name = isGlyph ? contact.glyph.name : contact.point?.name || 'Celestial body'
+                      const name = isGlyph
+                        ? contact.glyph.name
+                        : contact.point?.name || 'Celestial body'
                       const subtitle = isGlyph
                         ? `Seat #${String(contact.glyph.number).padStart(3, '0')} · ${contact.glyph.function}`
                         : `${contact.kind} · measured contact`

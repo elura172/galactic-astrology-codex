@@ -5,18 +5,12 @@ import { seatAcousticProfile, playSeatBell, playChordInterval } from '../../soun
 import { X, ArrowRight, Compass, ArrowUpRight, Volume2 } from 'lucide-react'
 
 export default function SeatInspector({ onClose }) {
-  const {
-    glyphs,
-    setSelectedSeat,
-    selectedGlyph,
-    groups,
-    setActiveTab,
-    soundingEnabled,
-  } = useCodex()
+  const { glyphs, setSelectedSeat, selectedGlyph, groups, setActiveTab, soundingEnabled } =
+    useCodex()
 
   const acoustic = useMemo(
     () => seatAcousticProfile(selectedGlyph, groups),
-    [selectedGlyph, groups]
+    [selectedGlyph, groups],
   )
 
   if (!selectedGlyph) return null
@@ -51,9 +45,7 @@ export default function SeatInspector({ onClose }) {
           <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2 leading-tight">
             {selectedGlyph.name}
           </h2>
-          <p className="text-xs font-mono text-[#5e606e] mt-1">
-            {selectedGlyph.catalogue}
-          </p>
+          <p className="text-xs font-mono text-[#5e606e] mt-1">{selectedGlyph.catalogue}</p>
         </div>
 
         {onClose && (
@@ -72,13 +64,17 @@ export default function SeatInspector({ onClose }) {
       <div className="py-3.5 border-b border-[#dfdcd4] space-y-2.5 text-xs font-mono">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Lineage Face</span>
+            <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">
+              Lineage Face
+            </span>
             <span className="text-[#141413] font-medium block truncate">
               {face?.name} ({face?.lineage})
             </span>
           </div>
           <div className="text-right shrink-0">
-            <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">Gate Axis</span>
+            <span className="text-[#5e606e] block text-[10px] uppercase tracking-wider">
+              Gate Axis
+            </span>
             <span className="text-[#0037b0] font-medium">{face?.gate}</span>
           </div>
         </div>
@@ -91,7 +87,9 @@ export default function SeatInspector({ onClose }) {
         >
           <span className="inline-flex items-center gap-1.5">
             <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
-            <span>{acoustic.chamber} · {acoustic.rootHz} Hz</span>
+            <span>
+              {acoustic.chamber} · {acoustic.rootHz} Hz
+            </span>
           </span>
           <span className="text-[10px] text-[#5e606e]">
             {acoustic.seatHz} Hz ({acoustic.ratioLabel.split('·')[0].trim()})
@@ -181,10 +179,10 @@ export default function SeatInspector({ onClose }) {
                 chord.name === 'Vow'
                   ? 'bg-[#fdf0ed] text-[#b51d04] border-[#e7b5ab]'
                   : chord.name === 'Mirror'
-                  ? 'bg-[#f3ecfc] text-[#5800c0] border-[#d7c2f3]'
-                  : chord.name === 'Spiral'
-                  ? 'bg-[#f3ecfc] text-[#6d28d9] border-[#ddd0f5]'
-                  : 'bg-[#e9eefb] text-[#0037b0] border-[#b8c8ef]'
+                    ? 'bg-[#f3ecfc] text-[#5800c0] border-[#d7c2f3]'
+                    : chord.name === 'Spiral'
+                      ? 'bg-[#f3ecfc] text-[#6d28d9] border-[#ddd0f5]'
+                      : 'bg-[#e9eefb] text-[#0037b0] border-[#b8c8ef]'
 
               return (
                 <button
@@ -197,7 +195,9 @@ export default function SeatInspector({ onClose }) {
                   className="flex items-center justify-between gap-2 p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] transition-colors text-left group cursor-pointer"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}`}>
+                    <span
+                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${badgeClass}`}
+                    >
                       {chord.name} {chord.angle}
                     </span>
                     <span className="text-xs font-serif text-[#141413] group-hover:text-[#0037b0] transition-colors truncate">

@@ -1,9 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chordTransmission, composeActivationTransmission, composeTransmission, evidenceScore, finalSentence, rankEvidence } from '../src/synthesis.js'
+import {
+  chordTransmission,
+  composeActivationTransmission,
+  composeTransmission,
+  evidenceScore,
+  finalSentence,
+  rankEvidence,
+} from '../src/synthesis.js'
 
 test('ranks measured precision and repeated support above weaker suggestions', () => {
-  const exact = { kind: 'court', tier: 'exact', orb: .2, count: 1 }
+  const exact = { kind: 'court', tier: 'exact', orb: 0.2, count: 1 }
   const whisper = { kind: 'court', tier: 'whisper', orb: 2.8, count: 1 }
   assert.ok(evidenceScore(exact) > evidenceScore(whisper))
   const ranked = rankEvidence([whisper, exact])
@@ -12,18 +19,24 @@ test('ranks measured precision and repeated support above weaker suggestions', (
 })
 
 test('penalizes approximate angles without discarding their evidence', () => {
-  assert.ok(evidenceScore({ kind: 'angle', tier: 'exact' }) > evidenceScore({ kind: 'angle', tier: 'exact', confidence: 'approximate' }))
+  assert.ok(
+    evidenceScore({ kind: 'angle', tier: 'exact' }) >
+      evidenceScore({ kind: 'angle', tier: 'exact', confidence: 'approximate' }),
+  )
 })
 
 test('composes only from supplied evidence and preserves traceability', () => {
   const records = [
     { id: 'a', kind: 'cluster', count: 5, transmission: 'The gathering speaks.' },
-    { id: 'b', kind: 'chord', tier: 'lattice', orb: .1, transmission: 'The chord answers.' },
+    { id: 'b', kind: 'chord', tier: 'lattice', orb: 0.1, transmission: 'The chord answers.' },
     { id: 'c', kind: 'resonance', transmission: '' },
   ]
   const result = composeTransmission(records, 2)
-  assert.deepEqual(result.passages, result.evidence.map(item => item.transmission))
-  assert.ok(result.evidence.every(item => records.some(record => record.id === item.id)))
+  assert.deepEqual(
+    result.passages,
+    result.evidence.map((item) => item.transmission),
+  )
+  assert.ok(result.evidence.every((item) => records.some((record) => record.id === item.id)))
 })
 
 test('represents distinct evidence layers before repeating a stronger layer', () => {
@@ -35,12 +48,14 @@ test('represents distinct evidence layers before repeating a stronger layer', ()
     { id: 'chord', kind: 'chord', tier: 'lattice', transmission: 'Chord.' },
   ]
   const result = composeTransmission(records, 4)
-  assert.equal(new Set(result.evidence.map(item => item.kind)).size, 4)
-  assert.equal(result.evidence.filter(item => item.kind === 'angle').length, 1)
+  assert.equal(new Set(result.evidence.map((item) => item.kind)).size, 4)
+  assert.equal(result.evidence.filter((item) => item.kind === 'angle').length, 1)
 })
 
 test('gives each canonical chord a distinct received voice', () => {
-  const voices = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror'].map(aspect => chordTransmission(aspect, 'Memory', 'Signal'))
+  const voices = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror'].map((aspect) =>
+    chordTransmission(aspect, 'Memory', 'Signal'),
+  )
   assert.equal(new Set(voices).size, 5)
   assert.match(voices[0], /apprenticeship/)
   assert.match(voices[2], /binds/)
@@ -60,8 +75,23 @@ test('forms the final sentence only from supplied recurring themes', () => {
 
 test('composes a restrained activation reading from measured cross-chart evidence', () => {
   const result = composeActivationTransmission({
-    glyphContacts: [{ live: { name: 'Mars' }, natal: { glyph: { name: 'Memory', function: 'Keeping the archive' } }, tier: 'exact', orb: .2 }],
-    planetaryChords: [{ live: { name: 'Venus' }, natal: { name: 'Saturn' }, aspect: 'Gift', tier: 'working', orb: .7 }],
+    glyphContacts: [
+      {
+        live: { name: 'Mars' },
+        natal: { glyph: { name: 'Memory', function: 'Keeping the archive' } },
+        tier: 'exact',
+        orb: 0.2,
+      },
+    ],
+    planetaryChords: [
+      {
+        live: { name: 'Venus' },
+        natal: { name: 'Saturn' },
+        aspect: 'Gift',
+        tier: 'working',
+        orb: 0.7,
+      },
+    ],
   })
   assert.equal(result.passages.length, 2)
   assert.equal(result.evidence.length, 2)

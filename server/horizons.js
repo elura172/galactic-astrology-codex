@@ -24,12 +24,24 @@ export function julianDate(value) {
 }
 
 export function horizonsUrl(command, timestamp, frame = 'geocentric') {
-  if (!/^\d+;?$/.test(command)) throw new TypeError('Horizons command must be a numeric major-body ID or small-body number followed by a semicolon.')
+  if (!/^\d+;?$/.test(command))
+    throw new TypeError(
+      'Horizons command must be a numeric major-body ID or small-body number followed by a semicolon.',
+    )
   const centerCode = centerFor(frame)
   const parameters = new URLSearchParams({
-    format: 'json', COMMAND: `'${command}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES',
-    EPHEM_TYPE: 'OBSERVER', CENTER: `'${centerCode}'`, TLIST: `'${julianDate(timestamp).toFixed(8)}'`,
-    TLIST_TYPE: 'JD', TIME_TYPE: 'UT', TIME_DIGITS: 'FRACSEC', QUANTITIES: "'31'", CSV_FORMAT: 'YES',
+    format: 'json',
+    COMMAND: `'${command}'`,
+    OBJ_DATA: 'NO',
+    MAKE_EPHEM: 'YES',
+    EPHEM_TYPE: 'OBSERVER',
+    CENTER: `'${centerCode}'`,
+    TLIST: `'${julianDate(timestamp).toFixed(8)}'`,
+    TLIST_TYPE: 'JD',
+    TIME_TYPE: 'UT',
+    TIME_DIGITS: 'FRACSEC',
+    QUANTITIES: "'31'",
+    CSV_FORMAT: 'YES',
   })
   return `${HORIZONS_ENDPOINT}?${parameters}`
 }
@@ -40,16 +52,22 @@ export function parseHorizonsPlacement(payload) {
   const errorMatch = payload.result?.match(/No ephemeris for target/i)
   if (errorMatch) throw new Error('Horizons: No ephemeris for target')
   if (!table) throw new Error('Horizons returned no ephemeris row.')
-  const fields = table.split(',').map(field => field.trim()).filter(Boolean)
+  const fields = table
+    .split(',')
+    .map((field) => field.trim())
+    .filter(Boolean)
   const longitude = Number(fields.at(-2))
   const latitude = Number(fields.at(-1))
-  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) throw new Error('Horizons returned an invalid ecliptic position.')
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude))
+    throw new Error('Horizons returned an invalid ecliptic position.')
   return { longitude, latitude }
 }
 
 export function cacheKey(command, timestamp, frame = 'geocentric') {
   const centerCode = centerFor(frame)
-  return createHash('sha256').update(`${command}|${new Date(timestamp).toISOString()}|${centerCode}|31`).digest('hex')
+  return createHash('sha256')
+    .update(`${command}|${new Date(timestamp).toISOString()}|${centerCode}|31`)
+    .digest('hex')
 }
 
 export async function mapConcurrent(items, limit, operation) {

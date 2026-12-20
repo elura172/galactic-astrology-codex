@@ -100,7 +100,7 @@ export default function CastingForm({ embedded = false }) {
     isUserEditingCityRef.current = false
     const label = city.displayName || city.name
     setCityQuery(label)
-    setBirthParams(prev => ({
+    setBirthParams((prev) => ({
       ...prev,
       city: label,
       latitude: city.latitude,
@@ -117,10 +117,12 @@ export default function CastingForm({ embedded = false }) {
     if (!dropdownOpen) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
-      setActiveIndex(prev => (citySuggestions.length ? (prev + 1) % citySuggestions.length : -1))
+      setActiveIndex((prev) => (citySuggestions.length ? (prev + 1) % citySuggestions.length : -1))
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
-      setActiveIndex(prev => (citySuggestions.length ? (prev - 1 + citySuggestions.length) % citySuggestions.length : -1))
+      setActiveIndex((prev) =>
+        citySuggestions.length ? (prev - 1 + citySuggestions.length) % citySuggestions.length : -1,
+      )
     } else if (e.key === 'Enter' && activeIndex >= 0 && citySuggestions[activeIndex]) {
       e.preventDefault()
       handleSelectCity(citySuggestions[activeIndex])
@@ -140,10 +142,14 @@ export default function CastingForm({ embedded = false }) {
         persp: perspective,
       })
     } else {
-      const submittedTime = birthParams.confidence === 'unknown' ? '12:00' : (momentTime || '12:00')
+      const submittedTime = birthParams.confidence === 'unknown' ? '12:00' : momentTime || '12:00'
       const dateTimeStr = `${momentDate}T${submittedTime}:00`
       setMomentTime(submittedTime)
-      setBirthParams(prev => ({ ...prev, moment: `${momentDate}T${submittedTime}`, confidence: prev.confidence }))
+      setBirthParams((prev) => ({
+        ...prev,
+        moment: `${momentDate}T${submittedTime}`,
+        confidence: prev.confidence,
+      }))
       calculateSky({
         mode: 'birth',
         momentIso: dateTimeStr,
@@ -299,7 +305,7 @@ export default function CastingForm({ embedded = false }) {
             <select
               id="casting-time-confidence"
               value={birthParams.confidence}
-              onChange={(e) => setBirthParams(prev => ({ ...prev, confidence: e.target.value }))}
+              onChange={(e) => setBirthParams((prev) => ({ ...prev, confidence: e.target.value }))}
               className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
             >
               <option value="exact">Exact · House angles included</option>
@@ -381,7 +387,9 @@ export default function CastingForm({ embedded = false }) {
                           <span className="font-medium truncate">
                             {city.displayName || city.name}
                           </span>
-                          <span className={`text-[10.5px] shrink-0 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}>
+                          <span
+                            className={`text-[10.5px] shrink-0 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}
+                          >
                             {city.timezone}
                           </span>
                         </button>
@@ -400,7 +408,8 @@ export default function CastingForm({ embedded = false }) {
               <p className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#eef7f1] border border-[#b9dfc7] text-[11px] font-mono text-[#166534]">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
-                  {birthParams.placeResolved.displayName || birthParams.placeResolved.name} ({birthParams.placeResolved.timezone})
+                  {birthParams.placeResolved.displayName || birthParams.placeResolved.name} (
+                  {birthParams.placeResolved.timezone})
                 </span>
               </p>
             )}
@@ -429,7 +438,11 @@ export default function CastingForm({ embedded = false }) {
         </button>
 
         {progressMsg && (
-          <p className="text-[11px] font-mono text-[#5e606e] text-center" role="status" aria-live="polite">
+          <p
+            className="text-[11px] font-mono text-[#5e606e] text-center"
+            role="status"
+            aria-live="polite"
+          >
             {progressMsg}
           </p>
         )}

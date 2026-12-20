@@ -28,8 +28,8 @@ const UPPER_COURSE = new Set(['II', 'V', 'VI', 'VIII', 'IX'])
 // derived step, which is what licenses the derivation.
 const RECORDED_ANCHORS = { 1: 'canonical', 2: 'provisional', 5: 'provisional' }
 
-export const GATES = GATE_BRAID.map(entry => {
-  const group = GROUPS.find(candidate => candidate.gate === entry.name)
+export const GATES = GATE_BRAID.map((entry) => {
+  const group = GROUPS.find((candidate) => candidate.gate === entry.name)
   return {
     ...entry,
     longitude: normalizeLongitude(GALACTIC_CENTER + GATE_STEP * (entry.gate - 1)),
@@ -42,7 +42,7 @@ export const GATES = GATE_BRAID.map(entry => {
 })
 
 export function gateByName(name) {
-  return GATES.find(gate => gate.name === name) ?? null
+  return GATES.find((gate) => gate.name === name) ?? null
 }
 
 function contactLabel(contact) {
@@ -56,31 +56,37 @@ function contactLabel(contact) {
  * that this sky does not speak from.
  */
 export function gateOccupancy(glyphs, placementsBySeat, points = []) {
-  return GATES.map(gate => {
-    const glyphContacts = glyphs.flatMap(glyph => {
+  return GATES.map((gate) => {
+    const glyphContacts = glyphs.flatMap((glyph) => {
       const placement = placementsBySeat.get(glyph.number)
       if (!placement) return []
       const contact = conjunction(placement.longitude, gate.longitude)
       return contact ? [{ kind: 'glyph', glyph, placement, ...contact }] : []
     })
-    const pointContacts = points.flatMap(point => {
+    const pointContacts = points.flatMap((point) => {
       const contact = conjunction(point.longitude, gate.longitude)
       return contact ? [{ kind: point.kind ?? 'point', point, ...contact }] : []
     })
-    const contacts = [...glyphContacts, ...pointContacts]
-      .sort((first, second) => first.orb - second.orb || contactLabel(first).localeCompare(contactLabel(second)))
+    const contacts = [...glyphContacts, ...pointContacts].sort(
+      (first, second) =>
+        first.orb - second.orb || contactLabel(first).localeCompare(contactLabel(second)),
+    )
     return { ...gate, contacts, silent: contacts.length === 0 }
   })
 }
 
 export function silentGates(occupancy) {
-  return occupancy.filter(gate => gate.silent)
+  return occupancy.filter((gate) => gate.silent)
 }
 
 export function loudestGates(occupancy) {
   return occupancy
-    .filter(gate => !gate.silent)
-    .sort((first, second) => first.contacts[0].orb - second.contacts[0].orb || second.contacts.length - first.contacts.length)
+    .filter((gate) => !gate.silent)
+    .sort(
+      (first, second) =>
+        first.contacts[0].orb - second.contacts[0].orb ||
+        second.contacts.length - first.contacts.length,
+    )
 }
 
 /**
@@ -95,9 +101,9 @@ export function initiatoryWalk(occupancy) {
   }))
   return {
     steps,
-    ringOrder: steps.map(step => step.ring),
-    courseCrossings: steps.filter(step => step.crossesCourse).length,
-    opensAt: steps.find(step => !step.silent) ?? null,
+    ringOrder: steps.map((step) => step.ring),
+    courseCrossings: steps.filter((step) => step.crossesCourse).length,
+    opensAt: steps.find((step) => !step.silent) ?? null,
   }
 }
 
@@ -111,31 +117,41 @@ export function initiatoryWalk(occupancy) {
  */
 export function officeBraid(occupancy) {
   const tally = new Map()
-  occupancy.filter(gate => !gate.silent).forEach(gate => {
-    gate.contacts.filter(contact => contact.kind === 'glyph').forEach(contact => {
-      const group = GROUPS[contact.glyph.groupIndex]
-      if (!group) return
-      const entry = tally.get(group.short) ?? {
-        ring: group.short,
-        office: group.name,
-        lineage: group.lineage,
-        homeGate: group.gate,
-        seats: [],
-        gates: new Set(),
-        functions: [],
-        tightestOrb: Infinity,
-      }
-      entry.seats.push(contact.glyph.number)
-      entry.gates.add(gate.name)
-      if (contact.glyph.function) entry.functions.push(contact.glyph.function)
-      entry.tightestOrb = Math.min(entry.tightestOrb, contact.orb)
-      tally.set(group.short, entry)
+  occupancy
+    .filter((gate) => !gate.silent)
+    .forEach((gate) => {
+      gate.contacts
+        .filter((contact) => contact.kind === 'glyph')
+        .forEach((contact) => {
+          const group = GROUPS[contact.glyph.groupIndex]
+          if (!group) return
+          const entry = tally.get(group.short) ?? {
+            ring: group.short,
+            office: group.name,
+            lineage: group.lineage,
+            homeGate: group.gate,
+            seats: [],
+            gates: new Set(),
+            functions: [],
+            tightestOrb: Infinity,
+          }
+          entry.seats.push(contact.glyph.number)
+          entry.gates.add(gate.name)
+          if (contact.glyph.function) entry.functions.push(contact.glyph.function)
+          entry.tightestOrb = Math.min(entry.tightestOrb, contact.orb)
+          tally.set(group.short, entry)
+        })
     })
-  })
   return [...tally.values()]
-    .map(entry => ({ ...entry, gates: [...entry.gates], atHomeGate: entry.gates.has(entry.homeGate) }))
-    .sort((first, second) =>
-      second.gates.length - first.gates.length
-      || second.seats.length - first.seats.length
-      || first.tightestOrb - second.tightestOrb)
+    .map((entry) => ({
+      ...entry,
+      gates: [...entry.gates],
+      atHomeGate: entry.gates.has(entry.homeGate),
+    }))
+    .sort(
+      (first, second) =>
+        second.gates.length - first.gates.length ||
+        second.seats.length - first.seats.length ||
+        first.tightestOrb - second.tightestOrb,
+    )
 }

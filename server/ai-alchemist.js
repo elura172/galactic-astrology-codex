@@ -115,29 +115,31 @@ Return ONLY valid JSON matching this exact structure (no markdown fences needed,
 
 function buildUserPrompt(packet) {
   const courtsText = (packet.synthesizedCourts || [])
-    .map(c => {
+    .map((c) => {
       const members = c.courtiers
-        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
+        .map((m) => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
         .join('; ')
       return `- ${c.planetName}'s Court (${c.planetSubtitle}): ${members}`
     })
     .join('\n')
 
   const latticeText = (packet.eclipticLattice || [])
-    .flatMap(g =>
-      g.aspects.map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
+    .flatMap((g) =>
+      g.aspects.map(
+        (a) => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`,
+      ),
     )
     .join('\n')
 
   const tightText = (packet.tightConjunctions || [])
-    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .map((c) => `- ${c.title} [Seed lore: ${c.prose}]`)
     .join('\n')
 
   const workingText = (packet.workingConjunctions || [])
-    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .map((c) => `- ${c.title} [Seed lore: ${c.prose}]`)
     .join('\n')
 
-  const dualText = (packet.dualMirrorSummary || '')
+  const dualText = packet.dualMirrorSummary || ''
 
   return `Synthesize this ${packet.perspective || 'geocentric'} chart (${packet.skyMode || 'birth'} mode) into fresh, non-repetitive alchemical metaphors.
 
@@ -185,7 +187,7 @@ async function callGemini({ apiKey, model, userPrompt }) {
   const retryLimit = process.env.VERCEL ? 1 : 2
   for (let attempt = 0; attempt < retryLimit; attempt += 1) {
     if (attempt > 0) {
-      await new Promise(r => setTimeout(r, 900))
+      await new Promise((r) => setTimeout(r, 900))
     }
     const response = await fetch(url, {
       method: 'POST',
@@ -201,7 +203,7 @@ async function callGemini({ apiKey, model, userPrompt }) {
     })
     if (response.ok) {
       const data = await response.json()
-      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || ''
       return {
         parsed: extractJsonObject(text),
         modelUsed: model,
@@ -245,20 +247,24 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
   }
 }
 
-export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false }) {
+export async function runStage2Alchemist({
+  packet,
+  preferredEngine = 'auto',
+  bypassCache = false,
+}) {
   await mkdir(synthesisCacheDir, { recursive: true })
 
   // Deterministic cache key from the chart's courts + lattice + perspective + engine
   const fingerprintPayload = JSON.stringify({
     engine: preferredEngine,
     perspective: packet.perspective,
-    courts: (packet.synthesizedCourts || []).map(c => [
+    courts: (packet.synthesizedCourts || []).map((c) => [
       c.planetName,
-      c.courtiers.map(m => `${m.name}:${m.orbLabel}`),
+      c.courtiers.map((m) => `${m.name}:${m.orbLabel}`),
     ]),
-    lattice: (packet.eclipticLattice || []).map(g => [
+    lattice: (packet.eclipticLattice || []).map((g) => [
       g.family,
-      g.aspects.map(a => `${a.pairTitle}:${a.orbLabel}`),
+      g.aspects.map((a) => `${a.pairTitle}:${a.orbLabel}`),
     ]),
   })
   const hash = createHash('sha256').update(fingerprintPayload).digest('hex').slice(0, 20)
@@ -287,7 +293,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         model: 'gemma-4-e4b-it',
         userPrompt,
         providerName: 'lm-studio-local',
-      })
+      }),
     )
   } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
     attempts.push(() =>
@@ -297,17 +303,17 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         model: 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
-      })
+      }),
     )
   }
 
   // Default fallback chain: Gemini 3 Flash Preview -> Gemini Flash Lite Latest -> OpenRouter -> Local LM Studio
   if (keys.GEMINI_API_KEY) {
     attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt })
+      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt }),
     )
     attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
+      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt }),
     )
   }
 
@@ -319,7 +325,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         model: 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
-      })
+      }),
     )
   }
 
@@ -331,7 +337,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         model: 'local-model',
         userPrompt,
         providerName: 'lm-studio-local',
-      })
+      }),
     )
   }
 

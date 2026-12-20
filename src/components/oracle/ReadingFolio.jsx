@@ -41,7 +41,7 @@ export default function ReadingFolio() {
   })
 
   const toggleSection = (key) => {
-    setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
   if (!readingData) {
@@ -56,13 +56,7 @@ export default function ReadingFolio() {
     )
   }
 
-  const {
-    sentence,
-    transmission,
-    populatedNodes,
-    populatedCourts,
-    cluster,
-  } = readingData
+  const { sentence, transmission, populatedNodes, populatedCourts, cluster } = readingData
 
   const handleCopySummary = () => {
     const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"`
@@ -89,7 +83,9 @@ export default function ReadingFolio() {
               Canonical Synthesis Folio
             </span>
             <span className="text-xs font-mono text-[#5e606e]">
-              {perspective === 'heliocentric' ? 'Heliocentric · Solar Root' : 'Geocentric · Earth Vessel'}
+              {perspective === 'heliocentric'
+                ? 'Heliocentric · Solar Root'
+                : 'Geocentric · Earth Vessel'}
             </span>
             <span
               className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
@@ -106,7 +102,9 @@ export default function ReadingFolio() {
             </span>
           </div>
           <p className="text-xs font-mono text-[#5e606e] mt-1.5">
-            {skyMode === 'live' ? 'Current sky instant' : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
+            {skyMode === 'live'
+              ? 'Current sky instant'
+              : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
           </p>
         </div>
 
@@ -123,7 +121,13 @@ export default function ReadingFolio() {
             }
           >
             <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-            <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
+            <span>
+              {isSynthesizingAi
+                ? 'Improvising…'
+                : aiSynthesisEnabled
+                  ? 'Re-Improvise Alchemy'
+                  : 'AI synthesis off'}
+            </span>
           </button>
 
           <button
@@ -132,7 +136,11 @@ export default function ReadingFolio() {
             className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Copy reading summary"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-[#166534]" />
+            ) : (
+              <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />
+            )}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy Summary'}</span>
           </button>
         </div>
@@ -158,7 +166,11 @@ export default function ReadingFolio() {
                 The Received Synthesis Transmission
               </h3>
             </div>
-            {openSections.synthesis ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.synthesis ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.synthesis && (
@@ -217,7 +229,11 @@ export default function ReadingFolio() {
                 </span>
               </h3>
             </div>
-            {openSections.courts ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.courts ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.courts && (
@@ -265,7 +281,8 @@ export default function ReadingFolio() {
                   </div>
 
                   <p className="text-sm font-sans text-[#343438] leading-relaxed pt-1">
-                    <strong className="text-[#141413]">{court.focusTitle}:</strong> {court.narrative}
+                    <strong className="text-[#141413]">{court.focusTitle}:</strong>{' '}
+                    {court.narrative}
                   </p>
                 </div>
               ))}
@@ -288,7 +305,11 @@ export default function ReadingFolio() {
                 The Ecliptic Lattice (Structural Geometry)
               </h3>
             </div>
-            {openSections.lattice ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.lattice ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.lattice && (
@@ -302,16 +323,19 @@ export default function ReadingFolio() {
                     <h4 className="font-serif text-base text-[#141413] font-semibold">
                       {group.title}
                     </h4>
-                    <p className="text-xs font-mono text-[#5e606e] mt-0.5">
-                      {group.subtitle}
-                    </p>
+                    <p className="text-xs font-mono text-[#5e606e] mt-0.5">{group.subtitle}</p>
                   </div>
 
                   <div className="space-y-2.5 pt-1">
                     {group.aspects.map((asp, idx) => (
-                      <div key={`${group.family}-${idx}`} className="p-3 rounded border border-[#dfdcd4] bg-white">
+                      <div
+                        key={`${group.family}-${idx}`}
+                        className="p-3 rounded border border-[#dfdcd4] bg-white"
+                      >
                         <div className="text-xs sm:text-sm font-serif text-[#141413]">
-                          <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
+                          <strong className="text-[#0037b0]">
+                            {asp.pairTitle} ({asp.orbLabel}):
+                          </strong>{' '}
                           <span className="font-semibold">{asp.headline}</span>
                         </div>
                         <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
@@ -342,7 +366,11 @@ export default function ReadingFolio() {
                 Tightest &amp; Working Asteroid Conjunctions
               </h3>
             </div>
-            {openSections.asteroidConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.asteroidConjunctions ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.asteroidConjunctions && (
@@ -414,15 +442,20 @@ export default function ReadingFolio() {
                 </span>
               </h3>
             </div>
-            {openSections.nodes ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.nodes ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.nodes && (
             <div className="mt-4 pt-4 border-t border-[#dfdcd4] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {populatedNodes.map(({ node, contacts }) => {
                 const top = contacts[0]
-                const contactLabel = top.kind === 'planet' ? top.name : (top.glyph?.name || 'A glyph')
-                const isHighlighted = activeHighlight?.type === 'node' && activeHighlight?.id === node.index
+                const contactLabel = top.kind === 'planet' ? top.name : top.glyph?.name || 'A glyph'
+                const isHighlighted =
+                  activeHighlight?.type === 'node' && activeHighlight?.id === node.index
 
                 return (
                   <button
@@ -476,17 +509,25 @@ export default function ReadingFolio() {
                 The Exact Conjunctions &amp; Planetary Courts
               </h3>
             </div>
-            {openSections.exactConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.exactConjunctions ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.exactConjunctions && (
             <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-3">
               {populatedCourts.length > 0 ? (
                 populatedCourts.map((court) => (
-                  <div key={court.body.command} className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
+                  <div
+                    key={court.body.command}
+                    className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4]"
+                  >
                     <div className="flex items-center justify-between text-xs font-mono text-[#0037b0] border-b border-[#dfdcd4] pb-2 mb-2.5">
                       <span className="font-semibold">
-                        {court.body.symbol} {court.body.name}’s Court ({zodiacLabel(court.planet.longitude)})
+                        {court.body.symbol} {court.body.name}’s Court (
+                        {zodiacLabel(court.planet.longitude)})
                       </span>
                       <span className="text-[#5e606e]">{court.contacts.length} within orb</span>
                     </div>
@@ -496,7 +537,9 @@ export default function ReadingFolio() {
                           key={`${c.glyph.number}-${court.body.command}`}
                           type="button"
                           onClick={() => inspectSeatOnWheel(c.glyph.number)}
-                          onMouseEnter={() => setActiveHighlight({ type: 'seat', id: c.glyph.number })}
+                          onMouseEnter={() =>
+                            setActiveHighlight({ type: 'seat', id: c.glyph.number })
+                          }
                           onMouseLeave={() => setActiveHighlight(null)}
                           className="flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
                         >
@@ -533,11 +576,13 @@ export default function ReadingFolio() {
           >
             <div className="flex items-center gap-2.5">
               <Compass className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The Densest Cluster
-              </h3>
+              <h3 className="font-serif text-xl font-medium text-[#141413]">The Densest Cluster</h3>
             </div>
-            {openSections.cluster ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.cluster ? (
+              <ChevronUp className="w-4 h-4 text-[#5e606e]" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-[#5e606e]" />
+            )}
           </button>
 
           {openSections.cluster && (

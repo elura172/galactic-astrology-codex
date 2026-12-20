@@ -76,25 +76,32 @@ export async function printViaWebUsbOrSerial(plainTextSlip) {
           { vendorId: 0x0519 }, // Star Micronics
           { vendorId: 0x1d90 }, // Citizen
           { vendorId: 0x1504 }, // Bixolon
-          { classCode: 7 },     // Standard USB Printer Class
+          { classCode: 7 }, // Standard USB Printer Class
         ],
       })
       await device.open()
       if (device.configuration === null) {
         await device.selectConfiguration(1)
       }
-      const iface = device.configuration.interfaces.find(i =>
-        i.alternates.some(a => a.interfaceClass === 7 || a.endpoints.some(e => e.direction === 'out'))
-      ) || device.configuration.interfaces[0]
+      const iface =
+        device.configuration.interfaces.find((i) =>
+          i.alternates.some(
+            (a) => a.interfaceClass === 7 || a.endpoints.some((e) => e.direction === 'out'),
+          ),
+        ) || device.configuration.interfaces[0]
 
       await device.claimInterface(iface.interfaceNumber)
-      const outEndpoint = iface.alternates[0].endpoints.find(e => e.direction === 'out')
+      const outEndpoint = iface.alternates[0].endpoints.find((e) => e.direction === 'out')
       if (!outEndpoint) {
         throw new Error('No bulk OUT endpoint found on USB thermal printer.')
       }
       await device.transferOut(outEndpoint.endpointNumber, payload)
       await device.close()
-      return { ok: true, transport: 'WebUSB', deviceName: device.productName || 'USB Thermal Printer' }
+      return {
+        ok: true,
+        transport: 'WebUSB',
+        deviceName: device.productName || 'USB Thermal Printer',
+      }
     } catch (err) {
       if (err.name === 'NotFoundError') {
         // User cancelled WebUSB dialog or printer is serial; try WebSerial next if available
@@ -115,5 +122,7 @@ export async function printViaWebUsbOrSerial(plainTextSlip) {
     return { ok: true, transport: 'WebSerial', deviceName: 'Serial ESC/POS Thermal Printer' }
   }
 
-  throw new Error('WebUSB/WebSerial not available in this browser — use Chrome/Edge or standard 80mm OS Print.')
+  throw new Error(
+    'WebUSB/WebSerial not available in this browser — use Chrome/Edge or standard 80mm OS Print.',
+  )
 }
