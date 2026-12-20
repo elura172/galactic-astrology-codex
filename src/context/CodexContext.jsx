@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
 import {
@@ -27,6 +27,7 @@ import { chordTransmission, composeTransmission, finalSentence } from '../synthe
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { buildTabUrl, readTabFromSearch, resolveTab } from '../navigation/views.js'
 
 const cleanText = value => value
   ?.replace(/\*+/g, '')
@@ -93,13 +94,68 @@ export function CodexProvider({ children }) {
   const glyphByNumber = useMemo(() => new Map(glyphs.map(g => [g.number, g])), [glyphs])
 
   // Navigation state
-  const [activeTab, setActiveTab] = useState(() => {
+  const [activeTab, setActiveTabState] = useState(() => {
     if (typeof window !== 'undefined') {
-      const tabParam = new URLSearchParams(window.location.search).get('tab')
-      if (tabParam) return tabParam
+      return readTabFromSearch(window.location.search).tab
     }
-    return 'mandala'
-  }) // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
+    return resolveTab(null)
+  })
+  const activeTabRef = useRef(activeTab)
+  activeTabRef.current = activeTab
+
+  // Normalize invalid ?tab= query parameter on initial load
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const { tab, isInvalid } = readTabFromSearch(window.location.search)
+    if (isInvalid) {
+      window.history.replaceState({ tab }, '', buildTabUrl(window.location, tab))
+    }
+  }, [])
+
+  // Sync browser Back/Forward navigation into activeTab state
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handlePopState = () => {
+      const { tab, isInvalid } = readTabFromSearch(window.location.search)
+      if (isInvalid) {
+        window.history.replaceState({ tab }, '', buildTabUrl(window.location, tab))
+      }
+      activeTabRef.current = tab
+      setActiveTabState(tab)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const setActiveTab = useCallback((nextTabOrUpdater, options = {}) => {
+    const prevTab = activeTabRef.current
+    const rawNext = typeof nextTabOrUpdater === 'function'
+      ? nextTabOrUpdater(prevTab)
+      : nextTabOrUpdater
+    const nextTab = resolveTab(rawNext)
+    const { replace = false } = options || {}
+
+    if (typeof window !== 'undefined') {
+      const { tab: urlTab, hasTabParam, isInvalid } = readTabFromSearch(window.location.search)
+      const nextUrl = buildTabUrl(window.location, nextTab)
+
+      if (nextTab === prevTab) {
+        if ((replace || isInvalid) && (!hasTabParam || urlTab !== nextTab || isInvalid)) {
+          window.history.replaceState({ tab: nextTab }, '', nextUrl)
+        }
+        return
+      }
+
+      if (replace) {
+        window.history.replaceState({ tab: nextTab }, '', nextUrl)
+      } else {
+        window.history.pushState({ tab: nextTab }, '', nextUrl)
+      }
+    }
+
+    activeTabRef.current = nextTab
+    setActiveTabState(nextTab)
+  }, [])
   const [perspective, setPerspective] = useState('geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
