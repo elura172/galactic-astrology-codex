@@ -9,9 +9,9 @@
 - `natal_resonance_template.md` — the sanitized structure and integrity checklist for
   future natal readings.
 
-The `files/` directory preserves the pasted source manuscripts used for the July 2026
-canonical merge. Those files are retained as provenance and are not the working canon.
-Personal natal readings remain local and are excluded from version control.
+Git history preserves the pasted source manuscripts used for the July 2026 canonical
+merge as provenance; the root files above are the working canon. Personal natal
+readings remain local and are excluded from version control.
 
 ## Canon census
 
