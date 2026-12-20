@@ -34,10 +34,14 @@ export default function CodexArchive() {
   }
 
   return (
-    <div className="space-y-6">
+    <section aria-labelledby="codex-archive-heading" className="space-y-6">
       {/* Search & Filter Header */}
       <div className="max-w-3xl mx-auto space-y-3.5">
-        <div className="relative">
+        <div>
+          <h2 id="codex-archive-heading" className="sr-only">
+            Codex Archive — 108 Celestial Glyphs
+          </h2>
+          <div className="relative">
           <Search className="w-4 h-4 text-[#5e606e] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
@@ -57,12 +61,14 @@ export default function CodexArchive() {
               <X className="w-4 h-4" />
             </button>
           )}
+          </div>
         </div>
 
         {/* Filter Pills */}
         <div className="flex flex-wrap items-center justify-center gap-1.5">
           <button
             type="button"
+            aria-pressed={filterMode === 'all'}
             onClick={() => setFilterMode('all')}
             className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
               filterMode === 'all'
@@ -74,6 +80,7 @@ export default function CodexArchive() {
           </button>
           <button
             type="button"
+            aria-pressed={filterMode === 'seams'}
             onClick={() => setFilterMode('seams')}
             className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
               filterMode === 'seams'
@@ -87,6 +94,7 @@ export default function CodexArchive() {
             <button
               key={group.short}
               type="button"
+              aria-pressed={filterMode === idx}
               onClick={() => setFilterMode(idx)}
               className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
                 filterMode === idx
@@ -105,7 +113,11 @@ export default function CodexArchive() {
       </div>
 
       {/* Results Count */}
-      <div className="flex items-center justify-between text-xs font-mono text-[#5e606e] border-b border-[#dfdcd4] pb-2">
+      <div
+        role="status"
+        aria-live="polite"
+        className="flex items-center justify-between text-xs font-mono text-[#5e606e] border-b border-[#dfdcd4] pb-2"
+      >
         <span>Showing {filteredGlyphs.length} of 108 seats</span>
         {searchQuery && <span>Query: “{searchQuery}”</span>}
       </div>
@@ -142,9 +154,9 @@ export default function CodexArchive() {
                       <span className="text-[10px] text-[#5e606e]">Face {group?.short}</span>
                     )}
                   </div>
-                  <h4 className="font-serif text-xl font-medium text-[#141413] group-hover:text-[#0037b0] transition-colors">
+                  <h3 className="font-serif text-xl font-medium text-[#141413] group-hover:text-[#0037b0] transition-colors">
                     {glyph.name}
-                  </h4>
+                  </h3>
                   <p className="text-[11px] font-mono text-[#5e606e] mt-0.5">
                     {glyph.catalogue}
                   </p>
@@ -164,6 +176,6 @@ export default function CodexArchive() {
           })}
         </div>
       )}
-    </div>
+    </section>
   )
 }

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useRef, useCallback } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import useFocusTrap from '../../hooks/useFocusTrap'
 import { Sparkles, ArrowRight, X, Gem, Compass } from 'lucide-react'
 
 const FACE_COLORS = [
@@ -11,15 +12,18 @@ const FACE_COLORS = [
 export default function LineageGrid() {
   const { lineages, groups, setSelectedSeat, setActiveTab } = useCodex()
   const [activeLineage, setActiveLineage] = useState(null)
+  const dialogRef = useRef(null)
+  const skipRestoreFocusRef = useRef(false)
 
-  useEffect(() => {
-    if (!activeLineage) return
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setActiveLineage(null)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [activeLineage])
+  const closeLineageDialog = useCallback(() => {
+    setActiveLineage(null)
+  }, [])
+
+  useFocusTrap(dialogRef, {
+    isOpen: Boolean(activeLineage),
+    onClose: closeLineageDialog,
+    shouldRestoreFocus: () => !skipRestoreFocusRef.current,
+  })
 
   return (
     <div className="space-y-7">
@@ -49,7 +53,10 @@ export default function LineageGrid() {
             <button
               key={groupMeta.short || index}
               type="button"
-              onClick={() => setActiveLineage({ ...lineage, groupMeta, pigment })}
+              onClick={() => {
+                skipRestoreFocusRef.current = false
+                setActiveLineage({ ...lineage, groupMeta, pigment })
+              }}
               className="p-5 rounded-md border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:shadow-[0_6px_22px_rgba(20,20,19,0.06)] transition-all cursor-pointer group flex flex-col justify-between text-left"
             >
               <div>
@@ -94,7 +101,9 @@ export default function LineageGrid() {
           aria-labelledby="lineage-dialog-title"
         >
           <div
-            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md border border-[#c9c6be] bg-white p-6 sm:p-8 shadow-[0_24px_60px_rgba(20,20,19,0.22)] space-y-6"
+            ref={dialogRef}
+            tabIndex={-1}
+            className="relative w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md border border-[#c9c6be] bg-white p-6 sm:p-8 shadow-[0_24px_60px_rgba(20,20,19,0.22)] space-y-6 focus:outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Close Button */}
@@ -173,6 +182,7 @@ export default function LineageGrid() {
                       type="button"
                       onClick={() => {
                         if (echo.seat) {
+                          skipRestoreFocusRef.current = true
                           setSelectedSeat(echo.seat)
                           setActiveTab('mandala')
                           setActiveLineage(null)

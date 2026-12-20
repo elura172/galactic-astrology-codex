@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
 import {
@@ -30,6 +30,8 @@ export default function ReadingFolio() {
   } = useCodex()
 
   const [copied, setCopied] = useState(false)
+  const [copyStatus, setCopyStatus] = useState('')
+  const copyTimeoutRef = useRef(null)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
     courts: true,
@@ -40,6 +42,12 @@ export default function ReadingFolio() {
     cluster: false,
   })
 
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
+    }
+  }, [])
+
   const toggleSection = (key) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
   }
@@ -48,7 +56,7 @@ export default function ReadingFolio() {
     return (
       <div className="rounded-md border border-[#c9c6be] bg-white p-10 text-center shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
         <Sparkles className="w-7 h-7 text-[#0037b0]/50 mx-auto mb-3" />
-        <h3 className="font-serif text-xl font-medium text-[#141413]">Awaiting Celestial Field</h3>
+        <h2 className="font-serif text-xl font-medium text-[#141413]">Awaiting Celestial Field</h2>
         <p className="text-xs font-mono text-[#5e606e] mt-1.5 max-w-sm mx-auto leading-relaxed">
           Cast the Live Sky or enter birth parameters to reveal the canonical reading folio.
         </p>
@@ -64,11 +72,27 @@ export default function ReadingFolio() {
     cluster,
   } = readingData
 
-  const handleCopySummary = () => {
+  const handleCopySummary = async () => {
     const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"`
-    navigator.clipboard.writeText(text)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+    if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error('Clipboard API unavailable')
+      }
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setCopyStatus('Reading summary copied to clipboard.')
+      copyTimeoutRef.current = setTimeout(() => {
+        setCopied(false)
+        setCopyStatus('')
+      }, 2000)
+    } catch {
+      setCopied(false)
+      setCopyStatus('Unable to copy reading summary to clipboard.')
+      copyTimeoutRef.current = setTimeout(() => {
+        setCopyStatus('')
+      }, 3000)
+    }
   }
 
   const inspectSeatOnWheel = (seatNumber) => {
@@ -85,9 +109,9 @@ export default function ReadingFolio() {
       <div className="p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+            <h2 className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
               Canonical Synthesis Folio
-            </span>
+            </h2>
             <span className="text-xs font-mono text-[#5e606e]">
               {perspective === 'heliocentric' ? 'Heliocentric · Solar Root' : 'Geocentric · Earth Vessel'}
             </span>
@@ -129,12 +153,16 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={handleCopySummary}
+            aria-label={copied ? 'Reading summary copied' : 'Copy reading summary'}
             className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Copy reading summary"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" aria-hidden="true" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" aria-hidden="true" />}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy Summary'}</span>
           </button>
+          <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+            {copyStatus}
+          </span>
         </div>
 
         {aiSynthesisEnabled && (
@@ -150,6 +178,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('synthesis')}
+            aria-expanded={openSections.synthesis}
+            aria-controls="reading-panel-synthesis"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -161,42 +191,48 @@ export default function ReadingFolio() {
             {openSections.synthesis ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.synthesis && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              <blockquote className="p-4 rounded border border-[#e7b5ab] bg-[#fdf0ed] font-serif italic text-base sm:text-lg text-[#141413] leading-relaxed">
-                “{sentence}”
-              </blockquote>
+          <div
+            id="reading-panel-synthesis"
+            hidden={!openSections.synthesis}
+            className={openSections.synthesis ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-4' : 'hidden'}
+          >
+            {openSections.synthesis && (
+              <>
+                <blockquote className="p-4 rounded border border-[#e7b5ab] bg-[#fdf0ed] font-serif italic text-base sm:text-lg text-[#141413] leading-relaxed">
+                  “{sentence}”
+                </blockquote>
 
-              {readingData.deepSynthesis?.alchemicalCrucible && (
-                <div className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed">
-                  {readingData.deepSynthesis.alchemicalCrucible}
-                </div>
-              )}
-
-              {readingData.deepSynthesis?.starlineSeedVow && (
-                <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/60">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-1">
-                    ✦ The Starline Seed Vow
+                {readingData.deepSynthesis?.alchemicalCrucible && (
+                  <div className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed">
+                    {readingData.deepSynthesis.alchemicalCrucible}
                   </div>
-                  <div className="font-serif italic text-base text-[#141413] leading-relaxed">
-                    “{readingData.deepSynthesis.starlineSeedVow}”
+                )}
+
+                {readingData.deepSynthesis?.starlineSeedVow && (
+                  <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/60">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-1">
+                      ✦ The Starline Seed Vow
+                    </div>
+                    <div className="font-serif italic text-base text-[#141413] leading-relaxed">
+                      “{readingData.deepSynthesis.starlineSeedVow}”
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
-                {transmission?.passages?.map((passage, idx) => (
-                  <p key={idx}>{passage}</p>
-                ))}
-              </div>
-
-              {transmission?.closing && (
-                <div className="pt-3 font-serif italic text-sm text-[#0037b0] border-t border-[#dfdcd4]">
-                  {transmission.closing}
+                <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
+                  {transmission?.passages?.map((passage, idx) => (
+                    <p key={idx}>{passage}</p>
+                  ))}
                 </div>
-              )}
-            </div>
-          )}
+
+                {transmission?.closing && (
+                  <div className="pt-3 font-serif italic text-sm text-[#0037b0] border-t border-[#dfdcd4]">
+                    {transmission.closing}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </section>
       )}
 
@@ -206,6 +242,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('courts')}
+            aria-expanded={openSections.courts}
+            aria-controls="reading-panel-courts"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -220,9 +258,12 @@ export default function ReadingFolio() {
             {openSections.courts ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.courts && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              {readingData.deepSynthesis.synthesizedCourts.map((court) => (
+          <div
+            id="reading-panel-courts"
+            hidden={!openSections.courts}
+            className={openSections.courts ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-4' : 'hidden'}
+          >
+            {openSections.courts && readingData.deepSynthesis.synthesizedCourts.map((court) => (
                 <div
                   key={court.planetName}
                   className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
@@ -269,8 +310,7 @@ export default function ReadingFolio() {
                   </p>
                 </div>
               ))}
-            </div>
-          )}
+          </div>
         </section>
       )}
 
@@ -280,6 +320,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('lattice')}
+            aria-expanded={openSections.lattice}
+            aria-controls="reading-panel-lattice"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -291,9 +333,12 @@ export default function ReadingFolio() {
             {openSections.lattice ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.lattice && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              {readingData.deepSynthesis.eclipticLattice.map((group) => (
+          <div
+            id="reading-panel-lattice"
+            hidden={!openSections.lattice}
+            className={openSections.lattice ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-4' : 'hidden'}
+          >
+            {openSections.lattice && readingData.deepSynthesis.eclipticLattice.map((group) => (
                 <div
                   key={group.family}
                   className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
@@ -322,8 +367,7 @@ export default function ReadingFolio() {
                   </div>
                 </div>
               ))}
-            </div>
-          )}
+          </div>
         </section>
       )}
 
@@ -334,6 +378,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('asteroidConjunctions')}
+            aria-expanded={openSections.asteroidConjunctions}
+            aria-controls="reading-panel-asteroid-conjunctions"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -345,55 +391,61 @@ export default function ReadingFolio() {
             {openSections.asteroidConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.asteroidConjunctions && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-5">
-              {readingData.deepSynthesis?.tightConjunctions?.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#b51d04] font-semibold">
-                    Tightest Orbs (Under 1° · High Resonance)
+          <div
+            id="reading-panel-asteroid-conjunctions"
+            hidden={!openSections.asteroidConjunctions}
+            className={openSections.asteroidConjunctions ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-5' : 'hidden'}
+          >
+            {openSections.asteroidConjunctions && (
+              <>
+                {readingData.deepSynthesis?.tightConjunctions?.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#b51d04] font-semibold">
+                      Tightest Orbs (Under 1° · High Resonance)
+                    </div>
+                    {readingData.deepSynthesis.tightConjunctions.map((c) => (
+                      <button
+                        key={`folio-tight-${c.seatNumber}-${c.hostName}`}
+                        type="button"
+                        onClick={() => inspectSeatOnWheel(c.seatNumber)}
+                        className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+                      >
+                        <div className="font-serif text-sm font-semibold text-[#0037b0]">
+                          {c.title}
+                        </div>
+                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                          {c.prose}
+                        </p>
+                      </button>
+                    ))}
                   </div>
-                  {readingData.deepSynthesis.tightConjunctions.map((c) => (
-                    <button
-                      key={`folio-tight-${c.seatNumber}-${c.hostName}`}
-                      type="button"
-                      onClick={() => inspectSeatOnWheel(c.seatNumber)}
-                      className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-                    >
-                      <div className="font-serif text-sm font-semibold text-[#0037b0]">
-                        {c.title}
-                      </div>
-                      <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                        {c.prose}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              )}
+                )}
 
-              {readingData.deepSynthesis?.workingConjunctions?.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
-                    Working Orbs (1° to 2.6° · Active Themes)
+                {readingData.deepSynthesis?.workingConjunctions?.length > 0 && (
+                  <div className="space-y-2.5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+                      Working Orbs (1° to 2.6° · Active Themes)
+                    </div>
+                    {readingData.deepSynthesis.workingConjunctions.map((c) => (
+                      <button
+                        key={`folio-work-${c.seatNumber}-${c.hostName}`}
+                        type="button"
+                        onClick={() => inspectSeatOnWheel(c.seatNumber)}
+                        className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+                      >
+                        <div className="font-serif text-sm font-semibold text-[#141413]">
+                          {c.title}
+                        </div>
+                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                          {c.prose}
+                        </p>
+                      </button>
+                    ))}
                   </div>
-                  {readingData.deepSynthesis.workingConjunctions.map((c) => (
-                    <button
-                      key={`folio-work-${c.seatNumber}-${c.hostName}`}
-                      type="button"
-                      onClick={() => inspectSeatOnWheel(c.seatNumber)}
-                      className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-                    >
-                      <div className="font-serif text-sm font-semibold text-[#141413]">
-                        {c.title}
-                      </div>
-                      <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                        {c.prose}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+                )}
+              </>
+            )}
+          </div>
         </section>
       )}
 
@@ -403,6 +455,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('nodes')}
+            aria-expanded={openSections.nodes}
+            aria-controls="reading-panel-nodes"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -417,9 +471,12 @@ export default function ReadingFolio() {
             {openSections.nodes ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.nodes && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {populatedNodes.map(({ node, contacts }) => {
+          <div
+            id="reading-panel-nodes"
+            hidden={!openSections.nodes}
+            className={openSections.nodes ? 'mt-4 pt-4 border-t border-[#dfdcd4] grid grid-cols-1 sm:grid-cols-2 gap-2.5' : 'hidden'}
+          >
+            {openSections.nodes && populatedNodes.map(({ node, contacts }) => {
                 const top = contacts[0]
                 const contactLabel = top.kind === 'planet' ? top.name : (top.glyph?.name || 'A glyph')
                 const isHighlighted = activeHighlight?.type === 'node' && activeHighlight?.id === node.index
@@ -457,8 +514,7 @@ export default function ReadingFolio() {
                   </button>
                 )
               })}
-            </div>
-          )}
+          </div>
         </section>
       )}
 
@@ -468,6 +524,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('exactConjunctions')}
+            aria-expanded={openSections.exactConjunctions}
+            aria-controls="reading-panel-exact-conjunctions"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -479,9 +537,13 @@ export default function ReadingFolio() {
             {openSections.exactConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.exactConjunctions && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-3">
-              {populatedCourts.length > 0 ? (
+          <div
+            id="reading-panel-exact-conjunctions"
+            hidden={!openSections.exactConjunctions}
+            className={openSections.exactConjunctions ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-3' : 'hidden'}
+          >
+            {openSections.exactConjunctions && (
+              populatedCourts.length > 0 ? (
                 populatedCourts.map((court) => (
                   <div key={court.body.command} className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
                     <div className="flex items-center justify-between text-xs font-mono text-[#0037b0] border-b border-[#dfdcd4] pb-2 mb-2.5">
@@ -517,9 +579,9 @@ export default function ReadingFolio() {
                 <p className="text-xs font-mono text-[#5e606e]">
                   No exact conjunctions within the declared 3° threshold.
                 </p>
-              )}
-            </div>
-          )}
+              )
+            )}
+          </div>
         </section>
       )}
 
@@ -529,6 +591,8 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={() => toggleSection('cluster')}
+            aria-expanded={openSections.cluster}
+            aria-controls="reading-panel-cluster"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
@@ -540,32 +604,38 @@ export default function ReadingFolio() {
             {openSections.cluster ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
 
-          {openSections.cluster && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5e606e]">Cluster Anchor:</span>
-                <span className="text-[#0037b0] font-semibold">{zodiacLabel(cluster.center)}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5e606e]">Cluster Span:</span>
-                <span className="text-[#141413]">
-                  {cluster.span.toFixed(2)}° across {cluster.members.length} bodies
-                </span>
-              </div>
-              <div className="pt-2 flex flex-wrap gap-1.5">
-                {cluster.seats.slice(0, 8).map((seatNum, idx) => (
-                  <button
-                    key={seatNum}
-                    type="button"
-                    onClick={() => inspectSeatOnWheel(seatNum)}
-                    className="px-2.5 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] text-xs font-serif text-[#141413] cursor-pointer hover:border-[#0037b0] hover:bg-white transition-colors"
-                  >
-                    #{String(seatNum).padStart(3, '0')} {cluster.members[idx]?.name || 'Seat'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          <div
+            id="reading-panel-cluster"
+            hidden={!openSections.cluster}
+            className={openSections.cluster ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-2.5' : 'hidden'}
+          >
+            {openSections.cluster && (
+              <>
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#5e606e]">Cluster Anchor:</span>
+                  <span className="text-[#0037b0] font-semibold">{zodiacLabel(cluster.center)}</span>
+                </div>
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#5e606e]">Cluster Span:</span>
+                  <span className="text-[#141413]">
+                    {cluster.span.toFixed(2)}° across {cluster.members.length} bodies
+                  </span>
+                </div>
+                <div className="pt-2 flex flex-wrap gap-1.5">
+                  {cluster.seats.slice(0, 8).map((seatNum, idx) => (
+                    <button
+                      key={seatNum}
+                      type="button"
+                      onClick={() => inspectSeatOnWheel(seatNum)}
+                      className="px-2.5 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] text-xs font-serif text-[#141413] cursor-pointer hover:border-[#0037b0] hover:bg-white transition-colors"
+                    >
+                      #{String(seatNum).padStart(3, '0')} {cluster.members[idx]?.name || 'Seat'}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </section>
       )}
     </div>
