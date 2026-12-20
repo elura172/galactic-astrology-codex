@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { cacheKey, horizonsUrl, julianDate, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
+import { CENTERS, HORIZONS_ENDPOINT, cacheKey, centerFor, horizonsUrl, julianDate, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
+import * as sharedClient from '../src/ephemeris-client.js'
 
 test('converts ISO instants to Julian dates and constructs constrained queries', () => {
   assert.equal(julianDate('2000-01-01T12:00:00.000Z'), 2451545)
@@ -19,6 +20,16 @@ test('parses the official Horizons CSV observer-ecliptic row', () => {
   const payload = { result: 'header\n$$SOE\n 2000-Jan-01 12:00:00.000, , , 184.4530625, 11.8375968,\n$$EOE\nfooter' }
   assert.deepEqual(parseHorizonsPlacement(payload), { longitude: 184.4530625, latitude: 11.8375968 })
   assert.throws(() => parseHorizonsPlacement({ error: 'unknown target' }), /unknown target/)
+  assert.throws(() => parseHorizonsPlacement({ result: 'No ephemeris for target "999999" prior to A.D. 1900' }), /No ephemeris for target/)
+})
+
+test('server/horizons.js delegates shared protocol helpers to src/ephemeris-client.js', () => {
+  assert.equal(HORIZONS_ENDPOINT, sharedClient.HORIZONS_ENDPOINT)
+  assert.equal(CENTERS, sharedClient.CENTERS)
+  assert.equal(centerFor, sharedClient.centerFor)
+  assert.equal(horizonsUrl, sharedClient.horizonsUrl)
+  assert.equal(parseHorizonsPlacement, sharedClient.parseHorizonsPlacement)
+  assert.equal(mapConcurrent, sharedClient.mapConcurrent)
 })
 
 test('cache keys distinguish body and instant without storing personal labels', () => {

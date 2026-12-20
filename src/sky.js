@@ -1,3 +1,5 @@
+import { fetchEphemerisBatches } from './ephemeris-client.js'
+
 export function uniqueMeasuredBodies(glyphs) {
   const byCommand = new Map()
   glyphs.filter(glyph => glyph.catalogueId).forEach(glyph => {
@@ -22,21 +24,22 @@ export function zodiacLabel(longitude) {
   return `${(normalized % 30).toFixed(2)}° ${signs[sign]}`
 }
 
-export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {} }) {
-  const placements = []
-  for (let start = 0; start < bodies.length; start += batchSize) {
-    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
-    const batch = bodies.slice(start, start + batchSize)
-    const response = await fetcher(endpoint, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal,
-      body: JSON.stringify({ timestamp, bodies: batch, center }),
-    })
-    const result = await response.json()
-    if (!response.ok) throw new Error(result.error || 'The ephemeris could not be opened.')
-    placements.push(...result.placements)
-    onProgress({ completed: placements.length, total: bodies.length, placements: [...placements] })
-  }
-  return { timestamp, center, placements, source: 'NASA/JPL Horizons' }
+export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', frame, batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {}, attempts = 3, timeoutMs = 30000, retryDelayMs = 400 }) {
+  const resolvedFrame = frame || center || 'geocentric'
+  const result = await fetchEphemerisBatches({
+    timestamp,
+    bodies,
+    frame: resolvedFrame,
+    batchSize,
+    signal,
+    fetcher,
+    endpoint,
+    onProgress,
+    attempts,
+    timeoutMs,
+    retryDelayMs,
+  })
+  return { timestamp, center: resolvedFrame, frame: resolvedFrame, placements: result.placements, source: result.source }
 }
 
 export function technicalRecord({ timestamp, mode, center = 'geocentric', placements, planets, angles, houses, angleConfidence }) {

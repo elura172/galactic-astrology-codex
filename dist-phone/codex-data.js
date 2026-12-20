@@ -8,6 +8,8 @@
 //   src/astrology.js
 //   src/codex.js
 //   src/chart.js
+//   src/keplerian.js
+//   src/ephemeris-client.js
 //   src/cities.js
 //   src/sky.js
 //   src/gates.js
@@ -344,6 +346,312 @@ export function lineageHouseResonance(glyphs, placementsBySeat, houses) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// src/keplerian.js
+// ─────────────────────────────────────────────────────────────
+
+const KEPLER_D2R = Math.PI / 180
+const KEPLER_R2D = 180 / Math.PI
+const KEPLER_JD_J2000 = 2451545.0
+
+// JPL approximate Keplerian elements (1800-2050):
+// [command, name, a0, aDot, e0, eDot, I0, IDot, L0, LDot, w0, wDot, O0, ODot]
+export const PLANET_ELEMENTS = [
+  ['199', 'Mercury', 0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
+  ['299', 'Venus', 0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
+  ['399', 'Earth', 1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
+  ['499', 'Mars', 1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343],
+  ['599', 'Jupiter', 5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
+  ['699', 'Saturn', 9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
+  ['799', 'Uranus', 19.18916464, -0.00196176, 0.04725744, -0.00004397, 0.77263783, -0.00242939, 313.23810451, 428.48202785, 170.95427630, 0.40805281, 74.01692503, 0.04240589],
+  ['899', 'Neptune', 30.06992276, 0.00026291, 0.00859048, 0.00005105, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664],
+  ['999', 'Pluto', 39.48211675, -0.00031596, 0.24882730, 0.00005170, 17.14001206, 0.00004818, 238.92903833, 145.20780515, 224.06891629, -0.04062942, 110.30393684, -0.01183482],
+]
+
+function coerceKeplerianDate(instant) {
+  const date = instant instanceof Date ? instant : new Date(instant)
+  if (!Number.isFinite(date.getTime())) throw new TypeError('Invalid instant')
+  return date
+}
+
+export function helioXYZ(el, T) {
+  const a = el[2] + el[3] * T
+  const e = el[4] + el[5] * T
+  const I = (el[6] + el[7] * T) * KEPLER_D2R
+  const L = el[8] + el[9] * T
+  const w = el[10] + el[11] * T
+  const O = (el[12] + el[13] * T) * KEPLER_D2R
+  const om = (w - el[12] - el[13] * T) * KEPLER_D2R
+  const M = ((L - w) % 360) * KEPLER_D2R
+  let E = M + e * Math.sin(M)
+  for (let i = 0; i < 8; i += 1) {
+    E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
+  }
+  const xp = a * (Math.cos(E) - e)
+  const yp = a * Math.sqrt(1 - e * e) * Math.sin(E)
+  const cw = Math.cos(om)
+  const sw = Math.sin(om)
+  const cO = Math.cos(O)
+  const sO = Math.sin(O)
+  const cI = Math.cos(I)
+  const sI = Math.sin(I)
+  return [
+    (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+    (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+    (sw * sI) * xp + (cw * sI) * yp,
+  ]
+}
+
+export function eclipticFromVector(vec, precessionDeg = 0) {
+  const lon = normalizeLongitude((Math.atan2(vec[1], vec[0]) * KEPLER_R2D) + precessionDeg)
+  const rXY = Math.hypot(vec[0], vec[1])
+  const lat = rXY > 0 ? (Math.atan2(vec[2], rXY) * KEPLER_R2D) : 0
+  return { longitude: Number(lon.toFixed(4)), latitude: Number(lat.toFixed(4)) }
+}
+
+// Moon — truncated ELP-style series (Meeus ch. 47, 16 principal longitude terms); ~0.1° accuracy
+export function moonPosition(instant) {
+  const date = coerceKeplerianDate(instant)
+  const T = (julianDate(date) - KEPLER_JD_J2000) / 36525
+  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T
+  const D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * KEPLER_D2R
+  const M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T * T) * KEPLER_D2R
+  const Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T * T) * KEPLER_D2R
+  const F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T * T) * KEPLER_D2R
+  const E = 1 - 0.002516 * T
+  const lon = Lp
+    + 6.288774 * Math.sin(Mp)
+    + 1.274027 * Math.sin(2 * D - Mp)
+    + 0.658314 * Math.sin(2 * D)
+    + 0.213618 * Math.sin(2 * Mp)
+    - 0.185116 * E * Math.sin(M)
+    - 0.114332 * Math.sin(2 * F)
+    + 0.058793 * Math.sin(2 * D - 2 * Mp)
+    + 0.057066 * E * Math.sin(2 * D - M - Mp)
+    + 0.053322 * Math.sin(2 * D + Mp)
+    + 0.045758 * E * Math.sin(2 * D - M)
+    - 0.040923 * E * Math.sin(M - Mp)
+    - 0.034720 * Math.sin(D)
+    - 0.030383 * E * Math.sin(M + Mp)
+    + 0.015327 * Math.sin(2 * D - 2 * F)
+    - 0.012528 * Math.sin(Mp + 2 * F)
+    + 0.010980 * Math.sin(Mp - 2 * F)
+  const lat = 5.128122 * Math.sin(F)
+    + 0.280602 * Math.sin(Mp + F)
+    + 0.277693 * Math.sin(Mp - F)
+    + 0.173237 * Math.sin(2 * D - F)
+  return { longitude: normalizeLongitude(lon), latitude: Number(lat.toFixed(4)) }
+}
+
+export function computeKeplerianPlanets(instant, frame = 'geocentric', options = {}) {
+  const date = coerceKeplerianDate(instant)
+  const isHelio = frame === 'heliocentric'
+  const includeSun = options.includeSun ?? !isHelio
+  const includeMoon = options.includeMoon ?? !isHelio
+  const includeEarth = options.includeEarth ?? isHelio
+
+  const jd = julianDate(date)
+  const T = (jd - KEPLER_JD_J2000) / 36525
+  const earth = helioXYZ(PLANET_ELEMENTS[2], T)
+  const prec = 1.39775 * T // equinox J2000 → of date
+  const bodyMeta = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+  const results = []
+
+  if (!isHelio && includeSun) {
+    const sunPos = eclipticFromVector([-earth[0], -earth[1], -earth[2]], prec)
+    results.push({ command: '10', name: 'Sun', symbol: '☉', ...sunPos })
+  }
+  if (!isHelio && includeMoon) {
+    const moonPos = moonPosition(date)
+    results.push({ command: '301', name: 'Moon', symbol: '☽', ...moonPos })
+  }
+  if (isHelio && includeEarth) {
+    const earthPos = eclipticFromVector(earth, prec)
+    results.push({ command: '399', name: 'Earth', symbol: '⊕', ...earthPos })
+  }
+
+  for (const el of PLANET_ELEMENTS) {
+    const [command, name] = el
+    if (command === '399') continue
+    const vec = helioXYZ(el, T)
+    const targetVec = isHelio ? vec : [vec[0] - earth[0], vec[1] - earth[1], vec[2] - earth[2]]
+    const pos = eclipticFromVector(targetVec, prec)
+    const meta = bodyMeta.find(body => body.command === command)
+    results.push({
+      command,
+      name,
+      symbol: meta?.symbol || '✦',
+      ...pos,
+    })
+  }
+
+  return results
+}
+
+// ─────────────────────────────────────────────────────────────
+// src/ephemeris-client.js
+// ─────────────────────────────────────────────────────────────
+
+export const HORIZONS_ENDPOINT = 'https://ssd.jpl.nasa.gov/api/horizons.api'
+
+// Sun body centre vs Earth body centre.
+// The Codex is drawn from the Sun (500@10), not from the barycentre, which sits
+// about 0.013° away and is a different origin.
+export const CENTERS = {
+  heliocentric: '500@10',
+  geocentric: '500@399',
+}
+
+export const DEFAULT_CENTER = CENTERS.heliocentric
+
+export function centerFor(frame) {
+  if (!frame) return DEFAULT_CENTER
+  if (CENTERS[frame]) return CENTERS[frame]
+  if (Object.values(CENTERS).includes(frame)) return frame
+  throw new TypeError(`Unknown frame "${frame}" — expected heliocentric or geocentric.`)
+}
+
+function toHorizonsJulianDate(value) {
+  const date = value instanceof Date ? value : new Date(value)
+  if (!Number.isFinite(date.getTime())) throw new TypeError('Timestamp must be a valid ISO date.')
+  return julianDate(date)
+}
+
+export function horizonsUrl(command, timestamp, frame = 'geocentric') {
+  if (!/^\d+;?$/.test(command)) throw new TypeError('Horizons command must be a numeric major-body ID or small-body number followed by a semicolon.')
+  const centerCode = centerFor(frame)
+  const parameters = new URLSearchParams({
+    format: 'json', COMMAND: `'${command}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES',
+    EPHEM_TYPE: 'OBSERVER', CENTER: `'${centerCode}'`, TLIST: `'${toHorizonsJulianDate(timestamp).toFixed(8)}'`,
+    TLIST_TYPE: 'JD', TIME_TYPE: 'UT', TIME_DIGITS: 'FRACSEC', QUANTITIES: "'31'", CSV_FORMAT: 'YES',
+  })
+  return `${HORIZONS_ENDPOINT}?${parameters}`
+}
+
+export function parseHorizonsPlacement(payload) {
+  if (payload.error) throw new Error(`Horizons: ${payload.error}`)
+  const table = payload.result?.match(/\$\$SOE\s*\n([^\n]+)\n\$\$EOE/)?.[1]
+  const errorMatch = payload.result?.match(/No ephemeris for target/i)
+  if (errorMatch) throw new Error('Horizons: No ephemeris for target')
+  if (!table) throw new Error('Horizons returned no ephemeris row.')
+  const fields = table.split(',').map(field => field.trim()).filter(Boolean)
+  const longitude = Number(fields.at(-2))
+  const latitude = Number(fields.at(-1))
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) throw new Error('Horizons returned an invalid ecliptic position.')
+  return { longitude, latitude }
+}
+
+export async function mapConcurrent(items, limit, operation) {
+  const output = new Array(items.length)
+  let cursor = 0
+  async function worker() {
+    while (cursor < items.length) {
+      const index = cursor++
+      output[index] = await operation(items[index], index)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  return output
+}
+
+function sleepWithSignal(ms, signal) {
+  if (signal?.aborted) return Promise.reject(new DOMException('The ephemeris calculation was cancelled.', 'AbortError'))
+  if (ms <= 0) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(new DOMException('The ephemeris calculation was cancelled.', 'AbortError'))
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+export async function fetchEphemerisBatch({
+  endpoint = '/api/ephemeris',
+  timestamp,
+  bodies,
+  frame = 'heliocentric',
+  signal,
+  fetcher = fetch,
+  attempts = 3,
+  timeoutMs = 30000,
+  retryDelayMs = 400,
+}) {
+  let last
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
+    if (attempt) await sleepWithSignal(retryDelayMs * 2 ** (attempt - 1), signal)
+    const attemptController = new AbortController()
+    const onCallerAbort = () => {
+      attemptController.abort(signal.reason ?? new DOMException('The ephemeris calculation was cancelled.', 'AbortError'))
+    }
+    if (signal) signal.addEventListener('abort', onCallerAbort, { once: true })
+    const timeoutId = timeoutMs > 0
+      ? setTimeout(() => attemptController.abort(new DOMException('The ephemeris request timed out.', 'TimeoutError')), timeoutMs)
+      : null
+    try {
+      const response = await fetcher(endpoint, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        signal: attemptController.signal,
+        body: JSON.stringify({ timestamp, bodies, frame }),
+      })
+      const data = await response.json().catch(() => ({}))
+      if (response.ok) return data
+      // Non-transient 4xx responses (except 408 Request Timeout and 429 Too Many Requests) are final.
+      const error = new Error(data.error || `The ephemeris could not be opened (HTTP ${response.status}).`)
+      error.status = response.status
+      error.final = response.status !== 408 && response.status !== 429 && response.status < 500
+      throw error
+    } catch (error) {
+      if (signal?.aborted || error?.name === 'AbortError' || error?.final) throw error
+      last = error
+    } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId)
+      if (signal) signal.removeEventListener('abort', onCallerAbort)
+    }
+  }
+  throw last
+}
+
+export async function fetchEphemerisBatches({
+  timestamp,
+  bodies,
+  frame = 'geocentric',
+  batchSize = 8,
+  signal,
+  fetcher = fetch,
+  endpoint = '/api/ephemeris',
+  onProgress = () => {},
+  attempts = 3,
+  timeoutMs = 30000,
+  retryDelayMs = 400,
+}) {
+  const placements = []
+  for (let start = 0; start < bodies.length; start += batchSize) {
+    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
+    const batch = bodies.slice(start, start + batchSize)
+    const result = await fetchEphemerisBatch({
+      endpoint,
+      timestamp,
+      bodies: batch,
+      frame,
+      signal,
+      fetcher,
+      attempts,
+      timeoutMs,
+      retryDelayMs,
+    })
+    placements.push(...result.placements)
+    onProgress({ completed: placements.length, total: bodies.length, placements: [...placements] })
+  }
+  return { timestamp, frame, placements, source: 'NASA/JPL Horizons' }
+}
+
+// ─────────────────────────────────────────────────────────────
 // src/cities.js
 // ─────────────────────────────────────────────────────────────
 
@@ -611,21 +919,22 @@ export function zodiacLabel(longitude) {
   return `${(normalized % 30).toFixed(2)}° ${signs[sign]}`
 }
 
-export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {} }) {
-  const placements = []
-  for (let start = 0; start < bodies.length; start += batchSize) {
-    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
-    const batch = bodies.slice(start, start + batchSize)
-    const response = await fetcher(endpoint, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal,
-      body: JSON.stringify({ timestamp, bodies: batch, center }),
-    })
-    const result = await response.json()
-    if (!response.ok) throw new Error(result.error || 'The ephemeris could not be opened.')
-    placements.push(...result.placements)
-    onProgress({ completed: placements.length, total: bodies.length, placements: [...placements] })
-  }
-  return { timestamp, center, placements, source: 'NASA/JPL Horizons' }
+export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', frame, batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {}, attempts = 3, timeoutMs = 30000, retryDelayMs = 400 }) {
+  const resolvedFrame = frame || center || 'geocentric'
+  const result = await fetchEphemerisBatches({
+    timestamp,
+    bodies,
+    frame: resolvedFrame,
+    batchSize,
+    signal,
+    fetcher,
+    endpoint,
+    onProgress,
+    attempts,
+    timeoutMs,
+    retryDelayMs,
+  })
+  return { timestamp, center: resolvedFrame, frame: resolvedFrame, placements: result.placements, source: result.source }
 }
 
 export function technicalRecord({ timestamp, mode, center = 'geocentric', placements, planets, angles, houses, angleConfidence }) {
@@ -1530,99 +1839,23 @@ export function knownPlaceCount() {
 // src-phone/keplerian.js
 // ─────────────────────────────────────────────────────────────
 
-// --- Real planetary positions: JPL approximate Keplerian elements (1800-2050), geocentric ecliptic of date ---
-const PLANET_ELEMENTS = [
-  ['Mercury', 0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
-  ['Venus', 0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
-  ['Earth', 1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
-  ['Mars', 1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343],
-  ['Jupiter', 5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
-  ['Saturn', 9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
-  ['Uranus', 19.18916464, -0.00196176, 0.04725744, -0.00004397, 0.77263783, -0.00242939, 313.23810451, 428.48202785, 170.95427630, 0.40805281, 74.01692503, 0.04240589],
-  ['Neptune', 30.06992276, 0.00026291, 0.00859048, 0.00005105, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664],
-  ['Pluto', 39.48211675, -0.00031596, 0.24882730, 0.00005170, 17.14001206, 0.00004818, 238.92903833, 145.20780515, 224.06891629, -0.04062942, 110.30393684, -0.01183482],
-]
-// Repo `julianDate` (src/chart.js) is canonical and takes a Date; these
-// callers hold ISO strings, so convert at the boundary rather than shadowing it.
-function julianDayFromIso(iso) {
-  const instant = new Date(iso)
-  if (!Number.isFinite(instant.getTime())) throw new TypeError('Invalid instant')
-  return julianDate(instant)
-}
-function helioXYZ(el, T) {
-  const D = Math.PI / 180
-  const a = el[1] + el[2] * T, e = el[3] + el[4] * T, I = (el[5] + el[6] * T) * D
-  const L = el[7] + el[8] * T, w = el[9] + el[10] * T, O = (el[11] + el[12] * T) * D
-  const om = (w - el[11] - el[12] * T) * D
-  let M = ((L - w) % 360) * D
-  let E = M + e * Math.sin(M)
-  for (let i = 0; i < 8; i++) E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
-  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E)
-  const cw = Math.cos(om), sw = Math.sin(om), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I)
-  return [
-    (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
-    (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
-    (sw * sI) * xp + (cw * sI) * yp,
-  ]
-}
-// Heliocentric by default: `helioXYZ` already returns Sun-centred vectors, so a
-// heliocentric longitude is simply that vector's angle — the geocentric one was
-// the same vector with Earth's subtracted.
-//
-// The two frames hold different bodies, not the same bodies at different
-// angles. From the Sun there is no Sun to plot: it is the origin. The Moon has
-// no heliocentric longitude distinct from Earth's, being always within 0.0026 AU
-// of it. And Earth, which the geocentric frame necessarily omits, is not drawn
-// in this tradition either — the chart is read from the Sun looking out, and
-// Earth is where the reader stands, not a body in the field.
-export function planetLongitudes(iso, frame = 'heliocentric') {
-  const T = (julianDayFromIso(iso) - 2451545) / 36525
-  const earth = helioXYZ(PLANET_ELEMENTS[2], T)
-  const prec = 1.39775 * T // equinox J2000 → of date
-  const lon = v => (((Math.atan2(v[1], v[0]) * 180 / Math.PI) + prec) % 360 + 360) % 360
-  const geocentric = frame === 'geocentric'
-  const out = geocentric ? [{ name: 'Sun', longitude: lon([-earth[0], -earth[1], -earth[2]]) }] : []
-  PLANET_ELEMENTS.forEach(el => {
-    if (el[0] === 'Earth') return
-    const p = helioXYZ(el, T)
-    out.push({
-      name: el[0],
-      longitude: geocentric
-        ? lon([p[0] - earth[0], p[1] - earth[1], p[2] - earth[2]])
-        : lon(p),
-    })
-  })
-  return out
+// Compatibility wrapper for the phone runtime over canonical src/keplerian.js.
+// Heliocentric by default: from the Sun there is no Sun to plot, the Moon has
+// no heliocentric longitude distinct from Earth's, and Earth is omitted in the
+// default phone reading tradition unless explicitly requested via `options`.
+export function planetLongitudes(iso, frame = 'heliocentric', options = {}) {
+  const isGeocentric = frame === 'geocentric'
+  return computeKeplerianPlanets(iso, frame, {
+    includeSun: isGeocentric,
+    includeMoon: false,
+    includeEarth: false,
+    ...options,
+  }).map(({ command, name, longitude, latitude }) => ({ command, name, longitude, latitude }))
 }
 
-// Moon — truncated ELP-style series (Meeus ch. 47, principal terms); ~0.1° accuracy
+// Scalar lunar ecliptic longitude for existing phone callers.
 export function moonLongitude(iso) {
-  const T = (julianDayFromIso(iso) - 2451545) / 36525
-  const D2R = Math.PI / 180
-  const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T
-  const D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * D2R
-  const M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T * T) * D2R
-  const Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T * T) * D2R
-  const F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T * T) * D2R
-  const E = 1 - 0.002516 * T
-  const lon = Lp
-    + 6.288774 * Math.sin(Mp)
-    + 1.274027 * Math.sin(2 * D - Mp)
-    + 0.658314 * Math.sin(2 * D)
-    + 0.213618 * Math.sin(2 * Mp)
-    - 0.185116 * E * Math.sin(M)
-    - 0.114332 * Math.sin(2 * F)
-    + 0.058793 * Math.sin(2 * D - 2 * Mp)
-    + 0.057066 * E * Math.sin(2 * D - M - Mp)
-    + 0.053322 * Math.sin(2 * D + Mp)
-    + 0.045758 * E * Math.sin(2 * D - M)
-    - 0.040923 * E * Math.sin(M - Mp)
-    - 0.034720 * Math.sin(D)
-    - 0.030383 * E * Math.sin(M + Mp)
-    + 0.015327 * Math.sin(2 * D - 2 * F)
-    - 0.012528 * Math.sin(Mp + 2 * F)
-    + 0.010980 * Math.sin(Mp - 2 * F)
-  return ((lon % 360) + 360) % 360
+  return moonPosition(iso).longitude
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2040,7 +2273,7 @@ function withPlacements(lonByName, placements) {
   return lonByName
 }
 
-// The repo's own service protocol (server/server.js): POST { timestamp, bodies:[{command,name,seat}] }
+// The repo's own service protocol (server/server.js): POST { timestamp, bodies:[{command,name,seat}], frame }
 export function uniqueBodies(glyphs) {
   const byCommand = new Map()
   glyphs.forEach(g => {
@@ -2048,35 +2281,6 @@ export function uniqueBodies(glyphs) {
     if (num && !byCommand.has(num)) byCommand.set(num, { command: num + ';', name: g.name })
   })
   return [...byCommand.values()]
-}
-// One batch of twelve failing used to discard every real placement and quietly
-// substitute fixtures — a whole reading of illustrative numbers, announced only
-// by one sentence in the note. A cold service, a Horizons hiccup or a rate limit
-// is a reason to wait and ask again, not to abandon the sky.
-async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', attempts = 3) {
-  let last
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 400 * 2 ** (attempt - 1)))
-    try {
-      const res = await fetch(endpoint, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ timestamp, bodies: batch, frame }),
-        signal: AbortSignal.timeout(30000),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (res.ok) return data
-      // A refused request is final; a busy or broken service is worth retrying.
-      // Marked on the error rather than inferred from its message, because the
-      // message is the service's own text and cannot be pattern-matched.
-      const error = new Error(data.error || `ephemeris failed (HTTP ${res.status})`)
-      error.final = res.status !== 429 && res.status !== 408 && res.status < 500
-      throw error
-    } catch (error) {
-      if (error.final) throw error
-      last = error
-    }
-  }
-  throw last
 }
 
 // `onProgress` matters more than it looks: a reading is 96 bodies in twelve
@@ -2088,58 +2292,23 @@ export async function fetchGlyphLongitudes(glyphs, timestamp, endpoint, onProgre
   const lonByName = new Map()
   const placements = []
   onProgress({ completed: 0, total: bodies.length })
-  for (let i = 0; i < bodies.length; i += 8) {
-    const data = await fetchBatch(endpoint, timestamp, bodies.slice(i, i + 8), frame)
-    data.placements.forEach(p => {
-      if (!lonByName.has(p.name)) lonByName.set(p.name, p.longitude)
-      placements.push({ command: p.command, name: p.name, longitude: p.longitude, latitude: p.latitude })
-    })
-    onProgress({ completed: placements.length, total: bodies.length })
-  }
+  const result = await fetchEphemerisBatches({
+    timestamp,
+    bodies,
+    frame,
+    batchSize: 8,
+    endpoint,
+    onProgress: ({ completed, total }) => onProgress({ completed, total }),
+  })
+  result.placements.forEach(p => {
+    if (!lonByName.has(p.name)) lonByName.set(p.name, p.longitude)
+    placements.push({ command: p.command, name: p.name, longitude: p.longitude, latitude: p.latitude })
+  })
   return withPlacements(lonByName, placements)
 }
 
-// --- Direct NASA/JPL Horizons access ---
-// NOT reachable from a browser: Horizons returns no Access-Control-Allow-Origin
-// and answers OPTIONS with 405, so a cross-origin fetch always fails. Kept
-// because it works wherever CORS does not apply (Node, a native shell); in the
-// browser this tier always falls through to the fixtures below. The phone app
-// therefore needs the Codex ephemeris service, local or hosted, for real sky.
-// Query + parser ported verbatim from server/horizons.js
-export const HORIZONS_ENDPOINT = 'https://ssd.jpl.nasa.gov/api/horizons.api'
-// Sun body centre. The Codex is drawn from the Sun, not from the barycentre,
-// which sits about 0.013° away and is a different origin.
-export const CENTERS = { heliocentric: '500@10', geocentric: '500@399' }
-export function horizonsUrl(command, timestamp, frame = 'heliocentric') {
-  if (!/^\d+;?$/.test(command)) throw new TypeError('Horizons command must be numeric.')
-  const parameters = new URLSearchParams({
-    format: 'json', COMMAND: `'${command}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES',
-    // Repo `julianDate` takes a Date; this function is handed an ISO string.
-    EPHEM_TYPE: 'OBSERVER', CENTER: `'${CENTERS[frame] || CENTERS.heliocentric}'`, TLIST: `'${julianDate(new Date(timestamp)).toFixed(8)}'`,
-    TLIST_TYPE: 'JD', TIME_TYPE: 'UT', TIME_DIGITS: 'FRACSEC', QUANTITIES: "'31'", CSV_FORMAT: 'YES',
-  })
-  return `${HORIZONS_ENDPOINT}?${parameters}`
-}
-export function parseHorizonsPlacement(payload) {
-  if (payload.error) throw new Error(`Horizons: ${payload.error}`)
-  const table = payload.result?.match(/\$\$SOE\s*\n([^\n]+)\n\$\$EOE/)?.[1]
-  if (!table) throw new Error('Horizons returned no ephemeris row.')
-  const fields = table.split(',').map(f => f.trim()).filter(Boolean)
-  const longitude = Number(fields.at(-2))
-  const latitude = Number(fields.at(-1))
-  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) throw new Error('Invalid ecliptic position.')
-  return { longitude, latitude }
-}
-async function mapConcurrent(items, limit, operation) {
-  const output = new Array(items.length)
-  let cursor = 0
-  async function worker() {
-    while (cursor < items.length) { const i = cursor++; output[i] = await operation(items[i], i) }
-  }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-  return output
-}
-// Direct fetch of all unique glyph bodies, cached per body+instant in localStorage
+// Direct fetch of all unique glyph bodies, cached per body+instant in localStorage.
+// NOT reachable from a browser (Horizons returns no CORS headers), but works in Node / native shells.
 export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
   const iso = new Date(timestamp).toISOString()
