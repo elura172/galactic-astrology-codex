@@ -50,6 +50,7 @@ export default function InitiatoryWalk({ compact = false }) {
   const [hoveredGateNum, setHoveredGateNum] = useState(null)
   const [isWalking, setIsWalking] = useState(false)
   const walkTimerRef = useRef(null)
+  const mobileGateRefs = useRef({})
 
   // Default selection to where the sky first speaks when a chart loads
   useEffect(() => {
@@ -63,6 +64,14 @@ export default function InitiatoryWalk({ compact = false }) {
       if (walkTimerRef.current) clearInterval(walkTimerRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (!isWalking) return
+    const el = mobileGateRefs.current[activeGateNum]
+    if (el && typeof el.scrollIntoView === 'function' && el.offsetParent !== null) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' })
+    }
+  }, [isWalking, activeGateNum])
 
   const stopWalk = () => {
     if (walkTimerRef.current) {
@@ -225,8 +234,86 @@ export default function InitiatoryWalk({ compact = false }) {
           </div>
         </div>
 
-        {/* Engraved SVG Course-Crossing Ribbon */}
-        <div className="mt-5 overflow-x-auto">
+        {/* Mobile 10-Gate Stepper (< 640px) */}
+        <div
+          className="mt-4 grid grid-cols-2 gap-2 sm:hidden"
+          role="group"
+          aria-label="Ten-Gate Initiatory Walk gates"
+        >
+          {walkSteps.map((step) => {
+            const isSelected = step.gate === activeGateNum
+            const isMirror = mirrorGate?.gate === step.gate && !isSelected
+            const isSpeaking = !step.silent
+            const isUpper = step.course === 'upper'
+
+            return (
+              <button
+                key={`mobile-gate-${step.gate}`}
+                ref={(el) => {
+                  if (el) {
+                    mobileGateRefs.current[step.gate] = el
+                  } else {
+                    delete mobileGateRefs.current[step.gate]
+                  }
+                }}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleSelectGate(step)}
+                className={`flex items-center gap-2.5 p-2.5 rounded-md border text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0037b0] focus-visible:ring-offset-1 ${
+                  isSelected
+                    ? 'border-[#0037b0] bg-[#e9eefb] shadow-[0_1px_4px_rgba(0,55,176,0.12)]'
+                    : isMirror
+                      ? 'border-[#5800c0] border-dashed bg-[#f3ecfc]/70'
+                      : isSpeaking
+                        ? 'border-[#c9c6be] bg-white hover:border-[#0037b0]'
+                        : 'border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0]'
+                }`}
+              >
+                <span
+                  className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[10px] font-mono font-semibold ${
+                    isSpeaking
+                      ? isSelected
+                        ? 'bg-[#0037b0] text-white'
+                        : 'bg-[#141413] text-white'
+                      : isSelected
+                        ? 'bg-white border-[1.5px] border-[#0037b0] text-[#0037b0]'
+                        : `bg-white border border-[#8b8d99] text-[#5e606e] ${hasMeasuredSky ? 'border-dashed' : ''}`
+                  }`}
+                >
+                  {step.gate}
+                </span>
+
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block font-mono text-xs truncate ${
+                      isSelected
+                        ? 'text-[#0037b0] font-semibold'
+                        : isSpeaking
+                          ? 'text-[#141413] font-semibold'
+                          : 'text-[#141413]'
+                    }`}
+                  >
+                    {step.name}
+                  </span>
+                  <span className="flex items-center gap-1 mt-0.5 text-[10px] font-mono leading-tight">
+                    <span className={isUpper ? 'text-[#5800c0] font-semibold' : 'text-[#8f671e] font-semibold'}>
+                      {isUpper ? 'Upper' : 'Lower'}
+                    </span>
+                    <span className="text-[#c9c6be]" aria-hidden="true">·</span>
+                    <span className={`truncate ${isSpeaking ? 'text-[#0037b0] font-medium' : 'text-[#8b8d99]'}`}>
+                      {isSpeaking
+                        ? `${step.contacts.length} ${step.contacts.length === 1 ? 'voice' : 'voices'}`
+                        : `Ring ${step.ring}`}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Engraved SVG Course-Crossing Ribbon (>= 640px) */}
+        <div className="hidden sm:block mt-5 overflow-x-auto">
           <svg
             viewBox={`0 0 ${W} ${H}`}
             role="img"

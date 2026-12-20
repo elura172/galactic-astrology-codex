@@ -34,9 +34,9 @@ export default function CodexArchive() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       {/* Search & Filter Header */}
-      <div className="max-w-3xl mx-auto space-y-3.5">
+      <div className="max-w-3xl mx-auto space-y-2.5 sm:space-y-3.5">
         <div className="relative">
           <Search className="w-4 h-4 text-[#5e606e] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -60,47 +60,56 @@ export default function CodexArchive() {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setFilterMode('all')}
-            className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
-              filterMode === 'all'
-                ? 'bg-[#0037b0] border-[#0037b0] text-white font-medium'
-                : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
-            }`}
-          >
-            All 108 Seats
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterMode('seams')}
-            className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer ${
-              filterMode === 'seams'
-                ? 'bg-[#b51d04] border-[#b51d04] text-white font-medium'
-                : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
-            }`}
-          >
-            9 Seam Voices
-          </button>
-          {groups.map((group, idx) => (
+        <div className="relative">
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 pr-8 sm:pr-0 sm:pb-0 sm:flex-wrap sm:justify-center sm:overflow-visible">
             <button
-              key={group.short}
               type="button"
-              onClick={() => setFilterMode(idx)}
-              className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 cursor-pointer inline-flex items-center gap-1.5 ${
-                filterMode === idx
+              aria-pressed={filterMode === 'all'}
+              onClick={() => setFilterMode('all')}
+              className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0037b0] focus-visible:ring-offset-1 ${
+                filterMode === 'all'
                   ? 'bg-[#0037b0] border-[#0037b0] text-white font-medium'
                   : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
               }`}
             >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: filterMode === idx ? '#ffffff' : FACE_COLORS[idx] }}
-              />
-              Face {group.short} ({group.lineage})
+              All 108 Seats
             </button>
-          ))}
+            <button
+              type="button"
+              aria-pressed={filterMode === 'seams'}
+              onClick={() => setFilterMode('seams')}
+              className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 whitespace-nowrap cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#b51d04] focus-visible:ring-offset-1 ${
+                filterMode === 'seams'
+                  ? 'bg-[#b51d04] border-[#b51d04] text-white font-medium'
+                  : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
+              }`}
+            >
+              9 Seam Voices
+            </button>
+            {groups.map((group, idx) => (
+              <button
+                key={group.short}
+                type="button"
+                aria-pressed={filterMode === idx}
+                onClick={() => setFilterMode(idx)}
+                className={`px-3 py-1.5 rounded text-xs font-mono border transition-colors shrink-0 whitespace-nowrap cursor-pointer inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0037b0] focus-visible:ring-offset-1 ${
+                  filterMode === idx
+                    ? 'bg-[#0037b0] border-[#0037b0] text-white font-medium'
+                    : 'border-[#c9c6be] bg-white text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
+                }`}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full shrink-0"
+                  style={{ backgroundColor: filterMode === idx ? '#ffffff' : FACE_COLORS[idx] }}
+                />
+                Face {group.short} ({group.lineage})
+              </button>
+            ))}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#faf8f4] via-[#faf8f4]/85 to-transparent sm:hidden"
+          />
         </div>
       </div>
 
