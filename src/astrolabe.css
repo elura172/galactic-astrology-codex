@@ -158,6 +158,119 @@
   background: var(--blue-soft);
 }
 
+.astrolabe-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+
+.astrolabe-audio {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 38px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: #fff;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.astrolabe-audio.is-playing {
+  border-color: var(--blue-border);
+  background: var(--blue-soft);
+}
+.astrolabe-audio.is-muted {
+  border-color: #e7b5ab;
+  background: var(--coral-soft);
+}
+
+.audio-mute-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  font: 500 10.5px 'Spline Sans Mono', monospace;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.astrolabe-audio.is-playing .audio-mute-btn { color: var(--blue); }
+.astrolabe-audio.is-muted .audio-mute-btn { color: var(--coral); }
+.audio-mute-btn:hover { color: var(--blue); }
+.astrolabe-audio.is-muted .audio-mute-btn:hover { color: var(--coral); }
+
+.audio-activity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c9c6be;
+  flex: 0 0 auto;
+  transition: background 140ms ease, box-shadow 140ms ease;
+}
+.audio-activity-dot.is-active {
+  background: var(--blue);
+  box-shadow: 0 0 0 3px rgba(0, 55, 176, .18);
+  animation: astrolabe-pulse 1.2s ease-in-out infinite;
+}
+.astrolabe-audio.is-muted .audio-activity-dot {
+  background: var(--coral);
+  box-shadow: none;
+  animation: none;
+}
+
+.audio-volume-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  color: var(--quiet);
+  border: 0;
+  border-left: 1px solid var(--rule-soft);
+  background: transparent;
+  cursor: pointer;
+}
+.audio-volume-trigger:hover { color: var(--blue); background: rgba(0, 55, 176, .06); }
+
+.audio-volume-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: 204px;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(20, 20, 19, .12);
+}
+.audio-volume-header,
+.audio-volume-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font: 10px 'Spline Sans Mono', monospace;
+}
+.audio-volume-header {
+  color: var(--ink);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+}
+.audio-volume-header strong { color: var(--blue); font-weight: 600; }
+.audio-volume-popover input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.audio-volume-meta {
+  margin-top: 6px;
+  color: var(--quiet);
+}
+
 .astrolabe-sky-button {
   display: inline-flex;
   align-items: center;
@@ -542,6 +655,9 @@
   .astrolabe-wordmark p { gap: 5px; font-size: 8.5px; }
   .astrolabe-sky-button { min-height: 36px; padding: 0 10px; font-size: 10px; }
   .astrolabe-sky-button svg { display: none; }
+  .astrolabe-audio { min-height: 36px; }
+  .audio-mute-btn { padding: 0 8px; }
+  .audio-mute-label { display: none; }
   .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 2px; }
   .astrolabe-lenses button { flex: 1; justify-content: center; gap: 4px; min-width: 0; padding: 0 5px; font-size: 9.5px; }
   .lens-number { display: none; }

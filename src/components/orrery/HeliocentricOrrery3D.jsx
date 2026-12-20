@@ -3,6 +3,7 @@ import { useCodex } from '../../context/CodexContext'
 import { computeInstantSky } from '../../instant-ephemeris'
 import { zonedDateTime } from '../../chart'
 import { CHAMBER_MAP } from '../../sound-field'
+import useReducedMotion from '../../hooks/useReducedMotion'
 import {
   buildHeliocentricSceneData,
   buildDodecahedronLattice,
@@ -170,6 +171,7 @@ export default function HeliocentricOrrery3D() {
   })
   const [activeCameraPreset, setActiveCameraPreset] = useState('isometric')
   const [autoOrbit, setAutoOrbit] = useState(false)
+  const prefersReducedMotion = useReducedMotion()
 
   // Selection & Hover state for 3D Inspector
   const [selectedTarget, setSelectedTarget] = useState(null)
@@ -187,8 +189,17 @@ export default function HeliocentricOrrery3D() {
     startPitch: 0,
   })
   const pulsePhaseRef = useRef(0)
+  const renderFrameRef = useRef(null)
   const cameraRef = useRef(camera)
   cameraRef.current = camera
+
+  // Stop continuous orbit and time playback immediately when reduced motion is active
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setAutoOrbit(false)
+      setIsPlayingTime(false)
+    }
+  }, [prefersReducedMotion])
 
   // Build static 12-face sacred Dodecahedron lattice (radius = 212)
   const dodecahedron = useMemo(() => buildDodecahedronLattice(212), [])
@@ -351,9 +362,9 @@ export default function HeliocentricOrrery3D() {
     }))
   }
 
-  // Real-time orbital propagation loop when Play is active
+  // Real-time orbital propagation loop when Play is active (disabled under reduced motion)
   useEffect(() => {
-    if (!isPlayingTime) return undefined
+    if (!isPlayingTime || prefersReducedMotion) return undefined
     let lastTime = performance.now()
     let rafId = null
     const daysPerSec = SPEED_OPTIONS[speedIndex]?.daysPerSec || 7
@@ -373,7 +384,7 @@ export default function HeliocentricOrrery3D() {
     return () => {
       if (rafId) cancelAnimationFrame(rafId)
     }
-  }, [isPlayingTime, speedIndex])
+  }, [isPlayingTime, speedIndex, prefersReducedMotion])
 
   // Filtered Decagonal Chords
   const visibleChords = useMemo(() => {
@@ -394,9 +405,11 @@ export default function HeliocentricOrrery3D() {
     const renderScene = (now) => {
       const dt = Math.min(0.1, (now - lastFrameTime) / 1000)
       lastFrameTime = now
-      pulsePhaseRef.current += dt * 2.2
+      if (!prefersReducedMotion) {
+        pulsePhaseRef.current += dt * 2.2
+      }
 
-      if (autoOrbit && !dragRef.current.active) {
+      if (!prefersReducedMotion && autoOrbit && !dragRef.current.active) {
         setCamera(prev => ({
           ...prev,
           yaw: prev.yaw + dt * 0.22,
@@ -424,7 +437,7 @@ export default function HeliocentricOrrery3D() {
         width,
         height,
       }
-      const pulse = 0.5 + 0.5 * Math.sin(pulsePhaseRef.current)
+      const pulse = prefersReducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(pulsePhaseRef.current)
 
       // 1. Astral Obsidian Deep Space Background
       const bgGrad = ctx.createRadialGradient(
@@ -1073,11 +1086,31 @@ export default function HeliocentricOrrery3D() {
       }
 
       ctx.restore()
-      animationFrameId = requestAnimationFrame(renderScene)
+      if (!prefersReducedMotion) {
+        animationFrameId = requestAnimationFrame(renderScene)
+      }
+    }
+
+    renderFrameRef.current = () => renderScene(performance.now())
+
+    if (prefersReducedMotion) {
+      renderScene(performance.now())
+      let resizeObserver = null
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          renderScene(performance.now())
+        })
+        resizeObserver.observe(container)
+      }
+      return () => {
+        renderFrameRef.current = null
+        if (resizeObserver) resizeObserver.disconnect()
+      }
     }
 
     animationFrameId = requestAnimationFrame(renderScene)
     return () => {
+      renderFrameRef.current = null
       if (animationFrameId) cancelAnimationFrame(animationFrameId)
     }
   }, [
@@ -1094,9 +1127,17 @@ export default function HeliocentricOrrery3D() {
     showOrbits,
     highlightVowCrown,
     autoOrbit,
+    prefersReducedMotion,
     resolvedSelectedTarget,
     hoveredTarget,
   ])
+
+  // Render on demand when camera changes (drag-to-orbit, zoom, camera presets) under reduced motion
+  useEffect(() => {
+    if (prefersReducedMotion && renderFrameRef.current) {
+      renderFrameRef.current()
+    }
+  }, [prefersReducedMotion, camera])
 
   // Mouse & Touch 3D Orbit + Ray-Picking Handlers
   const getCanvasRelativeCoords = (clientX, clientY) => {
@@ -1275,15 +1316,25 @@ export default function HeliocentricOrrery3D() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsPlayingTime(p => !p)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
-                isPlayingTime
-                  ? 'border-[#0e7490] bg-[#0e7490] text-white'
-                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
+              disabled={prefersReducedMotion}
+              onClick={() => {
+                if (!prefersReducedMotion) setIsPlayingTime(p => !p)
+              }}
+              title={
+                prefersReducedMotion
+                  ? 'Continuous orbital playback is disabled under reduced motion — use step buttons or the epoch scrubber'
+                  : 'Play or pause continuous orbital propagation'
+              }
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors ${
+                prefersReducedMotion
+                  ? 'border-[#c9c6be] bg-[#f3f0ea] text-[#5e606e] cursor-not-allowed opacity-75'
+                  : isPlayingTime
+                  ? 'border-[#0e7490] bg-[#0e7490] text-white cursor-pointer'
+                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] cursor-pointer'
               }`}
             >
-              {isPlayingTime ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {isPlayingTime ? 'Pause Orbit' : 'Animate Orbits'}
+              {isPlayingTime && !prefersReducedMotion ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              {prefersReducedMotion ? 'Manual Step Only' : isPlayingTime ? 'Pause Orbit' : 'Animate Orbits'}
             </button>
 
             {/* Speed Selector */}
@@ -1410,14 +1461,24 @@ export default function HeliocentricOrrery3D() {
               ))}
               <button
                 type="button"
-                onClick={() => setAutoOrbit(a => !a)}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
-                  autoOrbit
-                    ? 'border-[#64dfdf] bg-[#64dfdf]/20 text-[#8ff0f0] font-semibold'
-                    : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30'
+                disabled={prefersReducedMotion}
+                onClick={() => {
+                  if (!prefersReducedMotion) setAutoOrbit(a => !a)
+                }}
+                title={
+                  prefersReducedMotion
+                    ? 'Auto-orbit is disabled under reduced motion — drag canvas or use camera presets'
+                    : 'Toggle automatic camera orbit'
+                }
+                className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors ${
+                  prefersReducedMotion
+                    ? 'border-white/10 bg-[#0a0d14]/60 text-[#8b8d99] cursor-not-allowed'
+                    : autoOrbit
+                    ? 'border-[#64dfdf] bg-[#64dfdf]/20 text-[#8ff0f0] font-semibold cursor-pointer'
+                    : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30 cursor-pointer'
                 }`}
               >
-                Auto-Orbit {autoOrbit ? 'ON' : 'OFF'}
+                Auto-Orbit {autoOrbit && !prefersReducedMotion ? 'ON' : 'OFF'}
               </button>
             </div>
 

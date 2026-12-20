@@ -8,6 +8,7 @@ import {
   createSoundFieldPlayer,
   renderSoundFieldWav,
 } from '../../sound-field'
+import useReducedMotion from '../../hooks/useReducedMotion'
 import { printViaWebUsbOrSerial } from '../../escpos-printer'
 import {
   Printer,
@@ -299,7 +300,10 @@ export default function VendingKiosk() {
     setAiEnginePreference,
     aiSynthesisError,
     triggerStage2Alchemy,
+    masterMuted,
   } = useCodex()
+
+  const prefersReducedMotion = useReducedMotion()
 
   // Form state
   const [seekerName, setSeekerName] = useState(birthParams.name || 'WANDERER #0172')
@@ -309,7 +313,6 @@ export default function VendingKiosk() {
   const [citySuggestions, setCitySuggestions] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [paperStockId, setPaperStockId] = useState('bone')
-  const [soundEffectsMuted, setSoundEffectsMuted] = useState(false)
   const [kioskFullscreen, setKioskFullscreen] = useState(false)
 
   // Receipt printing animation state
@@ -332,6 +335,7 @@ export default function VendingKiosk() {
   const playerRef = useRef(null)
   const canvasRef = useRef(null)
   const animFrameRef = useRef(null)
+  const printFrameRef = useRef(null)
   const dropdownRef = useRef(null)
 
   const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
@@ -399,7 +403,7 @@ export default function VendingKiosk() {
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
-  // Cleanup audio on unmount
+  // Cleanup audio and animation frames on unmount
   useEffect(() => {
     return () => {
       if (playerRef.current) {
@@ -411,8 +415,29 @@ export default function VendingKiosk() {
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
       }
+      if (printFrameRef.current) {
+        cancelAnimationFrame(printFrameRef.current)
+      }
     }
   }, [])
+
+  // Stop kiosk audio immediately when global mute engages
+  useEffect(() => {
+    if (!masterMuted) return
+    if (playerRef.current) {
+      playerRef.current.stop()
+      playerRef.current = null
+    }
+    if (stopCalibrationTicksRef.current) {
+      stopCalibrationTicksRef.current()
+      stopCalibrationTicksRef.current = null
+    }
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
+    }
+    setIsListening(false)
+  }, [masterMuted])
 
   // Hydrate from QR Code Souvenir URL params if scanned on a visitor's phone
   useEffect(() => {
@@ -453,52 +478,53 @@ export default function VendingKiosk() {
     })
   }, [])
 
-  // Trigger paper extrusion animation + stepper motor sound
-  const triggerReceiptFeed = () => {
-    if (stopCalibrationTicksRef.current) {
-      stopCalibrationTicksRef.current()
-      stopCalibrationTicksRef.current = null
-    }
-    setIsCalibratingHold(false)
-    setIsPrintingReceipt(true)
-    setPrintProgress(6)
-    playThermalPrinterSound({ durationMs: 2100, muted: soundEffectsMuted })
+  // Draw a single static harmonic waveform snapshot when reduced motion is active
+  const drawStaticWaveformSnapshot = (prescription) => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    const { width, height } = canvas
+    ctx.clearRect(0, 0, width, height)
 
-    const start = performance.now()
-    const duration = 2050
-    const step = (now) => {
-      const elapsed = now - start
-      const pct = Math.min(100, Math.round((elapsed / duration) * 100))
-      setPrintProgress(pct)
-      if (pct < 100) {
-        requestAnimationFrame(step)
-      } else {
-        setIsPrintingReceipt(false)
-      }
+    // Subtle baseline grid
+    ctx.strokeStyle = 'rgba(245, 215, 127, 0.18)'
+    ctx.lineWidth = 1
+    ctx.beginPath()
+    ctx.moveTo(0, height / 2)
+    ctx.lineTo(width, height / 2)
+    ctx.stroke()
+
+    // Static harmonic snapshot curve derived from root frequency
+    const cycles = Math.max(2, Math.min(6, Math.round((prescription?.rootHz || 160) / 48)))
+    ctx.lineWidth = 1.8
+    ctx.strokeStyle = '#f5d77f'
+    ctx.beginPath()
+    for (let x = 0; x <= width; x += 2) {
+      const t = (x / width) * Math.PI * 2 * cycles
+      const envelope = Math.sin((x / width) * Math.PI)
+      const y = height / 2 + (Math.sin(t) * 0.65 + Math.sin(t * 1.5) * 0.25) * (height * 0.34) * envelope
+      if (x === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
     }
-    requestAnimationFrame(step)
+    ctx.stroke()
   }
 
-  // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
-  useEffect(() => {
-    if (!pendingPrintAfterAiRef.current) return
-    if (isSynthesizingAi) return
-    pendingPrintAfterAiRef.current = false
-    triggerReceiptFeed()
-  }, [isSynthesizingAi])
-
-  const startSoundFieldInHeadphones = () => {
-    if (playerRef.current) {
-      playerRef.current.stop()
-      playerRef.current = null
+  const startOscilloscope = (player) => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
     }
-    const player = createSoundFieldPlayer(receipt.soundPrescription)
-    playerRef.current = player
-    setIsListening(true)
-
+    if (prefersReducedMotion) {
+      drawStaticWaveformSnapshot(receipt.soundPrescription)
+      return
+    }
     const drawScope = () => {
       const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
+      if (!canvas || !playerRef.current || !player?.analyser) {
+        animFrameRef.current = null
+        return
+      }
       const ctx = canvas.getContext('2d')
       const { width, height } = canvas
       const bufferLength = player.analyser.frequencyBinCount
@@ -526,12 +552,103 @@ export default function VendingKiosk() {
     drawScope()
   }
 
+  // Honor live OS prefers-reduced-motion changes while printing or monitoring
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      if (printFrameRef.current) {
+        cancelAnimationFrame(printFrameRef.current)
+        printFrameRef.current = null
+        setPrintProgress(100)
+        setIsPrintingReceipt(false)
+      }
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current)
+        animFrameRef.current = null
+      }
+      if (isListening) {
+        drawStaticWaveformSnapshot(receipt.soundPrescription)
+      }
+    } else if (isListening && playerRef.current && !animFrameRef.current) {
+      startOscilloscope(playerRef.current)
+    }
+  }, [prefersReducedMotion, isListening])
+
+  // Trigger paper extrusion animation + stepper motor sound
+  const triggerReceiptFeed = () => {
+    if (stopCalibrationTicksRef.current) {
+      stopCalibrationTicksRef.current()
+      stopCalibrationTicksRef.current = null
+    }
+    if (printFrameRef.current) {
+      cancelAnimationFrame(printFrameRef.current)
+      printFrameRef.current = null
+    }
+    setIsCalibratingHold(false)
+    playThermalPrinterSound({ durationMs: 2100, muted: masterMuted })
+
+    if (prefersReducedMotion) {
+      setIsPrintingReceipt(false)
+      setPrintProgress(100)
+      return
+    }
+
+    setIsPrintingReceipt(true)
+    setPrintProgress(6)
+
+    const start = performance.now()
+    const duration = 2050
+    const step = (now) => {
+      const elapsed = now - start
+      const pct = Math.min(100, Math.round((elapsed / duration) * 100))
+      setPrintProgress(pct)
+      if (pct < 100) {
+        printFrameRef.current = requestAnimationFrame(step)
+      } else {
+        printFrameRef.current = null
+        setIsPrintingReceipt(false)
+      }
+    }
+    printFrameRef.current = requestAnimationFrame(step)
+  }
+
+  // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
+  useEffect(() => {
+    if (!pendingPrintAfterAiRef.current) return
+    if (isSynthesizingAi) return
+    pendingPrintAfterAiRef.current = false
+    triggerReceiptFeed()
+  }, [isSynthesizingAi])
+
+  const startSoundFieldInHeadphones = () => {
+    if (masterMuted) return
+    if (playerRef.current) {
+      playerRef.current.stop()
+      playerRef.current = null
+    }
+    const player = createSoundFieldPlayer(receipt.soundPrescription, {
+      onStop: () => {
+        playerRef.current = null
+        if (animFrameRef.current) {
+          cancelAnimationFrame(animFrameRef.current)
+          animFrameRef.current = null
+        }
+        setIsListening(false)
+      },
+    })
+    if (!player?.analyser) return
+    playerRef.current = player
+    setIsListening(true)
+    startOscilloscope(player)
+  }
+
   const beginAttunementAndHoldForStage2 = () => {
     setActiveThreadIds([])
     setIsCalibratingHold(true)
-    setPrintProgress(4)
+    if (!prefersReducedMotion) {
+      setPrintProgress(4)
+    }
     pendingPrintAfterAiRef.current = true
-    if (!soundEffectsMuted) {
+    if (!masterMuted) {
       startSoundFieldInHeadphones()
     }
     if (stopCalibrationTicksRef.current) {
@@ -540,7 +657,7 @@ export default function VendingKiosk() {
     stopCalibrationTicksRef.current = playCalibrationAttunementTicks({
       rootHz: receipt.soundPrescription.rootHz,
       durationMs: 6500,
-      muted: soundEffectsMuted,
+      muted: masterMuted,
     })
     // Safety release if Stage 2 was already cached or finishes in <500ms
     setTimeout(() => {
@@ -646,44 +763,13 @@ export default function VendingKiosk() {
       }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
+        animFrameRef.current = null
       }
       setIsListening(false)
       return
     }
-
-    const player = createSoundFieldPlayer(receipt.soundPrescription)
-    playerRef.current = player
-    setIsListening(true)
-
-    // Draw live waveform on kiosk oscilloscope canvas
-    const drawScope = () => {
-      const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
-      const ctx = canvas.getContext('2d')
-      const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
-      player.analyser.getByteTimeDomainData(dataArray)
-
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineWidth = 1.8
-      ctx.strokeStyle = '#f5d77f'
-      ctx.beginPath()
-
-      const sliceWidth = width / bufferLength
-      let x = 0
-      for (let i = 0; i < bufferLength; i += 1) {
-        const v = dataArray[i] / 128.0
-        const y = (v * height) / 2
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        x += sliceWidth
-      }
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
-      animFrameRef.current = requestAnimationFrame(drawScope)
-    }
-    drawScope()
+    if (masterMuted) return
+    startSoundFieldInHeadphones()
   }
 
   // Download .WAV sound field
@@ -741,7 +827,7 @@ export default function VendingKiosk() {
   const handleToggleFollowUpThread = (threadId) => {
     const isOpening = !activeThreadIds.includes(threadId)
     if (isOpening) {
-      playThermalPrinterSound({ durationMs: 750, muted: soundEffectsMuted })
+      playThermalPrinterSound({ durationMs: 750, muted: masterMuted })
       setActiveThreadIds(prev => [...prev, threadId])
     } else {
       setActiveThreadIds(prev => prev.filter(id => id !== threadId))
@@ -772,16 +858,6 @@ export default function VendingKiosk() {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSoundEffectsMuted(m => !m)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-            title="Toggle mechanical printer stepper sound"
-          >
-            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[#b51d04]" /> : <Volume2 className="w-4 h-4 text-[#0037b0]" />}
-            <span className="hidden sm:inline">{soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}</span>
-          </button>
-
           <button
             type="button"
             onClick={() => setKioskFullscreen(f => !f)}
@@ -1145,14 +1221,17 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={toggleHeadphoneListen}
+                title={masterMuted ? 'Audio is muted in the top bar' : isListening ? 'Stop live sound field monitor' : 'Monitor live sound field in headphones'}
                 className={`min-h-[42px] py-2.5 px-3 rounded font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   isListening
                     ? 'bg-[#b51d04] border border-[#b51d04] text-white hover:bg-[#961703]'
+                    : masterMuted
+                    ? 'bg-[#f3f0ea] border border-[#dfdcd4] text-[#5e606e]'
                     : 'bg-[#e9eefb] border border-[#b8c8ef] text-[#0037b0] hover:bg-[#dce5f9]'
                 }`}
               >
                 <Headphones className="w-4 h-4" />
-                <span>{isListening ? 'Stop Monitor' : 'Listen Live'}</span>
+                <span>{isListening ? 'Stop Monitor' : masterMuted ? 'Audio Muted' : 'Listen Live'}</span>
               </button>
 
               <button

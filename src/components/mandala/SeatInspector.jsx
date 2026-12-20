@@ -2,7 +2,7 @@ import React, { useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, playChordInterval } from '../../sound-field'
-import { X, ArrowRight, Compass, ArrowUpRight, Volume2 } from 'lucide-react'
+import { X, ArrowRight, Compass, ArrowUpRight, Volume2, VolumeX } from 'lucide-react'
 
 export default function SeatInspector({ onClose }) {
   const {
@@ -12,6 +12,7 @@ export default function SeatInspector({ onClose }) {
     groups,
     setActiveTab,
     soundingEnabled,
+    masterMuted,
   } = useCodex()
 
   const acoustic = useMemo(
@@ -26,6 +27,7 @@ export default function SeatInspector({ onClose }) {
   const destinations = chordDestinations(selectedGlyph, glyphs)
 
   const handleStrikeSeat = () => {
+    if (masterMuted) return
     const counterpartHz = seamSeat ? seatAcousticProfile(seamSeat, groups).seatHz : null
     playSeatBell(acoustic, { isSeam: selectedGlyph.seam, counterpartHz })
   }
@@ -86,15 +88,19 @@ export default function SeatInspector({ onClose }) {
         <button
           type="button"
           onClick={handleStrikeSeat}
-          className="w-full px-2.5 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/60 text-[11px] font-mono text-[#343438] hover:text-[#0037b0] flex items-center justify-between transition-colors cursor-pointer"
-          title="Strike this seat's chamber resonance bell"
+          className={`w-full px-2.5 py-1.5 rounded border text-[11px] font-mono flex items-center justify-between transition-colors cursor-pointer ${
+            masterMuted
+              ? 'border-[#dfdcd4] bg-[#f3f0ea] text-[#5e606e]'
+              : 'border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/60 text-[#343438] hover:text-[#0037b0]'
+          }`}
+          title={masterMuted ? 'Audio is muted in the top bar' : "Strike this seat's chamber resonance bell"}
         >
           <span className="inline-flex items-center gap-1.5">
-            <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
+            {masterMuted ? <VolumeX className="w-3.5 h-3.5 text-[#b51d04]" /> : <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />}
             <span>{acoustic.chamber} · {acoustic.rootHz} Hz</span>
           </span>
           <span className="text-[10px] text-[#5e606e]">
-            {acoustic.seatHz} Hz ({acoustic.ratioLabel.split('·')[0].trim()})
+            {masterMuted ? 'Muted' : `${acoustic.seatHz} Hz (${acoustic.ratioLabel.split('·')[0].trim()})`}
           </span>
         </button>
       </div>

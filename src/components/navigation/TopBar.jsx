@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Orbit, Sun } from 'lucide-react'
+import { ChevronDown, Compass, Orbit, Sun, Volume1, Volume2, VolumeX } from 'lucide-react'
 
 const lenses = [
   { id: 'mandala', label: 'Rings', number: '01' },
@@ -20,7 +20,45 @@ export default function TopBar() {
     setPerspective,
     birthParams,
     calculateSky,
+    masterMuted,
+    toggleMasterMute,
+    masterVolume,
+    setMasterVolume,
+    activeAudioCount,
   } = useCodex()
+
+  const [volumeOpen, setVolumeOpen] = useState(false)
+  const [muteAnnouncement, setMuteAnnouncement] = useState('')
+  const audioControlRef = useRef(null)
+
+  const isAudioActive = !masterMuted && activeAudioCount > 0
+  const volumePercent = Math.round(masterVolume * 100)
+
+  useEffect(() => {
+    if (!volumeOpen) return undefined
+    const handleOutside = (event) => {
+      if (audioControlRef.current && !audioControlRef.current.contains(event.target)) {
+        setVolumeOpen(false)
+      }
+    }
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setVolumeOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [volumeOpen])
+
+  const handleMuteClick = () => {
+    const nextMuted = !masterMuted
+    toggleMasterMute()
+    setMuteAnnouncement(nextMuted ? 'All application audio muted.' : 'Application audio unmuted.')
+  }
 
   const dateLabel = React.useMemo(() => {
     try {
@@ -45,6 +83,12 @@ export default function TopBar() {
       persp: next,
     })
   }
+
+  const VolumeIcon = masterMuted || volumePercent === 0
+    ? VolumeX
+    : volumePercent < 50
+    ? Volume1
+    : Volume2
 
   return (
     <header className="astrolabe-header print:hidden">
@@ -92,14 +136,82 @@ export default function TopBar() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
-        aria-current={activeTab === 'sky' ? 'page' : undefined}
-        onClick={() => setActiveTab('sky')}
-      >
-        <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
-      </button>
+      <div className="astrolabe-actions">
+        <div
+          ref={audioControlRef}
+          className={`astrolabe-audio ${masterMuted ? 'is-muted' : ''} ${isAudioActive ? 'is-playing' : ''}`}
+        >
+          <button
+            type="button"
+            className="audio-mute-btn"
+            aria-pressed={masterMuted}
+            aria-label={masterMuted ? 'Unmute all audio' : 'Mute all audio'}
+            title={masterMuted ? 'Unmute all application audio' : 'Mute all application audio immediately'}
+            onClick={handleMuteClick}
+          >
+            <span
+              className={`audio-activity-dot ${isAudioActive ? 'is-active' : ''}`}
+              aria-hidden="true"
+              data-active={isAudioActive ? 'true' : 'false'}
+            />
+            <VolumeIcon size={15} strokeWidth={1.7} />
+            <span className="audio-mute-label">
+              {masterMuted ? 'Muted' : isAudioActive ? 'Playing' : 'Audio'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="audio-volume-trigger"
+            aria-expanded={volumeOpen}
+            aria-haspopup="dialog"
+            aria-label="Adjust master volume"
+            title={`Master volume (${volumePercent}%)`}
+            onClick={() => setVolumeOpen(v => !v)}
+          >
+            <ChevronDown size={13} strokeWidth={1.8} />
+          </button>
+
+          <span className="sr-only" role="status" aria-live="polite">
+            {muteAnnouncement}
+          </span>
+
+          {volumeOpen && (
+            <div
+              className="audio-volume-popover"
+              role="dialog"
+              aria-label="Master volume control"
+            >
+              <div className="audio-volume-header">
+                <span>Master Volume</span>
+                <strong>{masterMuted ? 'Muted' : `${volumePercent}%`}</strong>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={volumePercent}
+                aria-label="Master volume"
+                onChange={(event) => setMasterVolume(Number(event.target.value) / 100)}
+              />
+              <div className="audio-volume-meta">
+                <span>{isAudioActive ? `${activeAudioCount} active ${activeAudioCount === 1 ? 'voice' : 'voices'}` : 'Idle'}</span>
+                <span>{volumePercent}%</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
+          aria-current={activeTab === 'sky' ? 'page' : undefined}
+          onClick={() => setActiveTab('sky')}
+        >
+          <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
+        </button>
+      </div>
     </header>
   )
 }

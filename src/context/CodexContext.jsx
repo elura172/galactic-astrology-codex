@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import {
+  getMasterVolume,
+  isMasterMuted,
+  setMasterMuted as setBusMasterMuted,
+  setMasterVolume as setBusMasterVolume,
+  stopAllAudio as stopAllBusAudio,
+  subscribeActiveAudio,
+} from '../sound-field.js'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
 import {
@@ -104,7 +112,44 @@ export function CodexProvider({ children }) {
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
   const [activeHighlight, setActiveHighlight] = useState(null) // { type: 'seat'|'node'|'planet'|'chord', id: string|number }
-  const [soundingEnabled, setSoundingEnabled] = useState(false)
+  const [masterMuted, setMasterMutedState] = useState(() => isMasterMuted())
+  const masterMutedRef = useRef(masterMuted)
+  const [masterVolume, setMasterVolumeState] = useState(() => getMasterVolume())
+  const [activeAudioCount, setActiveAudioCount] = useState(0)
+
+  useEffect(() => {
+    return subscribeActiveAudio(setActiveAudioCount)
+  }, [])
+
+  const setMasterMuted = useCallback((nextOrUpdater) => {
+    const next = typeof nextOrUpdater === 'function'
+      ? Boolean(nextOrUpdater(masterMutedRef.current))
+      : Boolean(nextOrUpdater)
+    masterMutedRef.current = next
+    setBusMasterMuted(next)
+    setMasterMutedState(next)
+  }, [])
+
+  const toggleMasterMute = useCallback(() => {
+    setMasterMuted(prev => !prev)
+  }, [setMasterMuted])
+
+  const setMasterVolume = useCallback((nextVolume) => {
+    const applied = setBusMasterVolume(nextVolume)
+    setMasterVolumeState(applied)
+  }, [])
+
+  const stopAllAudio = useCallback(() => {
+    stopAllBusAudio()
+  }, [])
+
+  const soundingEnabled = !masterMuted
+  const setSoundingEnabled = useCallback((nextOrUpdater) => {
+    const nextSounding = typeof nextOrUpdater === 'function'
+      ? Boolean(nextOrUpdater(!masterMutedRef.current))
+      : Boolean(nextOrUpdater)
+    setMasterMuted(!nextSounding)
+  }, [setMasterMuted])
   const [chamberNotes, setChamberNotes] = useState({}) // { [seatNumber]: string } kept in session memory only
 
   // Sky & Calculation state
@@ -555,6 +600,13 @@ export function CodexProvider({ children }) {
     setSelectedLineage,
     activeHighlight,
     setActiveHighlight,
+    masterMuted,
+    setMasterMuted,
+    toggleMasterMute,
+    masterVolume,
+    setMasterVolume,
+    activeAudioCount,
+    stopAllAudio,
     soundingEnabled,
     setSoundingEnabled,
     chamberNotes,

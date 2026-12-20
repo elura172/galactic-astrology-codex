@@ -92,22 +92,180 @@ export function collectNineSeams(glyphs = []) {
   return pairs
 }
 
-let sharedAstrolabeCtx = null
+let sharedAudioCtx = null
+let sharedMasterGain = null
+let masterMuted = false
+let masterVolume = 0.85
 
-function getAstrolabeAudioContext() {
+const activeVoices = new Set()
+const voiceListeners = new Set()
+
+function notifyVoiceListeners() {
+  const count = activeVoices.size
+  for (const listener of voiceListeners) {
+    try {
+      listener(count)
+    } catch {}
+  }
+}
+
+function registerActiveVoice(stopFn, autoExpireMs = null) {
+  let released = false
+  let expireTimer = null
+
+  const entry = {
+    stop: (immediate = false) => {
+      if (released) return
+      released = true
+      if (expireTimer !== null) {
+        clearTimeout(expireTimer)
+        expireTimer = null
+      }
+      activeVoices.delete(entry)
+      notifyVoiceListeners()
+      try {
+        stopFn(immediate)
+      } catch {}
+    },
+    release: () => {
+      if (released) return
+      released = true
+      if (expireTimer !== null) {
+        clearTimeout(expireTimer)
+        expireTimer = null
+      }
+      activeVoices.delete(entry)
+      notifyVoiceListeners()
+    },
+  }
+
+  activeVoices.add(entry)
+  notifyVoiceListeners()
+
+  if (typeof autoExpireMs === 'number' && autoExpireMs > 0) {
+    expireTimer = setTimeout(() => {
+      entry.release()
+    }, autoExpireMs)
+  }
+
+  return entry
+}
+
+function applyMasterGain(immediate = false) {
+  if (!sharedAudioCtx || !sharedMasterGain || sharedAudioCtx.state === 'closed') return
+  const now = sharedAudioCtx.currentTime
+  const target = masterMuted ? 0 : masterVolume
+  try {
+    if (typeof sharedMasterGain.gain.cancelScheduledValues === 'function') {
+      sharedMasterGain.gain.cancelScheduledValues(now)
+    }
+    if (!immediate && typeof sharedMasterGain.gain.setTargetAtTime === 'function') {
+      sharedMasterGain.gain.setTargetAtTime(target, now, 0.015)
+    } else if (typeof sharedMasterGain.gain.setValueAtTime === 'function') {
+      sharedMasterGain.gain.setValueAtTime(target, now)
+    } else {
+      sharedMasterGain.gain.value = target
+    }
+  } catch {}
+}
+
+function getSharedAudioBus() {
   if (typeof window === 'undefined') return null
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return null
-  if (!sharedAstrolabeCtx || sharedAstrolabeCtx.state === 'closed') {
-    sharedAstrolabeCtx = new AudioCtx()
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx()
+    sharedMasterGain = sharedAudioCtx.createGain()
+    const initialGain = masterMuted ? 0 : masterVolume
+    if (typeof sharedMasterGain.gain.setValueAtTime === 'function') {
+      sharedMasterGain.gain.setValueAtTime(initialGain, sharedAudioCtx.currentTime)
+    } else {
+      sharedMasterGain.gain.value = initialGain
+    }
+    sharedMasterGain.connect(sharedAudioCtx.destination)
   }
-  if (sharedAstrolabeCtx.state === 'suspended') {
-    sharedAstrolabeCtx.resume().catch(() => {})
+  if (sharedAudioCtx.state === 'suspended' && typeof sharedAudioCtx.resume === 'function') {
+    sharedAudioCtx.resume().catch(() => {})
   }
-  return sharedAstrolabeCtx
+  return { ctx: sharedAudioCtx, masterGain: sharedMasterGain }
 }
 
-function strikeHarmonicBell(ctx, freqHz, { startOffset = 0, duration = 2.4, volume = 0.14, pan = 0 } = {}) {
+export function isMasterMuted() {
+  return masterMuted
+}
+
+export function getMasterVolume() {
+  return masterVolume
+}
+
+export function getActiveAudioCount() {
+  return activeVoices.size
+}
+
+export function getMasterAudioState() {
+  return {
+    muted: masterMuted,
+    volume: masterVolume,
+    activeCount: activeVoices.size,
+  }
+}
+
+export function subscribeActiveAudio(listener) {
+  if (typeof listener !== 'function') return () => {}
+  voiceListeners.add(listener)
+  try {
+    listener(activeVoices.size)
+  } catch {}
+  return () => {
+    voiceListeners.delete(listener)
+  }
+}
+
+export function stopAllAudio() {
+  const snapshot = [...activeVoices]
+  for (const voice of snapshot) {
+    voice.stop(true)
+  }
+  if (activeVoices.size > 0) {
+    activeVoices.clear()
+    notifyVoiceListeners()
+  }
+}
+
+export function setMasterMuted(muted) {
+  const nextMuted = Boolean(muted)
+  masterMuted = nextMuted
+  applyMasterGain(false)
+  if (nextMuted) {
+    stopAllAudio()
+  }
+  return masterMuted
+}
+
+export function setMasterVolume(volume) {
+  const numeric = Number(volume)
+  const clamped = Number.isFinite(numeric) ? Math.max(0, Math.min(1, numeric)) : masterVolume
+  masterVolume = clamped
+  applyMasterGain(false)
+  return masterVolume
+}
+
+export function _resetAudioBusForTesting() {
+  stopAllAudio()
+  if (sharedAudioCtx && sharedAudioCtx.state !== 'closed' && typeof sharedAudioCtx.close === 'function') {
+    try {
+      sharedAudioCtx.close().catch?.(() => {})
+    } catch {}
+  }
+  sharedAudioCtx = null
+  sharedMasterGain = null
+  masterMuted = false
+  masterVolume = 0.85
+  voiceListeners.clear()
+}
+
+function strikeHarmonicBell(bus, freqHz, { startOffset = 0, duration = 2.4, volume = 0.14, pan = 0 } = {}) {
+  const { ctx, masterGain } = bus
   const now = ctx.currentTime + startOffset
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
@@ -139,12 +297,14 @@ function strikeHarmonicBell(ctx, freqHz, { startOffset = 0, duration = 2.4, volu
   osc2.connect(osc2Gain).connect(filter)
   osc3.connect(osc3Gain).connect(filter)
 
+  let outputNode = env
   if (typeof ctx.createStereoPanner === 'function') {
     const panner = ctx.createStereoPanner()
     panner.pan.setValueAtTime(Math.max(-0.85, Math.min(0.85, pan)), now)
-    filter.connect(env).connect(panner).connect(ctx.destination)
+    filter.connect(env).connect(panner).connect(masterGain)
+    outputNode = panner
   } else {
-    filter.connect(env).connect(ctx.destination)
+    filter.connect(env).connect(masterGain)
   }
 
   osc1.start(now)
@@ -153,50 +313,86 @@ function strikeHarmonicBell(ctx, freqHz, { startOffset = 0, duration = 2.4, volu
   osc1.stop(now + duration + 0.08)
   osc2.stop(now + duration + 0.08)
   osc3.stop(now + duration + 0.08)
+
+  const oscillators = [osc1, osc2, osc3]
+  const autoExpireMs = Math.ceil((startOffset + duration + 0.12) * 1000)
+
+  const voice = registerActiveVoice((immediate) => {
+    try {
+      const t = ctx.currentTime
+      const fadeSec = immediate ? 0.03 : 0.12
+      if (typeof env.gain.cancelScheduledValues === 'function') {
+        env.gain.cancelScheduledValues(t)
+      }
+      env.gain.setValueAtTime(Math.max(0.0001, env.gain.value || volume), t)
+      env.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec)
+      const stopNodes = () => {
+        oscillators.forEach(o => {
+          try { o.stop() } catch {}
+        })
+        try { outputNode.disconnect() } catch {}
+      }
+      if (immediate) {
+        setTimeout(stopNodes, 40)
+      } else {
+        setTimeout(stopNodes, 150)
+      }
+    } catch {}
+  }, autoExpireMs)
+
+  return voice
 }
 
 export function playSeatBell(profile, { isSeam = false, counterpartHz = null } = {}) {
-  const ctx = getAstrolabeAudioContext()
-  if (!ctx || !profile) return
-  strikeHarmonicBell(ctx, profile.seatHz, { duration: 2.3, volume: 0.13, pan: isSeam ? -0.25 : 0 })
+  if (masterMuted || !profile) return
+  const bus = getSharedAudioBus()
+  if (!bus) return
+  strikeHarmonicBell(bus, profile.seatHz, { duration: 2.3, volume: 0.13, pan: isSeam ? -0.25 : 0 })
   // Subtle warm chamber root underneath
   if (profile.rootHz && Math.abs(profile.rootHz - profile.seatHz) > 20) {
-    strikeHarmonicBell(ctx, profile.rootHz, { duration: 2.6, volume: 0.055, pan: 0 })
+    strikeHarmonicBell(bus, profile.rootHz, { duration: 2.6, volume: 0.055, pan: 0 })
   }
   // Nine-Seam echo: answer across the dodecahedron 170ms later
   if (isSeam && counterpartHz) {
-    strikeHarmonicBell(ctx, counterpartHz, { startOffset: 0.17, duration: 2.5, volume: 0.085, pan: 0.28 })
+    strikeHarmonicBell(bus, counterpartHz, { startOffset: 0.17, duration: 2.5, volume: 0.085, pan: 0.28 })
   }
 }
 
 export function playChordInterval(baseHz, chordName) {
-  const ctx = getAstrolabeAudioContext()
-  if (!ctx) return
+  if (masterMuted) return
+  const bus = getSharedAudioBus()
+  if (!bus) return
   const spec = CHORD_RATIOS[chordName] || CHORD_RATIOS.Vow
   const root = baseHz < 165 ? baseHz * 2 : baseHz
-  strikeHarmonicBell(ctx, root, { startOffset: 0, duration: 2.6, volume: 0.11, pan: -0.22 })
-  strikeHarmonicBell(ctx, root * spec.ratio, { startOffset: 0.12, duration: 2.8, volume: 0.12, pan: 0.22 })
+  strikeHarmonicBell(bus, root, { startOffset: 0, duration: 2.6, volume: 0.11, pan: -0.22 })
+  strikeHarmonicBell(bus, root * spec.ratio, { startOffset: 0.12, duration: 2.8, volume: 0.12, pan: 0.22 })
 }
 
 export function playFiveChordArpeggio(baseHz, { onStep, onComplete, stepDelayMs = 460 } = {}) {
-  const ctx = getAstrolabeAudioContext()
+  if (masterMuted) return () => {}
+  const bus = getSharedAudioBus()
   const root = baseHz < 165 ? baseHz * 2 : baseHz
   const order = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror']
   const pans = [-0.45, -0.22, 0, 0.22, 0.45]
   const timers = []
   let cancelled = false
 
-  if (ctx) {
-    strikeHarmonicBell(ctx, root, { startOffset: 0, duration: 3.6, volume: 0.11, pan: 0 })
+  const voice = registerActiveVoice(() => {
+    cancelled = true
+    timers.forEach(clearTimeout)
+  })
+
+  if (bus) {
+    strikeHarmonicBell(bus, root, { startOffset: 0, duration: 3.6, volume: 0.11, pan: 0 })
   }
   if (onStep) onStep('Root', -1)
 
   order.forEach((chordName, idx) => {
     const t = setTimeout(() => {
-      if (cancelled) return
+      if (cancelled || masterMuted) return
       const spec = CHORD_RATIOS[chordName]
-      if (ctx && spec) {
-        strikeHarmonicBell(ctx, root * spec.ratio, {
+      if (bus && spec) {
+        strikeHarmonicBell(bus, root * spec.ratio, {
           startOffset: 0,
           duration: 3.2 - idx * 0.18,
           volume: chordName === 'Vow' ? 0.13 : 0.095,
@@ -209,35 +405,36 @@ export function playFiveChordArpeggio(baseHz, { onStep, onComplete, stepDelayMs 
   })
 
   const doneTimer = setTimeout(() => {
+    voice.release()
     if (!cancelled && onComplete) onComplete()
   }, (order.length + 2) * stepDelayMs)
   timers.push(doneTimer)
 
   return () => {
-    cancelled = true
-    timers.forEach(clearTimeout)
+    voice.stop(true)
   }
 }
 
 export function playGateWalkTone(gateStep) {
-  const ctx = getAstrolabeAudioContext()
-  if (!ctx || !gateStep) return
+  if (masterMuted || !gateStep) return
+  const bus = getSharedAudioBus()
+  if (!bus) return
   if (gateStep.silent) {
     // Xy'Mir measured stillness — soft low breath whisper at 107Hz (-32dB)
-    strikeHarmonicBell(ctx, 107.0, { duration: 1.1, volume: 0.018, pan: 0 })
+    strikeHarmonicBell(bus, 107.0, { duration: 1.1, volume: 0.018, pan: 0 })
     return
   }
   const info = CHAMBER_MAP[gateStep.lineage] || CHAMBER_MAP.Pleiades
   const base = info.hz < 165 ? info.hz * 2 : info.hz
   const isUpper = gateStep.course === 'upper'
   const freq = isUpper ? base * 1.25 : base
-  strikeHarmonicBell(ctx, freq, {
+  strikeHarmonicBell(bus, freq, {
     duration: 2.2,
     volume: 0.115,
     pan: isUpper ? 0.18 : -0.18,
   })
   if (gateStep.contacts?.length > 1) {
-    strikeHarmonicBell(ctx, freq * (4 / 3), {
+    strikeHarmonicBell(bus, freq * (4 / 3), {
       startOffset: 0.14,
       duration: 2.0,
       volume: 0.065,
@@ -246,20 +443,22 @@ export function playGateWalkTone(gateStep) {
   }
 }
 
-export function createChamberDrone(profile) {
-  const ctx = getAstrolabeAudioContext()
-  if (!ctx || !profile) return { stop: () => {} }
+export function createChamberDrone(profile, { onStop } = {}) {
+  if (masterMuted || !profile) return { stop: () => {}, muted: masterMuted }
+  const bus = getSharedAudioBus()
+  if (!bus) return { stop: () => {}, muted: masterMuted }
 
+  const { ctx, masterGain } = bus
   const now = ctx.currentTime
-  const master = ctx.createGain()
-  master.gain.setValueAtTime(0.0001, now)
-  master.gain.linearRampToValueAtTime(0.11, now + 1.2)
-  master.connect(ctx.destination)
+  const localGain = ctx.createGain()
+  localGain.gain.setValueAtTime(0.0001, now)
+  localGain.gain.linearRampToValueAtTime(0.11, now + 1.2)
+  localGain.connect(masterGain)
 
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
   filter.frequency.setValueAtTime(680, now)
-  filter.connect(master)
+  filter.connect(localGain)
 
   const left = ctx.createOscillator()
   const right = ctx.createOscillator()
@@ -291,20 +490,28 @@ export function createChamberDrone(profile) {
   right.start(now)
   fifth.start(now)
 
+  const voice = registerActiveVoice((immediate) => {
+    try {
+      const t = ctx.currentTime
+      const fadeSec = immediate ? 0.04 : 0.55
+      const cleanupMs = immediate ? 60 : 620
+      localGain.gain.cancelScheduledValues(t)
+      localGain.gain.setValueAtTime(Math.max(0.0001, localGain.gain.value || 0.11), t)
+      localGain.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec)
+      setTimeout(() => {
+        ;[left, right, fifth].forEach(o => {
+          try { o.stop() } catch {}
+        })
+        try { localGain.disconnect() } catch {}
+      }, cleanupMs)
+    } catch {}
+    if (typeof onStop === 'function') {
+      try { onStop() } catch {}
+    }
+  })
+
   return {
-    stop: () => {
-      try {
-        const t = ctx.currentTime
-        master.gain.cancelScheduledValues(t)
-        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), t)
-        master.gain.exponentialRampToValueAtTime(0.0001, t + 0.55)
-        setTimeout(() => {
-          ;[left, right, fifth].forEach(o => {
-            try { o.stop() } catch {}
-          })
-        }, 620)
-      } catch {}
-    },
+    stop: () => voice.stop(false),
   }
 }
 
@@ -389,13 +596,19 @@ export function deriveSoundFieldPrescription(readingData, majorPlacements = []) 
 
 // Phase 1: Celestial Ephemeris Calibration Ticks + Rising Overtone Shimmer during Stage-2 AI synthesis
 export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000, muted = false } = {}) {
-  if (muted || typeof window === 'undefined') return () => {}
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  if (!AudioCtx) return () => {}
+  if (muted || masterMuted || typeof window === 'undefined') return () => {}
+  const bus = getSharedAudioBus()
+  if (!bus) return () => {}
 
-  const ctx = new AudioCtx()
+  const { ctx, masterGain } = bus
   const now = ctx.currentTime
   const totalSec = durationMs / 1000
+
+  const voiceGain = ctx.createGain()
+  voiceGain.gain.setValueAtTime(1, now)
+  voiceGain.connect(masterGain)
+
+  const oscillators = []
 
   // Rising golden-ratio overtone swell
   const swellOsc = ctx.createOscillator()
@@ -406,9 +619,10 @@ export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000
   swellGain.gain.setValueAtTime(0.001, now)
   swellGain.gain.linearRampToValueAtTime(0.045, now + totalSec * 0.8)
   swellGain.gain.exponentialRampToValueAtTime(0.0001, now + totalSec)
-  swellOsc.connect(swellGain).connect(ctx.destination)
+  swellOsc.connect(swellGain).connect(voiceGain)
   swellOsc.start(now)
   swellOsc.stop(now + totalSec + 0.05)
+  oscillators.push(swellOsc)
 
   // Precision astrolabe / relay calibration clicks (108-seat scan)
   const ratios = [1, 10 / 9, 5 / 4, 4 / 3, 3 / 2, 8 / 5, 2]
@@ -422,29 +636,48 @@ export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000
     tickOsc.frequency.setValueAtTime(freq, now + t)
     tickGain.gain.setValueAtTime(0.022, now + t)
     tickGain.gain.exponentialRampToValueAtTime(0.0005, now + t + 0.11)
-    tickOsc.connect(tickGain).connect(ctx.destination)
+    tickOsc.connect(tickGain).connect(voiceGain)
     tickOsc.start(now + t)
     tickOsc.stop(now + t + 0.12)
+    oscillators.push(tickOsc)
   }
 
-  const cleanupTimer = setTimeout(() => {
-    ctx.close().catch(() => {})
-  }, durationMs + 300)
+  const voice = registerActiveVoice(() => {
+    try {
+      const t = ctx.currentTime
+      if (typeof voiceGain.gain.cancelScheduledValues === 'function') {
+        voiceGain.gain.cancelScheduledValues(t)
+      }
+      voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceGain.gain.value || 1), t)
+      voiceGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03)
+      setTimeout(() => {
+        oscillators.forEach(o => {
+          try { o.stop() } catch {}
+        })
+        try { voiceGain.disconnect() } catch {}
+      }, 40)
+    } catch {}
+  }, durationMs + 150)
 
   return () => {
-    clearTimeout(cleanupTimer)
-    ctx.close().catch(() => {})
+    voice.stop(true)
   }
 }
 
 // Synthesizes the tactile mechanical sound of the vending machine coin-latch + 80mm thermal printer stepper motor
 export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {}) {
-  if (muted || typeof window === 'undefined') return () => {}
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  if (!AudioCtx) return () => {}
+  if (muted || masterMuted || typeof window === 'undefined') return () => {}
+  const bus = getSharedAudioBus()
+  if (!bus) return () => {}
 
-  const ctx = new AudioCtx()
+  const { ctx, masterGain } = bus
   const now = ctx.currentTime
+
+  const voiceGain = ctx.createGain()
+  voiceGain.gain.setValueAtTime(1, now)
+  voiceGain.connect(masterGain)
+
+  const oscillators = []
 
   // 1. Initial brass relay / button clunk
   const clunkOsc = ctx.createOscillator()
@@ -454,9 +687,10 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
   clunkOsc.frequency.exponentialRampToValueAtTime(42, now + 0.08)
   clunkGain.gain.setValueAtTime(0.22, now)
   clunkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
-  clunkOsc.connect(clunkGain).connect(ctx.destination)
+  clunkOsc.connect(clunkGain).connect(voiceGain)
   clunkOsc.start(now)
   clunkOsc.stop(now + 0.095)
+  oscillators.push(clunkOsc)
 
   // 2. Stepper motor pulse train (thermal line-by-line feed)
   const totalSec = durationMs / 1000
@@ -470,9 +704,10 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
     stepOsc.frequency.setValueAtTime(baseFreq, now + t)
     stepGain.gain.setValueAtTime(0.025, now + t)
     stepGain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.028)
-    stepOsc.connect(stepGain).connect(ctx.destination)
+    stepOsc.connect(stepGain).connect(voiceGain)
     stepOsc.start(now + t)
     stepOsc.stop(now + t + 0.03)
+    oscillators.push(stepOsc)
   }
 
   // 3. Final auto-cutter snick + crystal chime
@@ -484,31 +719,52 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
   chimeOsc.frequency.exponentialRampToValueAtTime(963, cutTime + 0.35)
   chimeGain.gain.setValueAtTime(0.08, cutTime)
   chimeGain.gain.exponentialRampToValueAtTime(0.0001, cutTime + 0.55)
-  chimeOsc.connect(chimeGain).connect(ctx.destination)
+  chimeOsc.connect(chimeGain).connect(voiceGain)
   chimeOsc.start(cutTime)
   chimeOsc.stop(cutTime + 0.6)
+  oscillators.push(chimeOsc)
 
-  setTimeout(() => {
-    ctx.close().catch(() => {})
-  }, durationMs + 700)
+  const voice = registerActiveVoice(() => {
+    try {
+      const t = ctx.currentTime
+      if (typeof voiceGain.gain.cancelScheduledValues === 'function') {
+        voiceGain.gain.cancelScheduledValues(t)
+      }
+      voiceGain.gain.setValueAtTime(Math.max(0.0001, voiceGain.gain.value || 1), t)
+      voiceGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.03)
+      setTimeout(() => {
+        oscillators.forEach(o => {
+          try { o.stop() } catch {}
+        })
+        try { voiceGain.disconnect() } catch {}
+      }, 40)
+    } catch {}
+  }, durationMs + 650)
 
   return () => {
-    ctx.close().catch(() => {})
+    voice.stop(true)
   }
 }
 
 // Live interactive Web Audio player for the Kiosk Headphone / Handset Station
-export function createSoundFieldPlayer(prescription) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  const ctx = new AudioCtx()
-  const masterGain = ctx.createGain()
-  masterGain.gain.setValueAtTime(0.001, ctx.currentTime)
-  masterGain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + 1.2)
+export function createSoundFieldPlayer(prescription, { onStop } = {}) {
+  if (masterMuted || !prescription) {
+    return { analyser: null, stop: () => {}, muted: masterMuted }
+  }
+  const bus = getSharedAudioBus()
+  if (!bus) {
+    return { analyser: null, stop: () => {}, muted: masterMuted }
+  }
+
+  const { ctx, masterGain } = bus
+  const localGain = ctx.createGain()
+  localGain.gain.setValueAtTime(0.001, ctx.currentTime)
+  localGain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + 1.2)
 
   const analyser = ctx.createAnalyser()
   analyser.fftSize = 256
-  masterGain.connect(analyser)
-  analyser.connect(ctx.destination)
+  localGain.connect(analyser)
+  analyser.connect(masterGain)
 
   const nodes = []
   const now = ctx.currentTime
@@ -535,13 +791,13 @@ export function createSoundFieldPlayer(prescription) {
     leftOsc.connect(rootGain)
     rightOsc.connect(rootGain)
   }
-  rootGain.connect(masterGain)
+  rootGain.connect(localGain)
   leftOsc.start(now)
   rightOsc.start(now)
   nodes.push(leftOsc, rightOsc)
 
   // Harmonic chord overtones with slow LFO breathing
-  prescription.overtones.slice(1).forEach((partial, idx) => {
+  ;(prescription.overtones || []).slice(1).forEach((partial, idx) => {
     const osc = ctx.createOscillator()
     const filter = ctx.createBiquadFilter()
     const gain = ctx.createGain()
@@ -559,7 +815,7 @@ export function createSoundFieldPlayer(prescription) {
     lfoGain.gain.value = 0.04 / (idx + 1)
 
     lfo.connect(lfoGain).connect(gain.gain)
-    osc.connect(filter).connect(gain).connect(masterGain)
+    osc.connect(filter).connect(gain).connect(localGain)
 
     osc.start(now)
     lfo.start(now)
@@ -568,8 +824,9 @@ export function createSoundFieldPlayer(prescription) {
 
   // Periodic crystalline planetary bell pings
   let bellTimer = null
+  let isStopped = false
   const triggerBell = () => {
-    if (ctx.state === 'closed') return
+    if (isStopped || masterMuted || ctx.state === 'closed') return
     const bells = prescription.planetaryBells || []
     if (!bells.length) return
     const bell = bells[Math.floor(Math.random() * bells.length)]
@@ -581,7 +838,7 @@ export function createSoundFieldPlayer(prescription) {
     bellGain.gain.setValueAtTime(0.001, t)
     bellGain.gain.linearRampToValueAtTime(0.075, t + 0.08)
     bellGain.gain.exponentialRampToValueAtTime(0.0001, t + 3.6)
-    bellOsc.connect(bellGain).connect(masterGain)
+    bellOsc.connect(bellGain).connect(localGain)
     bellOsc.start(t)
     bellOsc.stop(t + 3.7)
   }
@@ -589,24 +846,40 @@ export function createSoundFieldPlayer(prescription) {
   triggerBell()
   bellTimer = setInterval(triggerBell, 4200)
 
+  const voice = registerActiveVoice((immediate) => {
+    isStopped = true
+    clearInterval(bellTimer)
+    try {
+      const t = ctx.currentTime
+      const fadeSec = immediate ? 0.04 : 0.35
+      const cleanupMs = immediate ? 55 : 400
+      if (typeof localGain.gain.cancelScheduledValues === 'function') {
+        localGain.gain.cancelScheduledValues(t)
+      }
+      localGain.gain.setValueAtTime(Math.max(0.0001, localGain.gain.value || 0.32), t)
+      localGain.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec)
+      setTimeout(() => {
+        nodes.forEach(n => {
+          try { n.stop() } catch {}
+        })
+        try { localGain.disconnect() } catch {}
+        try { analyser.disconnect() } catch {}
+      }, cleanupMs)
+    } catch {
+      nodes.forEach(n => {
+        try { n.stop() } catch {}
+      })
+      try { localGain.disconnect() } catch {}
+      try { analyser.disconnect() } catch {}
+    }
+    if (typeof onStop === 'function') {
+      try { onStop() } catch {}
+    }
+  })
+
   return {
     analyser,
-    stop: () => {
-      clearInterval(bellTimer)
-      try {
-        const stopAt = ctx.currentTime + 0.35
-        masterGain.gain.setValueAtTime(masterGain.gain.value, ctx.currentTime)
-        masterGain.gain.exponentialRampToValueAtTime(0.0001, stopAt)
-        setTimeout(() => {
-          nodes.forEach(n => {
-            try { n.stop() } catch {}
-          })
-          ctx.close().catch(() => {})
-        }, 400)
-      } catch {
-        ctx.close().catch(() => {})
-      }
-    },
+    stop: () => voice.stop(false),
   }
 }
 
