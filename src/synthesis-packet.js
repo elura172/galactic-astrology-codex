@@ -25,7 +25,7 @@ export function buildSynthesisPacket({ chartKind, angleConfidence, evidence, gly
       tier: item.tier || null,
       orb: Number.isFinite(item.orb) ? item.orb : null,
       confidence: item.confidence || null,
-      canonicalSeats: [...new Set(item.canonicalSeats || [])],
+      canonicalSeats: [...new Set((item.canonicalSeats || []).filter(Number.isInteger))],
       chordFamily: item.chordFamily || null,
     })),
     canonicalSources,

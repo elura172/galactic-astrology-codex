@@ -29,3 +29,37 @@ test('rejects canonical seat references that are not in the codex', () => {
     chartKind: 'birth', evidence: [{ id: 'x', kind: 'court', measurement: 'Unknown', canonicalSeats: [999] }], glyphs, groups, chords,
   }), /not present/)
 })
+
+test('filters non-integer canonicalSeats from evidence and validates chartKind and optional fields', () => {
+  assert.throws(() => buildSynthesisPacket({
+    chartKind: 'solar-return', evidence: [], glyphs, groups, chords,
+  }), TypeError)
+
+  const packet = buildSynthesisPacket({
+    chartKind: 'birth', glyphs, groups, chords,
+    evidence: [
+      {
+        id: 'court:17', kind: 'court', measurement: 'Archive conjunct Moon',
+        canonicalSeats: [17, 17, '17', 17.5, null, undefined, NaN],
+        orb: NaN, confidence: 'approximate', chordFamily: 'Gift',
+      },
+      {
+        id: 'silence:1', kind: 'gate', measurement: 'Quiet gate',
+      },
+    ],
+  })
+  assert.equal(packet.chart.angleConfidence, 'unknown')
+  assert.deepEqual(packet.evidence[0].canonicalSeats, [17])
+  assert.equal(packet.evidence[0].tier, null)
+  assert.equal(packet.evidence[0].orb, null)
+  assert.equal(packet.evidence[0].confidence, 'approximate')
+  assert.equal(packet.evidence[0].chordFamily, 'Gift')
+  assert.deepEqual(packet.evidence[1].canonicalSeats, [])
+  assert.deepEqual(packet.canonicalSources.map(source => source.seat), [17])
+  assert.deepEqual(packet.chordSources, [{ name: 'Gift', angle: '72°' }])
+
+  assert.throws(() => buildSynthesisPacket({
+    chartKind: 'birth', glyphs, groups, chords,
+    evidence: [{ id: 'missing', kind: 'court', measurement: 'Missing', canonicalSeats: ['bad', 999] }],
+  }), RangeError)
+})

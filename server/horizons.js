@@ -53,6 +53,9 @@ export function cacheKey(command, timestamp, frame = 'geocentric') {
 }
 
 export async function mapConcurrent(items, limit, operation) {
+  if (!Number.isInteger(limit) || limit <= 0) {
+    throw new RangeError('Concurrency limit must be a positive integer.')
+  }
   const output = new Array(items.length)
   let cursor = 0
   async function worker() {

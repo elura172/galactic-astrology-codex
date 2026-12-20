@@ -35,3 +35,16 @@ test('builds pairwise contacts without self-pairs or duplicates', () => {
   assert.equal(contacts.length, 3)
   assert.deepEqual(contacts.map(contact => [contact.first.id, contact.second.id]), [['a', 'b'], ['a', 'c'], ['b', 'c']])
 })
+
+test('rejects non-finite longitudes and skips non-matching pairs in contactsBetween', () => {
+  ;[NaN, Infinity, -Infinity, '10', null, undefined].forEach(value => {
+    assert.throws(() => normalizeLongitude(value), TypeError)
+  })
+  const sparse = contactsBetween([
+    { id: 'a', longitude: 0 },
+    { id: 'b', longitude: 1 },
+    { id: 'c', longitude: 20 },
+  ], conjunction)
+  assert.equal(sparse.length, 1)
+  assert.deepEqual([sparse[0].first.id, sparse[0].second.id], ['a', 'b'])
+})

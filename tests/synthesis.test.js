@@ -75,3 +75,46 @@ test('does not force an activation transmission from a measured silence', () => 
   assert.equal(result.evidence.length, 0)
   assert.match(result.passages[0], /quiet/)
 })
+
+test('covers silent transmission, unknown kinds/aspects, tie-breaks, and single-theme final sentences', () => {
+  assert.equal(evidenceScore({ kind: 'unknown', tier: 'unknown' }), 3)
+  assert.equal(evidenceScore({ kind: 'court', tier: 'exact', count: 20, orb: 5 }), 40 + 34 + 24)
+
+  const tied = rankEvidence([
+    { id: 'first', kind: 'court', tier: 'exact', orb: 1 },
+    { id: 'second', kind: 'court', tier: 'exact', orb: 1 },
+  ])
+  assert.deepEqual(tied.map(item => item.id), ['first', 'second'])
+
+  const quiet = composeTransmission([{ id: 'empty', kind: 'court', transmission: '' }])
+  assert.deepEqual(quiet.evidence, [])
+  assert.match(quiet.passages[0], /quiet/)
+
+  const filled = composeTransmission([
+    { id: 'a', kind: 'court', tier: 'exact', orb: 0.1, transmission: 'First court.' },
+    { id: 'b', kind: 'court', tier: 'exact', orb: 0.1, transmission: 'Second court.' },
+    { id: 'c', kind: 'court', tier: 'working', orb: 0.5, transmission: 'Third court.' },
+  ], 2)
+  assert.deepEqual(filled.evidence.map(item => item.id), ['a', 'b'])
+
+  assert.equal(chordTransmission('Quincunx', 'Sun', 'Moon'), 'Quincunx brings Sun and Moon into relationship.')
+
+  const activation = composeActivationTransmission({
+    glyphContacts: [
+      { live: { name: 'Mars' }, natal: { glyph: { name: 'Second', function: 'Holding' } }, tier: 'working', orb: 0.8 },
+      { live: { name: 'Sun' }, natal: { glyph: { name: 'First', function: 'Opening' } }, tier: 'working', orb: 0.2 },
+    ],
+    planetaryChords: [
+      { live: { name: 'Venus' }, natal: { name: 'Saturn' }, aspect: 'Gift', tier: 'whisper', orb: 1.5 },
+      { live: { name: 'Jupiter' }, natal: { name: 'Moon' }, aspect: 'Step', tier: 'lattice', orb: 0.1 },
+    ],
+  }, 3)
+  assert.equal(activation.evidence.length, 3)
+  assert.match(activation.passages[0], /Step/)
+
+  const singleTheme = finalSentence([
+    { kind: 'court', tier: 'exact', themes: ['Memory keeping — archive', 'memory keeping!', undefined] },
+    { kind: 'cluster', count: 2 },
+  ])
+  assert.equal(singleTheme, 'This chart returns to memory keeping, asking that it be recognized before it is interpreted.')
+})

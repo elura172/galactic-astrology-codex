@@ -74,3 +74,18 @@ test('classifies chamber relationships without duplicating canonical targets', (
   assert.equal(seamTypes.filter(item => item.type.startsWith('chord-')).length, 5)
   assert.deepEqual(classifiedRelationships(byNumber.get(91), glyphs).map(item => item.type), Array(5).fill('course'))
 })
+
+test('handles partial glyph lists safely in relatedGlyphNumbers, seamCounterpart, and chordDestinations', () => {
+  const seatOne = byNumber.get(1)
+  const partial = [seatOne, byNumber.get(10)]
+  assert.deepEqual(relatedGlyphNumbers(seatOne, partial), [82, 10])
+  assert.equal(seamCounterpart(seatOne, partial), null)
+  assert.deepEqual(chordDestinations(null, partial), [])
+  assert.equal(chordDestinations(seatOne, partial).filter(item => item.target).length, 1)
+  assert.equal(chordDestinations(seatOne).filter(item => item.target).length, 0)
+  const minimal = parseCodex('**01. Solo** — Invoked Presence\nNo structured fields here.\n')
+  assert.equal(minimal.length, 1)
+  assert.equal(minimal[0].function, '')
+  assert.equal(minimal[0].craft, '')
+  assert.equal(minimal[0].mirror, '')
+})

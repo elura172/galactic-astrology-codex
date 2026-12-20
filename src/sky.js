@@ -16,13 +16,19 @@ export function placementsBySeat(placements, glyphs) {
 }
 
 export function zodiacLabel(longitude) {
+  if (!Number.isFinite(longitude)) throw new TypeError('Longitude must be a finite number.')
   const signs = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces']
   const normalized = ((longitude % 360) + 360) % 360
-  const sign = Math.floor(normalized / 30)
-  return `${(normalized % 30).toFixed(2)}° ${signs[sign]}`
+  const hundredths = Math.round(normalized * 100) % 36000
+  const sign = Math.floor(hundredths / 3000)
+  const degrees = (hundredths % 3000) / 100
+  return `${degrees.toFixed(2)}° ${signs[sign]}`
 }
 
 export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {} }) {
+  if (!Number.isInteger(batchSize) || batchSize <= 0) {
+    throw new RangeError('Batch size must be a positive integer.')
+  }
   const placements = []
   for (let start = 0; start < bodies.length; start += batchSize) {
     if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
