@@ -173,27 +173,25 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
   const jd = julianDate(date)
   const isHelio = perspective === 'heliocentric'
 
+  const anchorEpochKey = !isHelio
+    ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
+      : Math.abs(jd - JD_1990_GEO) < 0.01 ? 'y1990'
+      : Math.abs(jd - JD_2026_GEO) < 0.01 ? 'y2026'
+      : null)
+    : (Math.abs(jd - JD_2026_HELIO) < 0.01 ? 'h2026'
+      : Math.abs(jd - JD_1990_HELIO) < 0.01 ? 'h1990'
+      : null)
+
   const bodies = uniqueMeasuredBodies(glyphs)
   const rawPlacements = bodies.map((body) => {
     const rec = anchors[body.command]
-    if (rec) {
-      // Exact match check for cached JPL Horizons epochs
-      if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
-        return { command: body.command, name: body.name, longitude: rec.j2000[0], latitude: rec.j2000[1] }
+    if (rec && anchorEpochKey && rec[anchorEpochKey]) {
+      return {
+        command: body.command,
+        name: body.name,
+        longitude: rec[anchorEpochKey][0],
+        latitude: rec[anchorEpochKey][1],
       }
-      if (!isHelio && Math.abs(jd - JD_1990_GEO) < 0.01 && rec.y1990) {
-        return { command: body.command, name: body.name, longitude: rec.y1990[0], latitude: rec.y1990[1] }
-      }
-      if (!isHelio && Math.abs(jd - JD_2026_GEO) < 0.01 && rec.y2026) {
-        return { command: body.command, name: body.name, longitude: rec.y2026[0], latitude: rec.y2026[1] }
-      }
-      if (isHelio && Math.abs(jd - JD_2026_HELIO) < 0.01 && rec.h2026) {
-        return { command: body.command, name: body.name, longitude: rec.h2026[0], latitude: rec.h2026[1] }
-      }
-      if (isHelio && Math.abs(jd - JD_1990_HELIO) < 0.01 && rec.h1990) {
-        return { command: body.command, name: body.name, longitude: rec.h1990[0], latitude: rec.h1990[1] }
-      }
-
     }
 
     // There is no validated continuous orbit for this body. Never invent a
@@ -203,10 +201,16 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
 
   const glyphPlacements = placementsBySeat(rawPlacements, glyphs)
   const majorPlacements = computeMajorPlanets(instant, perspective)
+  const matchedGlyphCount = rawPlacements.length
+  const totalGlyphCount = bodies.length
+  const isAnchorEpoch = Boolean(anchorEpochKey) && matchedGlyphCount > 0
 
   return {
     glyphPlacements,
     majorPlacements,
+    isAnchorEpoch,
+    matchedGlyphCount,
+    totalGlyphCount,
     source: 'JPL Horizons anchor epochs only; use measured Horizons for other instants',
   }
 }

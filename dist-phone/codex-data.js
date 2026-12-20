@@ -504,15 +504,60 @@ export function searchOfflineCities(rawQuery, limit = 8) {
   return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, limit)
 }
 
-export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
+export const DEFAULT_GEOCODE_TIMEOUT_MS = 8000
+
+export async function searchCities(
+  rawQuery,
+  {
+    signal,
+    apiEndpoint = '/api/geocode',
+    fetcher = fetch,
+    limit = 8,
+    timeoutMs = DEFAULT_GEOCODE_TIMEOUT_MS,
+    throwOnError = false,
+  } = {}
+) {
   const query = rawQuery.trim()
   if (query.length < 2) return []
 
   const offline = searchOfflineCities(query, limit)
 
+  const controller = new AbortController()
+  let timedOut = false
+  let timeoutId = null
+  const onCallerAbort = () => controller.abort(signal?.reason)
+
+  if (signal) {
+    if (signal.aborted) {
+      const abortErr = signal.reason instanceof Error
+        ? signal.reason
+        : Object.assign(new Error('Geocode request aborted'), { name: 'AbortError' })
+      throw abortErr
+    }
+    signal.addEventListener('abort', onCallerAbort, { once: true })
+  }
+
+  let timeoutPromise = null
+  if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    timeoutPromise = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        timedOut = true
+        const timeoutErr = new Error(`Geocode request timed out after ${timeoutMs}ms`)
+        timeoutErr.name = 'TimeoutError'
+        timeoutErr.code = 'GEOCODE_TIMEOUT'
+        controller.abort(timeoutErr)
+        reject(timeoutErr)
+      }, timeoutMs)
+    })
+  }
+
   try {
     const url = `${apiEndpoint}?q=${encodeURIComponent(query)}`
-    const response = await fetcher(url, { signal })
+    const fetchPromise = Promise.resolve().then(() => fetcher(url, { signal: controller.signal }))
+    const response = timeoutPromise
+      ? await Promise.race([fetchPromise, timeoutPromise])
+      : await fetchPromise
+
     if (response.ok) {
       const data = await response.json()
       if (Array.isArray(data.results) && data.results.length) {
@@ -539,10 +584,25 @@ export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geoco
         }
         return merged
       }
+    } else if (throwOnError) {
+      const httpErr = new Error(`Geocoding service failed (HTTP ${response.status})`)
+      httpErr.code = 'GEOCODE_HTTP_ERROR'
+      httpErr.status = response.status
+      throw httpErr
     }
   } catch (error) {
-    if (error.name === 'AbortError') throw error
+    if (timedOut || error?.name === 'TimeoutError' || error?.code === 'GEOCODE_TIMEOUT') {
+      const timeoutErr = error instanceof Error ? error : new Error(`Geocode request timed out after ${timeoutMs}ms`)
+      timeoutErr.name = 'TimeoutError'
+      timeoutErr.code = 'GEOCODE_TIMEOUT'
+      throw timeoutErr
+    }
+    if (error?.name === 'AbortError') throw error
+    if (throwOnError) throw error
     // Graceful offline fallback
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId)
+    if (signal) signal.removeEventListener('abort', onCallerAbort)
   }
 
   return offline
@@ -1490,6 +1550,8 @@ export function resolveBirthplace(input) {
 
 /**
  * Asynchronously resolve a birthplace with Open-Meteo fallback when offline match is missing.
+ * Returns a resolved place, `{ ambiguous: [...] }`, `{ error: { code, message } }` on timeout
+ * or network failure, or `null` when the city is genuinely not found.
  */
 export async function resolveBirthplaceAsync(input, options = {}) {
   const syncMatch = resolveBirthplace(input)
@@ -1497,7 +1559,7 @@ export async function resolveBirthplaceAsync(input, options = {}) {
 
   if (typeof searchCities === 'function') {
     try {
-      const results = await searchCities(input, options)
+      const results = await searchCities(input, { ...options, throwOnError: true })
       if (results && results.length > 0) {
         const top = results[0]
         return {
@@ -1511,7 +1573,16 @@ export async function resolveBirthplaceAsync(input, options = {}) {
           source: 'remote-geocoding',
         }
       }
-    } catch {}
+    } catch (err) {
+      const isTimeout = err?.name === 'TimeoutError' || err?.code === 'GEOCODE_TIMEOUT'
+      const isAborted = !isTimeout && err?.name === 'AbortError'
+      return {
+        error: {
+          code: isTimeout ? 'TIMEOUT' : isAborted ? 'ABORTED' : 'NETWORK_ERROR',
+          message: err?.message || 'Unable to reach geocoding service.',
+        },
+      }
+    }
   }
 
   return null
@@ -2139,6 +2210,24 @@ async function mapConcurrent(items, limit, operation) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return output
 }
+async function fetchDirectBody(url, attempts = 3) {
+  let last
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 400 * 2 ** (attempt - 1)))
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
+      if (res.ok) return parseHorizonsPlacement(await res.json())
+      const error = new Error(`Horizons HTTP ${res.status}`)
+      error.final = res.status !== 429 && res.status !== 408 && res.status < 500
+      throw error
+    } catch (error) {
+      if (error.final) throw error
+      last = error
+    }
+  }
+  throw last
+}
+
 // Direct fetch of all unique glyph bodies, cached per body+instant in localStorage
 export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
@@ -2151,9 +2240,7 @@ export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress =
     let placement
     try { placement = JSON.parse(localStorage.getItem(key)) } catch (e) { placement = null }
     if (!placement) {
-      const res = await fetch(horizonsUrl(body.command, iso, frame), { signal: AbortSignal.timeout(30000) })
-      if (!res.ok) throw new Error('Horizons HTTP ' + res.status)
-      placement = parseHorizonsPlacement(await res.json())
+      placement = await fetchDirectBody(horizonsUrl(body.command, iso, frame))
       try { localStorage.setItem(key, JSON.stringify(placement)) } catch (e) { /* cache full — proceed uncached */ }
     }
     if (!lonByName.has(body.name)) lonByName.set(body.name, placement.longitude)

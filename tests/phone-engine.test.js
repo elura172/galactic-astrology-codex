@@ -443,3 +443,76 @@ test('resolveBirthplaceAsync resolves both known offline cities and async fallba
   assert.ok(torontoMatch, 'Toronto should resolve from expanded register')
   assert.equal(torontoMatch.country, 'Canada')
 })
+
+test('resolveBirthplaceAsync returns structured error on timeout or network failure and null on genuine not-found', async () => {
+  // 1. Timeout
+  const stalledFetcher = (_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      reject(signal.reason || Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+    })
+  })
+  const timedOut = await engine.resolveBirthplaceAsync('Rivendell', { fetcher: stalledFetcher, timeoutMs: 30 })
+  assert.ok(timedOut && timedOut.error, 'timeout must return structured error object instead of null')
+  assert.equal(timedOut.error.code, 'TIMEOUT')
+
+  // 2. Network failure
+  const failingFetcher = async () => { throw new TypeError('fetch failed') }
+  const networkErr = await engine.resolveBirthplaceAsync('Rivendell', { fetcher: failingFetcher })
+  assert.ok(networkErr && networkErr.error, 'network failure must return structured error object instead of null')
+  assert.equal(networkErr.error.code, 'NETWORK_ERROR')
+
+  // 3. Genuine not-found (HTTP 200 with empty results)
+  const emptyFetcher = async () => ({ ok: true, status: 200, json: async () => ({ results: [] }) })
+  const notFound = await engine.resolveBirthplaceAsync('Rivendell', { fetcher: emptyFetcher })
+  assert.equal(notFound, null, 'genuine not-found city must still return null')
+})
+
+test('fetchGlyphLongitudesDirect retries transient 429 and 503 responses and succeeds without discarding other bodies', async () => {
+  const realFetch = globalThis.fetch
+  const subset = glyphs.slice(0, 4)
+  const attemptsByUrl = new Map()
+  const seenUrls = []
+  globalThis.fetch = async (url) => {
+    const key = String(url)
+    seenUrls.push(key)
+    const count = (attemptsByUrl.get(key) || 0) + 1
+    attemptsByUrl.set(key, count)
+    // First unique body hits 429 then 503 then 200
+    if (key === seenUrls[0] && count === 1) return { ok: false, status: 429, json: async () => ({}) }
+    if (key === seenUrls[0] && count === 2) return { ok: false, status: 503, json: async () => ({}) }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        result: '$$SOE\n 2000-Jan-01 12:00, , , 123.4567, 1.2345,\n$$EOE',
+      }),
+    }
+  }
+  try {
+    const longitudes = await engine.fetchGlyphLongitudesDirect(subset, INSTANT)
+    const expected = engine.uniqueBodies(subset).length
+    assert.equal(longitudes.placements.length, expected)
+    assert.equal(attemptsByUrl.get(seenUrls[0]), 3, 'transient 429 and 503 should retry up to 3 attempts')
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+test('fetchGlyphLongitudesDirect fails on first attempt on HTTP 400 without retrying', async () => {
+  const realFetch = globalThis.fetch
+  const subset = glyphs.slice(0, 1)
+  let calls = 0
+  globalThis.fetch = async () => {
+    calls += 1
+    return { ok: false, status: 400, json: async () => ({}) }
+  }
+  try {
+    await assert.rejects(
+      engine.fetchGlyphLongitudesDirect(subset, INSTANT),
+      /Horizons HTTP 400/,
+    )
+    assert.equal(calls, 1, 'HTTP 400 must fail immediately on the first attempt without retrying')
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})

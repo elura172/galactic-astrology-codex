@@ -12,8 +12,8 @@ import {
   MAJOR_BODIES,
   chartAngles,
   wholeSignHouses,
-  zonedDateTime,
 } from '../chart.js'
+import { validateSkyInput } from '../sky-input.js'
 import {
   angleContacts,
   decagonalNodeContacts,
@@ -117,6 +117,7 @@ export function CodexProvider({ children }) {
   const [houses, setHouses] = useState(null)
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
+  const [inputError, setInputError] = useState(null)
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [abortController, setAbortController] = useState(null)
 
@@ -306,6 +307,11 @@ export function CodexProvider({ children }) {
       companionMajorBodies
     )
     const companionPopulatedCourts = populatedCourts(companionCourtsAll)
+    const companionCoverage = {
+      isAnchorEpoch: Boolean(companionSky.isAnchorEpoch),
+      matchedGlyphCount: companionSky.matchedGlyphCount ?? 0,
+      totalGlyphCount: companionSky.totalGlyphCount ?? 0,
+    }
 
     const deepSynthesis = buildDeepSynthesis({
       readingData: baseReading,
@@ -316,6 +322,7 @@ export function CodexProvider({ children }) {
       angleConfidence,
       perspective,
       companionPopulatedCourts,
+      companionCoverage,
     })
 
     return {
@@ -406,6 +413,13 @@ export function CodexProvider({ children }) {
     persp = perspective,
     engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
   } = {}) => {
+    const validation = validateSkyInput({ mode, momentIso, ianaTimezone })
+    if (!validation.ok) {
+      setInputError(validation.error)
+      return { ok: false, error: validation.error, field: validation.field }
+    }
+
+    setInputError(null)
     if (abortController) {
       abortController.abort()
     }
@@ -416,27 +430,8 @@ export function CodexProvider({ children }) {
 
     try {
       const isHelio = persp === 'heliocentric'
-      let instantDate = new Date()
-
-      if (momentIso) {
-        if (ianaTimezone && !momentIso.endsWith('Z')) {
-          try {
-            // Normalize YYYY-MM-DDTHH:mm(:ss) to YYYY-MM-DDTHH:mm
-            const normalizedLocal = momentIso.slice(0, 16)
-            instantDate = zonedDateTime(normalizedLocal, ianaTimezone)
-          } catch {
-            instantDate = new Date(momentIso)
-          }
-        } else {
-          instantDate = new Date(momentIso)
-        }
-      }
-
-      if (!Number.isFinite(instantDate.getTime())) {
-        instantDate = new Date()
-      }
-
-      const instant = instantDate.toISOString()
+      const instantDate = validation.date
+      const instant = validation.instant
       setSkyTimestamp(instant)
       setSkyMode(mode)
 
@@ -569,6 +564,8 @@ export function CodexProvider({ children }) {
     houses,
     isCalculating,
     progressMsg,
+    inputError,
+    setInputError,
     ephemerisSource,
     birthParams,
     setBirthParams,

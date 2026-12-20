@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
+import { validateSkyInput } from '../../sky-input'
 import {
   playCalibrationAttunementTicks,
   playThermalPrinterSound,
@@ -291,6 +292,7 @@ export default function VendingKiosk() {
     setPerspective,
     ephemerisSource,
     isCalculating,
+    inputError,
     calculateSky,
     setSelectedSeat,
     setActiveTab,
@@ -556,6 +558,23 @@ export default function VendingKiosk() {
     if (e) e.preventDefault()
 
     const dtIso = `${momentDate}T${momentTime || '12:00'}`
+    const targetTz = birthParams.timezone || 'America/Toronto'
+    const check = validateSkyInput({
+      mode: 'birth',
+      momentIso: dtIso,
+      ianaTimezone: targetTz,
+    })
+    if (!check.ok) {
+      await calculateSky({
+        mode: 'birth',
+        momentIso: dtIso,
+        ianaTimezone: targetTz,
+        persp: perspective,
+        engine: 'horizons',
+      })
+      return
+    }
+
     setBirthParams(prev => ({
       ...prev,
       name: seekerName,
@@ -567,7 +586,7 @@ export default function VendingKiosk() {
     await calculateSky({
       mode: 'birth',
       momentIso: dtIso,
-      ianaTimezone: birthParams.timezone || 'America/Toronto',
+      ianaTimezone: targetTz,
       coords: birthParams.latitude !== ''
         ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
         : { latitude: 43.6479, longitude: -79.4001 },
@@ -1006,6 +1025,16 @@ export default function VendingKiosk() {
               </div>
             </div>
 
+            {inputError && (
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="rounded border border-[#b51d04]/40 bg-[#fdf2f0] px-3 py-2 text-[11px] font-mono text-[#961703]"
+              >
+                {inputError}
+              </div>
+            )}
+
             {/* Big Tactile Mechanical Dispense Button */}
             <button
               type="submit"
@@ -1367,28 +1396,47 @@ export default function VendingKiosk() {
                 </div>
 
                 {/* DUAL-MIRROR BRIDGE: EARTH VESSEL <-> SOLAR SOUL ROOT */}
-                {receipt.deepSynthesis?.companionCourts?.length > 0 && (
+                {(receipt.deepSynthesis?.companionCourts?.length > 0 || receipt.deepSynthesis?.companionDegraded) && (
                   <div className={`mt-3 pt-2.5 border-t-2 border-dotted ${paperStock.border} space-y-1.5`}>
                     <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
                       <span>🪞 DUAL-MIRROR: {receipt.deepSynthesis.companionFrameLabel}</span>
-                      <span className={paperStock.muted}>COMPANION COURTS</span>
+                      <span className={paperStock.muted}>
+                        {receipt.deepSynthesis.companionDegraded ? 'COMPANION UNAVAILABLE' : 'COMPANION COURTS'}
+                      </span>
                     </div>
-                    <div className="space-y-1 text-[9.5px]">
-                      {receipt.deepSynthesis.companionCourts.map((cc) => (
-                        <div key={`comp-${cc.planetName}`} className="flex items-baseline justify-between">
-                          <span className="font-bold">
-                            {cc.planetSymbol} {cc.planetName}’s Court:
-                          </span>
-                          <span className="text-right truncate max-w-[215px]">
-                            {cc.courtiers.map(m => `${m.name} (${m.orbLabel})`).join(' · ')}
-                          </span>
+                    {receipt.deepSynthesis.companionCourts?.length > 0 ? (
+                      <>
+                        <div className="space-y-1 text-[9.5px]">
+                          {receipt.deepSynthesis.companionCourts.map((cc) => (
+                            <div key={`comp-${cc.planetName}`} className="flex items-baseline justify-between">
+                              <span className="font-bold">
+                                {cc.planetSymbol} {cc.planetName}’s Court:
+                              </span>
+                              <span className="text-right truncate max-w-[215px]">
+                                {cc.courtiers.map(m => `${m.name} (${m.orbLabel})`).join(' · ')}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                      ))}
-                    </div>
-                    {receipt.deepSynthesis.dualMirrorBridge && (
-                      <p className="font-sans text-[10px] leading-snug pt-0.5 italic">
-                        {receipt.deepSynthesis.dualMirrorBridge}
-                      </p>
+                        {receipt.deepSynthesis.dualMirrorBridge && (
+                          <p className="font-sans text-[10px] leading-snug pt-0.5 italic">
+                            {receipt.deepSynthesis.dualMirrorBridge}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      <div
+                        role="status"
+                        className={`rounded border border-dashed ${paperStock.border} px-2 py-1.5 text-[9.5px] leading-snug`}
+                      >
+                        <div className="font-bold uppercase tracking-wide mb-0.5">
+                          Degraded Companion Coverage
+                        </div>
+                        <p className="font-sans text-[10px] leading-snug">
+                          {receipt.deepSynthesis.companionCoverageNotice ||
+                            'Companion minor-planet courts are unavailable for this date because instant companion lookups require a cached JPL Horizons anchor epoch.'}
+                        </p>
+                      </div>
                     )}
                   </div>
                 )}

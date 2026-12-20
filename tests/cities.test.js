@@ -75,3 +75,43 @@ test('searchCities handles offline fallback and remote merging', async () => {
   assert.equal(results[0].name, 'Kyoto')
   assert.equal(results[0].timezone, 'Asia/Tokyo')
 })
+
+test('searchCities aborts a stalled request after timeoutMs without a caller signal', async () => {
+  let receivedSignal = null
+  const stalledFetcher = (_url, { signal }) => {
+    receivedSignal = signal
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => {
+        reject(signal.reason || Object.assign(new Error('Aborted'), { name: 'AbortError' }))
+      })
+    })
+  }
+
+  await assert.rejects(
+    searchCities('Atlantis', { fetcher: stalledFetcher, apiEndpoint: 'http://test/api/geocode', timeoutMs: 40 }),
+    (err) => err.name === 'TimeoutError' && err.code === 'GEOCODE_TIMEOUT',
+  )
+  assert.ok(receivedSignal, 'fetcher should receive an internal AbortSignal')
+  assert.equal(receivedSignal.aborted, true, 'stalled request signal must be aborted on timeout')
+})
+
+test('searchCities honors caller AbortSignal alongside timeout', async () => {
+  const callerController = new AbortController()
+  const slowFetcher = (_url, { signal }) => new Promise((_resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      reject(Object.assign(new Error('Caller aborted'), { name: 'AbortError' }))
+    })
+  })
+
+  setTimeout(() => callerController.abort(), 20)
+
+  await assert.rejects(
+    searchCities('Atlantis', {
+      fetcher: slowFetcher,
+      apiEndpoint: 'http://test/api/geocode',
+      signal: callerController.signal,
+      timeoutMs: 5000,
+    }),
+    (err) => err.name === 'AbortError',
+  )
+})

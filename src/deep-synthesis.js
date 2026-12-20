@@ -1116,6 +1116,7 @@ export function buildDeepSynthesis({
   skyPlacements,
   perspective,
   companionPopulatedCourts = [],
+  companionCoverage = null,
 }) {
   if (!readingData || !skyPlacements?.size) return null
 
@@ -1253,13 +1254,22 @@ export function buildDeepSynthesis({
     .slice(0, 3)
 
   const compTop = companionCourts[0]
+  const companionDegraded = Boolean(
+    companionCoverage && (!companionCoverage.isAnchorEpoch || companionCoverage.matchedGlyphCount === 0)
+  )
+  const companionCoverageNotice = companionDegraded
+    ? `${companionFrameLabel} minor-planet courts are unavailable for this date (${companionCoverage.matchedGlyphCount}/${companionCoverage.totalGlyphCount} glyph bodies matched). Companion minor-planet courts require a cached JPL Horizons anchor epoch.`
+    : null
+
   const dualMirrorSummary = companionCourts
     .map(c => `${c.planetName}'s Court (${c.courtiers.map(m => `${m.name} ${m.orbLabel}`).join(', ')})`)
     .join(' · ')
 
   const dualMirrorBridge = compTop && topCourt
     ? `Across the Dual-Mirror, your ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} is anchored by ${topCourt.planetName}’s Court (${topCourt.focusTitle}), while your ${companionFrameLabel} answers through ${compTop.planetName}’s Court (${compTop.focusTitle}: ${compTop.courtiers.map(m => m.name).join(', ')}). When what you build in the body aligns with what orbits your sun, the two mirrors lock into single-pointed coherence.`
-    : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.`
+    : companionDegraded
+      ? `${companionFrameLabel} minor-planet courts are unavailable for this date because instant companion lookups require a cached JPL Horizons anchor epoch. Your primary ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} chart remains complete.`
+      : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.`
 
   const followUpThreads = [
     {
@@ -1307,6 +1317,9 @@ export function buildDeepSynthesis({
     synthesizedCourts,
     companionFrameLabel,
     companionCourts,
+    companionCoverage,
+    companionDegraded,
+    companionCoverageNotice,
     dualMirrorSummary,
     dualMirrorBridge,
     followUpThreads,

@@ -123,6 +123,24 @@ async function mapConcurrent(items, limit, operation) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return output
 }
+async function fetchDirectBody(url, attempts = 3) {
+  let last
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 400 * 2 ** (attempt - 1)))
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(30000) })
+      if (res.ok) return parseHorizonsPlacement(await res.json())
+      const error = new Error(`Horizons HTTP ${res.status}`)
+      error.final = res.status !== 429 && res.status !== 408 && res.status < 500
+      throw error
+    } catch (error) {
+      if (error.final) throw error
+      last = error
+    }
+  }
+  throw last
+}
+
 // Direct fetch of all unique glyph bodies, cached per body+instant in localStorage
 export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
@@ -135,9 +153,7 @@ export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress =
     let placement
     try { placement = JSON.parse(localStorage.getItem(key)) } catch (e) { placement = null }
     if (!placement) {
-      const res = await fetch(horizonsUrl(body.command, iso, frame), { signal: AbortSignal.timeout(30000) })
-      if (!res.ok) throw new Error('Horizons HTTP ' + res.status)
-      placement = parseHorizonsPlacement(await res.json())
+      placement = await fetchDirectBody(horizonsUrl(body.command, iso, frame))
       try { localStorage.setItem(key, JSON.stringify(placement)) } catch (e) { /* cache full — proceed uncached */ }
     }
     if (!lonByName.has(body.name)) lonByName.set(body.name, placement.longitude)

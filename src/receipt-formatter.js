@@ -441,10 +441,15 @@ export function formatPlainTextReceipt(r) {
       wrap(`"${ds.starlineSeedVow}"`),
       '',
     ] : []),
-    ...(ds?.dualMirrorBridge ? [
+    ...((ds?.dualMirrorBridge || ds?.companionCoverageNotice) ? [
       hr('.'),
       center(`DUAL-MIRROR: ${(ds.companionFrameLabel || 'COMPANION').toUpperCase()}`),
-      wrap(ds.dualMirrorBridge),
+      ...(ds?.companionDegraded ? [
+        center('NOTICE: COMPANION COURTS UNAVAILABLE'),
+        ...(ds.companionCoverageNotice ? [wrap(ds.companionCoverageNotice)] : []),
+      ] : [
+        ...(ds.dualMirrorBridge ? [wrap(ds.dualMirrorBridge)] : []),
+      ]),
       '',
     ] : []),
     ...(r.primaryMirrorSeat?.mirror ? [
