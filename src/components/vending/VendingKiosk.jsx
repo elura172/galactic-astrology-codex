@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexSky,
+} from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
 import {
@@ -277,29 +281,31 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
 
 export default function VendingKiosk() {
   const {
+    setBirthParams,
+    setSkyMode,
+    setPerspective,
+    calculateSky,
+    setSelectedSeat,
+    setActiveTab,
+    setAiEnginePreference,
+    triggerStage2Alchemy,
+  } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const {
     readingData,
     majorPlacements,
     skyPlacements,
     chartAngles,
     angleConfidence,
     birthParams,
-    setBirthParams,
     skyTimestamp,
     skyMode,
-    setSkyMode,
-    perspective,
-    setPerspective,
     ephemerisSource,
     isCalculating,
-    calculateSky,
-    setSelectedSeat,
-    setActiveTab,
     isSynthesizingAi,
     aiEnginePreference,
-    setAiEnginePreference,
     aiSynthesisError,
-    triggerStage2Alchemy,
-  } = useCodex()
+  } = useCodexSky()
 
   // Form state
   const [seekerName, setSeekerName] = useState(birthParams.name || 'WANDERER #0172')

@@ -1,20 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexProgress,
+  useCodexSky,
+} from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { Calendar, Clock, MapPin, Sparkles, Loader2, CheckCircle2, Orbit, X } from 'lucide-react'
 
 export default function CastingForm({ embedded = false }) {
-  const {
-    skyMode,
-    setSkyMode,
-    birthParams,
-    setBirthParams,
-    isCalculating,
-    progressMsg,
-    calculateSky,
-    perspective,
-    setPerspective,
-  } = useCodex()
+  const { setSkyMode, setBirthParams, calculateSky, setPerspective } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const { isCalculating, progressMsg } = useCodexProgress()
+  const { skyMode, birthParams } = useCodexSky()
 
   const [cityQuery, setCityQuery] = useState(birthParams.city || '')
   const [citySuggestions, setCitySuggestions] = useState([])

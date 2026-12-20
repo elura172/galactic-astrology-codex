@@ -1,5 +1,10 @@
 import React, { useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexHighlight,
+  useCodexSky,
+} from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
 import {
   Sparkles,
@@ -16,18 +21,15 @@ import {
 
 export default function ReadingFolio() {
   const {
-    readingData,
-    skyMode,
-    birthParams,
-    perspective,
     setSelectedSeat,
     setActiveTab,
     setActiveHighlight,
-    activeHighlight,
-    isSynthesizingAi,
     aiSynthesisEnabled,
     triggerStage2Alchemy,
-  } = useCodex()
+  } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const { activeHighlight } = useCodexHighlight()
+  const { readingData, skyMode, birthParams, isSynthesizingAi } = useCodexSky()
 
   const [copied, setCopied] = useState(false)
   const [openSections, setOpenSections] = useState({

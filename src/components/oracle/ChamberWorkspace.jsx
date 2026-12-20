@@ -1,19 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation } from '../../context/CodexContext'
 import { seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, createChamberDrone } from '../../sound-field'
 import { ArrowLeft, ArrowRight, Bookmark, Sparkles, Volume2, Radio, Download, Link2 } from 'lucide-react'
 
 export default function ChamberWorkspace() {
-  const {
-    glyphs,
-    groups,
-    selectedSeat,
-    setSelectedSeat,
-    selectedGlyph,
-    chamberNotes,
-    setChamberNotes,
-  } = useCodex()
+  const { glyphs, groups, setSelectedSeat, setChamberNotes } = useCodexActions()
+  const { selectedSeat, selectedGlyph, chamberNotes } = useCodexNavigation()
 
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState(false)

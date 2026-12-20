@@ -1,29 +1,31 @@
 import React, { useMemo } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation } from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, playChordInterval } from '../../sound-field'
 import { X, ArrowRight, Compass, ArrowUpRight, Volume2 } from 'lucide-react'
 
-export default function SeatInspector({ onClose }) {
-  const {
-    glyphs,
-    setSelectedSeat,
-    selectedGlyph,
-    groups,
-    setActiveTab,
-    soundingEnabled,
-  } = useCodex()
+const SeatInspector = React.memo(function SeatInspector({ onClose }) {
+  const { glyphs, groups, setSelectedSeat, setActiveTab } = useCodexActions()
+  const { selectedGlyph, soundingEnabled } = useCodexNavigation()
 
   const acoustic = useMemo(
     () => seatAcousticProfile(selectedGlyph, groups),
     [selectedGlyph, groups]
   )
 
+  const seamSeat = useMemo(
+    () => (selectedGlyph?.seam ? seamCounterpart(selectedGlyph, glyphs) : null),
+    [selectedGlyph, glyphs]
+  )
+
+  const destinations = useMemo(
+    () => (selectedGlyph ? chordDestinations(selectedGlyph, glyphs) : []),
+    [selectedGlyph, glyphs]
+  )
+
   if (!selectedGlyph) return null
 
   const face = groups[selectedGlyph.groupIndex]
-  const seamSeat = selectedGlyph.seam ? seamCounterpart(selectedGlyph, glyphs) : null
-  const destinations = chordDestinations(selectedGlyph, glyphs)
 
   const handleStrikeSeat = () => {
     const counterpartHz = seamSeat ? seatAcousticProfile(seamSeat, groups).seatHz : null
@@ -215,4 +217,6 @@ export default function SeatInspector({ onClose }) {
       )}
     </aside>
   )
-}
+})
+
+export default SeatInspector

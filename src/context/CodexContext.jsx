@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
 import {
@@ -84,7 +84,11 @@ function parseLineages(markdown) {
   }).filter(l => l.name)
 }
 
-const CodexContext = createContext(null)
+const CodexActionsContext = createContext(null)
+const CodexNavigationContext = createContext(null)
+const CodexHighlightContext = createContext(null)
+const CodexProgressContext = createContext(null)
+const CodexSkyContext = createContext(null)
 
 export function CodexProvider({ children }) {
   // Parse codex and lineages once
@@ -118,7 +122,7 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
-  const [abortController, setAbortController] = useState(null)
+  const abortControllerRef = useRef(null)
 
   // Birth chart parameters (Defaulting to Waterworks Toronto coordinates for kiosk readiness)
   const [birthParams, setBirthParams] = useState({
@@ -146,7 +150,12 @@ export function CodexProvider({ children }) {
   const [isSynthesizingAi, setIsSynthesizingAi] = useState(false)
   const [aiEnginePreference, setAiEnginePreference] = useState('auto')
   const [aiSynthesisError, setAiSynthesisError] = useState(null)
-  const aiSynthesisEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_AI_SYNTHESIS === 'true'
+  const aiSynthesisEnabled = Boolean(import.meta.env?.DEV || import.meta.env?.VITE_ENABLE_AI_SYNTHESIS === 'true')
+
+  const perspectiveRef = useRef(perspective)
+  perspectiveRef.current = perspective
+  const birthParamsRef = useRef(birthParams)
+  birthParamsRef.current = birthParams
 
   // Calculate Stage-1 deterministic canonical reading derived from placements
   const stage1ReadingData = useMemo(() => {
@@ -340,26 +349,45 @@ export function CodexProvider({ children }) {
     return stage1ReadingData
   }, [stage1ReadingData, stage2Cache])
 
+  const stage2StateRef = useRef({
+    stage1ReadingData: null,
+    aiEnginePreference,
+    perspective,
+    skyMode,
+  })
+  stage2StateRef.current = {
+    stage1ReadingData,
+    aiEnginePreference,
+    perspective,
+    skyMode,
+  }
+
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return
-    const targetKey = stage1ReadingData.chartKey
-    const engine = engineOverride || aiEnginePreference
+    const {
+      stage1ReadingData: currentStage1,
+      aiEnginePreference: currentEnginePref,
+      perspective: currentPerspective,
+      skyMode: currentSkyMode,
+    } = stage2StateRef.current
+    if (!currentStage1?.deepSynthesis) return
+    const targetKey = currentStage1.chartKey
+    const engine = engineOverride || currentEnginePref
 
     setIsSynthesizingAi(true)
     setAiSynthesisError(null)
 
     try {
-      const speakingGates = (stage1ReadingData.gatesOcc || [])
+      const speakingGates = (currentStage1.gatesOcc || [])
         .filter(g => !g.silent)
         .map(g => `Gate ${g.gate} (${g.name}: ${g.contacts?.[0]?.glyph?.name || 'Active'})`)
         .join(', ')
 
       const packet = {
-        perspective,
-        skyMode,
+        perspective: currentPerspective,
+        skyMode: currentSkyMode,
         speakingGatesSummary: speakingGates,
-        ...stage1ReadingData.deepSynthesis,
+        ...currentStage1.deepSynthesis,
       }
 
       const res = await fetch('/api/synthesize', {
@@ -386,7 +414,7 @@ export function CodexProvider({ children }) {
     } finally {
       setIsSynthesizingAi(false)
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [])
 
   // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles
   useEffect(() => {
@@ -403,14 +431,14 @@ export function CodexProvider({ children }) {
     coords = null,
     ianaTimezone = null,
     confidence = 'exact',
-    persp = perspective,
+    persp = perspectiveRef.current,
     engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
   } = {}) => {
-    if (abortController) {
-      abortController.abort()
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
     }
     const controller = new AbortController()
-    setAbortController(controller)
+    abortControllerRef.current = controller
     setIsCalculating(true)
     setProgressMsg('Attuning to the celestial ephemeris…')
 
@@ -474,8 +502,9 @@ export function CodexProvider({ children }) {
       setEphemerisSource(sourceLabel)
 
       // Compute angles and houses for geocentric charts with coordinates
-      const targetCoords = coords || (birthParams.latitude !== '' && birthParams.longitude !== ''
-        ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+      const currentBirthParams = birthParamsRef.current
+      const targetCoords = coords || (currentBirthParams.latitude !== '' && currentBirthParams.longitude !== ''
+        ? { latitude: Number(currentBirthParams.latitude), longitude: Number(currentBirthParams.longitude) }
         : null)
 
       let computedAngles = null
@@ -518,7 +547,7 @@ export function CodexProvider({ children }) {
       }
       setIsCalculating(false)
     }
-  }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
+  }, [glyphs])
 
   // Auto-calculate initial natal chart on mount
   useEffect(() => {
@@ -537,30 +566,51 @@ export function CodexProvider({ children }) {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
   }, [glyphByNumber, selectedSeat, glyphs])
 
-  const value = {
+  const actionsValue = useMemo(() => ({
     glyphs,
     glyphByNumber,
     lineages,
     groups: GROUPS,
     chords: CHORDS,
     nodes: DECAGONAL_NODES,
-    activeTab,
+    aiSynthesisEnabled,
     setActiveTab,
-    perspective,
     setPerspective,
-    selectedSeat,
     setSelectedSeat,
+    setSelectedLineage,
+    setActiveHighlight,
+    setSoundingEnabled,
+    setChamberNotes,
+    setSkyMode,
+    setBirthParams,
+    setAiEnginePreference,
+    calculateSky,
+    triggerStage2Alchemy,
+  }), [glyphs, glyphByNumber, lineages, aiSynthesisEnabled, calculateSky, triggerStage2Alchemy])
+
+  const navigationValue = useMemo(() => ({
+    activeTab,
+    perspective,
+    selectedSeat,
     selectedGlyph,
     selectedLineage,
-    setSelectedLineage,
+    soundingEnabled,
+    chamberNotes,
+  }), [activeTab, perspective, selectedSeat, selectedGlyph, selectedLineage, soundingEnabled, chamberNotes])
+
+  const highlightValue = useMemo(() => ({
     activeHighlight,
     setActiveHighlight,
-    soundingEnabled,
-    setSoundingEnabled,
-    chamberNotes,
-    setChamberNotes,
+  }), [activeHighlight])
+
+  const progressValue = useMemo(() => ({
+    isCalculating,
+    progressMsg,
+    ephemerisSource,
+  }), [isCalculating, progressMsg, ephemerisSource])
+
+  const skyValue = useMemo(() => ({
     skyMode,
-    setSkyMode,
     skyTimestamp,
     skyPlacements,
     majorPlacements,
@@ -568,32 +618,98 @@ export function CodexProvider({ children }) {
     angleConfidence,
     houses,
     isCalculating,
-    progressMsg,
     ephemerisSource,
     birthParams,
-    setBirthParams,
     natalField,
     readingData,
-    calculateSky,
     isSynthesizingAi,
     aiEnginePreference,
-    setAiEnginePreference,
-    aiSynthesisEnabled,
     aiSynthesisError,
-    triggerStage2Alchemy,
-  }
+  }), [
+    skyMode,
+    skyTimestamp,
+    skyPlacements,
+    majorPlacements,
+    chartAnglesState,
+    angleConfidence,
+    houses,
+    isCalculating,
+    ephemerisSource,
+    birthParams,
+    natalField,
+    readingData,
+    isSynthesizingAi,
+    aiEnginePreference,
+    aiSynthesisError,
+  ])
 
   return (
-    <CodexContext.Provider value={value}>
-      {children}
-    </CodexContext.Provider>
+    <CodexActionsContext.Provider value={actionsValue}>
+      <CodexNavigationContext.Provider value={navigationValue}>
+        <CodexHighlightContext.Provider value={highlightValue}>
+          <CodexProgressContext.Provider value={progressValue}>
+            <CodexSkyContext.Provider value={skyValue}>
+              {children}
+            </CodexSkyContext.Provider>
+          </CodexProgressContext.Provider>
+        </CodexHighlightContext.Provider>
+      </CodexNavigationContext.Provider>
+    </CodexActionsContext.Provider>
   )
 }
 
-export function useCodex() {
-  const context = useContext(CodexContext)
+export function useCodexActions() {
+  const context = useContext(CodexActionsContext)
   if (!context) {
-    throw new Error('useCodex must be used within a CodexProvider')
+    throw new Error('useCodexActions must be used within a CodexProvider')
   }
   return context
+}
+
+export function useCodexNavigation() {
+  const context = useContext(CodexNavigationContext)
+  if (!context) {
+    throw new Error('useCodexNavigation must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodexHighlight() {
+  const context = useContext(CodexHighlightContext)
+  if (!context) {
+    throw new Error('useCodexHighlight must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodexProgress() {
+  const context = useContext(CodexProgressContext)
+  if (!context) {
+    throw new Error('useCodexProgress must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodexSky() {
+  const context = useContext(CodexSkyContext)
+  if (!context) {
+    throw new Error('useCodexSky must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodex() {
+  const actions = useCodexActions()
+  const navigation = useCodexNavigation()
+  const highlight = useCodexHighlight()
+  const progress = useCodexProgress()
+  const sky = useCodexSky()
+
+  return useMemo(() => ({
+    ...actions,
+    ...navigation,
+    ...highlight,
+    ...progress,
+    ...sky,
+  }), [actions, navigation, highlight, progress, sky])
 }

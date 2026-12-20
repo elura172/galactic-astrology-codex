@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions } from '../../context/CodexContext'
 import { Search, ArrowUpRight, X } from 'lucide-react'
 
 const FACE_COLORS = [
@@ -9,7 +9,7 @@ const FACE_COLORS = [
 ]
 
 export default function CodexArchive() {
-  const { glyphs, groups, setSelectedSeat, setActiveTab } = useCodex()
+  const { glyphs, groups, setSelectedSeat, setActiveTab } = useCodexActions()
   const [searchQuery, setSearchQuery] = useState('')
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'seams' | groupIndex
 

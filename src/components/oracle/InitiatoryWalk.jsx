@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexSky,
+} from '../../context/CodexContext'
 import { GATES } from '../../gates'
 import { zodiacLabel } from '../../sky'
 import { CHAMBER_MAP, playGateWalkTone } from '../../sound-field'
@@ -15,17 +19,9 @@ import {
 } from 'lucide-react'
 
 export default function InitiatoryWalk({ compact = false }) {
-  const {
-    readingData,
-    skyMode,
-    perspective,
-    birthParams,
-    setSelectedSeat,
-    setActiveTab,
-    setActiveHighlight,
-    soundingEnabled,
-    setSoundingEnabled,
-  } = useCodex()
+  const { setSelectedSeat, setActiveTab, setActiveHighlight, setSoundingEnabled } = useCodexActions()
+  const { perspective, soundingEnabled } = useCodexNavigation()
+  const { readingData, skyMode, birthParams } = useCodexSky()
 
   // Use measured reading walk when available; otherwise show canonical 10-gate architecture
   const walkSteps = useMemo(() => {

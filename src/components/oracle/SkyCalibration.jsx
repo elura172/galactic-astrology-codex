@@ -1,10 +1,11 @@
 import React from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexNavigation, useCodexSky } from '../../context/CodexContext'
 import CastingForm from './CastingForm'
 import { Compass, MapPin, Orbit } from 'lucide-react'
 
 export default function SkyCalibration() {
-  const { birthParams, perspective, skyTimestamp, skyMode, selectedGlyph, isCalculating, ephemerisSource } = useCodex()
+  const { perspective, selectedGlyph } = useCodexNavigation()
+  const { birthParams, skyTimestamp, skyMode, isCalculating, ephemerisSource } = useCodexSky()
   const when = new Date(skyTimestamp)
   const formattedWhen = Number.isFinite(when.getTime())
     ? new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' }).format(when)

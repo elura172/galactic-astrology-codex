@@ -1,5 +1,10 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import React, { useState, useRef, useMemo, useEffect, useCallback } from 'react'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexHighlight,
+  useCodexSky,
+} from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
 import { zodiacLabel } from '../../sky'
 import {
@@ -53,7 +58,208 @@ const CHORD_STYLES = {
 
 const FACE_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 
-export default function RadialMandala({
+const CX = 430
+const CY = 430
+
+function polar(radius, degrees) {
+  const rad = (degrees * Math.PI) / 180
+  return {
+    x: CX + Math.cos(rad) * radius,
+    y: CY + Math.sin(rad) * radius,
+  }
+}
+
+function getSeatPos(glyph) {
+  const group = glyph.groupIndex
+  const within = (glyph.number - 1) % 9
+  if (group < 10) {
+    const row = Math.floor(within / 3)
+    const col = within % 3
+    return polar(238 + row * 37, -90 + group * 36 + (col - 1) * 7.2)
+  }
+  // Axial courts: Nadir (10) or Zenith (11)
+  return polar(group === 10 ? 96 : 158, -90 + within * 40)
+}
+
+const MandalaStaticPlate = React.memo(function MandalaStaticPlate() {
+  return (
+    <>
+      {/* Warm Archival Plate Ground */}
+      <circle cx={CX} cy={CY} r="414" fill="#faf8f4" stroke="#c9c6be" strokeWidth="1.2" />
+      <circle cx={CX} cy={CY} r="408" fill="none" stroke="#e4e0d7" strokeWidth="0.6" />
+      <circle cx={CX} cy={CY} r="368" fill="#ffffff" stroke="#c9c6be" strokeWidth="1" />
+      <circle cx={CX} cy={CY} r="336" fill="none" stroke="#e4e0d7" strokeWidth="0.8" />
+      <circle cx={CX} cy={CY} r="204" fill="#faf8f4" stroke="#b8c8ef" strokeWidth="1" strokeDasharray="3 3" />
+      <circle cx={CX} cy={CY} r="127" fill="none" stroke="#d5cce6" strokeWidth="1" strokeDasharray="2 3" />
+
+      {/* Axial Court Labels — centered in the open 6 o'clock gap between 70° and 110° seats */}
+      <text
+        x={CX}
+        y={CY + 162}
+        fill="#6c5985"
+        fontSize="7.5"
+        fontFamily="'Spline Sans Mono', monospace"
+        letterSpacing="1.2"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        XII · ZENITH
+      </text>
+      <text
+        x={CX}
+        y={CY + 98}
+        fill="#6c5985"
+        fontSize="7.5"
+        fontFamily="'Spline Sans Mono', monospace"
+        letterSpacing="1.2"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        XI · NADIR
+      </text>
+
+      {/* 12 Zodiac Wheel Divisions & Degree Ticks */}
+      {ZODIAC_SIGNS.map(({ sign, name, deg }) => {
+        const tick1 = polar(368, -90 + deg)
+        const tick2 = polar(414, -90 + deg)
+        const decan1a = polar(368, -90 + deg + 10)
+        const decan1b = polar(375, -90 + deg + 10)
+        const decan2a = polar(368, -90 + deg + 20)
+        const decan2b = polar(375, -90 + deg + 20)
+        const labelPos = polar(391, -75 + deg)
+
+        return (
+          <g key={deg}>
+            <line x1={tick1.x} y1={tick1.y} x2={tick2.x} y2={tick2.y} stroke="#c9c6be" strokeWidth="1" />
+            <line x1={decan1a.x} y1={decan1a.y} x2={decan1b.x} y2={decan1b.y} stroke="#dad6cc" strokeWidth="0.7" />
+            <line x1={decan2a.x} y1={decan2a.y} x2={decan2b.x} y2={decan2b.y} stroke="#dad6cc" strokeWidth="0.7" />
+            <text
+              x={labelPos.x}
+              y={labelPos.y}
+              fill="#343438"
+              fontSize="14"
+              fontFamily="'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', Georgia, serif"
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              {sign}
+              <title>{name} ({deg}°)</title>
+            </text>
+          </g>
+        )
+      })}
+    </>
+  )
+})
+
+export const MandalaSeatLayer = React.memo(function MandalaSeatLayer({
+  glyphs,
+  selectedSeat,
+  connectedSeatNumbers,
+  showNineSeams,
+  onSeatClick,
+  onSeatHover,
+  onSeatLeave,
+}) {
+  const seatNodes = useMemo(
+    () =>
+      glyphs.map((glyph) => ({
+        glyph,
+        pos: getSeatPos(glyph),
+        color: FACE_COLORS[glyph.groupIndex] || '#456d63',
+      })),
+    [glyphs]
+  )
+
+  const handleClick = useCallback((e) => {
+    const target = e.target?.closest?.('[data-seat]')
+    if (!target) return
+    e.stopPropagation()
+    onSeatClick(Number(target.getAttribute('data-seat')))
+  }, [onSeatClick])
+
+  const handleMouseOver = useCallback((e) => {
+    const target = e.target?.closest?.('[data-seat]')
+    if (!target) {
+      onSeatLeave()
+      return
+    }
+    onSeatHover(Number(target.getAttribute('data-seat')))
+  }, [onSeatHover, onSeatLeave])
+
+  return (
+    <g
+      data-layer="mandala-seats"
+      onClick={handleClick}
+      onMouseOver={handleMouseOver}
+      onMouseLeave={onSeatLeave}
+    >
+      {seatNodes.map(({ glyph, pos, color }) => {
+        const isSelected = selectedSeat === glyph.number
+        const isChordTarget = connectedSeatNumbers.has(glyph.number)
+
+        return (
+          <g key={glyph.number} data-seat={glyph.number} className="cursor-pointer">
+            {/* Invisible generous hit target */}
+            <circle cx={pos.x} cy={pos.y} r="11.5" fill="transparent" />
+
+            {/* Selected Reticle */}
+            {isSelected && (
+              <g pointerEvents="none">
+                <circle
+                  cx={pos.x}
+                  cy={pos.y}
+                  r="13.5"
+                  fill="rgba(0, 55, 176, 0.08)"
+                  stroke="#0037b0"
+                  strokeWidth="1.4"
+                />
+                <circle
+                  cx={pos.x}
+                  cy={pos.y}
+                  r="17"
+                  fill="none"
+                  stroke="#0037b0"
+                  strokeWidth="0.7"
+                  strokeDasharray="2 2.5"
+                  opacity="0.65"
+                />
+              </g>
+            )}
+
+            {/* Seam Indicator Ring */}
+            {glyph.seam && (
+              <circle
+                cx={pos.x}
+                cy={pos.y}
+                r="8.5"
+                fill="none"
+                stroke="#b51d04"
+                strokeWidth={showNineSeams ? 1.25 : 1}
+                strokeDasharray="2 2"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* Seat Node Circle */}
+            <circle
+              cx={pos.x}
+              cy={pos.y}
+              r={isSelected ? 6.2 : isChordTarget ? 5.2 : 4.3}
+              fill={isSelected ? '#0037b0' : color}
+              stroke="#ffffff"
+              strokeWidth={isSelected ? 1.8 : 1.3}
+              className="mandala-seat-node"
+              pointerEvents="none"
+            />
+          </g>
+        )
+      })}
+    </g>
+  )
+})
+
+const RadialMandala = React.memo(function RadialMandala({
   showChords = true,
   onSeatSelect,
   inspectorHidden = false,
@@ -61,19 +267,20 @@ export default function RadialMandala({
 }) {
   const {
     glyphs,
-    selectedSeat,
-    setSelectedSeat,
-    selectedGlyph,
+    glyphByNumber,
     groups,
     nodes,
-    perspective,
-    majorPlacements,
-    chartAngles,
-    houses,
-    activeHighlight,
-    soundingEnabled,
+    setSelectedSeat,
     setSoundingEnabled,
-  } = useCodex()
+  } = useCodexActions()
+  const {
+    selectedSeat,
+    selectedGlyph,
+    perspective,
+    soundingEnabled,
+  } = useCodexNavigation()
+  const { activeHighlight } = useCodexHighlight()
+  const { majorPlacements, chartAngles, houses } = useCodexSky()
 
   const [zoom, setZoom] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
@@ -85,31 +292,12 @@ export default function RadialMandala({
   const [ripple, setRipple] = useState(null) // { x, y, color, key }
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 })
   const cancelArpeggioRef = useRef(null)
+  const soundingEnabledRef = useRef(soundingEnabled)
+  soundingEnabledRef.current = soundingEnabled
+  const onSeatSelectRef = useRef(onSeatSelect)
+  onSeatSelectRef.current = onSeatSelect
 
   const isHelio = perspective === 'heliocentric'
-
-  const CX = 430
-  const CY = 430
-
-  const polar = (radius, degrees) => {
-    const rad = (degrees * Math.PI) / 180
-    return {
-      x: CX + Math.cos(rad) * radius,
-      y: CY + Math.sin(rad) * radius,
-    }
-  }
-
-  const getSeatPos = (glyph) => {
-    const group = glyph.groupIndex
-    const within = (glyph.number - 1) % 9
-    if (group < 10) {
-      const row = Math.floor(within / 3)
-      const col = within % 3
-      return polar(238 + row * 37, -90 + group * 36 + (col - 1) * 7.2)
-    }
-    // Axial courts: Nadir (10) or Zenith (11)
-    return polar(group === 10 ? 96 : 158, -90 + within * 40)
-  }
 
   const nineSeams = useMemo(() => collectNineSeams(glyphs), [glyphs])
 
@@ -143,11 +331,11 @@ export default function RadialMandala({
     }
   }, [selectedSeat, showChords])
 
-  const triggerRipple = (pos, color = '#0037b0') => {
+  const triggerRipple = useCallback((pos, color = '#0037b0') => {
     setRipple({ x: pos.x, y: pos.y, color, key: Date.now() + Math.random() })
-  }
+  }, [])
 
-  const ringGlyph = (glyph) => {
+  const ringGlyph = useCallback((glyph) => {
     if (!glyph) return
     const profile = seatAcousticProfile(glyph, groups)
     let counterpartHz = null
@@ -157,7 +345,7 @@ export default function RadialMandala({
     }
     playSeatBell(profile, { isSeam: glyph.seam, counterpartHz })
     triggerRipple(getSeatPos(glyph), glyph.seam ? '#b51d04' : '#0037b0')
-  }
+  }, [groups, glyphs, triggerRipple])
 
   const toggleSounding = () => {
     const next = !soundingEnabled
@@ -273,8 +461,10 @@ export default function RadialMandala({
     setPan({ x: 0, y: 0 })
   }
 
-  const handleSelectSeat = (glyph) => {
+  const handleSeatClick = useCallback((seatNumber) => {
     if (dragRef.current.moved) return
+    const glyph = glyphByNumber.get(seatNumber)
+    if (!glyph) return
     if (cancelArpeggioRef.current) {
       cancelArpeggioRef.current()
       cancelArpeggioRef.current = null
@@ -282,13 +472,37 @@ export default function RadialMandala({
       setActiveSoundingChord(null)
     }
     setSelectedSeat(glyph.number)
-    if (soundingEnabled) {
+    if (soundingEnabledRef.current) {
       ringGlyph(glyph)
     }
-    if (onSeatSelect) onSeatSelect(glyph.number)
-  }
+    if (onSeatSelectRef.current) onSeatSelectRef.current(glyph.number)
+  }, [glyphByNumber, setSelectedSeat, ringGlyph])
+
+  const handleSeatHover = useCallback((seatNumber) => {
+    const glyph = glyphByNumber.get(seatNumber)
+    if (!glyph) return
+    const faceMeta = groups[glyph.groupIndex]
+    setHoveredInfo((prev) => {
+      if (prev?.type === 'seat' && prev?.id === glyph.number) return prev
+      return {
+        type: 'seat',
+        id: glyph.number,
+        title: `Seat ${String(glyph.number).padStart(3, '0')} · ${glyph.name}`,
+        sub: `${faceMeta?.name || 'Axial court'}${glyph.seam ? ' · Seam Voice' : ''}`,
+      }
+    })
+  }, [glyphByNumber, groups])
+
+  const handleSeatLeave = useCallback(() => {
+    setHoveredInfo(null)
+  }, [])
 
   const hoveredSeatNumber = hoveredInfo?.type === 'seat' ? hoveredInfo.id : null
+  const hoveredSeatGlyph = hoveredSeatNumber ? glyphByNumber.get(hoveredSeatNumber) : null
+  const highlightedSeatGlyph =
+    activeHighlight?.type === 'seat' && activeHighlight.id !== selectedSeat
+      ? glyphByNumber.get(activeHighlight.id)
+      : null
   const selectedProfile = useMemo(() => seatAcousticProfile(selectedGlyph, groups), [selectedGlyph, groups])
 
   // Determine which seams to draw: all 9 when Nine Seams overlay is active, or the active seat's seam pair if selected
@@ -438,13 +652,7 @@ export default function RadialMandala({
           transformOrigin: 'center center',
         }}
       >
-        {/* Warm Archival Plate Ground */}
-        <circle cx={CX} cy={CY} r="414" fill="#faf8f4" stroke="#c9c6be" strokeWidth="1.2" />
-        <circle cx={CX} cy={CY} r="408" fill="none" stroke="#e4e0d7" strokeWidth="0.6" />
-        <circle cx={CX} cy={CY} r="368" fill="#ffffff" stroke="#c9c6be" strokeWidth="1" />
-        <circle cx={CX} cy={CY} r="336" fill="none" stroke="#e4e0d7" strokeWidth="0.8" />
-        <circle cx={CX} cy={CY} r="204" fill="#faf8f4" stroke="#b8c8ef" strokeWidth="1" strokeDasharray="3 3" />
-        <circle cx={CX} cy={CY} r="127" fill="none" stroke="#d5cce6" strokeWidth="1" strokeDasharray="2 3" />
+        <MandalaStaticPlate />
 
         {/* Subtle 10 Decagonal Face Sector Dividers & Roman Numerals */}
         {FACE_ROMANS.map((roman, idx) => {
@@ -467,63 +675,6 @@ export default function RadialMandala({
                 dominantBaseline="central"
               >
                 {roman}
-              </text>
-            </g>
-          )
-        })}
-
-        {/* Axial Court Labels — centered in the open 6 o'clock gap between 70° and 110° seats */}
-        <text
-          x={CX}
-          y={CY + 162}
-          fill="#6c5985"
-          fontSize="7.5"
-          fontFamily="'Spline Sans Mono', monospace"
-          letterSpacing="1.2"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          XII · ZENITH
-        </text>
-        <text
-          x={CX}
-          y={CY + 98}
-          fill="#6c5985"
-          fontSize="7.5"
-          fontFamily="'Spline Sans Mono', monospace"
-          letterSpacing="1.2"
-          textAnchor="middle"
-          dominantBaseline="central"
-        >
-          XI · NADIR
-        </text>
-
-        {/* 12 Zodiac Wheel Divisions & Degree Ticks */}
-        {ZODIAC_SIGNS.map(({ sign, name, deg }) => {
-          const tick1 = polar(368, -90 + deg)
-          const tick2 = polar(414, -90 + deg)
-          const decan1a = polar(368, -90 + deg + 10)
-          const decan1b = polar(375, -90 + deg + 10)
-          const decan2a = polar(368, -90 + deg + 20)
-          const decan2b = polar(375, -90 + deg + 20)
-          const labelPos = polar(391, -75 + deg)
-
-          return (
-            <g key={deg}>
-              <line x1={tick1.x} y1={tick1.y} x2={tick2.x} y2={tick2.y} stroke="#c9c6be" strokeWidth="1" />
-              <line x1={decan1a.x} y1={decan1a.y} x2={decan1b.x} y2={decan1b.y} stroke="#dad6cc" strokeWidth="0.7" />
-              <line x1={decan2a.x} y1={decan2a.y} x2={decan2b.x} y2={decan2b.y} stroke="#dad6cc" strokeWidth="0.7" />
-              <text
-                x={labelPos.x}
-                y={labelPos.y}
-                fill="#343438"
-                fontSize="14"
-                fontFamily="'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', Georgia, serif"
-                textAnchor="middle"
-                dominantBaseline="central"
-              >
-                {sign}
-                <title>{name} ({deg}°)</title>
               </text>
             </g>
           )
@@ -786,104 +937,60 @@ export default function RadialMandala({
           )
         })}
 
-        {/* The 108 Glyph Seats — zero scale-origin jump */}
-        {glyphs.map((glyph) => {
-          const pos = getSeatPos(glyph)
-          const isSelected = selectedSeat === glyph.number
-          const isHighlighted = activeHighlight?.type === 'seat' && activeHighlight?.id === glyph.number
-          const isHovered = hoveredSeatNumber === glyph.number
-          const isChordTarget = connectedSeatNumbers.has(glyph.number)
-          const color = FACE_COLORS[glyph.groupIndex] || '#456d63'
-          const faceMeta = groups[glyph.groupIndex]
+        {/* The 108 Glyph Seats — memoized layer decoupled from pan, hover, and highlight */}
+        <MandalaSeatLayer
+          glyphs={glyphs}
+          selectedSeat={selectedSeat}
+          connectedSeatNumbers={connectedSeatNumbers}
+          showNineSeams={showNineSeams}
+          onSeatClick={handleSeatClick}
+          onSeatHover={handleSeatHover}
+          onSeatLeave={handleSeatLeave}
+        />
 
-          return (
-            <g
-              key={glyph.number}
-              className="cursor-pointer"
-              onClick={(e) => {
-                e.stopPropagation()
-                handleSelectSeat(glyph)
-              }}
-              onMouseEnter={() =>
-                setHoveredInfo({
-                  type: 'seat',
-                  id: glyph.number,
-                  title: `Seat ${String(glyph.number).padStart(3, '0')} · ${glyph.name}`,
-                  sub: `${faceMeta?.name || 'Axial court'}${glyph.seam ? ' · Seam Voice' : ''}`,
-                })
-              }
-              onMouseLeave={() => setHoveredInfo(null)}
-            >
-              {/* Invisible generous hit target */}
-              <circle cx={pos.x} cy={pos.y} r="11.5" fill="transparent" />
-
-              {/* Selected or Active Highlight Reticle */}
-              {(isSelected || isHighlighted) && (
-                <g pointerEvents="none">
+        {/* Transient Highlight & Hover Seat Overlay */}
+        {(highlightedSeatGlyph || (hoveredSeatGlyph && hoveredSeatNumber !== selectedSeat)) && (
+          <g pointerEvents="none">
+            {highlightedSeatGlyph && (() => {
+              const pos = getSeatPos(highlightedSeatGlyph)
+              return (
+                <circle
+                  cx={pos.x}
+                  cy={pos.y}
+                  r="11.5"
+                  fill="rgba(181, 29, 4, 0.08)"
+                  stroke="#b51d04"
+                  strokeWidth="1.4"
+                />
+              )
+            })()}
+            {hoveredSeatGlyph && hoveredSeatNumber !== selectedSeat && (() => {
+              const pos = getSeatPos(hoveredSeatGlyph)
+              const color = FACE_COLORS[hoveredSeatGlyph.groupIndex] || '#456d63'
+              return (
+                <>
                   <circle
                     cx={pos.x}
                     cy={pos.y}
-                    r={isSelected ? 13.5 : 11.5}
-                    fill={isSelected ? 'rgba(0, 55, 176, 0.08)' : 'rgba(181, 29, 4, 0.08)'}
-                    stroke={isSelected ? '#0037b0' : '#b51d04'}
-                    strokeWidth="1.4"
+                    r="10.5"
+                    fill="rgba(0, 55, 176, 0.07)"
+                    stroke="#0037b0"
+                    strokeWidth="1.2"
                   />
-                  {isSelected && (
-                    <circle
-                      cx={pos.x}
-                      cy={pos.y}
-                      r="17"
-                      fill="none"
-                      stroke="#0037b0"
-                      strokeWidth="0.7"
-                      strokeDasharray="2 2.5"
-                      opacity="0.65"
-                    />
-                  )}
-                </g>
-              )}
-
-              {/* Crisp Hover Ring */}
-              {isHovered && !isSelected && (
-                <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r="10.5"
-                  fill="rgba(0, 55, 176, 0.07)"
-                  stroke="#0037b0"
-                  strokeWidth="1.2"
-                  pointerEvents="none"
-                />
-              )}
-
-              {/* Seam Indicator Ring */}
-              {glyph.seam && (
-                <circle
-                  cx={pos.x}
-                  cy={pos.y}
-                  r="8.5"
-                  fill="none"
-                  stroke="#b51d04"
-                  strokeWidth={showNineSeams ? 1.25 : 1}
-                  strokeDasharray="2 2"
-                  pointerEvents="none"
-                />
-              )}
-
-              {/* Seat Node Circle */}
-              <circle
-                cx={pos.x}
-                cy={pos.y}
-                r={isSelected ? 6.2 : isHovered ? 5.8 : isChordTarget ? 5.2 : 4.3}
-                fill={isSelected ? '#0037b0' : color}
-                stroke="#ffffff"
-                strokeWidth={isSelected || isHovered ? 1.8 : 1.3}
-                className="mandala-seat-node"
-                pointerEvents="none"
-              />
-            </g>
-          )
-        })}
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r="5.8"
+                    fill={color}
+                    stroke="#ffffff"
+                    strokeWidth="1.8"
+                    className="mandala-seat-node"
+                  />
+                </>
+              )
+            })()}
+          </g>
+        )}
 
         {/* Printed-Folio Center Sanctuary Seal */}
         <g pointerEvents="none">
@@ -957,4 +1064,6 @@ export default function RadialMandala({
       )}
     </div>
   )
-}
+})
+
+export default RadialMandala
