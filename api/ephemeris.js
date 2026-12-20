@@ -10,6 +10,7 @@
 // can point `ephemerisEndpoint` here while a design is being worked on.
 
 import { CENTERS, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
+import { ClientError, toSafeErrorResponse } from '../server/http-errors.js'
 
 // A placement for a fixed body at a fixed instant never changes, so anything
 // already fetched can be answered from memory. Per-instance and lost on a cold
@@ -26,14 +27,17 @@ const CORS = {
 }
 
 function validate(body) {
-  const timestamp = new Date(body?.timestamp)
-  if (!Number.isFinite(timestamp.getTime())) throw new Error('A valid ISO timestamp is required.')
-  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new Error('Supply between 1 and 110 bodies.')
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new ClientError('A JSON request body is required.', 400)
+  }
+  const timestamp = new Date(body.timestamp)
+  if (!Number.isFinite(timestamp.getTime())) throw new ClientError('A valid ISO timestamp is required.', 400)
+  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new ClientError('Supply between 1 and 110 bodies.', 400)
   body.bodies.forEach(item => {
-    if (!/^\d+;?$/.test(item?.command)) throw new Error('Every body requires a numeric Horizons command.')
+    if (!/^\d+;?$/.test(item?.command)) throw new ClientError('Every body requires a numeric Horizons command.', 400)
   })
   const frame = body.frame || body.center || 'heliocentric'
-  if (!CENTERS[frame]) throw new Error('Frame must be heliocentric or geocentric.')
+  if (!CENTERS[frame]) throw new ClientError('Frame must be heliocentric or geocentric.', 400)
   return { timestamp: timestamp.toISOString(), bodies: body.bodies, frame }
 }
 
@@ -68,10 +72,18 @@ export default async function handler(request, response) {
 
   if (request.method === 'OPTIONS') return response.status(204).end()
   if (request.method === 'GET') return response.status(200).json({ ok: true, service: 'codex-ephemeris', cached: memo.size })
-  if (request.method !== 'POST') return response.status(405).json({ error: 'Method not allowed.' })
+  if (request.method !== 'POST') {
+    response.setHeader('cache-control', 'no-store')
+    return response.status(405).json({ error: 'Method not allowed.' })
+  }
 
   try {
-    const body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
+    let body
+    try {
+      body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
+    } catch {
+      throw new ClientError('Request body must be valid JSON.', 400)
+    }
     const input = validate(body)
     // Two at a time: Horizons is a shared public service and the client already
     // batches, so this stays polite without making a reading feel slow.
@@ -82,7 +94,11 @@ export default async function handler(request, response) {
     response.setHeader('cache-control', 'public, max-age=31536000, immutable')
     return response.status(200).json({ timestamp: input.timestamp, frame: input.frame, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
+    if (!(error instanceof ClientError)) {
+      console.error('[api/ephemeris]', error)
+    }
+    const { status, message } = toSafeErrorResponse(error, 'Ephemeris service is temporarily unavailable.', 502)
     response.setHeader('cache-control', 'no-store')
-    return response.status(400).json({ error: error.message })
+    return response.status(status).json({ error: message })
   }
 }

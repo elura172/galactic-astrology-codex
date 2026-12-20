@@ -354,5 +354,13 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
     }
   }
 
-  throw new Error(`All Stage-2 AI engines failed: ${errors.join(' | ')}`)
+  if (errors.length) {
+    console.error('[ai-alchemist] All Stage-2 AI engines failed:', errors.join(' | '))
+  } else {
+    console.error('[ai-alchemist] No Stage-2 AI engines were available to handle synthesis.')
+  }
+
+  const failure = new Error('AI synthesis is temporarily unavailable.')
+  failure.code = 'UPSTREAM_AI_UNAVAILABLE'
+  throw failure
 }
