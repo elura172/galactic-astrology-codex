@@ -1,7 +1,31 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { runStage2Alchemist } from './server/ai-alchemist.js'
+import { parseCodex } from './src/codex.js'
+
+const VIRTUAL_CODEX_ID = 'virtual:codex-glyphs'
+const RESOLVED_VIRTUAL_CODEX_ID = `\0${VIRTUAL_CODEX_ID}`
+const CODEX_MARKDOWN_PATH = fileURLToPath(new URL('./codex_of_celestial_glyphs.md', import.meta.url))
+
+export function codexDataPlugin() {
+  return {
+    name: 'codex-precompiled-data',
+    resolveId(id) {
+      if (id === VIRTUAL_CODEX_ID) return RESOLVED_VIRTUAL_CODEX_ID
+      return null
+    },
+    load(id) {
+      if (id !== RESOLVED_VIRTUAL_CODEX_ID) return null
+      this.addWatchFile?.(CODEX_MARKDOWN_PATH)
+      const markdown = readFileSync(CODEX_MARKDOWN_PATH, 'utf8')
+      const glyphs = parseCodex(markdown)
+      return `export default ${JSON.stringify(glyphs)}\n`
+    },
+  }
+}
 
 function codexHybridApiPlugin() {
   return {
@@ -47,6 +71,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    codexDataPlugin(),
     codexHybridApiPlugin(),
   ],
   server: {

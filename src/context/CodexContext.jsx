@@ -1,10 +1,8 @@
 import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
-import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
-import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
+import precompiledGlyphs from 'virtual:codex-glyphs'
 import {
   GROUPS,
   CHORDS,
-  parseCodex,
 } from '../codex.js'
 import {
   DECAGONAL_NODES,
@@ -14,82 +12,25 @@ import {
   wholeSignHouses,
   zonedDateTime,
 } from '../chart.js'
-import {
-  angleContacts,
-  decagonalNodeContacts,
-  densestCluster,
-  planetaryCourts,
-  populatedCourts,
-  strongestChords,
-} from '../reading.js'
-import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gates.js'
-import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
-import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
-import { computeInstantSky } from '../instant-ephemeris.js'
-import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies } from '../sky.js'
 
-const cleanText = value => value
-  ?.replace(/\*+/g, '')
-  .replace(/\s+/g, ' ')
-  .trim() || ''
+const READING_TABS = new Set(['reading', 'vending', 'walk'])
 
-function parseLineages(markdown) {
-  const essences = new Map()
-  const essRe = /^\| (\d{1,2}) \| ([A-Za-z ]+) \| ([^|]+) \|$/gm
-  let em
-  while ((em = essRe.exec(markdown))) essences.set(em[2].trim(), em[3].trim())
-
-  const sections = markdown.split(/^## \u2727 LINEAGE /m).slice(1)
-  return sections.map((sec, i) => {
-    const titleCase = s => s.trim().toLowerCase().replace(/(^|[ -])([a-z])/g, (m, p, c) => p + c.toUpperCase())
-    const name = titleCase(sec.match(/^[A-Z]+:\s*([A-Z ]+)/)?.[1] || '')
-    const subtitle = cleanText(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
-    const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)].map(m => m[1]).filter(Boolean)
-    const starIdx = sec.indexOf('**Star Origin:**')
-    const quote = quoteLines.filter((q) => {
-      const pos = sec.indexOf(q)
-      return starIdx < 0 || pos < starIdx
-    }).join(' ').replace(/"/g, '').trim()
-    const grab = label => cleanText(sec.match(new RegExp(`\\*\\*${label}:\\*\\*\\s*([\\s\\S]*?)\\n\\n`))?.[1])
-    const echoes = []
-    const echoBlock = sec.split(/### \u2726 Glyph Echoes/)[1] || ''
-    const rowRe = /^\| ([^|\n]+) \| \(?([\d,]+)\)? \| ([^|\n]+) \| ([^|\n]+) \|/gm
-    let rm
-    while ((rm = rowRe.exec(echoBlock))) {
-      const body = cleanText(rm[1])
-      if (body === 'Body' || /^-+$/.test(body)) continue
-      const station = cleanText(rm[3])
-      const seatMatch = station.match(/\.(\d{1,3})/)
-      echoes.push({
-        body,
-        cat: rm[2].trim(),
-        station,
-        office: cleanText(rm[4]),
-        seat: seatMatch ? Number(seatMatch[1]) : null,
-      })
-    }
-    return {
-      index: i,
-      name,
-      essence: essences.get(name) || '',
-      subtitle,
-      quote,
-      starOrigin: grab('Star Origin'),
-      functions: grab('Functions'),
-      mantra: grab('Ritual Mantra').replace(/"/g, ''),
-      crystals: grab('Crystal Allies'),
-      closing: grab('Closing Thought'),
-      echoes,
-    }
-  }).filter(l => l.name)
+let readingEnginePromise = null
+function importReadingEngine() {
+  if (!readingEnginePromise) {
+    readingEnginePromise = import('../reading-engine.js')
+  }
+  return readingEnginePromise
 }
 
 const CodexContext = createContext(null)
 
 export function CodexProvider({ children }) {
-  // Parse codex and lineages once
-  const glyphs = useMemo(() => parseCodex(codexMarkdown), [])
-  const lineages = useMemo(() => parseLineages(lineageMarkdown), [])
+  // Precompiled codex glyphs from build-time Vite virtual module
+  const glyphs = precompiledGlyphs
+  const [lineages, setLineages] = useState([])
+  const [readingEngine, setReadingEngine] = useState(null)
   const glyphByNumber = useMemo(() => new Map(glyphs.map(g => [g.number, g])), [glyphs])
 
   // Navigation state
@@ -148,189 +89,60 @@ export function CodexProvider({ children }) {
   const [aiSynthesisError, setAiSynthesisError] = useState(null)
   const aiSynthesisEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_AI_SYNTHESIS === 'true'
 
+  const isReadingTab = READING_TABS.has(activeTab)
+
+  // Lazy-load and parse lineages only when the lineages tab is active
+  useEffect(() => {
+    if (activeTab !== 'lineages' || lineages.length > 0) return
+    let cancelled = false
+    import('../lineages-loader.js')
+      .then(({ loadLineages }) => {
+        if (!cancelled) setLineages(loadLineages())
+      })
+      .catch((err) => {
+        console.error('Failed to load lineages:', err)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [activeTab, lineages.length])
+
+  // Lazy-load Stage-1 reading assembly engine only when a reading-capable tab is active
+  useEffect(() => {
+    if (!isReadingTab || readingEngine) return
+    let cancelled = false
+    importReadingEngine()
+      .then((mod) => {
+        if (!cancelled) setReadingEngine(mod)
+      })
+      .catch((err) => {
+        console.error('Failed to load reading engine:', err)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [isReadingTab, readingEngine])
+
   // Calculate Stage-1 deterministic canonical reading derived from placements
   const stage1ReadingData = useMemo(() => {
-    if (!skyPlacements.size || !majorPlacements.length) return null
-
-    const isHelio = perspective === 'heliocentric'
-    const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-    const courts = planetaryCourts(glyphs, skyPlacements, majorPlacements, majorBodies)
-    const populated = populatedCourts(courts)
-    const silentCourtsList = courts.filter(court => !court.contacts.length && court.planet)
-    const angles = !isHelio ? angleContacts(glyphs, skyPlacements, chartAnglesState, angleConfidence) : []
-    const nodeResults = isHelio ? decagonalNodeContacts(glyphs, skyPlacements, majorPlacements, DECAGONAL_NODES) : []
-    const populatedNodes = nodeResults.filter(item => item.contacts.length > 0)
-    const cluster = densestCluster(glyphs, skyPlacements)
-
-    const uniqueGlyphPoints = [...new Map(
-      [...skyPlacements.values()].map(placement => [
-        placement.command,
-        { ...placement, id: placement.command, kind: 'glyph', label: placement.name },
-      ])
-    ).values()]
-
-    const planetPoints = majorPlacements.map(placement => ({
-      ...placement,
-      id: `planet:${placement.command}`,
-      kind: 'planet',
-      label: majorBodies.find(body => body.command === placement.command)?.name || placement.name,
-    }))
-
-    const anglePoints = (!isHelio && chartAnglesState)
-      ? [
-          { id: 'angle:Ascendant', kind: 'angle', label: 'Ascendant', longitude: chartAnglesState.ascendant },
-          { id: 'angle:Midheaven', kind: 'angle', label: 'Midheaven', longitude: chartAnglesState.midheaven },
-          { id: 'angle:Descendant', kind: 'angle', label: 'Descendant', longitude: chartAnglesState.descendant },
-          { id: 'angle:Imum Coeli', kind: 'angle', label: 'Imum Coeli', longitude: chartAnglesState.imumCoeli },
-        ]
-      : []
-
-    const candidatePoints = [...uniqueGlyphPoints, ...planetPoints, ...anglePoints]
-    const chordFamilies = strongestChords(candidatePoints, 10)
-    const chordFamilyNames = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror']
-
-    const gatePoints = [...planetPoints, ...anglePoints].map(point => ({
-      name: point.label,
-      kind: point.kind,
-      longitude: point.longitude,
-    }))
-    const gatesOcc = gateOccupancy(glyphs, skyPlacements, gatePoints)
-    const silent = silentGates(gatesOcc)
-    const walk = initiatoryWalk(gatesOcc)
-    const braid = officeBraid(gatesOcc)
-
-    // Assemble canonical evidence array for synthesis.js
-    const evidence = [
-      ...(cluster ? [{
-        id: 'cluster:primary',
-        kind: 'cluster',
-        count: cluster.members.length,
-        canonicalSeats: cluster.seats,
-        measurement: `${cluster.members.length} unique bodies within ${cluster.span.toFixed(2)}° centered at ${zodiacLabel(cluster.center)}`,
-        themes: [...new Set(cluster.seats.map(seat => glyphByNumber.get(seat)?.function).filter(Boolean))].slice(0, 3),
-        transmission: `The field gathers ${cluster.members.map(member => member.name).slice(0, 4).join(', ')}${cluster.members.length > 4 ? ', and their companions' : ''} into one council. Their offices ask to be received together before any one voice is interpreted alone.`,
-      }] : []),
-      ...populated.flatMap(court => court.contacts.map(contact => ({
-        id: `court:${court.body.command}:${contact.glyph.number}`,
-        kind: 'court',
-        tier: contact.tier,
-        orb: contact.orb,
-        canonicalSeats: [contact.glyph.number],
-        measurement: `${contact.glyph.name} conjunct ${court.body.name} · orb ${contact.orb.toFixed(3)}°`,
-        themes: [contact.glyph.function],
-        transmission: `Within ${court.body.name}'s court, ${contact.glyph.name} carries the office of ${contact.glyph.function.toLowerCase()}. Notice where this function is already moving through the life, and where it is still asking for form.`,
-      }))),
-      ...(!isHelio ? angles.flatMap(angle => angle.contacts.map(contact => ({
-        id: `angle:${angle.key}:${contact.glyph.number}`,
-        kind: 'angle',
-        tier: contact.tier,
-        orb: contact.orb,
-        confidence: angle.confidence,
-        canonicalSeats: [contact.glyph.number],
-        measurement: `${contact.glyph.name} conjunct ${angle.label} · orb ${contact.orb.toFixed(3)}° · ${angle.confidence}`,
-        themes: [contact.glyph.function],
-        transmission: `At the ${angle.label}, ${contact.glyph.name} approaches the threshold with its office of ${contact.glyph.function.toLowerCase()}. Receive this as an orientation, not an instruction.`,
-      }))) : []),
-      ...(isHelio ? populatedNodes.flatMap(item => item.contacts.map(contact => {
-        const contactLabel = contact.kind === 'planet' ? `${contact.symbol || ''} ${contact.name}` : contact.glyph.name
-        const theme = contact.kind === 'planet' ? `${contact.name} at Gate ${item.node.gate}` : contact.glyph.function
-        return {
-          id: `node:${item.node.index}:${contact.kind === 'planet' ? contact.placement.command : contact.glyph.number}`,
-          kind: 'node',
-          tier: contact.tier,
-          orb: contact.orb,
-          canonicalSeats: contact.kind === 'glyph' ? [contact.glyph.number] : [],
-          measurement: `${contactLabel} conjunct Decagonal Node ${item.node.index} (${item.node.gate} · ${item.node.lineage}) · orb ${contact.orb.toFixed(3)}°`,
-          themes: [theme],
-          transmission: `At Decagonal Gate ${item.node.index} (${item.node.gate}, Face ${item.node.face} of ${item.node.lineage}), ${contactLabel} aligns with the solar decagonal axis. Receive this alignment as a lineage root on the solar wheel.`,
-        }
-      })) : []),
-      ...gatesOcc.filter(gate => !gate.silent).flatMap(gate => gate.contacts.filter(contact => contact.kind === 'glyph').map(contact => ({
-        id: `gate:${gate.gate}:${contact.glyph.number}`,
-        kind: 'gate',
-        tier: contact.tier,
-        orb: contact.orb,
-        canonicalSeats: [contact.glyph.number],
-        measurement: `${contact.glyph.name} on the ${gate.name} · gate ${gate.gate} · orb ${contact.orb.toFixed(3)}°`,
-        themes: [contact.glyph.function],
-        transmission: `At the ${gate.name} — ${gate.phase.toLowerCase()} — the walk is met by ${contact.glyph.name}, carrying the office of ${contact.glyph.function.toLowerCase()}. This is the phase the sky speaks from, not a stage already completed.`,
-      }))),
-      ...chordFamilyNames.flatMap(family => (chordFamilies.get(family) || []).map((chord, index) => ({
-        id: `chord:${family}:${index}`,
-        kind: 'chord',
-        tier: chord.tier,
-        orb: chord.orb,
-        chordFamily: family,
-        canonicalSeats: [chord.first.seat, chord.second.seat].filter(Number.isInteger),
-        measurement: `${chord.first.label} ${family} ${chord.second.label} · orb ${chord.orb.toFixed(3)}°`,
-        themes: [chord.first.label, chord.second.label],
-        transmission: chordTransmission(family, chord.first.label, chord.second.label),
-      }))),
-    ]
-
-    const transmission = composeTransmission(evidence)
-    const sentence = finalSentence(transmission.evidence)
-
-    const baseReading = {
-      isHelio,
-      majorBodies,
-      courts,
-      populatedCourts: populated,
-      silentCourts: silentCourtsList,
-      angles,
-      nodeResults,
-      populatedNodes,
-      cluster,
-      chordFamilies,
-      gatesOcc,
-      silentGates: silent,
-      walk,
-      braid,
-      transmission,
-      sentence,
-      evidence,
-    }
-
-    // Compute Companion Frame (Dual-Mirror: Earth Vessel <-> Solar Soul Root) in one pass
-    const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
-    const companionMajorBodies = isHelio ? MAJOR_BODIES : HELIOCENTRIC_MAJOR_BODIES
-    const companionSky = computeInstantSky({
+    if (!readingEngine || !isReadingTab || !skyPlacements.size || !majorPlacements.length) return null
+    return readingEngine.computeStage1Reading({
       glyphs,
-      instant: skyTimestamp || new Date().toISOString(),
-      perspective: companionPersp,
-    })
-    const companionCourtsAll = planetaryCourts(
-      glyphs,
-      companionSky.glyphPlacements,
-      companionSky.majorPlacements,
-      companionMajorBodies
-    )
-    const companionPopulatedCourts = populatedCourts(companionCourtsAll)
-
-    const deepSynthesis = buildDeepSynthesis({
-      readingData: baseReading,
-      glyphs,
-      majorPlacements,
+      glyphByNumber,
       skyPlacements,
-      chartAngles: chartAnglesState,
+      majorPlacements,
+      chartAnglesState,
       angleConfidence,
       perspective,
-      companionPopulatedCourts,
+      skyTimestamp,
     })
-
-    return {
-      ...baseReading,
-      chartKey: `${skyTimestamp || ''}|${perspective}`,
-      sentence: deepSynthesis?.richFinalSentence || sentence,
-      deepSynthesis,
-    }
-  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp])
+  }, [readingEngine, isReadingTab, glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
     if (!stage1ReadingData) return null
-    if (stage2Cache && stage2Cache.chartKey === stage1ReadingData.chartKey && stage2Cache.response) {
-      const mergedDeep = mergeStage2Synthesis(stage1ReadingData.deepSynthesis, stage2Cache.response)
+    if (stage2Cache && stage2Cache.chartKey === stage1ReadingData.chartKey && stage2Cache.response && readingEngine) {
+      const mergedDeep = readingEngine.mergeStage2Synthesis(stage1ReadingData.deepSynthesis, stage2Cache.response)
       return {
         ...stage1ReadingData,
         sentence: mergedDeep?.richFinalSentence || stage1ReadingData.sentence,
@@ -338,19 +150,35 @@ export function CodexProvider({ children }) {
       }
     }
     return stage1ReadingData
-  }, [stage1ReadingData, stage2Cache])
+  }, [stage1ReadingData, stage2Cache, readingEngine])
 
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return
-    const targetKey = stage1ReadingData.chartKey
+    let resolvedStage1 = stage1ReadingData
+    if (!resolvedStage1?.deepSynthesis) {
+      if (!skyPlacements.size || !majorPlacements.length) return
+      const engineMod = readingEngine || await importReadingEngine()
+      if (!readingEngine) setReadingEngine(engineMod)
+      resolvedStage1 = engineMod.computeStage1Reading({
+        glyphs,
+        glyphByNumber,
+        skyPlacements,
+        majorPlacements,
+        chartAnglesState,
+        angleConfidence,
+        perspective,
+        skyTimestamp,
+      })
+    }
+    if (!resolvedStage1?.deepSynthesis) return
+    const targetKey = resolvedStage1.chartKey
     const engine = engineOverride || aiEnginePreference
 
     setIsSynthesizingAi(true)
     setAiSynthesisError(null)
 
     try {
-      const speakingGates = (stage1ReadingData.gatesOcc || [])
+      const speakingGates = (resolvedStage1.gatesOcc || [])
         .filter(g => !g.silent)
         .map(g => `Gate ${g.gate} (${g.name}: ${g.contacts?.[0]?.glyph?.name || 'Active'})`)
         .join(', ')
@@ -359,7 +187,7 @@ export function CodexProvider({ children }) {
         perspective,
         skyMode,
         speakingGatesSummary: speakingGates,
-        ...stage1ReadingData.deepSynthesis,
+        ...resolvedStage1.deepSynthesis,
       }
 
       const res = await fetch('/api/synthesize', {
@@ -386,15 +214,29 @@ export function CodexProvider({ children }) {
     } finally {
       setIsSynthesizingAi(false)
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [
+    stage1ReadingData,
+    readingEngine,
+    glyphs,
+    glyphByNumber,
+    skyPlacements,
+    majorPlacements,
+    chartAnglesState,
+    angleConfidence,
+    skyTimestamp,
+    aiEnginePreference,
+    perspective,
+    skyMode,
+  ])
 
-  // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles
+  // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles on a reading-capable tab
   useEffect(() => {
     if (!aiSynthesisEnabled) return
+    if (!isReadingTab) return
     if (!stage1ReadingData?.chartKey) return
     if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
     triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+  }, [aiSynthesisEnabled, isReadingTab, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
 
   // Calculation dispatcher
   const calculateSky = useCallback(async ({
@@ -463,6 +305,10 @@ export function CodexProvider({ children }) {
         })
         sourceLabel = 'NASA/JPL Horizons Ephemeris'
       } else {
+        const { computeInstantSky } = await import('../instant-ephemeris.js')
+        if (controller.signal.aborted) {
+          throw new DOMException('Aborted', 'AbortError')
+        }
         const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
         glyphPlacements = instantResult.glyphPlacements
         majors = instantResult.majorPlacements

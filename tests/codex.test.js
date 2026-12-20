@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseCodex, catalogueIdentifier, seamCounterpart, chordDestinations, adjacentFaces, relatedGlyphNumbers, classifiedRelationships } from '../src/codex.js'
+import { codexDataPlugin } from '../vite.config.js'
 
 const markdown = readFileSync(fileURLToPath(new URL('../codex_of_celestial_glyphs.md', import.meta.url)), 'utf8')
 const glyphs = parseCodex(markdown)
@@ -73,4 +74,24 @@ test('classifies chamber relationships without duplicating canonical targets', (
   assert.equal(seamTypes.filter(item => item.type === 'face').length, 2)
   assert.equal(seamTypes.filter(item => item.type.startsWith('chord-')).length, 5)
   assert.deepEqual(classifiedRelationships(byNumber.get(91), glyphs).map(item => item.type), Array(5).fill('course'))
+})
+
+test('precompiled codex JSON virtual module matches parseCodex(codexMarkdown) exactly', () => {
+  const plugin = codexDataPlugin()
+  assert.equal(plugin.resolveId('some-other-module'), null)
+  const resolvedId = plugin.resolveId('virtual:codex-glyphs')
+  assert.equal(resolvedId, '\0virtual:codex-glyphs')
+
+  const watchedFiles = []
+  const moduleSource = plugin.load.call({
+    addWatchFile: (file) => watchedFiles.push(file),
+  }, resolvedId)
+
+  assert.equal(watchedFiles.length, 1)
+  assert.ok(watchedFiles[0].endsWith('codex_of_celestial_glyphs.md'))
+  assert.ok(moduleSource.startsWith('export default '))
+
+  const precompiledGlyphs = JSON.parse(moduleSource.slice('export default '.length).trim())
+  assert.deepEqual(precompiledGlyphs, glyphs)
+  assert.equal(plugin.load('unrelated-id'), null)
 })
