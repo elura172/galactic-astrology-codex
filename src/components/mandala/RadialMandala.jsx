@@ -1,5 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import { useRovingTabIndex } from '../../hooks/useRovingTabIndex'
 import { chordDestinations, seamCounterpart } from '../../codex'
 import { zodiacLabel } from '../../sky'
 import {
@@ -71,6 +72,7 @@ export default function RadialMandala({
     chartAngles,
     houses,
     activeHighlight,
+    setActiveHighlight,
     soundingEnabled,
     setSoundingEnabled,
   } = useCodex()
@@ -87,6 +89,25 @@ export default function RadialMandala({
   const cancelArpeggioRef = useRef(null)
 
   const isHelio = perspective === 'heliocentric'
+
+  const rovingItems = useMemo(() => {
+    const seatIds = glyphs.map(g => `seat:${g.number}`)
+    const planetIds = majorPlacements.map(p => `planet:${p.command}`)
+    const nodeIds = isHelio ? nodes.map(n => `node:${n.index}`) : []
+    return [...seatIds, ...planetIds, ...nodeIds]
+  }, [glyphs, majorPlacements, isHelio, nodes])
+
+  const {
+    focusedId,
+    registerNode,
+    getTabIndex,
+    handleFocus: handleRovingFocus,
+    handleBlur: handleRovingBlur,
+    handleKeyDown: handleRovingKeyDown,
+  } = useRovingTabIndex({
+    items: rovingItems,
+    activeId: `seat:${selectedSeat}`,
+  })
 
   const CX = 430
   const CY = 430
@@ -273,8 +294,8 @@ export default function RadialMandala({
     setPan({ x: 0, y: 0 })
   }
 
-  const handleSelectSeat = (glyph) => {
-    if (dragRef.current.moved) return
+  const handleSelectSeat = (glyph, { bypassDragCheck = false } = {}) => {
+    if (!bypassDragCheck && dragRef.current.moved) return
     if (cancelArpeggioRef.current) {
       cancelArpeggioRef.current()
       cancelArpeggioRef.current = null
@@ -286,6 +307,16 @@ export default function RadialMandala({
       ringGlyph(glyph)
     }
     if (onSeatSelect) onSeatSelect(glyph.number)
+  }
+
+  const handleSelectPlanet = (placement, { bypassDragCheck = false } = {}) => {
+    if (!bypassDragCheck && dragRef.current.moved) return
+    setActiveHighlight({ type: 'planet', id: placement.command })
+  }
+
+  const handleSelectNode = (node, { bypassDragCheck = false } = {}) => {
+    if (!bypassDragCheck && dragRef.current.moved) return
+    setActiveHighlight({ type: 'node', id: node.index })
   }
 
   const hoveredSeatNumber = hoveredInfo?.type === 'seat' ? hoveredInfo.id : null
@@ -428,7 +459,7 @@ export default function RadialMandala({
       {/* Engraved Archival Astrolabe SVG */}
       <svg
         viewBox="0 0 860 860"
-        role="img"
+        role="group"
         aria-label="108-seat Galactic Astrology Mandala"
         className={`w-full h-full max-w-[820px] max-h-[820px] ${
           isDragging ? '' : 'transition-transform duration-200 ease-out'
@@ -564,21 +595,55 @@ export default function RadialMandala({
           const dot = polar(386, -90 + node.angle)
           const label = polar(422, -90 + node.angle)
           const isNodeHighlighted = activeHighlight?.type === 'node' && activeHighlight?.id === node.index
+          const nodeId = `node:${node.index}`
+          const isFocused = focusedId === nodeId
+          const nodeInfo = {
+            type: 'node',
+            id: node.index,
+            title: `Node ${node.index} · ${node.gate}`,
+            sub: `${node.sign} ${node.angle % 30}° · Face ${node.face} (${node.lineage})`,
+          }
 
           return (
             <g
               key={`node-${node.index}`}
-              className="cursor-pointer"
-              onMouseEnter={() =>
-                setHoveredInfo({
-                  type: 'node',
-                  id: node.index,
-                  title: `Node ${node.index} · ${node.gate}`,
-                  sub: `${node.sign} ${node.angle % 30}° · Face ${node.face} (${node.lineage})`,
-                })
+              ref={registerNode(nodeId)}
+              role="button"
+              tabIndex={getTabIndex(nodeId)}
+              aria-label={`Decagonal Node ${node.index}, ${node.gate}, ${node.sign} ${node.angle % 30} degrees, Face ${node.face} (${node.lineage})`}
+              aria-pressed={isNodeHighlighted}
+              className="cursor-pointer svg-focus-node"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleSelectNode(node)
+              }}
+              onKeyDown={(e) =>
+                handleRovingKeyDown(e, nodeId, () => handleSelectNode(node, { bypassDragCheck: true }))
               }
-              onMouseLeave={() => setHoveredInfo(null)}
+              onFocus={() => {
+                handleRovingFocus(nodeId)
+                setHoveredInfo(nodeInfo)
+              }}
+              onBlur={() => {
+                handleRovingBlur(nodeId)
+                setHoveredInfo(prev => (prev?.type === 'node' && prev?.id === node.index ? null : prev))
+              }}
+              onMouseEnter={() => setHoveredInfo(nodeInfo)}
+              onMouseLeave={() =>
+                setHoveredInfo(prev => (prev?.type === 'node' && prev?.id === node.index ? null : prev))
+              }
             >
+              {/* Generous invisible hit target */}
+              <circle cx={dot.x} cy={dot.y} r="14" fill="transparent" />
+
+              {/* Concentric Double-Rule Keyboard Focus Ring */}
+              {isFocused && (
+                <g className="svg-focus-ring" pointerEvents="none">
+                  <circle cx={dot.x} cy={dot.y} r="8.5" fill="none" stroke="#0037b0" strokeWidth="1.4" />
+                  <circle cx={dot.x} cy={dot.y} r="12" fill="none" stroke="#141413" strokeWidth="1.1" />
+                </g>
+              )}
+
               <line
                 x1={inner.x}
                 y1={inner.y}
@@ -745,21 +810,55 @@ export default function RadialMandala({
           const pt = polar(368, -90 + placement.longitude)
           const isPrimary = placement.command === '399' || placement.command === '10'
           const isHighlighted = activeHighlight?.type === 'planet' && activeHighlight?.id === placement.command
+          const planetId = `planet:${placement.command}`
+          const isFocused = focusedId === planetId
+          const planetInfo = {
+            type: 'planet',
+            id: placement.command,
+            title: `${placement.symbol || '✦'} ${placement.name}`,
+            sub: zodiacLabel(placement.longitude),
+          }
 
           return (
             <g
               key={placement.command}
-              className="cursor-pointer"
-              onMouseEnter={() =>
-                setHoveredInfo({
-                  type: 'planet',
-                  id: placement.command,
-                  title: `${placement.symbol || '✦'} ${placement.name}`,
-                  sub: zodiacLabel(placement.longitude),
-                })
+              ref={registerNode(planetId)}
+              role="button"
+              tabIndex={getTabIndex(planetId)}
+              aria-label={`${placement.name}, ${zodiacLabel(placement.longitude)}`}
+              aria-pressed={isHighlighted}
+              className="cursor-pointer svg-focus-node"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleSelectPlanet(placement)
+              }}
+              onKeyDown={(e) =>
+                handleRovingKeyDown(e, planetId, () => handleSelectPlanet(placement, { bypassDragCheck: true }))
               }
-              onMouseLeave={() => setHoveredInfo(null)}
+              onFocus={() => {
+                handleRovingFocus(planetId)
+                setHoveredInfo(planetInfo)
+              }}
+              onBlur={() => {
+                handleRovingBlur(planetId)
+                setHoveredInfo(prev => (prev?.type === 'planet' && prev?.id === placement.command ? null : prev))
+              }}
+              onMouseEnter={() => setHoveredInfo(planetInfo)}
+              onMouseLeave={() =>
+                setHoveredInfo(prev => (prev?.type === 'planet' && prev?.id === placement.command ? null : prev))
+              }
             >
+              {/* Generous invisible hit target */}
+              <circle cx={pt.x} cy={pt.y} r="14" fill="transparent" />
+
+              {/* Concentric Double-Rule Keyboard Focus Ring */}
+              {isFocused && (
+                <g className="svg-focus-ring" pointerEvents="none">
+                  <circle cx={pt.x} cy={pt.y} r="13.5" fill="none" stroke="#0037b0" strokeWidth="1.4" />
+                  <circle cx={pt.x} cy={pt.y} r="17" fill="none" stroke="#141413" strokeWidth="1.1" />
+                </g>
+              )}
+
               {isHighlighted && (
                 <circle cx={pt.x} cy={pt.y} r="13.5" fill="none" stroke="#b51d04" strokeWidth="1.5" />
               )}
@@ -795,27 +894,69 @@ export default function RadialMandala({
           const isChordTarget = connectedSeatNumbers.has(glyph.number)
           const color = FACE_COLORS[glyph.groupIndex] || '#456d63'
           const faceMeta = groups[glyph.groupIndex]
+          const seatId = `seat:${glyph.number}`
+          const isFocused = focusedId === seatId
+          const paddedNum = String(glyph.number).padStart(3, '0')
+          const seatInfo = {
+            type: 'seat',
+            id: glyph.number,
+            title: `Seat ${paddedNum} · ${glyph.name}`,
+            sub: `${faceMeta?.name || 'Axial court'}${glyph.seam ? ' · Seam Voice' : ''}`,
+          }
 
           return (
             <g
               key={glyph.number}
-              className="cursor-pointer"
+              ref={registerNode(seatId)}
+              role="button"
+              tabIndex={getTabIndex(seatId)}
+              aria-label={`Seat ${paddedNum}, ${glyph.name}, ${faceMeta?.name || 'Axial court'}${glyph.seam ? ', Seam Voice' : ''}`}
+              aria-pressed={isSelected}
+              className="cursor-pointer svg-focus-node"
               onClick={(e) => {
                 e.stopPropagation()
                 handleSelectSeat(glyph)
               }}
-              onMouseEnter={() =>
-                setHoveredInfo({
-                  type: 'seat',
-                  id: glyph.number,
-                  title: `Seat ${String(glyph.number).padStart(3, '0')} · ${glyph.name}`,
-                  sub: `${faceMeta?.name || 'Axial court'}${glyph.seam ? ' · Seam Voice' : ''}`,
-                })
+              onKeyDown={(e) =>
+                handleRovingKeyDown(e, seatId, () => handleSelectSeat(glyph, { bypassDragCheck: true }))
               }
-              onMouseLeave={() => setHoveredInfo(null)}
+              onFocus={() => {
+                handleRovingFocus(seatId)
+                setHoveredInfo(seatInfo)
+              }}
+              onBlur={() => {
+                handleRovingBlur(seatId)
+                setHoveredInfo(prev => (prev?.type === 'seat' && prev?.id === glyph.number ? null : prev))
+              }}
+              onMouseEnter={() => setHoveredInfo(seatInfo)}
+              onMouseLeave={() =>
+                setHoveredInfo(prev => (prev?.type === 'seat' && prev?.id === glyph.number ? null : prev))
+              }
             >
               {/* Invisible generous hit target */}
               <circle cx={pos.x} cy={pos.y} r="11.5" fill="transparent" />
+
+              {/* Concentric Double-Rule Keyboard Focus Ring */}
+              {isFocused && (
+                <g className="svg-focus-ring" pointerEvents="none">
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r={isSelected ? 15.5 : 11.5}
+                    fill="none"
+                    stroke="#0037b0"
+                    strokeWidth="1.4"
+                  />
+                  <circle
+                    cx={pos.x}
+                    cy={pos.y}
+                    r={isSelected ? 19 : 15}
+                    fill="none"
+                    stroke="#141413"
+                    strokeWidth="1.1"
+                  />
+                </g>
+              )}
 
               {/* Selected or Active Highlight Reticle */}
               {(isSelected || isHighlighted) && (
@@ -904,11 +1045,19 @@ export default function RadialMandala({
       </svg>
 
       {/* Bottom-Left Live Hover / Selection Telemetry */}
-      <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]"
+      >
         {hoveredInfo ? (
           <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
             <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
               {hoveredInfo.title}
+              {hoveredInfo.type === 'seat' && hoveredInfo.id === selectedSeat ? ' · Selected' : ''}
+              {hoveredInfo.type === 'planet' && activeHighlight?.type === 'planet' && activeHighlight?.id === hoveredInfo.id ? ' · Highlighted' : ''}
+              {hoveredInfo.type === 'node' && activeHighlight?.type === 'node' && activeHighlight?.id === hoveredInfo.id ? ' · Highlighted' : ''}
             </div>
             <div className="text-[10px] font-mono text-[#5e606e] truncate">
               {hoveredInfo.sub}

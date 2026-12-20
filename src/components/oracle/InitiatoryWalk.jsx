@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import { useRovingTabIndex } from '../../hooks/useRovingTabIndex'
 import { GATES } from '../../gates'
 import { zodiacLabel } from '../../sky'
 import { CHAMBER_MAP, playGateWalkTone } from '../../sound-field'
@@ -50,6 +51,19 @@ export default function InitiatoryWalk({ compact = false }) {
   const [hoveredGateNum, setHoveredGateNum] = useState(null)
   const [isWalking, setIsWalking] = useState(false)
   const walkTimerRef = useRef(null)
+
+  const gateIds = useMemo(() => walkSteps.map(s => `gate:${s.gate}`), [walkSteps])
+  const {
+    focusedId: focusedGateId,
+    registerNode: registerGateNode,
+    getTabIndex: getGateTabIndex,
+    handleFocus: handleGateRovingFocus,
+    handleBlur: handleGateRovingBlur,
+    handleKeyDown: handleGateRovingKeyDown,
+  } = useRovingTabIndex({
+    items: gateIds,
+    activeId: `gate:${activeGateNum}`,
+  })
 
   // Default selection to where the sky first speaks when a chart loads
   useEffect(() => {
@@ -229,7 +243,7 @@ export default function InitiatoryWalk({ compact = false }) {
         <div className="mt-5 overflow-x-auto">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            role="img"
+            role="group"
             aria-label="Ten-Gate Initiatory Walk diagram across Upper and Lower Courses"
             className="w-full min-w-[680px] h-auto block"
           >
@@ -331,17 +345,47 @@ export default function InitiatoryWalk({ compact = false }) {
               const isUpper = step.course === 'upper'
               const labelY = isUpper ? y - 28 : y + 28
               const subY = isUpper ? y - 41 : y + 41
+              const gateId = `gate:${step.gate}`
+              const isFocused = focusedGateId === gateId
+              const courseLabel = isUpper ? 'Upper Course' : 'Lower Course'
+              const statusLabel = isSpeaking
+                ? `${step.contacts.length} speaking ${step.contacts.length === 1 ? 'voice' : 'voices'}`
+                : hasMeasuredSky
+                  ? 'measured silence'
+                  : 'unmeasured threshold'
 
               return (
                 <g
                   key={`gate-node-${step.gate}`}
-                  className="cursor-pointer"
+                  ref={registerGateNode(gateId)}
+                  role="button"
+                  tabIndex={getGateTabIndex(gateId)}
+                  aria-label={`Gate ${step.gate}, ${step.name}, ${courseLabel}, Ring ${step.ring}, ${statusLabel}`}
+                  aria-pressed={isSelected}
+                  className="cursor-pointer svg-focus-node"
                   onClick={() => handleSelectGate(step)}
+                  onKeyDown={(e) => handleGateRovingKeyDown(e, gateId, () => handleSelectGate(step))}
+                  onFocus={() => {
+                    handleGateRovingFocus(gateId)
+                    setHoveredGateNum(step.gate)
+                  }}
+                  onBlur={() => {
+                    handleGateRovingBlur(gateId)
+                    setHoveredGateNum(prev => (prev === step.gate ? null : prev))
+                  }}
                   onMouseEnter={() => setHoveredGateNum(step.gate)}
-                  onMouseLeave={() => setHoveredGateNum(null)}
+                  onMouseLeave={() => setHoveredGateNum(prev => (prev === step.gate ? null : prev))}
                 >
                   {/* Generous hit target */}
                   <circle cx={x} cy={y} r="22" fill="transparent" />
+
+                  {/* Concentric Double-Rule Keyboard Focus Ring */}
+                  {isFocused && (
+                    <g className="svg-focus-ring" pointerEvents="none">
+                      <circle cx={x} cy={y} r="19.5" fill="none" stroke="#0037b0" strokeWidth="1.5" />
+                      <circle cx={x} cy={y} r="23.5" fill="none" stroke="#141413" strokeWidth="1.15" />
+                    </g>
+                  )}
 
                   {/* Selected Reticle */}
                   {isSelected && (
@@ -444,6 +488,22 @@ export default function InitiatoryWalk({ compact = false }) {
         {/* Selected Gate Detail Folio */}
         {selectedGate && (
           <div className="mt-5 pt-5 border-t border-[#dfdcd4] grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="sr-only"
+            >
+              {`Gate ${selectedGate.gate}, ${selectedGate.name}, ${
+                selectedGate.course === 'upper' ? 'Upper Course' : 'Lower Course'
+              }, ${
+                selectedGate.contacts && selectedGate.contacts.length > 0
+                  ? `${selectedGate.contacts.length} speaking ${selectedGate.contacts.length === 1 ? 'voice' : 'voices'}`
+                  : hasMeasuredSky
+                    ? 'measured silence'
+                    : 'unmeasured threshold'
+              }`}
+            </div>
             <div className="lg:col-span-5 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[10.5px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
