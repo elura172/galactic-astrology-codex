@@ -325,6 +325,10 @@ export default function VendingKiosk() {
   const [printerStatusMsg, setPrinterStatusMsg] = useState('')
   const pendingPrintAfterAiRef = useRef(false)
   const stopCalibrationTicksRef = useRef(null)
+  const stopPrinterSoundRef = useRef(null)
+  const receiptFeedRafRef = useRef(null)
+  const stage2SafetyTimerRef = useRef(null)
+  const isSynthesizingAiRef = useRef(isSynthesizingAi)
 
   // Headphone / Sound Field state
   const [isListening, setIsListening] = useState(false)
@@ -332,7 +336,12 @@ export default function VendingKiosk() {
   const playerRef = useRef(null)
   const canvasRef = useRef(null)
   const animFrameRef = useRef(null)
+  const scopeSessionRef = useRef(0)
   const dropdownRef = useRef(null)
+
+  useEffect(() => {
+    isSynthesizingAiRef.current = isSynthesizingAi
+  }, [isSynthesizingAi])
 
   const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
 
@@ -399,17 +408,33 @@ export default function VendingKiosk() {
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
-  // Cleanup audio on unmount
+  // Cleanup audio, timers, and animation frames on unmount
   useEffect(() => {
     return () => {
+      scopeSessionRef.current += 1
       if (playerRef.current) {
         playerRef.current.stop()
+        playerRef.current = null
       }
       if (stopCalibrationTicksRef.current) {
         stopCalibrationTicksRef.current()
+        stopCalibrationTicksRef.current = null
+      }
+      if (stopPrinterSoundRef.current) {
+        stopPrinterSoundRef.current()
+        stopPrinterSoundRef.current = null
       }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
+        animFrameRef.current = null
+      }
+      if (receiptFeedRafRef.current) {
+        cancelAnimationFrame(receiptFeedRafRef.current)
+        receiptFeedRafRef.current = null
+      }
+      if (stage2SafetyTimerRef.current) {
+        clearTimeout(stage2SafetyTimerRef.current)
+        stage2SafetyTimerRef.current = null
       }
     }
   }, [])
@@ -455,14 +480,26 @@ export default function VendingKiosk() {
 
   // Trigger paper extrusion animation + stepper motor sound
   const triggerReceiptFeed = () => {
+    if (stage2SafetyTimerRef.current) {
+      clearTimeout(stage2SafetyTimerRef.current)
+      stage2SafetyTimerRef.current = null
+    }
     if (stopCalibrationTicksRef.current) {
       stopCalibrationTicksRef.current()
       stopCalibrationTicksRef.current = null
     }
+    if (receiptFeedRafRef.current) {
+      cancelAnimationFrame(receiptFeedRafRef.current)
+      receiptFeedRafRef.current = null
+    }
+    if (stopPrinterSoundRef.current) {
+      stopPrinterSoundRef.current()
+      stopPrinterSoundRef.current = null
+    }
     setIsCalibratingHold(false)
     setIsPrintingReceipt(true)
     setPrintProgress(6)
-    playThermalPrinterSound({ durationMs: 2100, muted: soundEffectsMuted })
+    stopPrinterSoundRef.current = playThermalPrinterSound({ durationMs: 2100, muted: soundEffectsMuted })
 
     const start = performance.now()
     const duration = 2050
@@ -471,12 +508,13 @@ export default function VendingKiosk() {
       const pct = Math.min(100, Math.round((elapsed / duration) * 100))
       setPrintProgress(pct)
       if (pct < 100) {
-        requestAnimationFrame(step)
+        receiptFeedRafRef.current = requestAnimationFrame(step)
       } else {
+        receiptFeedRafRef.current = null
         setIsPrintingReceipt(false)
       }
     }
-    requestAnimationFrame(step)
+    receiptFeedRafRef.current = requestAnimationFrame(step)
   }
 
   // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
@@ -487,7 +525,26 @@ export default function VendingKiosk() {
     triggerReceiptFeed()
   }, [isSynthesizingAi])
 
+  const stopSoundFieldInHeadphones = () => {
+    scopeSessionRef.current += 1
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
+    }
+    if (playerRef.current) {
+      playerRef.current.stop()
+      playerRef.current = null
+    }
+    setIsListening(false)
+  }
+
   const startSoundFieldInHeadphones = () => {
+    scopeSessionRef.current += 1
+    const sessionId = scopeSessionRef.current
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
+    }
     if (playerRef.current) {
       playerRef.current.stop()
       playerRef.current = null
@@ -496,13 +553,19 @@ export default function VendingKiosk() {
     playerRef.current = player
     setIsListening(true)
 
+    if (!player.analyser) return
+    const bufferLength = player.analyser.frequencyBinCount
+    const dataArray = new Uint8Array(bufferLength)
+
     const drawScope = () => {
+      if (scopeSessionRef.current !== sessionId || playerRef.current !== player) return
       const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
+      if (!canvas) {
+        animFrameRef.current = null
+        return
+      }
       const ctx = canvas.getContext('2d')
       const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
       player.analyser.getByteTimeDomainData(dataArray)
 
       ctx.clearRect(0, 0, width, height)
@@ -531,11 +594,24 @@ export default function VendingKiosk() {
     setIsCalibratingHold(true)
     setPrintProgress(4)
     pendingPrintAfterAiRef.current = true
+    if (stage2SafetyTimerRef.current) {
+      clearTimeout(stage2SafetyTimerRef.current)
+      stage2SafetyTimerRef.current = null
+    }
+    if (receiptFeedRafRef.current) {
+      cancelAnimationFrame(receiptFeedRafRef.current)
+      receiptFeedRafRef.current = null
+    }
+    if (stopPrinterSoundRef.current) {
+      stopPrinterSoundRef.current()
+      stopPrinterSoundRef.current = null
+    }
     if (!soundEffectsMuted) {
       startSoundFieldInHeadphones()
     }
     if (stopCalibrationTicksRef.current) {
       stopCalibrationTicksRef.current()
+      stopCalibrationTicksRef.current = null
     }
     stopCalibrationTicksRef.current = playCalibrationAttunementTicks({
       rootHz: receipt.soundPrescription.rootHz,
@@ -543,8 +619,9 @@ export default function VendingKiosk() {
       muted: soundEffectsMuted,
     })
     // Safety release if Stage 2 was already cached or finishes in <500ms
-    setTimeout(() => {
-      if (pendingPrintAfterAiRef.current && !isSynthesizingAi) {
+    stage2SafetyTimerRef.current = setTimeout(() => {
+      stage2SafetyTimerRef.current = null
+      if (pendingPrintAfterAiRef.current && !isSynthesizingAiRef.current) {
         pendingPrintAfterAiRef.current = false
         triggerReceiptFeed()
       }
@@ -640,50 +717,10 @@ export default function VendingKiosk() {
   // Toggle live Headphone / Handset Sound Field
   const toggleHeadphoneListen = () => {
     if (isListening) {
-      if (playerRef.current) {
-        playerRef.current.stop()
-        playerRef.current = null
-      }
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current)
-      }
-      setIsListening(false)
+      stopSoundFieldInHeadphones()
       return
     }
-
-    const player = createSoundFieldPlayer(receipt.soundPrescription)
-    playerRef.current = player
-    setIsListening(true)
-
-    // Draw live waveform on kiosk oscilloscope canvas
-    const drawScope = () => {
-      const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
-      const ctx = canvas.getContext('2d')
-      const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
-      player.analyser.getByteTimeDomainData(dataArray)
-
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineWidth = 1.8
-      ctx.strokeStyle = '#f5d77f'
-      ctx.beginPath()
-
-      const sliceWidth = width / bufferLength
-      let x = 0
-      for (let i = 0; i < bufferLength; i += 1) {
-        const v = dataArray[i] / 128.0
-        const y = (v * height) / 2
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        x += sliceWidth
-      }
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
-      animFrameRef.current = requestAnimationFrame(drawScope)
-    }
-    drawScope()
+    startSoundFieldInHeadphones()
   }
 
   // Download .WAV sound field
@@ -741,7 +778,11 @@ export default function VendingKiosk() {
   const handleToggleFollowUpThread = (threadId) => {
     const isOpening = !activeThreadIds.includes(threadId)
     if (isOpening) {
-      playThermalPrinterSound({ durationMs: 750, muted: soundEffectsMuted })
+      if (stopPrinterSoundRef.current) {
+        stopPrinterSoundRef.current()
+        stopPrinterSoundRef.current = null
+      }
+      stopPrinterSoundRef.current = playThermalPrinterSound({ durationMs: 750, muted: soundEffectsMuted })
       setActiveThreadIds(prev => [...prev, threadId])
     } else {
       setActiveThreadIds(prev => prev.filter(id => id !== threadId))
