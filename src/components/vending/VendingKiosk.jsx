@@ -5,10 +5,11 @@ import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatte
 import {
   playCalibrationAttunementTicks,
   playThermalPrinterSound,
-  createSoundFieldPlayer,
   renderSoundFieldWav,
 } from '../../sound-field'
 import { printViaWebUsbOrSerial } from '../../escpos-printer'
+import OscilloscopeCanvas from './OscilloscopeCanvas'
+import { useSoundFieldPlayer } from './useSoundFieldPlayer'
 import {
   Printer,
   Headphones,
@@ -327,11 +328,13 @@ export default function VendingKiosk() {
   const stopCalibrationTicksRef = useRef(null)
 
   // Headphone / Sound Field state
-  const [isListening, setIsListening] = useState(false)
+  const {
+    isListening,
+    analyser: soundFieldAnalyser,
+    start: startSoundField,
+    toggle: toggleSoundField,
+  } = useSoundFieldPlayer()
   const [isRenderingWav, setIsRenderingWav] = useState(false)
-  const playerRef = useRef(null)
-  const canvasRef = useRef(null)
-  const animFrameRef = useRef(null)
   const dropdownRef = useRef(null)
 
   const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
@@ -399,17 +402,11 @@ export default function VendingKiosk() {
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
-  // Cleanup audio on unmount
+  // Cleanup calibration ticks on unmount
   useEffect(() => {
     return () => {
-      if (playerRef.current) {
-        playerRef.current.stop()
-      }
       if (stopCalibrationTicksRef.current) {
         stopCalibrationTicksRef.current()
-      }
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current)
       }
     }
   }, [])
@@ -488,42 +485,7 @@ export default function VendingKiosk() {
   }, [isSynthesizingAi])
 
   const startSoundFieldInHeadphones = () => {
-    if (playerRef.current) {
-      playerRef.current.stop()
-      playerRef.current = null
-    }
-    const player = createSoundFieldPlayer(receipt.soundPrescription)
-    playerRef.current = player
-    setIsListening(true)
-
-    const drawScope = () => {
-      const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
-      const ctx = canvas.getContext('2d')
-      const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
-      player.analyser.getByteTimeDomainData(dataArray)
-
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineWidth = 1.8
-      ctx.strokeStyle = '#f5d77f'
-      ctx.beginPath()
-
-      const sliceWidth = width / bufferLength
-      let x = 0
-      for (let i = 0; i < bufferLength; i += 1) {
-        const v = dataArray[i] / 128.0
-        const y = (v * height) / 2
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        x += sliceWidth
-      }
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
-      animFrameRef.current = requestAnimationFrame(drawScope)
-    }
-    drawScope()
+    startSoundField(receipt.soundPrescription)
   }
 
   const beginAttunementAndHoldForStage2 = () => {
@@ -639,51 +601,7 @@ export default function VendingKiosk() {
 
   // Toggle live Headphone / Handset Sound Field
   const toggleHeadphoneListen = () => {
-    if (isListening) {
-      if (playerRef.current) {
-        playerRef.current.stop()
-        playerRef.current = null
-      }
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current)
-      }
-      setIsListening(false)
-      return
-    }
-
-    const player = createSoundFieldPlayer(receipt.soundPrescription)
-    playerRef.current = player
-    setIsListening(true)
-
-    // Draw live waveform on kiosk oscilloscope canvas
-    const drawScope = () => {
-      const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
-      const ctx = canvas.getContext('2d')
-      const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
-      player.analyser.getByteTimeDomainData(dataArray)
-
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineWidth = 1.8
-      ctx.strokeStyle = '#f5d77f'
-      ctx.beginPath()
-
-      const sliceWidth = width / bufferLength
-      let x = 0
-      for (let i = 0; i < bufferLength; i += 1) {
-        const v = dataArray[i] / 128.0
-        const y = (v * height) / 2
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        x += sliceWidth
-      }
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
-      animFrameRef.current = requestAnimationFrame(drawScope)
-    }
-    drawScope()
+    toggleSoundField(receipt.soundPrescription)
   }
 
   // Download .WAV sound field
@@ -1132,7 +1050,13 @@ export default function VendingKiosk() {
 
             {/* Live Oscilloscope Monitor — intentionally dark optical phosphor screen */}
             <div className="relative h-16 rounded border border-[#1f2433] bg-[#0a0e17] overflow-hidden flex items-center justify-center">
-              <canvas ref={canvasRef} width={360} height={64} className="w-full h-full" />
+              <OscilloscopeCanvas
+                analyser={soundFieldAnalyser}
+                active={isListening}
+                width={360}
+                height={64}
+                className="w-full h-full"
+              />
               {!isListening && (
                 <div className="absolute inset-0 flex items-center justify-center text-[10.5px] font-mono text-[#a6a39a] gap-2 px-3 text-center">
                   <Radio className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />

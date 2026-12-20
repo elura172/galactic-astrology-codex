@@ -20,6 +20,15 @@ import {
   Play,
   Square,
 } from 'lucide-react'
+import { FACE_COLORS } from '../../constants/palettes'
+import {
+  MANDALA_CENTER_X as CX,
+  MANDALA_CENTER_Y as CY,
+  polar,
+  getSeatPos,
+  clampPan,
+  getVisibleSeams,
+} from './mandalaGeometry'
 
 const ZODIAC_SIGNS = [
   { sign: '♈\uFE0E', name: 'Aries', deg: 0 },
@@ -34,13 +43,6 @@ const ZODIAC_SIGNS = [
   { sign: '♑\uFE0E', name: 'Capricorn', deg: 270 },
   { sign: '♒\uFE0E', name: 'Aquarius', deg: 300 },
   { sign: '♓\uFE0E', name: 'Pisces', deg: 330 },
-]
-
-// Mineral pigments calibrated for high legibility on warm archival paper
-const FACE_COLORS = [
-  '#456d63', '#3f6a82', '#7a5272', '#9e4733', '#996f24',
-  '#3e5c82', '#644a75', '#3e7369', '#944a5a', '#6d6b34',
-  '#4d4069', '#8f671e',
 ]
 
 const CHORD_STYLES = {
@@ -87,29 +89,6 @@ export default function RadialMandala({
   const cancelArpeggioRef = useRef(null)
 
   const isHelio = perspective === 'heliocentric'
-
-  const CX = 430
-  const CY = 430
-
-  const polar = (radius, degrees) => {
-    const rad = (degrees * Math.PI) / 180
-    return {
-      x: CX + Math.cos(rad) * radius,
-      y: CY + Math.sin(rad) * radius,
-    }
-  }
-
-  const getSeatPos = (glyph) => {
-    const group = glyph.groupIndex
-    const within = (glyph.number - 1) % 9
-    if (group < 10) {
-      const row = Math.floor(within / 3)
-      const col = within % 3
-      return polar(238 + row * 37, -90 + group * 36 + (col - 1) * 7.2)
-    }
-    // Axial courts: Nadir (10) or Zenith (11)
-    return polar(group === 10 ? 96 : 158, -90 + within * 40)
-  }
 
   const nineSeams = useMemo(() => collectNineSeams(glyphs), [glyphs])
 
@@ -213,14 +192,6 @@ export default function RadialMandala({
     }, 1100)
   }
 
-  const clampPan = (x, y, currentZoom) => {
-    const limit = 220 * Math.max(1, currentZoom)
-    return {
-      x: Math.max(-limit, Math.min(limit, x)),
-      y: Math.max(-limit, Math.min(limit, y)),
-    }
-  }
-
   const handlePointerDown = (e) => {
     if (e.button !== undefined && e.button !== 0) return
     dragRef.current = {
@@ -292,15 +263,10 @@ export default function RadialMandala({
   const selectedProfile = useMemo(() => seatAcousticProfile(selectedGlyph, groups), [selectedGlyph, groups])
 
   // Determine which seams to draw: all 9 when Nine Seams overlay is active, or the active seat's seam pair if selected
-  const visibleSeams = useMemo(() => {
-    if (showNineSeams) return nineSeams
-    if (selectedGlyph?.seam) {
-      return nineSeams.filter(
-        pair => pair.first.number === selectedGlyph.number || pair.second.number === selectedGlyph.number
-      )
-    }
-    return []
-  }, [showNineSeams, nineSeams, selectedGlyph])
+  const visibleSeams = useMemo(
+    () => getVisibleSeams(nineSeams, showNineSeams, selectedGlyph),
+    [showNineSeams, nineSeams, selectedGlyph]
+  )
 
   return (
     <div
