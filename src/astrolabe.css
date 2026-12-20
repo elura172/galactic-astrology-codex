@@ -1,24 +1,33 @@
 .astrolabe-shell {
-  --paper: #faf8f4;
-  --paper-card: #ffffff;
-  --paper-low: #f3f0ea;
-  --paper-mid: #ece8e0;
-  --ink: #141413;
-  --ink-soft: #343438;
-  --quiet: #5e606e;
-  --rule: #c9c6be;
-  --rule-soft: #dfdcd4;
-  --blue: #0037b0;
-  --blue-hover: #002b8a;
-  --blue-soft: #e9eefb;
-  --blue-border: #b8c8ef;
-  --violet: #5800c0;
-  --violet-soft: #f3ecfc;
-  --coral: #b51d04;
-  --coral-soft: #fdf0ed;
-  --gold: #8f671e;
+  --astral: #090a0a;
+  --astral-surface: #141517;
+  --astral-border: #2b2822;
+  --paper: #e7dfca;
+  --paper-card: #f5f0e3;
+  --paper-low: #dfd6be;
+  --paper-mid: #d5cab0;
+  --ink: #20201d;
+  --ink-soft: #3a3934;
+  --quiet: #595b68;
+  --rule: #bdb49f;
+  --rule-soft: #d2cab6;
+  --gold: #b68b3a;
+  --gold-bright: #c5a049;
+  --gold-ink: #7a5514;
+  --gold-soft: #dfd4ba;
+  --gold-border: #b68b3a;
+  --signal: #7696a8;
+  --signal-ink: #3f6073;
+  --blue: #7a5514;
+  --blue-hover: #5e400c;
+  --blue-soft: #dfd4ba;
+  --blue-border: #b68b3a;
+  --violet: #554668;
+  --violet-soft: #e6e0ec;
+  --coral: #8a3d2b;
+  --coral-soft: #f0dfd9;
   --sage: #166534;
-  --teal: #0e7490;
+  --teal: #3f6073;
   min-height: 100vh;
   color: var(--ink);
   background: var(--paper);
@@ -40,13 +49,13 @@
   top: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: minmax(240px, 1fr) auto minmax(200px, 1fr) auto;
+  grid-template-columns: minmax(260px, 1fr) auto minmax(180px, 1fr) auto;
   align-items: center;
-  gap: 20px;
+  gap: 14px;
   min-height: 82px;
   padding: 12px clamp(16px, 3vw, 40px);
   color: var(--ink);
-  background: rgba(250, 248, 244, .95);
+  background: rgba(231, 223, 202, .95);
   border-bottom: 1px solid var(--rule);
   backdrop-filter: blur(12px);
 }
@@ -57,10 +66,10 @@
   width: 38px;
   height: 38px;
   flex: 0 0 auto;
-  color: var(--blue);
-  border: 1px solid var(--blue);
+  color: var(--gold-ink);
+  border: 1px solid var(--gold);
   border-radius: 50%;
-  background: #fff;
+  background: var(--paper-card);
 }
 .astrolabe-wordmark { min-width: 0; }
 .astrolabe-wordmark h1 {
@@ -74,15 +83,16 @@
 .astrolabe-wordmark p {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   margin: 5px 0 0;
   color: var(--quiet);
-  font: 10px/1.2 'Spline Sans Mono', monospace;
-  letter-spacing: .02em;
+  font: 11px/1.2 'Spline Sans Mono', monospace;
+  letter-spacing: .01em;
   text-transform: uppercase;
+  white-space: nowrap;
 }
-.astrolabe-wordmark p span { color: var(--blue); font-weight: 600; }
-.astrolabe-wordmark p i { width: 3px; height: 3px; background: #a5a7b8; border-radius: 50%; }
+.astrolabe-wordmark p span { color: var(--gold-ink); font-weight: 600; }
+.astrolabe-wordmark p i { width: 3px; height: 3px; background: var(--quiet); border-radius: 50%; }
 
 .astrolabe-lenses {
   display: flex;
@@ -91,7 +101,7 @@
   padding: 4px;
   border: 1px solid var(--rule);
   border-radius: 5px;
-  background: #fff;
+  background: var(--paper-card);
 }
 .astrolabe-lenses button {
   display: flex;
@@ -99,7 +109,7 @@
   gap: 7px;
   min-height: 36px;
   padding: 0 12px;
-  color: #3d404e;
+  color: var(--ink-soft);
   border: 1px solid transparent;
   border-radius: 3px;
   background: transparent;
@@ -107,15 +117,15 @@
   cursor: pointer;
   transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
-.astrolabe-lenses button:hover { color: var(--blue); background: #f6f7fb; }
+.astrolabe-lenses button:hover { color: var(--ink); background: var(--paper-low); }
 .astrolabe-lenses button.is-active {
-  color: var(--blue);
-  border-color: var(--blue-border);
-  background: var(--blue-soft);
-  font-weight: 500;
+  color: var(--ink);
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  font-weight: 600;
 }
-.lens-number { color: #8b8d99; font-size: 9px; }
-.astrolabe-lenses button.is-active .lens-number { color: var(--blue); opacity: .75; }
+.lens-number { color: #595b68; font-size: 11px; }
+.astrolabe-lenses button.is-active .lens-number { color: var(--gold-ink); }
 
 .astrolabe-status {
   display: grid;
@@ -124,16 +134,17 @@
   gap: 4px 10px;
   justify-self: end;
   color: var(--quiet);
-  font: 10px 'Spline Sans Mono', monospace;
+  font: 11px 'Spline Sans Mono', monospace;
 }
 .status-reading {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--blue);
+  color: var(--gold-ink);
+  font-weight: 600;
   text-transform: uppercase;
 }
-.status-mark { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; }
+.status-mark { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; }
 .status-mark.is-busy { background: var(--coral); animation: astrolabe-pulse 1.2s ease-in-out infinite; }
 .status-date { grid-column: 1; white-space: nowrap; }
 .status-frame {
@@ -142,20 +153,21 @@
   grid-row: 1 / span 2;
   align-items: center;
   gap: 5px;
+  min-height: 36px;
   padding: 5px 9px;
   border: 1px solid var(--rule);
   border-radius: 4px;
-  background: #fff;
+  background: var(--paper-card);
   color: var(--ink);
-  font: 10px 'Spline Sans Mono', monospace;
+  font: 11px 'Spline Sans Mono', monospace;
   text-transform: uppercase;
   cursor: pointer;
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 }
 .status-frame:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-  background: var(--blue-soft);
+  border-color: var(--gold-border);
+  color: var(--gold-ink);
+  background: var(--gold-soft);
 }
 
 .astrolabe-sky-button {
@@ -165,19 +177,19 @@
   gap: 8px;
   min-height: 38px;
   padding: 0 14px;
-  color: #ffffff;
-  border: 1px solid var(--blue);
+  color: var(--astral);
+  border: 1px solid var(--gold);
   border-radius: 4px;
-  background: var(--blue);
-  font: 500 11px 'Spline Sans Mono', monospace;
+  background: var(--gold);
+  font: 600 11px 'Spline Sans Mono', monospace;
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
-.astrolabe-sky-button:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+.astrolabe-sky-button:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
 .astrolabe-sky-button.is-active {
   background: var(--ink);
   border-color: var(--ink);
-  color: #faf8f4;
+  color: var(--paper);
 }
 
 .astrolabe-tools {
@@ -191,8 +203,8 @@
   padding: 5px;
   border: 1px solid var(--rule);
   border-radius: 6px;
-  background: rgba(255, 255, 255, .97);
-  box-shadow: 0 6px 24px rgba(20, 20, 19, .10);
+  background: rgba(245, 240, 227, .97);
+  box-shadow: 0 6px 24px rgba(32, 32, 29, .14);
   backdrop-filter: blur(10px);
   transform: translateX(50%);
 }
@@ -202,11 +214,11 @@
   gap: 7px;
   min-height: 36px;
   padding: 0 12px;
-  color: var(--quiet);
+  color: var(--ink-soft);
   border: 1px solid transparent;
   border-radius: 4px;
   background: transparent;
-  font: 10.5px 'Spline Sans Mono', monospace;
+  font: 11px 'Spline Sans Mono', monospace;
   cursor: pointer;
   transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
@@ -215,17 +227,32 @@
   background: var(--paper-low);
 }
 .astrolabe-tools button.is-active {
-  color: var(--blue);
-  border-color: var(--blue-border);
-  background: var(--blue-soft);
-  font-weight: 500;
+  color: var(--ink);
+  border-color: var(--gold-border);
+  background: var(--gold-soft);
+  font-weight: 600;
 }
 
 .astrolabe-shell button:focus-visible,
 .astrolabe-shell a:focus-visible,
-.astrolabe-shell [tabindex]:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
+.astrolabe-shell [tabindex]:focus-visible,
+.astrolabe-shell input:focus-visible,
+.astrolabe-shell select:focus-visible,
+.astrolabe-shell textarea:focus-visible {
+  outline: 2px solid var(--gold-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink);
+}
+
+.chamber-workspace button:focus-visible,
+.chamber-workspace a:focus-visible,
+.chamber-workspace [tabindex]:focus-visible,
+.chamber-workspace input:focus-visible,
+.chamber-workspace select:focus-visible,
+.chamber-workspace textarea:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px var(--astral), 0 0 0 3px var(--paper);
 }
 
 /* Archival SVG seat hover — zero coordinate jump */
@@ -251,25 +278,25 @@
   50% { opacity: .35; }
 }
 
-/* Chamber Workspace */
+/* Chamber Workspace — Dark Astral Chamber */
 .chamber-workspace {
   max-width: 880px;
   margin: 12px auto 40px;
   padding: clamp(24px, 5vw, 56px);
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 4px 20px rgba(20, 20, 19, .04);
+  color: var(--paper);
+  border: 1px solid rgba(182, 139, 58, 0.45);
+  border-radius: 8px;
+  background: var(--astral);
+  box-shadow: 0 20px 50px rgba(9, 10, 10, .28);
 }
 .chamber-meta {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px 18px;
-  color: var(--blue);
-  font: 500 10px 'Spline Sans Mono', monospace;
-  letter-spacing: .06em;
+  color: var(--gold);
+  font: 600 11px 'Spline Sans Mono', monospace;
+  letter-spacing: .08em;
   text-transform: uppercase;
 }
 .chamber-meta i {
@@ -277,36 +304,38 @@
   width: 3px;
   height: 3px;
   margin: 0 7px 2px;
-  background: #a5a7b8;
+  background: var(--gold);
   border-radius: 50%;
 }
 .chamber-workspace > h2 {
   margin: 22px 0 4px;
+  color: var(--paper);
   font: 500 clamp(36px, 6.5vw, 64px)/1.06 'Playfair Display', Georgia, serif;
   letter-spacing: -.03em;
 }
 .chamber-subtitle {
   margin: 0;
-  color: var(--quiet);
+  color: #c9bfb0;
   font: 12px 'Spline Sans Mono', monospace;
 }
 .chamber-workspace blockquote {
   margin: 24px 0;
-  padding: 16px 20px;
-  color: #2c2824;
-  border: 1px solid var(--rule-soft);
-  border-radius: 4px;
-  background: var(--paper);
+  padding: 18px 22px;
+  color: var(--paper);
+  border: 1px solid var(--astral-border);
+  border-radius: 6px;
+  background: var(--astral-surface);
   font: italic 20px/1.55 'Playfair Display', Georgia, serif;
 }
 .chamber-reading {
   margin-top: 28px;
   padding: 22px 0;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
+  border-top: 1px solid var(--astral-border);
+  border-bottom: 1px solid var(--astral-border);
 }
 .chamber-reading header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -314,30 +343,30 @@
 .chamber-reading h3,
 .chamber-note h3 {
   margin: 0;
-  color: var(--blue);
-  font: 500 11px 'Spline Sans Mono', monospace;
+  color: var(--gold);
+  font: 600 11px 'Spline Sans Mono', monospace;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
 .chamber-reading header span {
-  color: var(--quiet);
-  font: 10px 'Spline Sans Mono', monospace;
+  color: #c9bfb0;
+  font: 11px 'Spline Sans Mono', monospace;
   text-transform: uppercase;
 }
 .chamber-reading p {
   max-width: 66ch;
   margin: 16px 0 0;
-  color: var(--ink-soft);
+  color: var(--paper);
   font: 16px/1.75 Alata, Arial, sans-serif;
 }
 .chamber-reading p.chamber-secondary {
   margin-top: 12px;
-  color: var(--quiet);
+  color: #c9bfb0;
   font-size: 14px;
 }
 .chamber-note { margin-top: 26px; }
-.chamber-note > div:first-child { display: flex; align-items: center; gap: 8px; color: var(--violet); }
-.chamber-note h3 { color: var(--violet); }
+.chamber-note > div:first-child { display: flex; align-items: center; gap: 8px; color: var(--gold); }
+.chamber-note h3 { color: var(--gold); }
 .chamber-note textarea {
   display: block;
   width: 100%;
@@ -345,40 +374,44 @@
   margin-top: 12px;
   padding: 12px 14px;
   resize: vertical;
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: #fff;
+  color: var(--paper);
+  border: 1px solid var(--astral-border);
+  border-radius: 6px;
+  background: var(--astral-surface);
   font: 14px/1.6 Alata, Arial, sans-serif;
 }
+.chamber-note textarea::placeholder {
+  color: #a39b8e;
+}
 .chamber-note textarea:focus {
-  border-color: var(--blue);
-  outline: 2px solid rgba(0, 55, 176, .14);
+  border-color: var(--gold);
 }
 .chamber-note-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
-.chamber-note-actions > span { color: var(--quiet); font: 10.5px 'Spline Sans Mono', monospace; }
+.chamber-note-actions > span { color: #c9bfb0; font: 11px 'Spline Sans Mono', monospace; }
 .chamber-note-actions button {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-height: 38px;
-  padding: 0 14px;
-  color: #fff;
-  border: 1px solid var(--blue);
+  padding: 0 16px;
+  color: var(--astral);
+  border: 1px solid var(--gold);
   border-radius: 4px;
-  background: var(--blue);
-  font: 500 10.5px 'Spline Sans Mono', monospace;
+  background: var(--gold);
+  font: 600 11px 'Spline Sans Mono', monospace;
+  letter-spacing: .06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background 140ms ease;
+  transition: background 140ms ease, border-color 140ms ease;
 }
-.chamber-note-actions button:hover { background: var(--blue-hover); }
+.chamber-note-actions button:hover { background: var(--gold-bright); border-color: var(--gold-bright); }
 .chamber-paging {
   display: flex;
   align-items: center;
@@ -386,11 +419,11 @@
   gap: 12px;
   margin-top: 28px;
   padding-top: 16px;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--astral-border);
 }
 .chamber-paging > span {
-  color: var(--quiet);
-  font: 10px 'Spline Sans Mono', monospace;
+  color: #c9bfb0;
+  font: 11px 'Spline Sans Mono', monospace;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -401,18 +434,18 @@
   min-width: 0;
   min-height: 36px;
   padding: 0 12px;
-  color: var(--ink);
-  border: 1px solid var(--rule);
+  color: var(--paper);
+  border: 1px solid var(--astral-border);
   border-radius: 4px;
-  background: var(--paper-low);
-  font: 10.5px 'Spline Sans Mono', monospace;
+  background: var(--astral-surface);
+  font: 11px 'Spline Sans Mono', monospace;
   cursor: pointer;
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 }
 .chamber-paging button:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-  background: var(--blue-soft);
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #1c1b18;
 }
 .chamber-paging button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -431,12 +464,12 @@
   padding: clamp(22px, 3vw, 34px);
   border: 1px solid var(--rule);
   border-radius: 6px;
-  background: #fff;
+  background: var(--paper-card);
 }
 .sky-calibration-kicker {
   margin: 0 0 8px;
-  color: var(--blue);
-  font: 500 10px 'Spline Sans Mono', monospace;
+  color: var(--gold-ink);
+  font: 500 11px 'Spline Sans Mono', monospace;
   letter-spacing: .09em;
   text-transform: uppercase;
 }
@@ -469,7 +502,7 @@
   border-radius: 3px;
   background: var(--violet-soft);
   color: var(--violet);
-  font: 500 10px 'Spline Sans Mono', monospace;
+  font: 500 11px 'Spline Sans Mono', monospace;
   text-transform: uppercase;
 }
 .bearing-time {
@@ -488,7 +521,7 @@
 }
 .bearing-panel dt {
   color: var(--quiet);
-  font: 10px 'Spline Sans Mono', monospace;
+  font: 11px 'Spline Sans Mono', monospace;
   text-transform: uppercase;
 }
 .bearing-panel dd {
@@ -504,8 +537,8 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--blue);
-  font: 500 10px 'Spline Sans Mono', monospace;
+  color: var(--gold-ink);
+  font: 500 11px 'Spline Sans Mono', monospace;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -539,21 +572,21 @@
   .astrolabe-header { position: static; grid-template-columns: minmax(0, 1fr) auto; padding: 11px 12px 9px; }
   .astrolabe-seal { width: 32px; height: 32px; }
   .astrolabe-wordmark h1 { font-size: 15px; }
-  .astrolabe-wordmark p { gap: 5px; font-size: 8.5px; }
-  .astrolabe-sky-button { min-height: 36px; padding: 0 10px; font-size: 10px; }
+  .astrolabe-wordmark p { flex-wrap: wrap; white-space: normal; gap: 4px 6px; font-size: 11px; }
+  .astrolabe-sky-button { min-height: 36px; padding: 0 10px; font-size: 11px; }
   .astrolabe-sky-button svg { display: none; }
   .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 2px; }
-  .astrolabe-lenses button { flex: 1; justify-content: center; gap: 4px; min-width: 0; padding: 0 5px; font-size: 9.5px; }
+  .astrolabe-lenses button { flex: 1 1 auto; justify-content: center; gap: 4px; min-width: 0; padding: 0 6px; font-size: 11px; white-space: nowrap; }
   .lens-number { display: none; }
   .astrolabe-tools { right: 8px; bottom: 8px; left: 8px; justify-content: space-around; transform: none; }
-  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 8.5px; }
-  .astrolabe-shell main { padding: 14px 12px 80px; }
+  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 11px; min-width: 0; }
+  .astrolabe-shell main { padding: 14px 12px 84px; }
   .chamber-workspace { margin: 0 auto 20px; padding: 20px 16px; }
   .chamber-workspace blockquote { font-size: 17px; }
   .chamber-reading p { font-size: 14px; }
   .chamber-paging { gap: 6px; }
-  .chamber-paging button { gap: 4px; padding: 0 8px; font-size: 9px; }
-  .chamber-paging > span { font-size: 9px; }
+  .chamber-paging button { gap: 4px; padding: 0 8px; font-size: 11px; }
+  .chamber-paging > span { font-size: 11px; }
   .sky-calibration { grid-template-columns: 1fr; gap: 14px; margin-top: 0; }
   .sky-calibration-form, .bearing-panel, .daily-sky-panel { padding: 18px; }
 }

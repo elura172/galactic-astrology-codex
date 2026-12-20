@@ -175,19 +175,19 @@ export default function CastingForm({ embedded = false }) {
       className={
         embedded
           ? 'space-y-5'
-          : 'rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-5'
+          : 'rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-5'
       }
     >
       {/* Mode & Perspective Controls */}
       <div className="space-y-2.5">
-        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md border border-[#c9c6be] bg-[#f3f0ea]">
+        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md border border-[var(--rule)] bg-[var(--paper-low)]">
           <button
             type="button"
             onClick={() => setSkyMode('live')}
             className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'live'
-                ? 'bg-[#0037b0] text-white font-medium shadow-xs'
-                : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
+                ? 'bg-[var(--gold-ink)] text-white font-medium shadow-xs'
+                : 'text-[var(--quiet)] hover:text-[var(--ink)] hover:bg-white/70'
             }`}
           >
             Cast Live Sky
@@ -197,8 +197,8 @@ export default function CastingForm({ embedded = false }) {
             onClick={() => setSkyMode('birth')}
             className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'birth'
-                ? 'bg-[#0037b0] text-white font-medium shadow-xs'
-                : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
+                ? 'bg-[var(--gold-ink)] text-white font-medium shadow-xs'
+                : 'text-[var(--quiet)] hover:text-[var(--ink)] hover:bg-white/70'
             }`}
           >
             Cast Natal Chart
@@ -206,19 +206,19 @@ export default function CastingForm({ embedded = false }) {
         </div>
 
         {/* Celestial Frame Selector */}
-        <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-md border border-[#dfdcd4] bg-[#faf8f4]">
-          <span className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5">
-            <Orbit className="w-3.5 h-3.5 text-[#5800c0]" />
+        <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-md border border-[var(--rule-soft)] bg-[var(--paper)]">
+          <span className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider flex items-center gap-1.5">
+            <Orbit className="w-3.5 h-3.5 text-[var(--violet)]" />
             Reference Frame
           </span>
-          <div className="inline-flex items-center gap-1 p-0.5 rounded border border-[#c9c6be] bg-white">
+          <div className="inline-flex items-center gap-1 p-0.5 rounded border border-[var(--rule)] bg-white">
             <button
               type="button"
               onClick={() => setPerspective('geocentric')}
               className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'geocentric'
-                  ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
-                  : 'text-[#5e606e] hover:text-[#141413]'
+                  ? 'bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
+                  : 'text-[var(--quiet)] hover:text-[var(--ink)]'
               }`}
             >
               ⊕ Earth
@@ -228,8 +228,8 @@ export default function CastingForm({ embedded = false }) {
               onClick={() => setPerspective('heliocentric')}
               className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'heliocentric'
-                  ? 'bg-[#f3ecfc] text-[#5800c0] font-semibold'
-                  : 'text-[#5e606e] hover:text-[#141413]'
+                  ? 'bg-[var(--violet-soft)] text-[var(--violet)] font-semibold'
+                  : 'text-[var(--quiet)] hover:text-[var(--ink)]'
               }`}
             >
               ☉ Solar
@@ -245,9 +245,9 @@ export default function CastingForm({ embedded = false }) {
             <div>
               <label
                 htmlFor="casting-birth-date"
-                className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+                className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
               >
-                <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
+                <Calendar className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                 Birth Date
               </label>
               <input
@@ -256,7 +256,7 @@ export default function CastingForm({ embedded = false }) {
                 required
                 value={momentDate}
                 onChange={(e) => setMomentDate(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] hover:border-[#8f92a3] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors"
               />
             </div>
 
@@ -264,15 +264,15 @@ export default function CastingForm({ embedded = false }) {
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="casting-local-time"
-                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5"
+                  className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider flex items-center gap-1.5"
                 >
-                  <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
+                  <Clock className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                   Local Time
                 </label>
                 <button
                   type="button"
                   onClick={setNow}
-                  className="text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
+                  className="text-[11px] font-mono text-[var(--gold-ink)] hover:underline cursor-pointer"
                 >
                   Set Now
                 </button>
@@ -283,7 +283,7 @@ export default function CastingForm({ embedded = false }) {
                 disabled={isUnknownTime}
                 value={isUnknownTime ? '12:00' : momentTime}
                 onChange={(e) => setMomentTime(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] hover:border-[#8f92a3] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 disabled:bg-[var(--paper-low)] disabled:text-[var(--quiet)] disabled:cursor-not-allowed transition-colors"
               />
             </div>
           </div>
@@ -292,7 +292,7 @@ export default function CastingForm({ embedded = false }) {
           <div>
             <label
               htmlFor="casting-time-confidence"
-              className="block text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5"
+              className="block text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5"
             >
               Time Confidence
             </label>
@@ -300,7 +300,7 @@ export default function CastingForm({ embedded = false }) {
               id="casting-time-confidence"
               value={birthParams.confidence}
               onChange={(e) => setBirthParams(prev => ({ ...prev, confidence: e.target.value }))}
-              className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
+              className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] hover:border-[#8f92a3] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors cursor-pointer"
             >
               <option value="exact">Exact · House angles included</option>
               <option value="approximate">Approximate · Angles marked provisional</option>
@@ -312,9 +312,9 @@ export default function CastingForm({ embedded = false }) {
           <div className="relative" ref={dropdownRef}>
             <label
               htmlFor="casting-birthplace-city"
-              className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+              className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
             >
-              <MapPin className="w-3.5 h-3.5 text-[#0037b0]" />
+              <MapPin className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
               Birthplace / City
             </label>
             <div className="relative">
@@ -333,11 +333,11 @@ export default function CastingForm({ embedded = false }) {
                   setCityQuery(e.target.value)
                 }}
                 onKeyDown={handleCityKeyDown}
-                className="w-full min-h-[42px] pl-3 pr-9 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full min-h-[42px] pl-3 pr-9 py-2 rounded-md border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] placeholder:text-[#595b68] hover:border-[#8f92a3] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors"
               />
 
               {isSearchingCities ? (
-                <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-[#0037b0] pointer-events-none" />
+                <Loader2 className="w-4 h-4 animate-spin absolute right-3 top-1/2 -translate-y-1/2 text-[var(--gold-ink)] pointer-events-none" />
               ) : cityQuery ? (
                 <button
                   type="button"
@@ -348,7 +348,7 @@ export default function CastingForm({ embedded = false }) {
                     setDropdownOpen(false)
                   }}
                   aria-label="Clear city search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[var(--quiet)] hover:text-[var(--ink)] hover:bg-[var(--paper-low)] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -359,7 +359,7 @@ export default function CastingForm({ embedded = false }) {
                 <div
                   id="casting-city-listbox"
                   role="listbox"
-                  className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-md border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-56 overflow-y-auto divide-y divide-[#ece8e0]"
+                  className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded-md border border-[var(--rule)] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-56 overflow-y-auto divide-y divide-[#ece8e0]"
                 >
                   {citySuggestions.length > 0 ? (
                     citySuggestions.map((city, idx) => {
@@ -374,21 +374,21 @@ export default function CastingForm({ embedded = false }) {
                           onClick={() => handleSelectCity(city)}
                           className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 text-xs font-mono transition-colors cursor-pointer ${
                             isActive
-                              ? 'bg-[#e9eefb] text-[#0037b0]'
-                              : 'bg-white text-[#141413] hover:bg-[#faf8f4]'
+                              ? 'bg-[var(--gold-soft)] text-[var(--gold-ink)]'
+                              : 'bg-white text-[var(--ink)] hover:bg-[var(--paper)]'
                           }`}
                         >
                           <span className="font-medium truncate">
                             {city.displayName || city.name}
                           </span>
-                          <span className={`text-[10.5px] shrink-0 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}>
+                          <span className={`text-[11px] shrink-0 ${isActive ? 'text-[var(--gold-ink)]' : 'text-[var(--quiet)]'}`}>
                             {city.timezone}
                           </span>
                         </button>
                       )
                     })
                   ) : (
-                    <div className="px-3.5 py-3 text-xs font-mono text-[#5e606e]">
+                    <div className="px-3.5 py-3 text-xs font-mono text-[var(--quiet)]">
                       {isSearchingCities ? 'Searching observatories…' : 'No matching city found.'}
                     </div>
                   )}
@@ -413,7 +413,7 @@ export default function CastingForm({ embedded = false }) {
         <button
           type="submit"
           disabled={isCalculating}
-          className="w-full min-h-[44px] py-3 px-4 rounded-md bg-[#0037b0] hover:bg-[#002b8a] active:bg-[#002270] text-white font-mono text-xs font-medium tracking-wider uppercase transition-colors disabled:opacity-60 disabled:cursor-wait flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full min-h-[44px] py-3 px-4 rounded-md bg-[var(--gold-ink)] hover:bg-[var(--blue-hover)] active:bg-[#002270] text-white font-mono text-xs font-medium tracking-wider uppercase transition-colors disabled:opacity-60 disabled:cursor-wait flex items-center justify-center gap-2 cursor-pointer"
         >
           {isCalculating ? (
             <>
@@ -429,7 +429,7 @@ export default function CastingForm({ embedded = false }) {
         </button>
 
         {progressMsg && (
-          <p className="text-[11px] font-mono text-[#5e606e] text-center" role="status" aria-live="polite">
+          <p className="text-[11px] font-mono text-[var(--quiet)] text-center" role="status" aria-live="polite">
             {progressMsg}
           </p>
         )}
