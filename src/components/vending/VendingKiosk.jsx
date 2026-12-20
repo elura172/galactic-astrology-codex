@@ -373,18 +373,21 @@ export default function VendingKiosk() {
       return
     }
     let cancelled = false
+    const controller = new AbortController()
     const trimmed = cityQuery.trim()
-    setCitySuggestions(searchOfflineCities(trimmed, { limit: 6 }))
+    setCitySuggestions(searchOfflineCities(trimmed, 6))
     const timer = setTimeout(async () => {
       try {
-        const results = await searchCities(trimmed, { limit: 6 })
+        const results = await searchCities(trimmed, { limit: 6, signal: controller.signal })
         if (!cancelled && results?.length) setCitySuggestions(results)
-      } catch {
+      } catch (error) {
+        if (cancelled || error?.name === 'AbortError') return
         // Offline suggestions already shown
       }
     }, 220)
     return () => {
       cancelled = true
+      controller.abort()
       clearTimeout(timer)
     }
   }, [cityQuery, dropdownOpen])

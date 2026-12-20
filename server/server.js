@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
 import { runStage2Alchemist } from './ai-alchemist.js'
 
@@ -9,6 +10,11 @@ const cacheDirectory = new URL('../.cache/ephemeris/', import.meta.url)
 const geocodeCacheDirectory = new URL('../.cache/geocode/', import.meta.url)
 await mkdir(cacheDirectory, { recursive: true })
 await mkdir(geocodeCacheDirectory, { recursive: true })
+
+const GEOCODE_CACHE_TTL_MS = 60 * 60 * 1000
+const GEOCODE_MAX_RETRIES = 2
+const GEOCODE_RETRY_DELAYS_MS = [200, 400]
+const GEOCODE_UPSTREAM_TIMEOUT_MS = 2500
 
 function json(response, status, body) {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -19,17 +25,72 @@ function geocodeCacheKey(query) {
   return query.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '_').slice(0, 60)
 }
 
-async function geocodeCity(query) {
+function isRetryableGeocodeStatus(status) {
+  return status === 429 || status >= 500
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
+export async function geocodeCity(
+  query,
+  {
+    cacheDir = geocodeCacheDirectory.pathname,
+    fetcher = fetch,
+    ttlMs = GEOCODE_CACHE_TTL_MS,
+    retryDelaysMs = GEOCODE_RETRY_DELAYS_MS,
+    timeoutMs = GEOCODE_UPSTREAM_TIMEOUT_MS,
+    now = () => Date.now(),
+  } = {}
+) {
   const safeKey = geocodeCacheKey(query)
-  const path = join(geocodeCacheDirectory.pathname, `${safeKey}.json`)
+  const path = join(cacheDir, `${safeKey}.json`)
   try {
-    return JSON.parse(await readFile(path, 'utf8'))
+    const cached = JSON.parse(await readFile(path, 'utf8'))
+    if (
+      cached &&
+      !Array.isArray(cached) &&
+      Array.isArray(cached.results) &&
+      cached.results.length > 0 &&
+      typeof cached.expiresAt === 'number' &&
+      cached.expiresAt > now()
+    ) {
+      return cached.results
+    }
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error
+    if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
   }
+
   const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=10&language=en&format=json`
-  const upstream = await fetch(url, { signal: AbortSignal.timeout(6000) })
-  if (!upstream.ok) throw new Error(`Geocoding failed with HTTP ${upstream.status}`)
+  let upstream = null
+  let lastError = null
+
+  for (let attempt = 0; attempt <= GEOCODE_MAX_RETRIES; attempt += 1) {
+    try {
+      const response = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) })
+      if (response.ok) {
+        upstream = response
+        break
+      }
+      lastError = new Error(`Geocoding failed with HTTP ${response.status}`)
+      if (!isRetryableGeocodeStatus(response.status) || attempt === GEOCODE_MAX_RETRIES) {
+        throw lastError
+      }
+    } catch (error) {
+      lastError = error
+      if (attempt === GEOCODE_MAX_RETRIES) throw lastError
+      if (error?.message?.startsWith('Geocoding failed with HTTP ')) {
+        const status = Number(error.message.match(/HTTP (\d+)/)?.[1])
+        if (Number.isFinite(status) && !isRetryableGeocodeStatus(status)) throw error
+      }
+    }
+    const delay = retryDelaysMs[attempt] ?? retryDelaysMs[retryDelaysMs.length - 1] ?? 0
+    if (delay > 0) await sleep(delay)
+  }
+
+  if (!upstream) throw lastError || new Error('Geocoding unavailable.')
+
   const data = await upstream.json()
   const results = (data.results || []).map(item => ({
     id: item.id,
@@ -43,7 +104,15 @@ async function geocodeCity(query) {
     countryCode: item.country_code || '',
     displayName: [item.name, item.admin1 && item.admin1 !== item.name ? item.admin1 : null, item.country].filter(Boolean).join(', '),
   }))
-  await writeFile(path, JSON.stringify(results), { mode: 0o600 })
+
+  if (results.length > 0) {
+    const cachedAt = now()
+    await writeFile(
+      path,
+      JSON.stringify({ cachedAt, expiresAt: cachedAt + ttlMs, results }),
+      { mode: 0o600 }
+    )
+  }
   return results
 }
 
@@ -87,39 +156,45 @@ async function placement(body, timestamp, center = 'geocentric') {
   return result
 }
 
-createServer(async (request, response) => {
-  const parsedUrl = new URL(request.url, `http://127.0.0.1:${port}`)
-  if (request.method === 'GET' && parsedUrl.pathname === '/health') return json(response, 200, { ok: true, service: 'codex-ephemeris' })
-  if (request.method === 'GET' && parsedUrl.pathname === '/api/geocode') {
-    const query = (parsedUrl.searchParams.get('q') || parsedUrl.searchParams.get('name') || '').trim()
-    if (query.length < 2) return json(response, 200, { query, results: [] })
-    if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
-    try {
-      const results = await geocodeCity(query)
-      return json(response, 200, { query, results })
-    } catch (error) {
-      return json(response, 200, { query, results: [], error: error.message })
+export function createAppServer({ geocode = geocodeCity } = {}) {
+  return createServer(async (request, response) => {
+    const parsedUrl = new URL(request.url, `http://127.0.0.1:${port}`)
+    if (request.method === 'GET' && parsedUrl.pathname === '/health') return json(response, 200, { ok: true, service: 'codex-ephemeris' })
+    if (request.method === 'GET' && parsedUrl.pathname === '/api/geocode') {
+      const query = (parsedUrl.searchParams.get('q') || parsedUrl.searchParams.get('name') || '').trim()
+      if (query.length < 2) return json(response, 200, { query, results: [] })
+      if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
+      try {
+        const results = await geocode(query)
+        return json(response, 200, { query, results })
+      } catch (error) {
+        return json(response, 502, { query, results: [], error: error.message || 'Geocoding unavailable.' })
+      }
     }
-  }
-  if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
-    try {
-      const body = await requestBody(request)
-      const result = await runStage2Alchemist({
-        packet: body.packet || body,
-        preferredEngine: body.preferredEngine || 'auto',
-        bypassCache: Boolean(body.bypassCache),
-      })
-      return json(response, 200, result)
-    } catch (error) {
-      return json(response, 500, { ok: false, error: error.message })
+    if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
+      try {
+        const body = await requestBody(request)
+        const result = await runStage2Alchemist({
+          packet: body.packet || body,
+          preferredEngine: body.preferredEngine || 'auto',
+          bypassCache: Boolean(body.bypassCache),
+        })
+        return json(response, 200, result)
+      } catch (error) {
+        return json(response, 500, { ok: false, error: error.message })
+      }
     }
-  }
-  if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
-  try {
-    const input = validate(await requestBody(request))
-    const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
-    return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
-  } catch (error) {
-    return json(response, 400, { error: error.message })
-  }
-}).listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
+    if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
+    try {
+      const input = validate(await requestBody(request))
+      const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
+      return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
+    } catch (error) {
+      return json(response, 400, { error: error.message })
+    }
+  })
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  createAppServer().listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
+}

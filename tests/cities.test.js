@@ -75,3 +75,102 @@ test('searchCities handles offline fallback and remote merging', async () => {
   assert.equal(results[0].name, 'Kyoto')
   assert.equal(results[0].timezone, 'Asia/Tokyo')
 })
+
+test('searchOfflineCities accepts numeric limits, { limit } options objects, and falls back to 8 for invalid limits', () => {
+  const numericLondon = searchOfflineCities('London', 6)
+  const optionsLondon = searchOfflineCities('London', { limit: 6 })
+  assert.ok(numericLondon.length >= 1)
+  assert.equal(numericLondon[0].name, 'London')
+  assert.deepEqual(optionsLondon, numericLondon)
+
+  const capped = searchOfflineCities('a', 3)
+  assert.deepEqual(capped, [])
+
+  const cappedValid = searchOfflineCities('an', 3)
+  assert.equal(cappedValid.length, 3)
+
+  const cappedOptions = searchOfflineCities('an', { limit: 3 })
+  assert.equal(cappedOptions.length, 3)
+
+  const invalidLimit = searchOfflineCities('an', { limit: -5 })
+  assert.equal(invalidLimit.length, 8)
+
+  const invalidNumber = searchOfflineCities('an', 'not-a-number')
+  assert.equal(invalidNumber.length, 8)
+})
+
+test('searchOfflineCities folds Unicode diacritics for international queries', () => {
+  const cases = [
+    ['Bogotá', 'Bogota'],
+    ['Zürich', 'Zurich'],
+    ['Montréal', 'Montreal'],
+    ['São Paulo', 'Sao Paulo'],
+  ]
+
+  for (const [query, expectedName] of cases) {
+    const results = searchOfflineCities(query, 6)
+    assert.ok(results.length >= 1, `expected offline match for ${query}`)
+    assert.equal(results[0].name, expectedName)
+  }
+
+  // Also matches accented admin1/country fields when queried with ASCII
+  const ileDeFrance = searchOfflineCities('Ile-de-France', 6)
+  assert.ok(ileDeFrance.some(city => city.name === 'Paris'))
+})
+
+test('searchCities aborts stalled requests on client timeout and returns offline matches', async () => {
+  let receivedSignal = null
+  const stalledFetcher = (_url, { signal }) => {
+    receivedSignal = signal
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => {
+        const err = new Error('Aborted')
+        err.name = 'AbortError'
+        reject(err)
+      })
+    })
+  }
+
+  const start = Date.now()
+  const results = await searchCities('London', {
+    fetcher: stalledFetcher,
+    apiEndpoint: 'http://test/api/geocode',
+    limit: 6,
+    timeoutMs: 60,
+  })
+  const elapsed = Date.now() - start
+
+  assert.ok(receivedSignal?.aborted, 'stalled fetch signal should be aborted on timeout')
+  assert.ok(elapsed < 1000, `expected timeout fallback quickly, took ${elapsed}ms`)
+  assert.ok(results.length >= 1)
+  assert.equal(results[0].name, 'London')
+})
+
+test('searchCities re-throws caller-triggered AbortError both pre-aborted and mid-flight', async () => {
+  const preAborted = new AbortController()
+  preAborted.abort()
+
+  await assert.rejects(
+    () => searchCities('London', { signal: preAborted.signal, fetcher: async () => { throw new Error('should not fetch') } }),
+    error => error.name === 'AbortError'
+  )
+
+  const midFlight = new AbortController()
+  let innerAborted = false
+  const hangingFetcher = (_url, { signal }) =>
+    new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => {
+        innerAborted = true
+        const err = new Error('Aborted by caller')
+        err.name = 'AbortError'
+        reject(err)
+      })
+    })
+
+  setTimeout(() => midFlight.abort(), 25)
+  await assert.rejects(
+    () => searchCities('London', { signal: midFlight.signal, fetcher: hangingFetcher, timeoutMs: 3500 }),
+    error => error.name === 'AbortError'
+  )
+  assert.ok(innerAborted, 'caller abort should propagate to fetcher signal')
+})
