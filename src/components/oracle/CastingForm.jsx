@@ -206,7 +206,7 @@ export default function CastingForm({ embedded = false }) {
         </div>
 
         {/* Celestial Frame Selector */}
-        <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-md border border-[#dfdcd4] bg-[#faf8f4]">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md border border-[#dfdcd4] bg-[#faf8f4]">
           <span className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5">
             <Orbit className="w-3.5 h-3.5 text-[#5800c0]" />
             Reference Frame
@@ -242,7 +242,7 @@ export default function CastingForm({ embedded = false }) {
         <div className="space-y-4">
           {/* Birth Date & Time */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="casting-birth-date"
                 className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
@@ -256,11 +256,11 @@ export default function CastingForm({ embedded = false }) {
                 required
                 value={momentDate}
                 onChange={(e) => setMomentDate(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full max-w-full min-w-0 min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
             </div>
 
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="casting-local-time"
@@ -283,7 +283,7 @@ export default function CastingForm({ embedded = false }) {
                 disabled={isUnknownTime}
                 value={isUnknownTime ? '12:00' : momentTime}
                 onChange={(e) => setMomentTime(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
+                className="w-full max-w-full min-w-0 min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
               />
             </div>
           </div>
@@ -397,7 +397,7 @@ export default function CastingForm({ embedded = false }) {
             </div>
 
             {birthParams.placeResolved && (
-              <p className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#eef7f1] border border-[#b9dfc7] text-[11px] font-mono text-[#166534]">
+              <p className="mt-2 inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded bg-[#eef7f1] border border-[#b9dfc7] text-[11px] font-mono text-[#166534]">
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">
                   {birthParams.placeResolved.displayName || birthParams.placeResolved.name} ({birthParams.placeResolved.timezone})

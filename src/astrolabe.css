@@ -536,18 +536,18 @@
   .astrolabe-status { display: none; }
 }
 @media (max-width: 600px) {
-  .astrolabe-header { position: static; grid-template-columns: minmax(0, 1fr) auto; padding: 11px 12px 9px; }
+  .astrolabe-header { position: static; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 11px 12px 9px; }
   .astrolabe-seal { width: 32px; height: 32px; }
   .astrolabe-wordmark h1 { font-size: 15px; }
-  .astrolabe-wordmark p { gap: 5px; font-size: 8.5px; }
-  .astrolabe-sky-button { min-height: 36px; padding: 0 10px; font-size: 10px; }
+  .astrolabe-wordmark p { gap: 5px; font-size: 8.5px; flex-wrap: wrap; }
+  .astrolabe-sky-button { min-height: 36px; padding: 0 10px; font-size: 10px; white-space: nowrap; }
   .astrolabe-sky-button svg { display: none; }
-  .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 2px; }
-  .astrolabe-lenses button { flex: 1; justify-content: center; gap: 4px; min-width: 0; padding: 0 5px; font-size: 9.5px; }
+  .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 2px; min-width: 0; }
+  .astrolabe-lenses button { flex: 1; justify-content: center; gap: 4px; min-width: 0; padding: 0 4px; font-size: 9.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lens-number { display: none; }
-  .astrolabe-tools { right: 8px; bottom: 8px; left: 8px; justify-content: space-around; transform: none; }
-  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 8.5px; }
-  .astrolabe-shell main { padding: 14px 12px 80px; }
+  .astrolabe-tools { right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); left: 8px; justify-content: space-around; transform: none; }
+  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; min-height: 44px; padding: 4px 2px; font-size: 8.5px; white-space: nowrap; }
+  .astrolabe-shell main { padding: 14px 12px calc(88px + env(safe-area-inset-bottom, 0px)); }
   .chamber-workspace { margin: 0 auto 20px; padding: 20px 16px; }
   .chamber-workspace blockquote { font-size: 17px; }
   .chamber-reading p { font-size: 14px; }

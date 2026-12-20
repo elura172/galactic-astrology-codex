@@ -3,10 +3,23 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { runStage2Alchemist } from './server/ai-alchemist.js'
 
+function phoneRedirectMiddleware(req, res, next) {
+  const url = req.url || ''
+  if (url === '/phone' || url === '/phone/' || url.startsWith('/phone?') || url.startsWith('/phone/?')) {
+    const queryIndex = url.indexOf('?')
+    const destination = queryIndex >= 0 ? `/${url.slice(queryIndex)}` : '/'
+    res.writeHead(302, { Location: destination })
+    res.end()
+    return
+  }
+  next()
+}
+
 function codexHybridApiPlugin() {
   return {
     name: 'codex-hybrid-api',
     configureServer(server) {
+      server.middlewares.use(phoneRedirectMiddleware)
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/synthesize')) {
           return next()
@@ -39,6 +52,9 @@ function codexHybridApiPlugin() {
           res.end(JSON.stringify({ ok: false, error: err.message }))
         }
       })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(phoneRedirectMiddleware)
     },
   }
 }

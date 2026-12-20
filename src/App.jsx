@@ -25,7 +25,7 @@ function MainContent() {
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
           <div className="flex flex-col lg:flex-row items-start gap-6">
-            <div className="w-full lg:flex-1">
+            <div className="w-full min-w-0 lg:flex-1">
               <RadialMandala
                 showChords={false}
                 onSeatSelect={() => setShowInspector(true)}
@@ -34,7 +34,7 @@ function MainContent() {
               />
             </div>
             {showInspector && (
-              <div className="w-full lg:w-96 shrink-0">
+              <div className="w-full min-w-0 lg:w-96 shrink-0">
                 <SeatInspector onClose={() => setShowInspector(false)} />
               </div>
             )}
@@ -43,17 +43,17 @@ function MainContent() {
 
         {activeTab === 'chords' && (
           <div className="flex flex-col lg:flex-row items-start gap-6">
-            <div className="w-full lg:flex-1">
+            <div className="w-full min-w-0 lg:flex-1">
               <RadialMandala showChords />
             </div>
-            <div className="w-full lg:w-96 shrink-0">
+            <div className="w-full min-w-0 lg:w-96 shrink-0">
               <SeatInspector />
             </div>
           </div>
         )}
 
         {activeTab === 'chamber' && (
-          <div className="mx-auto w-full max-w-4xl">
+          <div className="mx-auto w-full max-w-4xl min-w-0">
             <ChamberWorkspace />
           </div>
         )}
@@ -61,10 +61,10 @@ function MainContent() {
         {/* 2. Oracle Reading Realm */}
         {activeTab === 'reading' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+            <div className="min-w-0 lg:col-span-4 lg:sticky lg:top-24 space-y-4">
               <CastingForm />
             </div>
-            <div className="lg:col-span-8">
+            <div className="min-w-0 lg:col-span-8">
               <ReadingFolio />
             </div>
           </div>

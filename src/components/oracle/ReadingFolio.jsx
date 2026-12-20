@@ -82,7 +82,7 @@ export default function ReadingFolio() {
   return (
     <div className="space-y-4">
       {/* Folio Banner */}
-      <div className="p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
+      <div className="p-4 sm:p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
@@ -110,7 +110,7 @@ export default function ReadingFolio() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
@@ -484,7 +484,7 @@ export default function ReadingFolio() {
               {populatedCourts.length > 0 ? (
                 populatedCourts.map((court) => (
                   <div key={court.body.command} className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                    <div className="flex items-center justify-between text-xs font-mono text-[#0037b0] border-b border-[#dfdcd4] pb-2 mb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-mono text-[#0037b0] border-b border-[#dfdcd4] pb-2 mb-2.5">
                       <span className="font-semibold">
                         {court.body.symbol} {court.body.name}’s Court ({zodiacLabel(court.planet.longitude)})
                       </span>
@@ -542,11 +542,11 @@ export default function ReadingFolio() {
 
           {openSections.cluster && (
             <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <span className="text-[#5e606e]">Cluster Anchor:</span>
                 <span className="text-[#0037b0] font-semibold">{zodiacLabel(cluster.center)}</span>
               </div>
-              <div className="flex items-center justify-between text-xs font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <span className="text-[#5e606e]">Cluster Span:</span>
                 <span className="text-[#141413]">
                   {cluster.span.toFixed(2)}° across {cluster.members.length} bodies
