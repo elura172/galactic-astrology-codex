@@ -52,6 +52,45 @@ export function cacheKey(command, timestamp, frame = 'geocentric') {
   return createHash('sha256').update(`${command}|${new Date(timestamp).toISOString()}|${centerCode}|31`).digest('hex')
 }
 
+export const DEFAULT_HORIZONS_CONCURRENCY = 6
+export const MAX_HORIZONS_CONCURRENCY = 8
+
+export function resolveHorizonsConcurrency(value = process.env.HORIZONS_CONCURRENCY) {
+  const parsed = Number.parseInt(value, 10)
+  if (!Number.isFinite(parsed) || parsed < 1) return DEFAULT_HORIZONS_CONCURRENCY
+  return Math.min(parsed, MAX_HORIZONS_CONCURRENCY)
+}
+
+export async function fetchHorizonsWithRetry(url, {
+  fetcher = fetch,
+  attempts = 3,
+  baseDelayMs = 500,
+  timeoutMs = 20000,
+  sleep = ms => new Promise(resolve => setTimeout(resolve, ms)),
+} = {}) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt) await sleep(baseDelayMs * 2 ** (attempt - 1))
+    const response = await fetcher(url, { signal: AbortSignal.timeout(timeoutMs) })
+    if (response.ok) return response.json()
+    if (response.status !== 429 && response.status < 500) {
+      throw new Error(`Horizons request failed with HTTP ${response.status}.`)
+    }
+    if (attempt === attempts - 1) {
+      throw new Error(`Horizons is unavailable (HTTP ${response.status}).`)
+    }
+  }
+}
+
+export function dedupeInFlight(inFlightMap, key, factory) {
+  const existing = inFlightMap.get(key)
+  if (existing) return existing
+  const promise = Promise.resolve().then(factory).finally(() => {
+    if (inFlightMap.get(key) === promise) inFlightMap.delete(key)
+  })
+  inFlightMap.set(key, promise)
+  return promise
+}
+
 export async function mapConcurrent(items, limit, operation) {
   const output = new Array(items.length)
   let cursor = 0

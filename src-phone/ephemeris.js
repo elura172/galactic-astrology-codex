@@ -33,19 +33,56 @@ export function uniqueBodies(glyphs) {
   })
   return [...byCommand.values()]
 }
+const DEFAULT_PHONE_BATCH_CONCURRENCY = 4
+const PHONE_CACHE_LIMIT = 2000
+const phonePlacementCaches = new WeakMap()
+
+function getPhonePlacementCache(fetcher) {
+  let cache = phonePlacementCaches.get(fetcher)
+  if (!cache) {
+    cache = new Map()
+    phonePlacementCaches.set(fetcher, cache)
+  }
+  return cache
+}
+
+function normalizePhoneTimestamp(timestamp) {
+  const date = new Date(timestamp)
+  return Number.isFinite(date.getTime()) ? date.toISOString() : String(timestamp)
+}
+
+function phoneCacheKey(command, isoTimestamp, frame) {
+  return `${command}|${isoTimestamp}|${frame}`
+}
+
+function storePhonePlacement(cache, key, placement) {
+  if (cache.has(key)) cache.delete(key)
+  else if (cache.size >= PHONE_CACHE_LIMIT) cache.delete(cache.keys().next().value)
+  cache.set(key, placement)
+}
+
+function combinedBatchSignal(signal) {
+  const timeout = AbortSignal.timeout(30000)
+  if (!signal) return timeout
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeout])
+  return signal
+}
+
 // One batch of twelve failing used to discard every real placement and quietly
 // substitute fixtures — a whole reading of illustrative numbers, announced only
 // by one sentence in the note. A cold service, a Horizons hiccup or a rate limit
 // is a reason to wait and ask again, not to abandon the sky.
-async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', attempts = 3) {
+async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', attempts = 3, signal) {
   let last
   for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
     if (attempt) await new Promise(resolve => setTimeout(resolve, 400 * 2 ** (attempt - 1)))
+    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
     try {
       const res = await fetch(endpoint, {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ timestamp, bodies: batch, frame }),
-        signal: AbortSignal.timeout(30000),
+        signal: combinedBatchSignal(signal),
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok) return data
@@ -56,7 +93,7 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
       error.final = res.status !== 429 && res.status !== 408 && res.status < 500
       throw error
     } catch (error) {
-      if (error.final) throw error
+      if (error.final || (signal?.aborted && error.name === 'AbortError')) throw error
       last = error
     }
   }
@@ -64,21 +101,78 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
 }
 
 // `onProgress` matters more than it looks: a reading is 96 bodies in twelve
-// round trips, and on a cold service that is 10-20 seconds. Without it the
-// service path reports nothing at all while it works — the direct path had
-// progress, the one actually used did not.
-export async function fetchGlyphLongitudes(glyphs, timestamp, endpoint, onProgress = () => {}, frame = 'heliocentric') {
+// round trips, and on a cold service that is 10-20 seconds. Running bounded
+// parallel batches after an initial probe collapses the waterfall while keeping
+// progress smooth and failing fast on refused requests.
+export async function fetchGlyphLongitudes(glyphs, timestamp, endpoint, onProgress = () => {}, frame = 'heliocentric', options = {}) {
+  const { concurrency = DEFAULT_PHONE_BATCH_CONCURRENCY, signal, batchSize = 8 } = options
+  if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
+
   const bodies = uniqueBodies(glyphs)
+  const isoTimestamp = normalizePhoneTimestamp(timestamp)
+  const cache = getPhonePlacementCache(globalThis.fetch)
+  const cachedByCommand = new Map()
+  const uncachedBodies = []
+
+  for (const body of bodies) {
+    const cached = cache.get(phoneCacheKey(body.command, isoTimestamp, frame))
+    if (cached) cachedByCommand.set(body.command, { ...cached })
+    else uncachedBodies.push(body)
+  }
+
+  onProgress({ completed: cachedByCommand.size, total: bodies.length })
+
+  const fetchedByCommand = new Map()
+  if (uncachedBodies.length > 0) {
+    const batches = []
+    for (let i = 0; i < uncachedBodies.length; i += batchSize) {
+      batches.push(uncachedBodies.slice(i, i + batchSize))
+    }
+
+    let completed = cachedByCommand.size
+    const recordBatch = data => {
+      const received = data.placements || []
+      received.forEach(p => {
+        const entry = { command: p.command, name: p.name, longitude: p.longitude, latitude: p.latitude }
+        fetchedByCommand.set(p.command, entry)
+        storePhonePlacement(cache, phoneCacheKey(p.command, isoTimestamp, frame), entry)
+      })
+      completed += received.length
+      onProgress({ completed, total: bodies.length })
+    }
+
+    // Probe the first batch before fanning out so a 4xx refusal fails in one request.
+    recordBatch(await fetchBatch(endpoint, timestamp, batches[0], frame, 3, signal))
+
+    const remaining = batches.slice(1)
+    if (remaining.length > 0) {
+      let cursor = 0
+      let failed = false
+      const workerCount = Math.min(Math.max(1, Math.floor(concurrency)), remaining.length)
+      async function worker() {
+        while (cursor < remaining.length) {
+          if (failed) return
+          if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
+          const batch = remaining[cursor++]
+          try {
+            recordBatch(await fetchBatch(endpoint, timestamp, batch, frame, 3, signal))
+          } catch (error) {
+            failed = true
+            throw error
+          }
+        }
+      }
+      await Promise.all(Array.from({ length: workerCount }, worker))
+    }
+  }
+
   const lonByName = new Map()
   const placements = []
-  onProgress({ completed: 0, total: bodies.length })
-  for (let i = 0; i < bodies.length; i += 8) {
-    const data = await fetchBatch(endpoint, timestamp, bodies.slice(i, i + 8), frame)
-    data.placements.forEach(p => {
-      if (!lonByName.has(p.name)) lonByName.set(p.name, p.longitude)
-      placements.push({ command: p.command, name: p.name, longitude: p.longitude, latitude: p.latitude })
-    })
-    onProgress({ completed: placements.length, total: bodies.length })
+  for (const body of bodies) {
+    const p = cachedByCommand.get(body.command) ?? fetchedByCommand.get(body.command)
+    if (!p) continue
+    if (!lonByName.has(p.name)) lonByName.set(p.name, p.longitude)
+    placements.push({ command: p.command, name: p.name, longitude: p.longitude, latitude: p.latitude })
   }
   return withPlacements(lonByName, placements)
 }

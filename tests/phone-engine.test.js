@@ -443,3 +443,93 @@ test('resolveBirthplaceAsync resolves both known offline cities and async fallba
   assert.ok(torontoMatch, 'Toronto should resolve from expanded register')
   assert.equal(torontoMatch.country, 'Canada')
 })
+
+test('fetchGlyphLongitudes runs bounded parallel batches, retries transient errors, and caches repeat lookups', async () => {
+  const realFetch = globalThis.fetch
+  const uniqueInstant = '1991-06-21T08:15:00Z'
+  let inFlight = 0
+  let maxInFlight = 0
+  let totalCalls = 0
+  let retriedOnce = false
+
+  globalThis.fetch = async (_url, options) => {
+    const callNumber = ++totalCalls
+    inFlight += 1
+    maxInFlight = Math.max(maxInFlight, inFlight)
+    const { bodies, timestamp } = JSON.parse(options.body)
+    await new Promise(resolve => setTimeout(resolve, 15))
+    inFlight -= 1
+    if (!retriedOnce && callNumber === 3) {
+      retriedOnce = true
+      return { ok: false, status: 429, json: async () => ({ error: 'rate limited' }) }
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        timestamp,
+        placements: bodies.map((b, i) => ({ command: b.command, name: b.name, longitude: (Number.parseInt(b.command, 10) + i) % 360, latitude: 0 })),
+      }),
+    }
+  }
+
+  try {
+    const progress = []
+    const first = await engine.fetchGlyphLongitudes(glyphs, uniqueInstant, '/api/ephemeris', p => progress.push(p), 'heliocentric', { concurrency: 4 })
+    const expectedCount = engine.uniqueBodies(glyphs).length
+    assert.equal(first.placements.length, expectedCount)
+    assert.ok(maxInFlight > 1, `expected parallel batches, got maxInFlight=${maxInFlight}`)
+    assert.ok(maxInFlight <= 4, `expected maxInFlight <= 4, got ${maxInFlight}`)
+    assert.equal(retriedOnce, true, 'transient 429 batch was retried')
+    assert.deepEqual(progress[0], { completed: 0, total: expectedCount })
+    assert.deepEqual(progress.at(-1), { completed: expectedCount, total: expectedCount })
+    for (let i = 1; i < progress.length; i += 1) {
+      assert.ok(progress[i].completed >= progress[i - 1].completed, 'progress never regresses under concurrency')
+    }
+    // Verify deterministic body order matches uniqueBodies(glyphs)
+    assert.deepEqual(
+      first.placements.map(p => p.command),
+      engine.uniqueBodies(glyphs).map(b => b.command),
+    )
+
+    // Repeat call for the same instant and frame uses in-memory cache with 0 fetches
+    const callsBeforeRepeat = totalCalls
+    const repeatProgress = []
+    const second = await engine.fetchGlyphLongitudes(glyphs, uniqueInstant, '/api/ephemeris', p => repeatProgress.push(p), 'heliocentric')
+    assert.equal(totalCalls, callsBeforeRepeat, 'repeat lookup should make 0 network requests')
+    assert.deepEqual(second.placements, first.placements)
+    assert.deepEqual(repeatProgress.at(-1), { completed: expectedCount, total: expectedCount })
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
+
+test('fetchGlyphLongitudes honors AbortSignal before starting queued batches', async () => {
+  const realFetch = globalThis.fetch
+  const controller = new AbortController()
+  let calls = 0
+
+  globalThis.fetch = async (_url, options) => {
+    calls += 1
+    const { bodies, timestamp } = JSON.parse(options.body)
+    if (calls === 1) controller.abort()
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        timestamp,
+        placements: bodies.map(b => ({ command: b.command, name: b.name, longitude: 10, latitude: 0 })),
+      }),
+    }
+  }
+
+  try {
+    await assert.rejects(
+      engine.fetchGlyphLongitudes(glyphs, '1992-07-04T00:00:00Z', '/api/ephemeris', () => {}, 'heliocentric', { signal: controller.signal }),
+      error => error.name === 'AbortError',
+    )
+    assert.equal(calls, 1, 'queued batches must not start after abort')
+  } finally {
+    globalThis.fetch = realFetch
+  }
+})
