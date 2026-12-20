@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { Calendar, Clock, MapPin, Sparkles, Loader2, CheckCircle2, Orbit, X } from 'lucide-react'

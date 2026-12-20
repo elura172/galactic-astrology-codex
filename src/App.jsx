@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'

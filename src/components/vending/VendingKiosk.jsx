@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
@@ -24,7 +24,6 @@ import {
   Check,
   RotateCcw,
   Radio,
-  Disc,
   FileText,
   Maximize2,
   Minimize2,

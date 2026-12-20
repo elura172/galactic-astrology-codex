@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo, useEffect } from 'react'
+import { useState, useRef, useMemo, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
 import { zodiacLabel } from '../../sky'

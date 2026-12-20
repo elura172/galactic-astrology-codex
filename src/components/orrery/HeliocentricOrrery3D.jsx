@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { computeInstantSky } from '../../instant-ephemeris'
 import { zonedDateTime } from '../../chart'
@@ -12,7 +12,6 @@ import {
   eclipticTo3D,
   CAMERA_PRESETS,
   CHORD_VISUALS,
-  LINEAGE_COLORS,
 } from '../../heliocentric-3d'
 import {
   Play,
@@ -22,17 +21,11 @@ import {
   ZoomOut,
   Compass,
   Sparkles,
-  Layers,
-  Eye,
   Hexagon,
   Orbit,
   Radio,
   ChevronRight,
-  Calendar,
   Clock,
-  MapPin,
-  Info,
-  X,
 } from 'lucide-react'
 
 const SKY_PRESETS = [

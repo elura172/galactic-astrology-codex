@@ -1,4 +1,4 @@
-import React from 'react'
+
 import { useCodex } from '../../context/CodexContext'
 import CastingForm from './CastingForm'
 import { Compass, MapPin, Orbit } from 'lucide-react'

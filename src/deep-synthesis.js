@@ -6,7 +6,6 @@
 // 4. ✦ Star Lineage Braid, Dream Trace & Consecrated Vow
 
 import { GROUPS } from './codex.js'
-import { zodiacLabel } from './sky.js'
 
 export const PLANET_DOMAINS = {
   Sun: {

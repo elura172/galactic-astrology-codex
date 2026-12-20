@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { chordDestinations, seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, playChordInterval } from '../../sound-field'

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { Sparkles, ArrowRight, X, Gem, Compass } from 'lucide-react'
 
