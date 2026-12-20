@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
-import { Calendar, Clock, MapPin, Sparkles, Loader2, CheckCircle2, Orbit, X } from 'lucide-react'
+import { Calendar, Clock, MapPin, Sparkles, Loader2, CheckCircle2, Orbit, X, AlertCircle } from 'lucide-react'
 
-export default function CastingForm({ embedded = false }) {
+export default function CastingForm({ embedded = false, onSubmitSuccess }) {
   const {
     skyMode,
     setSkyMode,
@@ -11,6 +11,7 @@ export default function CastingForm({ embedded = false }) {
     setBirthParams,
     isCalculating,
     progressMsg,
+    calculationError,
     calculateSky,
     perspective,
     setPerspective,
@@ -21,7 +22,9 @@ export default function CastingForm({ embedded = false }) {
   const [isSearchingCities, setIsSearchingCities] = useState(false)
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  const [cityValidationError, setCityValidationError] = useState(null)
   const dropdownRef = useRef(null)
+  const cityInputRef = useRef(null)
   const isUserEditingCityRef = useRef(false)
 
   // Local moment state
@@ -69,7 +72,7 @@ export default function CastingForm({ embedded = false }) {
         setActiveIndex(list.length > 0 ? 0 : -1)
       } catch {
         if (cancelled) return
-        const fallback = searchOfflineCities(trimmed, { limit: 6 })
+        const fallback = searchOfflineCities(trimmed, 6)
         setCitySuggestions(fallback)
         setDropdownOpen(true)
         setActiveIndex(fallback.length > 0 ? 0 : -1)
@@ -100,6 +103,7 @@ export default function CastingForm({ embedded = false }) {
     isUserEditingCityRef.current = false
     const label = city.displayName || city.name
     setCityQuery(label)
+    setCityValidationError(null)
     setBirthParams(prev => ({
       ...prev,
       city: label,
@@ -111,6 +115,32 @@ export default function CastingForm({ embedded = false }) {
     setCitySuggestions([])
     setDropdownOpen(false)
     setActiveIndex(-1)
+  }
+
+  const runBirthCalculation = async (resolvedPlace) => {
+    const submittedTime = birthParams.confidence === 'unknown' ? '12:00' : (momentTime || '12:00')
+    const dateTimeStr = `${momentDate}T${submittedTime}:00`
+    setMomentTime(submittedTime)
+    setBirthParams(prev => ({ ...prev, moment: `${momentDate}T${submittedTime}`, confidence: prev.confidence }))
+    const ok = await calculateSky({
+      mode: 'birth',
+      momentIso: dateTimeStr,
+      ianaTimezone: resolvedPlace.timezone || null,
+      coords:
+        resolvedPlace.latitude !== '' && resolvedPlace.longitude !== ''
+          ? { latitude: Number(resolvedPlace.latitude), longitude: Number(resolvedPlace.longitude) }
+          : null,
+      confidence: birthParams.confidence,
+      persp: perspective,
+    })
+    if (ok) {
+      onSubmitSuccess?.()
+    }
+  }
+
+  const handleConfirmTopMatch = async (city) => {
+    handleSelectCity(city)
+    await runBirthCalculation(city)
   }
 
   const handleCityKeyDown = (e) => {
@@ -130,32 +160,56 @@ export default function CastingForm({ embedded = false }) {
     }
   }
 
-  const handleCast = (e) => {
+  const handleCast = async (e) => {
     e.preventDefault()
+    setCityValidationError(null)
 
     if (skyMode === 'live') {
-      calculateSky({
+      const ok = await calculateSky({
         mode: 'live',
         momentIso: new Date().toISOString(),
         persp: perspective,
       })
-    } else {
-      const submittedTime = birthParams.confidence === 'unknown' ? '12:00' : (momentTime || '12:00')
-      const dateTimeStr = `${momentDate}T${submittedTime}:00`
-      setMomentTime(submittedTime)
-      setBirthParams(prev => ({ ...prev, moment: `${momentDate}T${submittedTime}`, confidence: prev.confidence }))
-      calculateSky({
-        mode: 'birth',
-        momentIso: dateTimeStr,
-        ianaTimezone: birthParams.timezone || null,
-        coords:
-          birthParams.latitude !== '' && birthParams.longitude !== ''
-            ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-            : null,
-        confidence: birthParams.confidence,
-        persp: perspective,
-      })
+      if (ok) {
+        onSubmitSuccess?.()
+      }
+      return
     }
+
+    if (!birthParams.placeResolved) {
+      const trimmed = cityQuery.trim()
+      let candidates = citySuggestions
+      if (trimmed.length >= 2 && candidates.length === 0) {
+        candidates = searchOfflineCities(trimmed, 6)
+        if (candidates.length > 0) {
+          setCitySuggestions(candidates)
+          setActiveIndex(0)
+        }
+      }
+
+      const topMatch = candidates[0] || null
+      setDropdownOpen(false)
+      if (!trimmed) {
+        setCityValidationError({
+          message: 'Enter and select a birthplace city from the list before calculating your natal chart.',
+          topMatch: null,
+        })
+      } else if (topMatch) {
+        setCityValidationError({
+          message: `“${trimmed}” is not yet selected. Choose a city from the list or confirm the top match below to update coordinates.`,
+          topMatch,
+        })
+      } else {
+        setCityValidationError({
+          message: `No matching coordinates found for “${trimmed}”. Select a listed birthplace city before calculating.`,
+          topMatch: null,
+        })
+      }
+      cityInputRef.current?.focus()
+      return
+    }
+
+    await runBirthCalculation(birthParams.placeResolved)
   }
 
   const setNow = () => {
@@ -183,8 +237,11 @@ export default function CastingForm({ embedded = false }) {
         <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md border border-[#c9c6be] bg-[#f3f0ea]">
           <button
             type="button"
-            onClick={() => setSkyMode('live')}
-            className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
+            onClick={() => {
+              setCityValidationError(null)
+              setSkyMode('live')
+            }}
+            className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'live'
                 ? 'bg-[#0037b0] text-white font-medium shadow-xs'
                 : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
@@ -195,7 +252,7 @@ export default function CastingForm({ embedded = false }) {
           <button
             type="button"
             onClick={() => setSkyMode('birth')}
-            className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
+            className={`min-h-[44px] sm:min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'birth'
                 ? 'bg-[#0037b0] text-white font-medium shadow-xs'
                 : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
@@ -243,28 +300,30 @@ export default function CastingForm({ embedded = false }) {
           {/* Birth Date & Time */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label
-                htmlFor="casting-birth-date"
-                className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
-              >
-                <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
-                Birth Date
-              </label>
+              <div className="flex items-center justify-between min-h-[20px] mb-1.5">
+                <label
+                  htmlFor="casting-birth-date"
+                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap"
+                >
+                  <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
+                  Birth Date
+                </label>
+              </div>
               <input
                 id="casting-birth-date"
                 type="date"
                 required
                 value={momentDate}
                 onChange={(e) => setMomentDate(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center justify-between gap-2 min-h-[20px] mb-1.5">
                 <label
                   htmlFor="casting-local-time"
-                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5"
+                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
                   Local Time
@@ -272,7 +331,7 @@ export default function CastingForm({ embedded = false }) {
                 <button
                   type="button"
                   onClick={setNow}
-                  className="text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
+                  className="text-[11px] font-mono text-[#0037b0] hover:underline whitespace-nowrap cursor-pointer"
                 >
                   Set Now
                 </button>
@@ -283,7 +342,7 @@ export default function CastingForm({ embedded = false }) {
                 disabled={isUnknownTime}
                 value={isUnknownTime ? '12:00' : momentTime}
                 onChange={(e) => setMomentTime(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
               />
             </div>
           </div>
@@ -300,7 +359,7 @@ export default function CastingForm({ embedded = false }) {
               id="casting-time-confidence"
               value={birthParams.confidence}
               onChange={(e) => setBirthParams(prev => ({ ...prev, confidence: e.target.value }))}
-              className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
             >
               <option value="exact">Exact · House angles included</option>
               <option value="approximate">Approximate · Angles marked provisional</option>
@@ -319,6 +378,7 @@ export default function CastingForm({ embedded = false }) {
             </label>
             <div className="relative">
               <input
+                ref={cityInputRef}
                 id="casting-birthplace-city"
                 type="text"
                 autoComplete="off"
@@ -326,14 +386,38 @@ export default function CastingForm({ embedded = false }) {
                 aria-expanded={dropdownOpen}
                 aria-autocomplete="list"
                 aria-controls="casting-city-listbox"
+                aria-invalid={Boolean(cityValidationError)}
+                aria-describedby={cityValidationError ? 'casting-city-validation-alert' : undefined}
                 placeholder="Search city (e.g. Kyoto, Toronto, Sedona)"
                 value={cityQuery}
                 onChange={(e) => {
+                  const nextValue = e.target.value
                   isUserEditingCityRef.current = true
-                  setCityQuery(e.target.value)
+                  setCityQuery(nextValue)
+                  setCityValidationError(null)
+                  const resolvedLabel = birthParams.placeResolved
+                    ? (birthParams.placeResolved.displayName || birthParams.placeResolved.name)
+                    : ''
+                  if (
+                    nextValue !== resolvedLabel &&
+                    (birthParams.placeResolved || birthParams.latitude !== '' || birthParams.longitude !== '' || birthParams.timezone)
+                  ) {
+                    setBirthParams(prev => ({
+                      ...prev,
+                      city: '',
+                      latitude: '',
+                      longitude: '',
+                      timezone: '',
+                      placeResolved: null,
+                    }))
+                  }
                 }}
                 onKeyDown={handleCityKeyDown}
-                className="w-full min-h-[42px] pl-3 pr-9 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className={`w-full min-h-[44px] pl-3 pr-11 py-2 rounded-md border bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:ring-2 transition-colors ${
+                  cityValidationError
+                    ? 'border-[#991B1B] focus:border-[#991B1B] focus:ring-[#991B1B]/15'
+                    : 'border-[#c9c6be] hover:border-[#8f92a3] focus:border-[#0037b0] focus:ring-[#0037b0]/15'
+                }`}
               />
 
               {isSearchingCities ? (
@@ -346,9 +430,20 @@ export default function CastingForm({ embedded = false }) {
                     setCityQuery('')
                     setCitySuggestions([])
                     setDropdownOpen(false)
+                    setActiveIndex(-1)
+                    setCityValidationError(null)
+                    setBirthParams(prev => ({
+                      ...prev,
+                      city: '',
+                      latitude: '',
+                      longitude: '',
+                      timezone: '',
+                      placeResolved: null,
+                    }))
+                    cityInputRef.current?.focus()
                   }}
                   aria-label="Clear city search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
+                  className="absolute right-0.5 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -404,6 +499,33 @@ export default function CastingForm({ embedded = false }) {
                 </span>
               </p>
             )}
+
+            {cityValidationError && (
+              <div
+                id="casting-city-validation-alert"
+                role="alert"
+                className="mt-2.5 rounded-md border border-[#FECACA] bg-[#FEF2F2] p-3 text-[11px] font-mono text-[#991B1B] space-y-2"
+              >
+                <div className="flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#991B1B]" aria-hidden="true" />
+                  <p className="leading-relaxed">{cityValidationError.message}</p>
+                </div>
+                {cityValidationError.topMatch && (
+                  <button
+                    type="button"
+                    onClick={() => handleConfirmTopMatch(cityValidationError.topMatch)}
+                    className="w-full min-h-[44px] px-3 py-2 rounded border border-[#991B1B]/30 bg-white hover:bg-[#FEF2F2] text-[#991B1B] font-mono text-[11px] font-semibold transition-colors cursor-pointer text-left flex items-center justify-between gap-2"
+                  >
+                    <span className="truncate">
+                      Use {cityValidationError.topMatch.displayName || cityValidationError.topMatch.name} &amp; Calculate
+                    </span>
+                    <span className="text-[10px] font-normal shrink-0">
+                      {cityValidationError.topMatch.timezone}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -432,6 +554,16 @@ export default function CastingForm({ embedded = false }) {
           <p className="text-[11px] font-mono text-[#5e606e] text-center" role="status" aria-live="polite">
             {progressMsg}
           </p>
+        )}
+
+        {calculationError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3 py-2.5 text-[11px] font-mono text-[#991B1B]"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#991B1B]" aria-hidden="true" />
+            <p className="leading-relaxed">{calculationError}</p>
+          </div>
         )}
       </div>
     </form>

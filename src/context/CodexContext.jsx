@@ -117,6 +117,7 @@ export function CodexProvider({ children }) {
   const [houses, setHouses] = useState(null)
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
+  const [calculationError, setCalculationError] = useState(null)
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [abortController, setAbortController] = useState(null)
 
@@ -412,6 +413,7 @@ export function CodexProvider({ children }) {
     const controller = new AbortController()
     setAbortController(controller)
     setIsCalculating(true)
+    setCalculationError(null)
     setProgressMsg('Attuning to the celestial ephemeris…')
 
     try {
@@ -508,15 +510,19 @@ export function CodexProvider({ children }) {
       }
 
       setProgressMsg('')
+      setCalculationError(null)
       setIsCalculating(false)
+      return true
     } catch (err) {
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
         console.error('Ephemeris error:', err)
-        setProgressMsg(`Ephemeris error: ${err.message || 'Check connection.'}`)
+        setProgressMsg('')
+        setCalculationError(`Ephemeris error: ${err.message || 'Check connection.'}`)
       }
       setIsCalculating(false)
+      return false
     }
   }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
 
@@ -569,6 +575,7 @@ export function CodexProvider({ children }) {
     houses,
     isCalculating,
     progressMsg,
+    calculationError,
     ephemerisSource,
     birthParams,
     setBirthParams,
