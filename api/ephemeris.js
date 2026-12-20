@@ -9,14 +9,16 @@
 // app itself; they are sent anyway so the canvas editor (a different origin)
 // can point `ephemerisEndpoint` here while a design is being worked on.
 
+import { createInFlightMap, createLruCache } from '../server/api-state.js'
 import { CENTERS, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
 
 // A placement for a fixed body at a fixed instant never changes, so anything
 // already fetched can be answered from memory. Per-instance and lost on a cold
 // start — a real cache would need Redis or KV, but this alone collapses repeat
 // readings of the same chart from ~20s to nothing.
-const memo = new Map()
 const MEMO_LIMIT = 5000
+const memo = createLruCache(MEMO_LIMIT)
+const inFlight = createInFlightMap()
 
 const CORS = {
   'access-control-allow-origin': process.env.SKY_ORIGIN || '*',
@@ -42,24 +44,26 @@ async function placement(body, timestamp, frame) {
   const cached = memo.get(key)
   if (cached) return { ...cached, seat: body.seat ?? null, name: body.name ?? null }
 
-  // Horizons is a shared public service and throttles a burst; a 429 or a 5xx
-  // means wait, not fail. Without this one throttled body fails a whole batch,
-  // which the client then reports as a lost reading.
-  let payload
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (attempt - 1)))
-    const response = await fetch(horizonsUrl(body.command, timestamp, frame), { signal: AbortSignal.timeout(20000) })
-    if (response.ok) { payload = await response.json(); break }
-    if (response.status !== 429 && response.status < 500) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
-    if (attempt === 2) throw new Error(`Horizons is unavailable (HTTP ${response.status}).`)
-  }
-  const position = parseHorizonsPlacement(payload)
-  const result = {
-    command: body.command, ...position, timestamp,
-    center: frame, origin: CENTERS[frame], frame: 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
-  }
-  if (memo.size >= MEMO_LIMIT) memo.clear()
-  memo.set(key, result)
+  const result = await inFlight.run(key, async () => {
+    // Horizons is a shared public service and throttles a burst; a 429 or a 5xx
+    // means wait, not fail. Without this one throttled body fails a whole batch,
+    // which the client then reports as a lost reading.
+    let payload
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (attempt - 1)))
+      const response = await fetch(horizonsUrl(body.command, timestamp, frame), { signal: AbortSignal.timeout(20000) })
+      if (response.ok) { payload = await response.json(); break }
+      if (response.status !== 429 && response.status < 500) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
+      if (attempt === 2) throw new Error(`Horizons is unavailable (HTTP ${response.status}).`)
+    }
+    const position = parseHorizonsPlacement(payload)
+    const base = {
+      command: body.command, ...position, timestamp,
+      center: frame, origin: CENTERS[frame], frame: 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
+    }
+    memo.set(key, base)
+    return base
+  })
   return { ...result, seat: body.seat ?? null, name: body.name ?? null }
 }
 
