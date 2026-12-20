@@ -4,7 +4,10 @@ const LIMIT = 40
 const requests = new Map()
 
 function json(response, status, value) {
-  response.setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+  response.setHeader(
+    'cache-control',
+    status === 200 ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
+  )
   return response.status(status).json(value)
 }
 
