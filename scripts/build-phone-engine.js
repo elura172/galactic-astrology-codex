@@ -27,6 +27,7 @@ const output = join(root, 'dist-phone', 'codex-data.js')
 const SOURCES = [
   'src/astrology.js',
   'src/codex.js',
+  'src/lineages.js',
   'src/chart.js',
   'src/cities.js',
   'src/sky.js',
@@ -37,7 +38,6 @@ const SOURCES = [
   'src-phone/display.js',
   'src-phone/places.js',
   'src-phone/keplerian.js',
-  'src-phone/lineages.js',
   'src-phone/render.js',
   'src-phone/ephemeris.js',
   'src-phone/sample.js',

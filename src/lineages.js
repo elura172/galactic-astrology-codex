@@ -1,3 +1,5 @@
+import { clean } from './codex.js'
+
 export function parseLineages(markdown) {
   // Core essences from the overview table
   const essences = new Map()
@@ -12,7 +14,7 @@ export function parseLineages(markdown) {
     const subtitle = clean(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
     const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)].map(m => m[1]).filter(Boolean)
     const starIdx = sec.indexOf('**Star Origin:**')
-    const quote = quoteLines.filter((q, qi) => {
+    const quote = quoteLines.filter(q => {
       const pos = sec.indexOf(q)
       return starIdx < 0 || pos < starIdx
     }).join(' ').replace(/"/g, '').trim()
@@ -22,15 +24,24 @@ export function parseLineages(markdown) {
     const rowRe = /^\| ([^|\n]+) \| \(?([\d,]+)\)? \| ([^|\n]+) \| ([^|\n]+) \|/gm
     let rm
     while ((rm = rowRe.exec(echoBlock))) {
-      const body = clean(rm[1]); if (body === 'Body' || /^-+$/.test(body)) continue
+      const body = clean(rm[1])
+      if (body === 'Body' || /^-+$/.test(body)) continue
       const station = clean(rm[3])
       const seatMatch = station.match(/\.(\d{1,3})/)
-      echoes.push({ body, cat: rm[2].trim(), station, office: clean(rm[4]), seat: seatMatch ? Number(seatMatch[1]) : null })
+      echoes.push({
+        body,
+        cat: rm[2].trim(),
+        station,
+        office: clean(rm[4]),
+        seat: seatMatch ? Number(seatMatch[1]) : null,
+      })
     }
     return {
-      index: i, name,
+      index: i,
+      name,
       essence: essences.get(name) || '',
-      subtitle, quote,
+      subtitle,
+      quote,
       starOrigin: grab('Star Origin'),
       functions: grab('Functions'),
       mantra: grab('Ritual Mantra').replace(/"/g, ''),
