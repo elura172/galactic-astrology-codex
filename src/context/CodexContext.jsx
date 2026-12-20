@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
 import {
@@ -26,6 +26,7 @@ import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gate
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
+import { formatFallbackSourceLabel, LIVE_HORIZONS_SOURCE } from '../ephemeris-fallback.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 
 const cleanText = value => value
@@ -118,7 +119,10 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
-  const [abortController, setAbortController] = useState(null)
+  const [ephemerisError, setEphemerisError] = useState(null)
+  const [isOfflineFallback, setIsOfflineFallback] = useState(false)
+  const abortControllerRef = useRef(null)
+  const lastSkyRequestRef = useRef(null)
 
   // Birth chart parameters (Defaulting to Waterworks Toronto coordinates for kiosk readiness)
   const [birthParams, setBirthParams] = useState({
@@ -406,11 +410,21 @@ export function CodexProvider({ children }) {
     persp = perspective,
     engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
   } = {}) => {
-    if (abortController) {
-      abortController.abort()
+    lastSkyRequestRef.current = {
+      mode,
+      momentIso,
+      coords,
+      ianaTimezone,
+      confidence,
+      persp,
+      engine,
+    }
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort()
     }
     const controller = new AbortController()
-    setAbortController(controller)
+    abortControllerRef.current = controller
     setIsCalculating(true)
     setProgressMsg('Attuning to the celestial ephemeris…')
 
@@ -443,25 +457,40 @@ export function CodexProvider({ children }) {
       let glyphPlacements
       let majors
       let sourceLabel = 'Codex Instant Keplerian + JPL Epoch Anchors'
+      let usedFallback = false
+      let fallbackErrorMsg = null
 
       if (engine === 'horizons') {
         const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
         const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-        const result = await fetchEphemerisInBatches({
-          timestamp: instant,
-          bodies,
-          center: persp,
-          signal: controller.signal,
-          onProgress: ({ completed, total }) => {
-            setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
-          },
-        })
-        glyphPlacements = placementsBySeat(result.placements, glyphs)
-        majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
-          const meta = majorBodies.find(b => b.command === p.command)
-          return { ...p, symbol: meta?.symbol || '✦' }
-        })
-        sourceLabel = 'NASA/JPL Horizons Ephemeris'
+        try {
+          const result = await fetchEphemerisInBatches({
+            timestamp: instant,
+            bodies,
+            center: persp,
+            signal: controller.signal,
+            onProgress: ({ completed, total }) => {
+              setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
+            },
+          })
+          glyphPlacements = placementsBySeat(result.placements, glyphs)
+          majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
+            const meta = majorBodies.find(b => b.command === p.command)
+            return { ...p, symbol: meta?.symbol || '✦' }
+          })
+          sourceLabel = LIVE_HORIZONS_SOURCE
+        } catch (horizonsErr) {
+          if (horizonsErr?.name === 'AbortError') {
+            throw horizonsErr
+          }
+          console.error('Ephemeris error, falling back to offline anchors:', horizonsErr)
+          const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
+          glyphPlacements = instantResult.glyphPlacements
+          majors = instantResult.majorPlacements
+          sourceLabel = formatFallbackSourceLabel(glyphPlacements)
+          usedFallback = true
+          fallbackErrorMsg = horizonsErr?.message || 'Unable to reach NASA/JPL Horizons.'
+        }
       } else {
         const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
         glyphPlacements = instantResult.glyphPlacements
@@ -507,18 +536,55 @@ export function CodexProvider({ children }) {
         })
       }
 
-      setProgressMsg('')
-      setIsCalculating(false)
+      if (usedFallback) {
+        setEphemerisError(fallbackErrorMsg)
+        setIsOfflineFallback(true)
+        setProgressMsg(`Offline fallback active: ${fallbackErrorMsg}`)
+      } else {
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
+        setProgressMsg('')
+      }
+
+      if (abortControllerRef.current === controller) {
+        setIsCalculating(false)
+      }
     } catch (err) {
-      if (err.name === 'AbortError') {
-        setProgressMsg('Calculation paused.')
+      if (err?.name === 'AbortError') {
+        if (abortControllerRef.current === controller) {
+          setProgressMsg('Calculation paused.')
+          setIsCalculating(false)
+        }
       } else {
         console.error('Ephemeris error:', err)
-        setProgressMsg(`Ephemeris error: ${err.message || 'Check connection.'}`)
+        const errorMessage = err?.message || 'Check connection.'
+        setEphemerisError(errorMessage)
+        setIsOfflineFallback(false)
+        setProgressMsg(`Ephemeris error: ${errorMessage}`)
+        if (abortControllerRef.current === controller) {
+          setIsCalculating(false)
+        }
       }
-      setIsCalculating(false)
     }
-  }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
+  }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
+
+  const retryCalculateSky = useCallback(() => {
+    const lastRequest = lastSkyRequestRef.current
+    if (lastRequest) {
+      return calculateSky({ ...lastRequest, engine: 'horizons' })
+    }
+    return calculateSky({
+      mode: skyMode,
+      momentIso: birthParams.moment || skyTimestamp,
+      ianaTimezone: birthParams.timezone || null,
+      coords: birthParams.latitude !== '' && birthParams.longitude !== ''
+        ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+        : null,
+      confidence: birthParams.confidence || 'exact',
+      persp: perspective,
+      engine: 'horizons',
+    })
+  }, [calculateSky, skyMode, birthParams.moment, birthParams.timezone, birthParams.latitude, birthParams.longitude, birthParams.confidence, skyTimestamp, perspective])
 
   // Auto-calculate initial natal chart on mount
   useEffect(() => {
@@ -570,11 +636,14 @@ export function CodexProvider({ children }) {
     isCalculating,
     progressMsg,
     ephemerisSource,
+    ephemerisError,
+    isOfflineFallback,
     birthParams,
     setBirthParams,
     natalField,
     readingData,
     calculateSky,
+    retryCalculateSky,
     isSynthesizingAi,
     aiEnginePreference,
     setAiEnginePreference,

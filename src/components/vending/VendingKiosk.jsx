@@ -290,8 +290,11 @@ export default function VendingKiosk() {
     perspective,
     setPerspective,
     ephemerisSource,
+    ephemerisError,
+    isOfflineFallback,
     isCalculating,
     calculateSky,
+    retryCalculateSky,
     setSelectedSeat,
     setActiveTab,
     isSynthesizingAi,
@@ -1077,6 +1080,30 @@ export default function VendingKiosk() {
                   <span>{isSynthesizingAi ? 'Improvising…' : 'Re-Improvise Alchemy'}</span>
                 </button>
               </div>
+
+              {(ephemerisError || isOfflineFallback) && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="text-[10.5px] font-mono text-[#734f12] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-2 flex items-center justify-between gap-2"
+                >
+                  <span className="min-w-0 break-words">
+                    {isOfflineFallback
+                      ? `Offline ephemeris fallback active (${ephemerisSource})`
+                      : `Ephemeris error (${ephemerisError})`}
+                    {isOfflineFallback && ephemerisError ? ` · ${ephemerisError.slice(0, 80)}` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isCalculating}
+                    onClick={() => retryCalculateSky()}
+                    className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded border border-[#b8c8ef] bg-white hover:bg-[#e9eefb] text-[10px] font-mono font-semibold text-[#0037b0] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RotateCcw className={`w-3 h-3 ${isCalculating ? 'animate-spin' : ''}`} />
+                    <span>{isCalculating ? 'Retrying…' : 'Retry'}</span>
+                  </button>
+                </div>
+              )}
 
               {aiSynthesisError && (
                 <div className="text-[10.5px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">

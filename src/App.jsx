@@ -1,7 +1,8 @@
-import React, { lazy, Suspense, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
+import EphemerisStatusBanner from './components/navigation/EphemerisStatusBanner'
 import FloatingDock from './components/navigation/FloatingDock'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
@@ -16,11 +17,35 @@ const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
 const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
 
 function MainContent() {
-  const { activeTab } = useCodex()
+  const {
+    activeTab,
+    ephemerisError,
+    isOfflineFallback,
+    isCalculating,
+    retryCalculateSky,
+    skyPlacements,
+  } = useCodex()
   const [showInspector, setShowInspector] = useState(true)
+  const [bannerDismissed, setBannerDismissed] = useState(false)
+
+  useEffect(() => {
+    if (isCalculating || !ephemerisError) {
+      setBannerDismissed(false)
+    }
+  }, [isCalculating, ephemerisError])
 
   return (
     <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+      {ephemerisError && !bannerDismissed && (
+        <EphemerisStatusBanner
+          ephemerisError={ephemerisError}
+          isOfflineFallback={isOfflineFallback}
+          anchoredCount={skyPlacements?.size || 0}
+          isCalculating={isCalculating}
+          onRetry={retryCalculateSky}
+          onDismiss={() => setBannerDismissed(true)}
+        />
+      )}
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
