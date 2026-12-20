@@ -22,6 +22,19 @@ export function zodiacLabel(longitude) {
   return `${(normalized % 30).toFixed(2)}° ${signs[sign]}`
 }
 
+/**
+ * Fetch ephemeris placements in batches with progress reporting.
+ * @param {{
+ *   timestamp: string,
+ *   bodies: Array<{ command: string, name?: string }>,
+ *   center?: string,
+ *   batchSize?: number,
+ *   signal?: AbortSignal,
+ *   fetcher?: (url: string, init?: RequestInit) => Promise<{ ok: boolean, json: () => Promise<any> }>,
+ *   endpoint?: string,
+ *   onProgress?: (state: { completed: number, total: number, placements: any[] }) => void
+ * }} params
+ */
 export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {} }) {
   const placements = []
   for (let start = 0; start < bodies.length; start += batchSize) {

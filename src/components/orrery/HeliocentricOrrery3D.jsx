@@ -12,7 +12,6 @@ import {
   eclipticTo3D,
   CAMERA_PRESETS,
   CHORD_VISUALS,
-  LINEAGE_COLORS,
 } from '../../heliocentric-3d'
 import {
   Play,
@@ -22,17 +21,11 @@ import {
   ZoomOut,
   Compass,
   Sparkles,
-  Layers,
-  Eye,
   Hexagon,
   Orbit,
   Radio,
   ChevronRight,
-  Calendar,
   Clock,
-  MapPin,
-  Info,
-  X,
 } from 'lucide-react'
 
 const SKY_PRESETS = [
@@ -133,7 +126,6 @@ function formatUtcTimestamp(isoStr) {
 export default function HeliocentricOrrery3D() {
   const {
     glyphs,
-    skyTimestamp,
     setSelectedSeat,
     setBirthParams,
     setPerspective,
@@ -149,16 +141,16 @@ export default function HeliocentricOrrery3D() {
 
   // Layer & Sacred Geometry toggles
   const [showDodecahedron, setShowDodecahedron] = useState(true)
-  const [dodecaOpacity, setDodecaOpacity] = useState(0.16)
+  const dodecaOpacity = 0.16
   const [showVowNodes, setShowVowNodes] = useState(true)
   const [wheelAnchorMode, setWheelAnchorMode] = useState('decagonal') // 'decagonal' (0° Aries) | 'canonical' (27° Sag) | 'both'
   const [showChords, setShowChords] = useState(true)
   const [chordFamilyFilter, setChordFamilyFilter] = useState('ALL')
   const [maxChordOrb, setMaxChordOrb] = useState(0.5)
   const [showGlyphs, setShowGlyphs] = useState(true)
-  const [showTethers, setShowTethers] = useState(true)
-  const [showOrbits, setShowOrbits] = useState(true)
-  const [highlightVowCrown, setHighlightVowCrown] = useState(true)
+  const showTethers = true
+  const showOrbits = true
+  const highlightVowCrown = true
 
   // 3D Orbit Camera state
   const [camera, setCamera] = useState({
@@ -188,7 +180,9 @@ export default function HeliocentricOrrery3D() {
   })
   const pulsePhaseRef = useRef(0)
   const cameraRef = useRef(camera)
-  cameraRef.current = camera
+  useEffect(() => {
+    cameraRef.current = camera
+  }, [camera])
 
   // Build static 12-face sacred Dodecahedron lattice (radius = 212)
   const dodecahedron = useMemo(() => buildDodecahedronLattice(212), [])

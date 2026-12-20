@@ -52,7 +52,7 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
       // A refused request is final; a busy or broken service is worth retrying.
       // Marked on the error rather than inferred from its message, because the
       // message is the service's own text and cannot be pattern-matched.
-      const error = new Error(data.error || `ephemeris failed (HTTP ${res.status})`)
+      const error = /** @type {Error & { final?: boolean }} */ (new Error(data.error || `ephemeris failed (HTTP ${res.status})`))
       error.final = res.status !== 429 && res.status !== 408 && res.status < 500
       throw error
     } catch (error) {
@@ -67,6 +67,13 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
 // round trips, and on a cold service that is 10-20 seconds. Without it the
 // service path reports nothing at all while it works — the direct path had
 // progress, the one actually used did not.
+/**
+ * @param {any[]} glyphs
+ * @param {string} timestamp
+ * @param {string} endpoint
+ * @param {(progress: { completed: number, total: number }) => void} [onProgress]
+ * @param {string} [frame]
+ */
 export async function fetchGlyphLongitudes(glyphs, timestamp, endpoint, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
   const lonByName = new Map()
@@ -124,6 +131,12 @@ async function mapConcurrent(items, limit, operation) {
   return output
 }
 // Direct fetch of all unique glyph bodies, cached per body+instant in localStorage
+/**
+ * @param {any[]} glyphs
+ * @param {string} timestamp
+ * @param {(progress: { completed: number, total: number }) => void} [onProgress]
+ * @param {string} [frame]
+ */
 export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
   const iso = new Date(timestamp).toISOString()
@@ -133,12 +146,12 @@ export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress =
   await mapConcurrent(bodies, 3, async body => {
     const key = 'glcx_eph_' + body.command + '|' + iso + '|' + frame
     let placement
-    try { placement = JSON.parse(localStorage.getItem(key)) } catch (e) { placement = null }
+    try { placement = JSON.parse(localStorage.getItem(key)) } catch { placement = null }
     if (!placement) {
       const res = await fetch(horizonsUrl(body.command, iso, frame), { signal: AbortSignal.timeout(30000) })
       if (!res.ok) throw new Error('Horizons HTTP ' + res.status)
       placement = parseHorizonsPlacement(await res.json())
-      try { localStorage.setItem(key, JSON.stringify(placement)) } catch (e) { /* cache full — proceed uncached */ }
+      try { localStorage.setItem(key, JSON.stringify(placement)) } catch { /* cache full — proceed uncached */ }
     }
     if (!lonByName.has(body.name)) lonByName.set(body.name, placement.longitude)
     placements.push({ command: body.command, name: body.name, longitude: placement.longitude, latitude: placement.latitude })

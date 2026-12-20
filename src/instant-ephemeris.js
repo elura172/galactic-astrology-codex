@@ -85,15 +85,6 @@ const JD_1990_GEO = julianDate(new Date('1990-05-20T04:56:00.000Z'))
 const JD_2026_HELIO = julianDate(new Date('2026-09-29T07:24:00.000Z'))
 const JD_1990_HELIO = julianDate(new Date('1990-06-27T01:32:00.000Z'))
 
-function earthEclipticXYZ(jd) {
-  const T = (jd - JD_J2000) / 36525
-  const vec = helioXYZ(PLANET_ELEMENTS[2], T)
-  const prec = (1.39775 * T) * D2R
-  const cp = Math.cos(prec)
-  const sp = Math.sin(prec)
-  return [vec[0] * cp - vec[1] * sp, vec[0] * sp + vec[1] * cp, vec[2]]
-}
-
 export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const date = new Date(instantIso)
   const jd = julianDate(date)

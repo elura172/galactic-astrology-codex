@@ -4,7 +4,7 @@ import { chordDestinations, seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, playChordInterval } from '../../sound-field'
 import { X, ArrowRight, Compass, ArrowUpRight, Volume2 } from 'lucide-react'
 
-export default function SeatInspector({ onClose }) {
+export default function SeatInspector({ onClose = undefined }) {
   const {
     glyphs,
     setSelectedSeat,

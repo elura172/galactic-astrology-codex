@@ -1,4 +1,15 @@
-export function buildSynthesisPacket({ chartKind, angleConfidence, evidence, glyphs, groups, chords }) {
+/**
+ * Build a traceable synthesis packet from measured chart evidence.
+ * @param {{
+ *   chartKind: string,
+ *   angleConfidence?: string | null,
+ *   evidence: any[],
+ *   glyphs: any[],
+ *   groups: any[],
+ *   chords: any[]
+ * }} params
+ */
+export function buildSynthesisPacket({ chartKind, angleConfidence = null, evidence, glyphs, groups, chords }) {
   if (!['birth', 'live'].includes(chartKind)) throw new TypeError('Synthesis packet requires a birth or live chart kind.')
   const seats = [...new Set(evidence.flatMap(item => item.canonicalSeats || []).filter(Number.isInteger))]
   const canonicalSources = seats.map(seat => {

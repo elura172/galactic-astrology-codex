@@ -55,9 +55,9 @@ const FACE_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'
 
 export default function RadialMandala({
   showChords = true,
-  onSeatSelect,
+  onSeatSelect = undefined,
   inspectorHidden = false,
-  onShowInspector,
+  onShowInspector = undefined,
 }) {
   const {
     glyphs,
@@ -85,6 +85,7 @@ export default function RadialMandala({
   const [ripple, setRipple] = useState(null) // { x, y, color, key }
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 })
   const cancelArpeggioRef = useRef(null)
+  const rippleKeyRef = useRef(0)
 
   const isHelio = perspective === 'heliocentric'
 
@@ -144,7 +145,8 @@ export default function RadialMandala({
   }, [selectedSeat, showChords])
 
   const triggerRipple = (pos, color = '#0037b0') => {
-    setRipple({ x: pos.x, y: pos.y, color, key: Date.now() + Math.random() })
+    rippleKeyRef.current += 1
+    setRipple({ x: pos.x, y: pos.y, color, key: rippleKeyRef.current })
   }
 
   const ringGlyph = (glyph) => {
@@ -253,19 +255,15 @@ export default function RadialMandala({
     if (!e.ctrlKey && !e.metaKey) return
     e.preventDefault()
     const delta = e.deltaY < 0 ? 0.14 : -0.14
-    setZoom(z => {
-      const next = Math.max(0.7, Math.min(2.4, Number((z + delta).toFixed(2))))
-      setPan(p => clampPan(p.x, p.y, next))
-      return next
-    })
+    const next = Math.max(0.7, Math.min(2.4, Number((zoom + delta).toFixed(2))))
+    setZoom(next)
+    setPan(p => clampPan(p.x, p.y, next))
   }
 
   const adjustZoom = (delta) => {
-    setZoom(z => {
-      const next = Math.max(0.7, Math.min(2.4, Number((z + delta).toFixed(2))))
-      setPan(p => clampPan(p.x, p.y, next))
-      return next
-    })
+    const next = Math.max(0.7, Math.min(2.4, Number((zoom + delta).toFixed(2))))
+    setZoom(next)
+    setPan(p => clampPan(p.x, p.y, next))
   }
 
   const resetView = () => {

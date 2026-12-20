@@ -12,7 +12,7 @@ export function parseLineages(markdown) {
     const subtitle = clean(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
     const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)].map(m => m[1]).filter(Boolean)
     const starIdx = sec.indexOf('**Star Origin:**')
-    const quote = quoteLines.filter((q, qi) => {
+    const quote = quoteLines.filter((q) => {
       const pos = sec.indexOf(q)
       return starIdx < 0 || pos < starIdx
     }).join(' ').replace(/"/g, '').trim()

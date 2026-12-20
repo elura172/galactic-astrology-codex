@@ -29,14 +29,6 @@ function placementsFrom(glyphs, source) {
   return [...seen.values()]
 }
 
-function longitudeView(placementsMap) {
-  const view = new Map()
-  placementsMap.forEach(placement => {
-    if (!view.has(placement.name)) view.set(placement.name, placement.longitude)
-  })
-  return view
-}
-
 function withCommands(planets) {
   return planets.map(planet => {
     const body = MAJOR_BODIES.find(candidate => candidate.name === planet.name)
@@ -176,17 +168,16 @@ function chordEvidence(chords) {
 // --- The pass ----------------------------------------------------------------
 
 /**
- * @param glyphs    parsed codex seats
- * @param source    Map of name→longitude (legacy) carrying `.placements`, or a placements array
- * @param natal     [{ name, longitude }] natal planets, Moon included
- * @param live      [{ name, longitude }] present-sky planets
- * @param options   { instant, birthplace, frame } — frame defaults to heliocentric
+ * @param {any[]} glyphs    parsed codex seats
+ * @param {any} source    Map of name->longitude (legacy) carrying `.placements`, or a placements array
+ * @param {any[]} natal     natal planets, Moon included
+ * @param {any[]} live      present-sky planets
+ * @param {{ instant?: any, birthplace?: any, frame?: string }} [options] frame defaults to heliocentric
  */
 export function computeReading(glyphs, source, natal, live, options = {}) {
   const frame = options.frame === 'geocentric' ? 'geocentric' : 'heliocentric'
   const placementList = placementsFrom(glyphs, source)
   const seated = placementsBySeat(placementList, glyphs)
-  const lonByName = source instanceof Map ? source : longitudeView(seated)
 
   // From the Sun there is no Sun to plot, and the Moon has no longitude of its
   // own. Filtered here as well as at the caller, so a stale caller cannot slip a
@@ -364,7 +355,7 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   const transmission = composeTransmission(evidence)
   const sentence = finalSentence(evidence)
 
-  let packet = null
+  let packet
   try {
     packet = buildSynthesisPacket({
       chartKind: 'birth',

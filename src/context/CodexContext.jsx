@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from 'react'
+import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
 import {
@@ -102,7 +102,6 @@ export function CodexProvider({ children }) {
   }) // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
   const [perspective, setPerspective] = useState('geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
-  const [selectedLineage, setSelectedLineage] = useState(null)
   const [activeHighlight, setActiveHighlight] = useState(null) // { type: 'seat'|'node'|'planet'|'chord', id: string|number }
   const [soundingEnabled, setSoundingEnabled] = useState(false)
   const [chamberNotes, setChamberNotes] = useState({}) // { [seatNumber]: string } kept in session memory only
@@ -312,8 +311,6 @@ export function CodexProvider({ children }) {
       glyphs,
       majorPlacements,
       skyPlacements,
-      chartAngles: chartAnglesState,
-      angleConfidence,
       perspective,
       companionPopulatedCourts,
     })
@@ -399,7 +396,7 @@ export function CodexProvider({ children }) {
   // Calculation dispatcher
   const calculateSky = useCallback(async ({
     mode = 'birth',
-    momentIso,
+    momentIso = undefined,
     coords = null,
     ianaTimezone = null,
     confidence = 'exact',
@@ -521,7 +518,10 @@ export function CodexProvider({ children }) {
   }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
 
   // Auto-calculate initial natal chart on mount
+  const initialCastRef = useRef(false)
   useEffect(() => {
+    if (initialCastRef.current) return
+    initialCastRef.current = true
     calculateSky({
       mode: 'birth',
       momentIso: '1990-05-20T00:56',
@@ -531,7 +531,7 @@ export function CodexProvider({ children }) {
       persp: 'geocentric',
       engine: 'horizons',
     })
-  }, [])
+  }, [calculateSky])
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
@@ -551,8 +551,6 @@ export function CodexProvider({ children }) {
     selectedSeat,
     setSelectedSeat,
     selectedGlyph,
-    selectedLineage,
-    setSelectedLineage,
     activeHighlight,
     setActiveHighlight,
     soundingEnabled,
