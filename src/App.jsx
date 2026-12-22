@@ -90,15 +90,28 @@ function MainContent() {
   )
 }
 
+function AstrolabeShell() {
+  const { perspective, skyMode, activeTab } = useCodex()
+
+  return (
+    <div
+      className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]"
+      data-perspective={perspective}
+      data-sky-mode={skyMode}
+      data-active-tab={activeTab}
+    >
+      <CelestialBackground />
+      <TopBar />
+      <MainContent />
+      <FloatingDock />
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
-        <CelestialBackground />
-        <TopBar />
-        <MainContent />
-        <FloatingDock />
-      </div>
+      <AstrolabeShell />
     </CodexProvider>
   )
 }
