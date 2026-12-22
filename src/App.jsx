@@ -1,8 +1,8 @@
-import React, { lazy, Suspense, useState } from 'react'
+import React, { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
-import FloatingDock from './components/navigation/FloatingDock'
+import InstrumentRail from './components/navigation/InstrumentRail'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
@@ -20,7 +20,7 @@ function MainContent() {
   const [showInspector, setShowInspector] = useState(true)
 
   return (
-    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+    <main className="relative z-10 w-full min-w-0 max-w-7xl mx-auto px-4 sm:px-8 py-6">
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
@@ -91,13 +91,41 @@ function MainContent() {
 }
 
 export default function App() {
+  const [railCollapsed, setRailCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const menuButtonRef = useRef(null)
+
+  const handleToggleCollapse = useCallback(() => {
+    setRailCollapsed(prev => !prev)
+  }, [])
+
+  const handleToggleMobileNav = useCallback(() => {
+    setMobileNavOpen(prev => !prev)
+  }, [])
+
+  const handleCloseMobileNav = useCallback(() => {
+    setMobileNavOpen(false)
+  }, [])
+
   return (
     <CodexProvider>
       <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
         <CelestialBackground />
-        <TopBar />
-        <MainContent />
-        <FloatingDock />
+        <TopBar
+          mobileNavOpen={mobileNavOpen}
+          onToggleMobileNav={handleToggleMobileNav}
+          menuButtonRef={menuButtonRef}
+        />
+        <div className={`astrolabe-body ${railCollapsed ? 'is-rail-collapsed' : ''}`}>
+          <InstrumentRail
+            collapsed={railCollapsed}
+            onToggleCollapse={handleToggleCollapse}
+            mobileOpen={mobileNavOpen}
+            onCloseMobile={handleCloseMobileNav}
+            menuButtonRef={menuButtonRef}
+          />
+          <MainContent />
+        </div>
       </div>
     </CodexProvider>
   )
