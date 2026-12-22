@@ -1,25 +1,26 @@
 @import "tailwindcss";
 
 @theme {
-  --color-astral-void: #faf8f4;
-  --color-astral-dark: #f3f0ea;
-  --color-obsidian-surface: #ece8e0;
-  --color-paper: #faf8f4;
-  --color-paper-low: #f3f0ea;
-  --color-paper-mid: #ece8e0;
-  --color-ink: #141413;
-  --color-ink-soft: #343438;
-  --color-quiet: #5e606e;
-  --color-rule: #c9c6be;
-  --color-rule-soft: #dfdcd4;
-  --color-gold-vow: #0037b0;
-  --color-gold-bright: #1d4ed8;
-  --color-azure-signal: #0037b0;
-  --color-rose-invoked: #b51d04;
-  --color-violet-axial: #5800c0;
-  --color-ochre-gold: #8f671e;
-  --color-sage-ok: #166534;
-  --color-teal-vow: #0e7490;
+  --color-astral-void: #090a0a;
+  --color-astral-dark: #f4f0e6;
+  --color-obsidian-surface: #ece6d8;
+  --color-paper: #f7f4ec;
+  --color-paper-plate: #faf8f2;
+  --color-paper-low: #f4f0e6;
+  --color-paper-mid: #e7dfca;
+  --color-ink: #1c1b18;
+  --color-ink-soft: #34332f;
+  --color-quiet: #5c5850;
+  --color-rule: #c9c3b5;
+  --color-rule-soft: #ded8ca;
+  --color-gold-vow: #b68b3a;
+  --color-gold-bright: #8a6d3b;
+  --color-azure-signal: #4a5d73;
+  --color-rose-invoked: #8c4a3b;
+  --color-violet-axial: #665778;
+  --color-ochre-gold: #8a6d3b;
+  --color-sage-ok: #4a6b5d;
+  --color-teal-vow: #3e6360;
   --font-serif: 'Playfair Display', 'Iowan Old Style', Baskerville, Georgia, serif;
   --font-sans: Alata, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Spline Sans Mono', 'SFMono-Regular', Consolas, monospace;
@@ -31,8 +32,8 @@
 
 body {
   margin: 0;
-  background-color: #faf8f4;
-  color: #141413;
+  background-color: #f7f4ec;
+  color: #1c1b18;
   font-family: var(--font-sans);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -44,14 +45,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(20, 20, 19, 0.04);
+  background: rgba(28, 27, 24, 0.04);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 55, 176, 0.22);
+  background: rgba(28, 27, 24, 0.22);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 55, 176, 0.42);
+  background: rgba(28, 27, 24, 0.42);
 }
 
 /* 80mm Thermal POS Printer stylesheet */

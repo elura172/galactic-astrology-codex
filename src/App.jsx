@@ -5,6 +5,7 @@ import TopBar from './components/navigation/TopBar'
 import FloatingDock from './components/navigation/FloatingDock'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
+import ThresholdOverlay, { isThresholdDismissedInSession } from './components/threshold/ThresholdOverlay'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
 const ReadingFolio = lazy(() => import('./components/oracle/ReadingFolio'))
 const LineageGrid = lazy(() => import('./components/lineages/LineageGrid'))
@@ -15,7 +16,7 @@ const ChamberWorkspace = lazy(() => import('./components/oracle/ChamberWorkspace
 const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
 const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
 
-function MainContent() {
+function MainContent({ onOpenThreshold }) {
   const { activeTab } = useCodex()
   const [showInspector, setShowInspector] = useState(true)
 
@@ -78,7 +79,7 @@ function MainContent() {
         {activeTab === 'vending' && <VendingKiosk />}
 
         {/* 4. 12 Lineages Realm */}
-        {activeTab === 'lineages' && <LineageGrid />}
+        {activeTab === 'lineages' && <LineageGrid onOpenThreshold={onOpenThreshold} />}
 
         {/* 5. Codex Archive Realm */}
         {activeTab === 'codex' && <CodexArchive />}
@@ -91,12 +92,18 @@ function MainContent() {
 }
 
 export default function App() {
+  const [showThreshold, setShowThreshold] = useState(() => !isThresholdDismissedInSession())
+
   return (
     <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
+      <div className="astrolabe-shell min-h-screen relative selection:bg-[#1c1b18] selection:text-[#faf8f2]">
+        <ThresholdOverlay
+          open={showThreshold}
+          onDismiss={() => setShowThreshold(false)}
+        />
         <CelestialBackground />
         <TopBar />
-        <MainContent />
+        <MainContent onOpenThreshold={() => setShowThreshold(true)} />
         <FloatingDock />
       </div>
     </CodexProvider>

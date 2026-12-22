@@ -3,15 +3,10 @@ import { useCodex } from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
 import {
   Sparkles,
-  Flame,
-  Crown,
   Share2,
-  Compass,
-  Layers,
   ChevronDown,
   ChevronUp,
   Check,
-  Orbit,
 } from 'lucide-react'
 
 export default function ReadingFolio() {
@@ -37,7 +32,7 @@ export default function ReadingFolio() {
     asteroidConjunctions: true,
     nodes: true,
     exactConjunctions: true,
-    cluster: false,
+    cluster: true,
   })
 
   const toggleSection = (key) => {
@@ -46,11 +41,18 @@ export default function ReadingFolio() {
 
   if (!readingData) {
     return (
-      <div className="rounded-md border border-[#c9c6be] bg-white p-10 text-center shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <Sparkles className="w-7 h-7 text-[#0037b0]/50 mx-auto mb-3" />
-        <h3 className="font-serif text-xl font-medium text-[#141413]">Awaiting Celestial Field</h3>
-        <p className="text-xs font-mono text-[#5e606e] mt-1.5 max-w-sm mx-auto leading-relaxed">
-          Cast the Live Sky or enter birth parameters to reveal the canonical reading folio.
+      <div
+        className="archival-plate p-10 text-center"
+        style={{ '--plate-pigment': '#8a6d3b' }}
+      >
+        <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-[#5c5850]">
+          Canonical Reading Folio
+        </p>
+        <h3 className="font-serif text-2xl font-semibold text-[#1c1b18] mt-2">
+          Awaiting Celestial Field
+        </h3>
+        <p className="text-xs font-mono text-[#5c5850] mt-2 max-w-sm mx-auto leading-relaxed">
+          Cast the Live Sky or enter birth parameters to reveal the measured ledger and poetic manuscript.
         </p>
       </div>
     )
@@ -80,42 +82,45 @@ export default function ReadingFolio() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Folio Banner */}
-      <div className="p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
+    <div className="space-y-6">
+      {/* Folio Masthead Banner */}
+      <header
+        className="archival-plate p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4"
+        style={{ '--plate-pigment': '#b68b3a' }}
+      >
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
-              Canonical Synthesis Folio
-            </span>
-            <span className="text-xs font-mono text-[#5e606e]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.14em]">
+            <span className="text-[#8a6d3b] font-semibold">Canonical Synthesis Folio</span>
+            <span className="text-[rgba(28,27,24,0.28)]" aria-hidden="true">|</span>
+            <span className="text-[#5c5850]">
               {perspective === 'heliocentric' ? 'Heliocentric · Solar Root' : 'Geocentric · Earth Vessel'}
             </span>
+            <span className="text-[rgba(28,27,24,0.28)]" aria-hidden="true">|</span>
             <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
+              className={
                 isSynthesizingAi
-                  ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
+                  ? 'text-[#8a6d3b]'
                   : readingData.deepSynthesis?.stage === 2
-                    ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
-                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
-              }`}
+                    ? 'text-[#4a6b5d]'
+                    : 'text-[#5c5850]'
+              }
             >
               {isSynthesizingAi
                 ? 'Stage 2 · AI Improvising…'
                 : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
             </span>
           </div>
-          <p className="text-xs font-mono text-[#5e606e] mt-1.5">
+          <p className="text-xs font-mono text-[#1c1b18] mt-1.5">
             {skyMode === 'live' ? 'Current sky instant' : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
             onClick={() => triggerStage2Alchemy({ bypassCache: true })}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 border border-[#1c1b18] bg-[#1c1b18] text-[#faf8f2] text-[11px] font-mono uppercase tracking-[0.08em] hover:bg-[#2d2b26] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
                 ? 'Send chart-derived patterns to the configured AI provider for synthesis'
@@ -123,451 +128,558 @@ export default function ReadingFolio() {
             }
           >
             <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-            <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
+            <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI Synthesis Off'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopySummary}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 border border-[rgba(28,27,24,0.28)] bg-[#f7f4ec] text-[11px] font-mono uppercase tracking-[0.08em] text-[#1c1b18] hover:border-[#1c1b18] hover:bg-[#fcfbf7] transition-colors cursor-pointer"
             title="Copy reading summary"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#4a6b5d]" /> : <Share2 className="w-3.5 h-3.5 text-[#5c5850]" />}
             <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy Summary'}</span>
           </button>
         </div>
 
         {aiSynthesisEnabled && (
-          <p className="w-full text-[10.5px] font-mono text-[#5e606e]">
+          <p className="w-full text-[10.5px] font-mono text-[#5c5850] pt-2 border-t border-[rgba(28,27,24,0.12)]">
             Chart-derived placements and aspect patterns are sent to the configured AI provider.
           </p>
         )}
-      </div>
+      </header>
 
-      {/* Layer VI: The Received Synthesis Transmission */}
-      {sentence && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('synthesis')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The Received Synthesis Transmission
-              </h3>
-            </div>
-            {openSections.synthesis ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
+      {/* Two-Column Book-Folio Spread: Left = Monospace Telemetry Ledger | Right = Serif Poetic Manuscript */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN: ASTRONOMICAL TELEMETRY LEDGER (Monospace, Measured) */}
+        <aside
+          aria-label="Astronomical Telemetry Ledger"
+          data-folio-column="telemetry-ledger"
+          className="lg:col-span-5 space-y-4 font-mono"
+        >
+          <div className="pb-2 border-b-2 border-double border-[rgba(28,27,24,0.3)] flex items-baseline justify-between gap-2">
+            <h2 className="text-[11px] uppercase tracking-[0.18em] text-[#4a5d73] font-semibold">
+              Astronomical Telemetry
+            </h2>
+            <span className="text-[10px] uppercase tracking-[0.12em] text-[#5c5850]">
+              Measured Ledger
+            </span>
+          </div>
 
-          {openSections.synthesis && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              <blockquote className="p-4 rounded border border-[#e7b5ab] bg-[#fdf0ed] font-serif italic text-base sm:text-lg text-[#141413] leading-relaxed">
-                “{sentence}”
-              </blockquote>
+          {/* Ledger Section 1: Exact Conjunctions & Planetary Courts */}
+          {readingData?.courts && (
+            <section
+              className="archival-plate p-4 bg-[#f4f0e6]"
+              style={{ '--plate-pigment': '#4a5d73' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('exactConjunctions')}
+                className="w-full min-h-[36px] flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#4a5d73] block">
+                    Layer I · Measured Conjunctions
+                  </span>
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#1c1b18] mt-0.5">
+                    Planetary Courts ({populatedCourts.length} active)
+                  </h3>
+                </div>
+                {openSections.exactConjunctions ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
 
-              {readingData.deepSynthesis?.alchemicalCrucible && (
-                <div className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed">
-                  {readingData.deepSynthesis.alchemicalCrucible}
+              {openSections.exactConjunctions && (
+                <div className="mt-3 pt-3 border-t border-[rgba(28,27,24,0.16)] space-y-3">
+                  {populatedCourts.length > 0 ? (
+                    populatedCourts.map((court) => (
+                      <div
+                        key={court.body.command}
+                        className="border-b border-[rgba(28,27,24,0.14)] pb-3 last:border-b-0 last:pb-0"
+                      >
+                        <div className="flex items-baseline justify-between gap-2 text-[11px] text-[#1c1b18] mb-1.5">
+                          <span className="font-semibold">
+                            {court.body.symbol} {court.body.name} · {zodiacLabel(court.planet.longitude)}
+                          </span>
+                          <span className="text-[10px] text-[#5c5850] shrink-0">
+                            {court.contacts.length} orb
+                          </span>
+                        </div>
+                        <div className="divide-y divide-[rgba(28,27,24,0.1)] border-t border-[rgba(28,27,24,0.12)]">
+                          {court.contacts.map((c) => (
+                            <button
+                              key={`${c.glyph.number}-${court.body.command}`}
+                              type="button"
+                              onClick={() => inspectSeatOnWheel(c.glyph.number)}
+                              onMouseEnter={() => setActiveHighlight({ type: 'seat', id: c.glyph.number })}
+                              onMouseLeave={() => setActiveHighlight(null)}
+                              className="w-full py-1.5 px-1 flex items-center justify-between gap-2 text-left hover:bg-[#faf8f2] transition-colors cursor-pointer"
+                            >
+                              <span className="text-[11px] text-[#1c1b18] truncate">
+                                #{String(c.glyph.number).padStart(3, '0')} {c.glyph.name}
+                              </span>
+                              <span className="text-[10.5px] text-[#4a5d73] shrink-0 tabular-nums">
+                                {c.orb.toFixed(3)}° · {c.tier}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-[11px] text-[#5c5850]">
+                      No exact conjunctions within the declared 3° threshold.
+                    </p>
+                  )}
                 </div>
               )}
-
-              {readingData.deepSynthesis?.starlineSeedVow && (
-                <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/60">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-1">
-                    ✦ The Starline Seed Vow
-                  </div>
-                  <div className="font-serif italic text-base text-[#141413] leading-relaxed">
-                    “{readingData.deepSynthesis.starlineSeedVow}”
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
-                {transmission?.passages?.map((passage, idx) => (
-                  <p key={idx}>{passage}</p>
-                ))}
-              </div>
-
-              {transmission?.closing && (
-                <div className="pt-3 font-serif italic text-sm text-[#0037b0] border-t border-[#dfdcd4]">
-                  {transmission.closing}
-                </div>
-              )}
-            </div>
+            </section>
           )}
-        </section>
-      )}
 
-      {/* Layer I-A: The Populated Planetary Courts */}
-      {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('courts')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Crown className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The Populated Planetary Courts
-                <span className="text-xs font-mono text-[#0037b0] ml-2 font-normal">
-                  ({readingData.deepSynthesis.synthesizedCourts.length} active)
-                </span>
-              </h3>
-            </div>
-            {openSections.courts ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
+          {/* Ledger Section 2: 10 Decagonal Lineage Nodes */}
+          {populatedNodes && populatedNodes.length > 0 && (
+            <section
+              className="archival-plate p-4 bg-[#f4f0e6]"
+              style={{ '--plate-pigment': '#8c4a3b' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('nodes')}
+                className="w-full min-h-[36px] flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#8c4a3b] block">
+                    Layer II · Solar Decagon
+                  </span>
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#1c1b18] mt-0.5">
+                    10 Decagonal Nodes ({populatedNodes.length} active)
+                  </h3>
+                </div>
+                {openSections.nodes ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
 
-          {openSections.courts && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              {readingData.deepSynthesis.synthesizedCourts.map((court) => (
-                <div
-                  key={court.planetName}
-                  className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#dfdcd4] pb-2">
-                    <div>
-                      <span className="font-serif text-base font-semibold text-[#141413]">
-                        {court.planetSymbol} {court.planetName}’s Court
-                      </span>
-                      <span className="text-xs font-mono text-[#5e606e] ml-2">
-                        ({court.planetSubtitle})
-                      </span>
-                    </div>
-                    <span className="text-xs font-mono text-[#0037b0] font-semibold">
-                      {court.focusTitle}
+              {openSections.nodes && (
+                <div className="mt-3 pt-3 border-t border-[rgba(28,27,24,0.16)] divide-y divide-[rgba(28,27,24,0.12)]">
+                  {populatedNodes.map(({ node, contacts }) => {
+                    const top = contacts[0]
+                    const contactLabel = top.kind === 'planet' ? top.name : (top.glyph?.name || 'A glyph')
+                    const isHighlighted = activeHighlight?.type === 'node' && activeHighlight?.id === node.index
+
+                    return (
+                      <button
+                        key={`node-item-${node.index}`}
+                        type="button"
+                        onClick={() => {
+                          setActiveHighlight({ type: 'node', id: node.index })
+                          if (top.kind === 'glyph' && top.glyph) inspectSeatOnWheel(top.glyph.number)
+                        }}
+                        onMouseEnter={() => setActiveHighlight({ type: 'node', id: node.index })}
+                        onMouseLeave={() => setActiveHighlight(null)}
+                        className={`w-full py-2.5 px-1.5 text-left transition-colors cursor-pointer ${
+                          isHighlighted ? 'bg-[#e7dfca]/70' : 'hover:bg-[#faf8f2]'
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2 text-[11px]">
+                          <span className="font-semibold text-[#8c4a3b]">
+                            N{node.index} · {node.gate}
+                          </span>
+                          <span className="text-[10px] text-[#5c5850] tabular-nums">
+                            {node.sign} {node.angle % 30}°
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#1c1b18] mt-0.5 tabular-nums">
+                          {contactLabel} · {top.orb.toFixed(2)}° ({top.tier})
+                        </div>
+                        <div className="text-[10px] text-[#5c5850] mt-0.5">
+                          Face {node.face} · {node.lineage}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Ledger Section 3: Densest Cluster */}
+          {cluster && (
+            <section
+              className="archival-plate p-4 bg-[#f4f0e6]"
+              style={{ '--plate-pigment': '#8a6d3b' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('cluster')}
+                className="w-full min-h-[36px] flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#8a6d3b] block">
+                    Layer IV · Angular Density
+                  </span>
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#1c1b18] mt-0.5">
+                    Densest Cluster
+                  </h3>
+                </div>
+                {openSections.cluster ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
+
+              {openSections.cluster && (
+                <div className="mt-3 pt-3 border-t border-[rgba(28,27,24,0.16)] space-y-2.5 text-[11px]">
+                  <div className="flex items-baseline justify-between gap-2 pb-1.5 border-b border-[rgba(28,27,24,0.1)]">
+                    <span className="text-[#5c5850] uppercase text-[10px]">Anchor</span>
+                    <span className="text-[#1c1b18] font-semibold tabular-nums">
+                      {zodiacLabel(cluster.center)}
                     </span>
                   </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {court.courtiers.map((ct) => (
+                  <div className="flex items-baseline justify-between gap-2 pb-1.5 border-b border-[rgba(28,27,24,0.1)]">
+                    <span className="text-[#5c5850] uppercase text-[10px]">Cluster Span</span>
+                    <span className="text-[#1c1b18] tabular-nums">
+                      {cluster.span.toFixed(2)}° · {cluster.members.length} bodies
+                    </span>
+                  </div>
+                  <div className="pt-1 flex flex-wrap gap-1.5">
+                    {cluster.seats.slice(0, 8).map((seatNum, idx) => (
                       <button
-                        key={`${court.planetName}-${ct.seatNumber}`}
+                        key={seatNum}
                         type="button"
-                        onClick={() => inspectSeatOnWheel(ct.seatNumber)}
-                        className="flex items-center justify-between p-2.5 rounded border border-[#dfdcd4] bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
+                        onClick={() => inspectSeatOnWheel(seatNum)}
+                        className="px-2 py-1 border border-[rgba(28,27,24,0.2)] bg-[#faf8f2] text-[10.5px] text-[#1c1b18] cursor-pointer hover:border-[#1c1b18] hover:bg-[#fcfbf7] transition-colors"
                       >
-                        <div className="min-w-0">
-                          <div className="font-serif text-xs text-[#141413] font-semibold truncate">
-                            {ct.name} ({ct.cat})
-                          </div>
-                          <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
-                            {ct.epithet}
-                          </div>
-                        </div>
-                        <span className="text-[10.5px] font-mono text-[#0037b0] font-medium shrink-0 ml-2">
-                          {ct.orbLabel} ({ct.tier})
-                        </span>
+                        #{String(seatNum).padStart(3, '0')} {cluster.members[idx]?.name || 'Seat'}
                       </button>
                     ))}
                   </div>
-
-                  <p className="text-sm font-sans text-[#343438] leading-relaxed pt-1">
-                    <strong className="text-[#141413]">{court.focusTitle}:</strong> {court.narrative}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Layer I-B: The Ecliptic Lattice */}
-      {readingData.deepSynthesis?.eclipticLattice?.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('lattice')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Layers className="w-4 h-4 text-[#5800c0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The Ecliptic Lattice (Structural Geometry)
-              </h3>
-            </div>
-            {openSections.lattice ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
-
-          {openSections.lattice && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              {readingData.deepSynthesis.eclipticLattice.map((group) => (
-                <div
-                  key={group.family}
-                  className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
-                >
-                  <div>
-                    <h4 className="font-serif text-base text-[#141413] font-semibold">
-                      {group.title}
-                    </h4>
-                    <p className="text-xs font-mono text-[#5e606e] mt-0.5">
-                      {group.subtitle}
-                    </p>
-                  </div>
-
-                  <div className="space-y-2.5 pt-1">
-                    {group.aspects.map((asp, idx) => (
-                      <div key={`${group.family}-${idx}`} className="p-3 rounded border border-[#dfdcd4] bg-white">
-                        <div className="text-xs sm:text-sm font-serif text-[#141413]">
-                          <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
-                          <span className="font-semibold">{asp.headline}</span>
-                        </div>
-                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                          {asp.bodyText}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Layer I-C: Tightest & Working Conjunctions */}
-      {(readingData.deepSynthesis?.tightConjunctions?.length > 0 ||
-        readingData.deepSynthesis?.workingConjunctions?.length > 0) && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('asteroidConjunctions')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Orbit className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                Tightest &amp; Working Asteroid Conjunctions
-              </h3>
-            </div>
-            {openSections.asteroidConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
-
-          {openSections.asteroidConjunctions && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-5">
-              {readingData.deepSynthesis?.tightConjunctions?.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#b51d04] font-semibold">
-                    Tightest Orbs (Under 1° · High Resonance)
-                  </div>
-                  {readingData.deepSynthesis.tightConjunctions.map((c) => (
-                    <button
-                      key={`folio-tight-${c.seatNumber}-${c.hostName}`}
-                      type="button"
-                      onClick={() => inspectSeatOnWheel(c.seatNumber)}
-                      className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-                    >
-                      <div className="font-serif text-sm font-semibold text-[#0037b0]">
-                        {c.title}
-                      </div>
-                      <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                        {c.prose}
-                      </p>
-                    </button>
-                  ))}
                 </div>
               )}
+            </section>
+          )}
 
-              {readingData.deepSynthesis?.workingConjunctions?.length > 0 && (
-                <div className="space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
-                    Working Orbs (1° to 2.6° · Active Themes)
-                  </div>
-                  {readingData.deepSynthesis.workingConjunctions.map((c) => (
-                    <button
-                      key={`folio-work-${c.seatNumber}-${c.hostName}`}
-                      type="button"
-                      onClick={() => inspectSeatOnWheel(c.seatNumber)}
-                      className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-                    >
-                      <div className="font-serif text-sm font-semibold text-[#141413]">
-                        {c.title}
+          {/* Ledger Section 4: Tightest & Working Asteroid Conjunctions */}
+          {(readingData.deepSynthesis?.tightConjunctions?.length > 0 ||
+            readingData.deepSynthesis?.workingConjunctions?.length > 0) && (
+            <section
+              className="archival-plate p-4 bg-[#f4f0e6]"
+              style={{ '--plate-pigment': '#3e6360' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('asteroidConjunctions')}
+                className="w-full min-h-[36px] flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-[#3e6360] block">
+                    Layer I-C · Orb Register
+                  </span>
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#1c1b18] mt-0.5">
+                    Tightest &amp; Working Orbs
+                  </h3>
+                </div>
+                {openSections.asteroidConjunctions ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
+
+              {openSections.asteroidConjunctions && (
+                <div className="mt-3 pt-3 border-t border-[rgba(28,27,24,0.16)] space-y-4">
+                  {readingData.deepSynthesis?.tightConjunctions?.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] uppercase tracking-[0.12em] text-[#8c4a3b] font-semibold">
+                        Tightest Orbs (&lt; 1° · High Resonance)
                       </div>
-                      <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                        {c.prose}
-                      </p>
-                    </button>
-                  ))}
+                      <div className="divide-y divide-[rgba(28,27,24,0.12)] border-t border-[rgba(28,27,24,0.12)]">
+                        {readingData.deepSynthesis.tightConjunctions.map((c) => (
+                          <button
+                            key={`folio-tight-${c.seatNumber}-${c.hostName}`}
+                            type="button"
+                            onClick={() => inspectSeatOnWheel(c.seatNumber)}
+                            className="w-full text-left py-2 px-1 hover:bg-[#faf8f2] transition-colors cursor-pointer"
+                          >
+                            <div className="text-[11px] font-semibold text-[#8c4a3b]">
+                              {c.title}
+                            </div>
+                            <p className="text-[11px] font-sans text-[#34332f] mt-0.5 leading-relaxed">
+                              {c.prose}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {readingData.deepSynthesis?.workingConjunctions?.length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="text-[10px] uppercase tracking-[0.12em] text-[#4a5d73] font-semibold">
+                        Working Orbs (1° to 2.6° · Active Themes)
+                      </div>
+                      <div className="divide-y divide-[rgba(28,27,24,0.12)] border-t border-[rgba(28,27,24,0.12)]">
+                        {readingData.deepSynthesis.workingConjunctions.map((c) => (
+                          <button
+                            key={`folio-work-${c.seatNumber}-${c.hostName}`}
+                            type="button"
+                            onClick={() => inspectSeatOnWheel(c.seatNumber)}
+                            className="w-full text-left py-2 px-1 hover:bg-[#faf8f2] transition-colors cursor-pointer"
+                          >
+                            <div className="text-[11px] font-semibold text-[#1c1b18]">
+                              {c.title}
+                            </div>
+                            <p className="text-[11px] font-sans text-[#34332f] mt-0.5 leading-relaxed">
+                              {c.prose}
+                            </p>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+            </section>
           )}
-        </section>
-      )}
+        </aside>
 
-      {/* Layer II: The 10 Decagonal Lineage Nodes */}
-      {populatedNodes && populatedNodes.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('nodes')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Flame className="w-4 h-4 text-[#b51d04]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The 10 Decagonal Nodes
-                <span className="text-xs font-mono text-[#0037b0] ml-2 font-normal">
-                  ({populatedNodes.length} active)
-                </span>
-              </h3>
-            </div>
-            {openSections.nodes ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
+        {/* RIGHT COLUMN: POETIC MANUSCRIPT (Serif, Interpretive Transmissions) */}
+        <div
+          aria-label="Poetic Synthesis Manuscript"
+          data-folio-column="poetic-manuscript"
+          className="lg:col-span-7 space-y-5"
+        >
+          <div className="pb-2 border-b-2 border-double border-[rgba(28,27,24,0.3)] flex items-baseline justify-between gap-2">
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#8a6d3b] font-semibold">
+              Poetic Manuscript
+            </h2>
+            <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#5c5850]">
+              Symbolic Interpretation
+            </span>
+          </div>
 
-          {openSections.nodes && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {populatedNodes.map(({ node, contacts }) => {
-                const top = contacts[0]
-                const contactLabel = top.kind === 'planet' ? top.name : (top.glyph?.name || 'A glyph')
-                const isHighlighted = activeHighlight?.type === 'node' && activeHighlight?.id === node.index
+          {/* Manuscript Section 1: The Received Synthesis Transmission */}
+          {sentence && (
+            <section
+              className="archival-plate p-6 sm:p-7"
+              style={{ '--plate-pigment': '#b68b3a' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('synthesis')}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#8a6d3b] block">
+                    Layer VI · Interpretation
+                  </span>
+                  <h3 className="font-serif text-2xl sm:text-3xl font-semibold text-[#1c1b18] mt-0.5">
+                    The Received Synthesis Transmission
+                  </h3>
+                </div>
+                {openSections.synthesis ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
 
-                return (
-                  <button
-                    key={`node-item-${node.index}`}
-                    type="button"
-                    onClick={() => {
-                      setActiveHighlight({ type: 'node', id: node.index })
-                      if (top.kind === 'glyph' && top.glyph) inspectSeatOnWheel(top.glyph.number)
-                    }}
-                    onMouseEnter={() => setActiveHighlight({ type: 'node', id: node.index })}
-                    onMouseLeave={() => setActiveHighlight(null)}
-                    className={`p-3 rounded border text-left transition-colors cursor-pointer ${
-                      isHighlighted
-                        ? 'border-[#0037b0] bg-[#e9eefb]'
-                        : 'border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white'
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-mono font-semibold text-[#0037b0]">
-                        Node {node.index} · {node.gate}
+              {openSections.synthesis && (
+                <div className="mt-5 pt-5 border-t border-[rgba(28,27,24,0.16)] space-y-5">
+                  <blockquote className="pl-5 py-2 border-l-2 border-[#b68b3a] bg-[#f4f0e6]/70 font-serif italic text-lg sm:text-xl text-[#1c1b18] leading-relaxed">
+                    “{sentence}”
+                  </blockquote>
+
+                  {readingData.deepSynthesis?.alchemicalCrucible && (
+                    <div className="p-4 border border-[rgba(28,27,24,0.16)] bg-[#f7f4ec] font-serif text-base text-[#1c1b18] leading-relaxed">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#5c5850] block mb-1.5">
+                        Alchemical Crucible
                       </span>
-                      <span className="text-[10px] font-mono text-[#5e606e]">
-                        {node.sign} {node.angle % 30}°
-                      </span>
+                      {readingData.deepSynthesis.alchemicalCrucible}
                     </div>
-                    <div className="mt-1 font-serif text-sm text-[#141413]">
-                      {contactLabel} conjunct ({top.orb.toFixed(2)}° · {top.tier})
-                    </div>
-                    <div className="text-[11px] font-mono text-[#5e606e] mt-0.5">
-                      Face {node.face} · {node.lineage}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </section>
-      )}
+                  )}
 
-      {/* Layer I: The Exact Conjunctions */}
-      {readingData?.courts && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('exactConjunctions')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Crown className="w-4 h-4 text-[#8f671e]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The Exact Conjunctions &amp; Planetary Courts
-              </h3>
-            </div>
-            {openSections.exactConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
-
-          {openSections.exactConjunctions && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-3">
-              {populatedCourts.length > 0 ? (
-                populatedCourts.map((court) => (
-                  <div key={court.body.command} className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                    <div className="flex items-center justify-between text-xs font-mono text-[#0037b0] border-b border-[#dfdcd4] pb-2 mb-2.5">
-                      <span className="font-semibold">
-                        {court.body.symbol} {court.body.name}’s Court ({zodiacLabel(court.planet.longitude)})
-                      </span>
-                      <span className="text-[#5e606e]">{court.contacts.length} within orb</span>
+                  {readingData.deepSynthesis?.starlineSeedVow && (
+                    <div className="p-4 border-y border-[rgba(182,139,58,0.45)] bg-[#f4f0e6]/60">
+                      <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#8a6d3b] font-semibold mb-1.5">
+                        ✦ The Starline Seed Vow
+                      </div>
+                      <div className="font-serif italic text-base sm:text-lg text-[#1c1b18] leading-relaxed">
+                        “{readingData.deepSynthesis.starlineSeedVow}”
+                      </div>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {court.contacts.map((c) => (
-                        <button
-                          key={`${c.glyph.number}-${court.body.command}`}
-                          type="button"
-                          onClick={() => inspectSeatOnWheel(c.glyph.number)}
-                          onMouseEnter={() => setActiveHighlight({ type: 'seat', id: c.glyph.number })}
-                          onMouseLeave={() => setActiveHighlight(null)}
-                          className="flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
-                        >
-                          <div>
-                            <span className="font-serif text-xs text-[#141413] font-medium block">
-                              Seat {String(c.glyph.number).padStart(3, '0')} · {c.glyph.name}
-                            </span>
-                            <span className="text-[10px] font-mono text-[#5e606e]">
-                              orb {c.orb.toFixed(3)}° · {c.tier}
-                            </span>
-                          </div>
-                        </button>
+                  )}
+
+                  {transmission?.passages?.length > 0 && (
+                    <div className="space-y-3.5 font-serif text-base sm:text-[17px] text-[#1c1b18] leading-[1.75] max-w-[65ch]">
+                      {transmission.passages.map((passage, idx) => (
+                        <p key={idx}>{passage}</p>
                       ))}
                     </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-xs font-mono text-[#5e606e]">
-                  No exact conjunctions within the declared 3° threshold.
-                </p>
+                  )}
+
+                  {transmission?.closing && (
+                    <div className="pt-4 font-serif italic text-base text-[#8a6d3b] border-t border-[rgba(28,27,24,0.16)]">
+                      {transmission.closing}
+                    </div>
+                  )}
+                </div>
               )}
-            </div>
+            </section>
           )}
-        </section>
-      )}
 
-      {/* Layer IV: The Densest Cluster */}
-      {cluster && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-          <button
-            type="button"
-            onClick={() => toggleSection('cluster')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
-          >
-            <div className="flex items-center gap-2.5">
-              <Compass className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
-                The Densest Cluster
-              </h3>
-            </div>
-            {openSections.cluster ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
-          </button>
+          {/* Manuscript Section 2: Planetary Courts Narratives */}
+          {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
+            <section
+              className="archival-plate p-6"
+              style={{ '--plate-pigment': '#665778' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('courts')}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#665778] block">
+                    Layer I-A · Court Commentary
+                  </span>
+                  <h3 className="font-serif text-2xl font-semibold text-[#1c1b18] mt-0.5">
+                    The Populated Planetary Courts
+                    <span className="text-xs font-mono text-[#5c5850] ml-2 font-normal">
+                      ({readingData.deepSynthesis.synthesizedCourts.length} active)
+                    </span>
+                  </h3>
+                </div>
+                {openSections.courts ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
 
-          {openSections.cluster && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5e606e]">Cluster Anchor:</span>
-                <span className="text-[#0037b0] font-semibold">{zodiacLabel(cluster.center)}</span>
-              </div>
-              <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5e606e]">Cluster Span:</span>
-                <span className="text-[#141413]">
-                  {cluster.span.toFixed(2)}° across {cluster.members.length} bodies
-                </span>
-              </div>
-              <div className="pt-2 flex flex-wrap gap-1.5">
-                {cluster.seats.slice(0, 8).map((seatNum, idx) => (
-                  <button
-                    key={seatNum}
-                    type="button"
-                    onClick={() => inspectSeatOnWheel(seatNum)}
-                    className="px-2.5 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] text-xs font-serif text-[#141413] cursor-pointer hover:border-[#0037b0] hover:bg-white transition-colors"
-                  >
-                    #{String(seatNum).padStart(3, '0')} {cluster.members[idx]?.name || 'Seat'}
-                  </button>
-                ))}
-              </div>
-            </div>
+              {openSections.courts && (
+                <div className="mt-4 pt-4 border-t border-[rgba(28,27,24,0.16)] space-y-5">
+                  {readingData.deepSynthesis.synthesizedCourts.map((court) => (
+                    <article
+                      key={court.planetName}
+                      className="pb-5 border-b border-[rgba(28,27,24,0.14)] last:border-b-0 last:pb-0 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <div>
+                          <span className="font-serif text-lg font-semibold text-[#1c1b18]">
+                            {court.planetSymbol} {court.planetName}’s Court
+                          </span>
+                          <span className="text-[11px] font-mono text-[#5c5850] ml-2">
+                            ({court.planetSubtitle})
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono uppercase tracking-[0.1em] text-[#665778] font-medium">
+                          {court.focusTitle}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        {court.courtiers.map((ct) => (
+                          <button
+                            key={`${court.planetName}-${ct.seatNumber}`}
+                            type="button"
+                            onClick={() => inspectSeatOnWheel(ct.seatNumber)}
+                            className="inline-flex items-baseline gap-2 px-2.5 py-1.5 border border-[rgba(28,27,24,0.18)] bg-[#f7f4ec] hover:border-[#1c1b18] hover:bg-[#fcfbf7] text-left transition-colors cursor-pointer"
+                          >
+                            <span className="font-serif text-xs font-semibold text-[#1c1b18]">
+                              {ct.name} ({ct.cat})
+                            </span>
+                            <span className="font-mono text-[10px] text-[#5c5850] tabular-nums">
+                              {ct.orbLabel} · {ct.tier}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+
+                      <p className="font-serif text-[15.5px] text-[#1c1b18] leading-relaxed">
+                        <strong className="font-semibold">{court.focusTitle}:</strong> {court.narrative}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
-        </section>
-      )}
+
+          {/* Manuscript Section 3: The Ecliptic Lattice */}
+          {readingData.deepSynthesis?.eclipticLattice?.length > 0 && (
+            <section
+              className="archival-plate p-6"
+              style={{ '--plate-pigment': '#4a6b5d' }}
+            >
+              <button
+                type="button"
+                onClick={() => toggleSection('lattice')}
+                className="w-full flex items-center justify-between text-left cursor-pointer"
+              >
+                <div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#4a6b5d] block">
+                    Layer I-B · Structural Geometry
+                  </span>
+                  <h3 className="font-serif text-2xl font-semibold text-[#1c1b18] mt-0.5">
+                    The Ecliptic Lattice
+                  </h3>
+                </div>
+                {openSections.lattice ? (
+                  <ChevronUp className="w-4 h-4 text-[#5c5850] shrink-0" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-[#5c5850] shrink-0" />
+                )}
+              </button>
+
+              {openSections.lattice && (
+                <div className="mt-4 pt-4 border-t border-[rgba(28,27,24,0.16)] space-y-5">
+                  {readingData.deepSynthesis.eclipticLattice.map((group) => (
+                    <div
+                      key={group.family}
+                      className="pb-4 border-b border-[rgba(28,27,24,0.14)] last:border-b-0 last:pb-0 space-y-3"
+                    >
+                      <div>
+                        <h4 className="font-serif text-lg text-[#1c1b18] font-semibold">
+                          {group.title}
+                        </h4>
+                        <p className="text-[11px] font-mono text-[#5c5850] mt-0.5">
+                          {group.subtitle}
+                        </p>
+                      </div>
+
+                      <div className="space-y-3 pt-1">
+                        {group.aspects.map((asp, idx) => (
+                          <div
+                            key={`${group.family}-${idx}`}
+                            className="pl-3.5 border-l border-[rgba(28,27,24,0.22)]"
+                          >
+                            <div className="text-sm font-serif text-[#1c1b18]">
+                              <span className="font-mono text-[11px] text-[#4a6b5d] font-medium mr-2">
+                                {asp.pairTitle} ({asp.orbLabel})
+                              </span>
+                              <span className="font-semibold">{asp.headline}</span>
+                            </div>
+                            <p className="font-serif text-[15px] text-[#34332f] mt-1 leading-relaxed">
+                              {asp.bodyText}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
