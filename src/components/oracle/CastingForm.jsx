@@ -9,6 +9,8 @@ export default function CastingForm({ embedded = false }) {
     setSkyMode,
     birthParams,
     setBirthParams,
+    updateDraftMoment,
+    setDraftNow,
     isCalculating,
     progressMsg,
     calculateSky,
@@ -24,19 +26,10 @@ export default function CastingForm({ embedded = false }) {
   const dropdownRef = useRef(null)
   const isUserEditingCityRef = useRef(false)
 
-  // Local moment state
-  const [momentDate, setMomentDate] = useState(() => {
-    return (birthParams.moment || new Date().toISOString()).slice(0, 10)
-  })
-  const [momentTime, setMomentTime] = useState(() => {
-    return (birthParams.moment || new Date().toISOString()).slice(11, 16) || '12:00'
-  })
-
-  useEffect(() => {
-    if (!birthParams.moment) return
-    setMomentDate(birthParams.moment.slice(0, 10))
-    setMomentTime(birthParams.moment.slice(11, 16) || '12:00')
-  }, [birthParams.moment])
+  // Shared draft moment state lifted into CodexContext
+  const rawMoment = birthParams.moment || ''
+  const momentDate = rawMoment.slice(0, 10)
+  const momentTime = rawMoment.slice(11, 16) || '12:00'
 
   useEffect(() => {
     if (!isUserEditingCityRef.current && birthParams.city && birthParams.city !== cityQuery) {
@@ -142,8 +135,6 @@ export default function CastingForm({ embedded = false }) {
     } else {
       const submittedTime = birthParams.confidence === 'unknown' ? '12:00' : (momentTime || '12:00')
       const dateTimeStr = `${momentDate}T${submittedTime}:00`
-      setMomentTime(submittedTime)
-      setBirthParams(prev => ({ ...prev, moment: `${momentDate}T${submittedTime}`, confidence: prev.confidence }))
       calculateSky({
         mode: 'birth',
         momentIso: dateTimeStr,
@@ -159,12 +150,7 @@ export default function CastingForm({ embedded = false }) {
   }
 
   const setNow = () => {
-    const now = new Date()
-    const yyyy = now.getFullYear()
-    const mm = String(now.getMonth() + 1).padStart(2, '0')
-    const dd = String(now.getDate()).padStart(2, '0')
-    setMomentDate(`${yyyy}-${mm}-${dd}`)
-    setMomentTime(now.toTimeString().slice(0, 5))
+    setDraftNow()
   }
 
   const isUnknownTime = birthParams.confidence === 'unknown'
@@ -184,7 +170,7 @@ export default function CastingForm({ embedded = false }) {
           <button
             type="button"
             onClick={() => setSkyMode('live')}
-            className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'live'
                 ? 'bg-[#0037b0] text-white font-medium shadow-xs'
                 : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
@@ -195,7 +181,7 @@ export default function CastingForm({ embedded = false }) {
           <button
             type="button"
             onClick={() => setSkyMode('birth')}
-            className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'birth'
                 ? 'bg-[#0037b0] text-white font-medium shadow-xs'
                 : 'text-[#5e606e] hover:text-[#141413] hover:bg-white/70'
@@ -214,8 +200,9 @@ export default function CastingForm({ embedded = false }) {
           <div className="inline-flex items-center gap-1 p-0.5 rounded border border-[#c9c6be] bg-white">
             <button
               type="button"
+              aria-pressed={perspective === 'geocentric'}
               onClick={() => setPerspective('geocentric')}
-              className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'geocentric'
                   ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
                   : 'text-[#5e606e] hover:text-[#141413]'
@@ -225,8 +212,9 @@ export default function CastingForm({ embedded = false }) {
             </button>
             <button
               type="button"
+              aria-pressed={perspective === 'heliocentric'}
               onClick={() => setPerspective('heliocentric')}
-              className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
+              className={`min-h-[44px] px-3 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'heliocentric'
                   ? 'bg-[#f3ecfc] text-[#5800c0] font-semibold'
                   : 'text-[#5e606e] hover:text-[#141413]'
@@ -255,8 +243,8 @@ export default function CastingForm({ embedded = false }) {
                 type="date"
                 required
                 value={momentDate}
-                onChange={(e) => setMomentDate(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                onChange={(e) => updateDraftMoment(e.target.value, null)}
+                className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
             </div>
 
@@ -272,7 +260,7 @@ export default function CastingForm({ embedded = false }) {
                 <button
                   type="button"
                   onClick={setNow}
-                  className="text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
+                  className="min-h-[44px] -my-3 px-1.5 inline-flex items-center text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
                 >
                   Set Now
                 </button>
@@ -282,8 +270,8 @@ export default function CastingForm({ embedded = false }) {
                 type="time"
                 disabled={isUnknownTime}
                 value={isUnknownTime ? '12:00' : momentTime}
-                onChange={(e) => setMomentTime(e.target.value)}
-                className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
+                onChange={(e) => updateDraftMoment(null, e.target.value)}
+                className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 disabled:bg-[#f3f0ea] disabled:text-[#5e606e] disabled:cursor-not-allowed transition-colors"
               />
             </div>
           </div>
@@ -300,7 +288,7 @@ export default function CastingForm({ embedded = false }) {
               id="casting-time-confidence"
               value={birthParams.confidence}
               onChange={(e) => setBirthParams(prev => ({ ...prev, confidence: e.target.value }))}
-              className="w-full min-h-[42px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
+              className="w-full min-h-[44px] px-3 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors cursor-pointer"
             >
               <option value="exact">Exact · House angles included</option>
               <option value="approximate">Approximate · Angles marked provisional</option>
@@ -333,7 +321,7 @@ export default function CastingForm({ embedded = false }) {
                   setCityQuery(e.target.value)
                 }}
                 onKeyDown={handleCityKeyDown}
-                className="w-full min-h-[42px] pl-3 pr-9 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full min-h-[44px] pl-3 pr-11 py-2 rounded-md border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] hover:border-[#8f92a3] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
 
               {isSearchingCities ? (
@@ -348,7 +336,7 @@ export default function CastingForm({ embedded = false }) {
                     setDropdownOpen(false)
                   }}
                   aria-label="Clear city search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

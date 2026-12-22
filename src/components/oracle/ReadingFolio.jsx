@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
+import SightingDial from './SightingDial'
 import {
   Sparkles,
   Flame,
@@ -12,6 +13,7 @@ import {
   ChevronUp,
   Check,
   Orbit,
+  MapPin,
 } from 'lucide-react'
 
 export default function ReadingFolio() {
@@ -27,6 +29,9 @@ export default function ReadingFolio() {
     isSynthesizingAi,
     aiSynthesisEnabled,
     triggerStage2Alchemy,
+    sightingPreview,
+    isCalculating,
+    progressMsg,
   } = useCodex()
 
   const [copied, setCopied] = useState(false)
@@ -45,14 +50,70 @@ export default function ReadingFolio() {
   }
 
   if (!readingData) {
+    const previewDate = sightingPreview?.date
+    const formattedWhen = previewDate && Number.isFinite(previewDate.getTime())
+      ? new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' }).format(previewDate)
+      : 'Awaiting moment'
+
     return (
-      <div className="rounded-md border border-[#c9c6be] bg-white p-10 text-center shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <Sparkles className="w-7 h-7 text-[#0037b0]/50 mx-auto mb-3" />
-        <h3 className="font-serif text-xl font-medium text-[#141413]">Awaiting Celestial Field</h3>
-        <p className="text-xs font-mono text-[#5e606e] mt-1.5 max-w-sm mx-auto leading-relaxed">
-          Cast the Live Sky or enter birth parameters to reveal the canonical reading folio.
-        </p>
-      </div>
+      <section
+        aria-label="Live sighting preview"
+        className="reading-empty-preview rounded-md border border-[#c9c6be] bg-[#f3f0ea] p-6 sm:p-7 shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div className="flex items-center gap-2 font-mono text-[11px] font-medium tracking-[0.08em] text-[#0037b0] uppercase">
+            <Compass className="w-4 h-4" />
+            <span>Sighting preview · Unsubmitted</span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-[#f3ecfc] text-[#5800c0] font-mono text-[10px] font-medium uppercase tracking-wider">
+            <Orbit className="w-3 h-3" />
+            {perspective === 'heliocentric' ? 'Heliocentric · Solar' : 'Geocentric · Earth'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <div className="md:col-span-6">
+            <SightingDial preview={sightingPreview} compact />
+          </div>
+
+          <div className="md:col-span-6 space-y-4">
+            <div>
+              <h3 className="font-serif text-2xl font-medium text-[#141413] leading-snug">
+                {formattedWhen}
+              </h3>
+              <p className="text-xs font-mono text-[#5e606e] mt-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0037b0] shrink-0" />
+                <span>{sightingPreview?.cityLabel || 'Coordinates not set'}</span>
+              </p>
+            </div>
+
+            <dl className="divide-y divide-[#dfdcd4] border-y border-[#c9c6be] text-xs font-mono">
+              <div className="py-2 flex items-baseline justify-between gap-3">
+                <dt className="text-[10px] uppercase tracking-wider text-[#5e606e]">Plotted</dt>
+                <dd className="text-[#141413] text-right">
+                  {sightingPreview?.planets?.length || 0} {perspective === 'heliocentric' ? 'heliocentric' : 'geocentric'} bodies
+                </dd>
+              </div>
+              <div className="py-2 flex items-baseline justify-between gap-3">
+                <dt className="text-[10px] uppercase tracking-wider text-[#5e606e]">Angles</dt>
+                <dd className="text-[#141413] text-right">{sightingPreview?.anglesSummary || 'Silent'}</dd>
+              </div>
+              <div className="py-2 flex items-baseline justify-between gap-3">
+                <dt className="text-[10px] uppercase tracking-wider text-[#5e606e]">Sidereal</dt>
+                <dd className="text-[#141413] text-right">{sightingPreview?.siderealTimeLabel || 'Silent'}</dd>
+              </div>
+            </dl>
+
+            <div className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-3.5">
+              <p className="text-xs font-mono text-[#343438] leading-relaxed">
+                {isCalculating
+                  ? (progressMsg || 'Measuring the full 108-seat ephemeris…')
+                  : 'Adjust date, time, city, or reference frame on the left to sight the sky live, then click Calculate Birth Chart or Attune to Live Sky to reveal the full canonical folio.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     )
   }
 
@@ -80,9 +141,9 @@ export default function ReadingFolio() {
   }
 
   return (
-    <div className="space-y-4">
+    <div key={readingData.chartKey || 'folio'} className="space-y-4 reading-folio-reveal">
       {/* Folio Banner */}
-      <div className="p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
+      <div className="reading-folio-stage p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
@@ -115,7 +176,7 @@ export default function ReadingFolio() {
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
             onClick={() => triggerStage2Alchemy({ bypassCache: true })}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
                 ? 'Send chart-derived patterns to the configured AI provider for synthesis'
@@ -129,7 +190,7 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={handleCopySummary}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Copy reading summary"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
@@ -146,11 +207,11 @@ export default function ReadingFolio() {
 
       {/* Layer VI: The Received Synthesis Transmission */}
       {sentence && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('synthesis')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-[#0037b0]" />
@@ -202,11 +263,11 @@ export default function ReadingFolio() {
 
       {/* Layer I-A: The Populated Planetary Courts */}
       {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('courts')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Crown className="w-4 h-4 text-[#0037b0]" />
@@ -276,11 +337,11 @@ export default function ReadingFolio() {
 
       {/* Layer I-B: The Ecliptic Lattice */}
       {readingData.deepSynthesis?.eclipticLattice?.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('lattice')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Layers className="w-4 h-4 text-[#5800c0]" />
@@ -330,11 +391,11 @@ export default function ReadingFolio() {
       {/* Layer I-C: Tightest & Working Conjunctions */}
       {(readingData.deepSynthesis?.tightConjunctions?.length > 0 ||
         readingData.deepSynthesis?.workingConjunctions?.length > 0) && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('asteroidConjunctions')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Orbit className="w-4 h-4 text-[#0037b0]" />
@@ -399,11 +460,11 @@ export default function ReadingFolio() {
 
       {/* Layer II: The 10 Decagonal Lineage Nodes */}
       {populatedNodes && populatedNodes.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('nodes')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Flame className="w-4 h-4 text-[#b51d04]" />
@@ -464,11 +525,11 @@ export default function ReadingFolio() {
 
       {/* Layer I: The Exact Conjunctions */}
       {readingData?.courts && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('exactConjunctions')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Crown className="w-4 h-4 text-[#8f671e]" />
@@ -525,11 +586,11 @@ export default function ReadingFolio() {
 
       {/* Layer IV: The Densest Cluster */}
       {cluster && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="reading-folio-stage rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('cluster')}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-[44px] flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
               <Compass className="w-4 h-4 text-[#0037b0]" />
