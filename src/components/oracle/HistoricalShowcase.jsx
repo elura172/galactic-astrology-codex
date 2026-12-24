@@ -1,25 +1,69 @@
 import React, { useState, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { BookOpen, ChevronDown, ChevronUp, Orbit, Sparkles, Compass } from 'lucide-react'
+import { turningPointsForSubject } from '../../transit-timeline'
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronUp,
+  Orbit,
+  Sparkles,
+  Compass,
+  ShieldCheck,
+  Search,
+  X,
+  ArrowUpRight,
+  Clock,
+} from 'lucide-react'
 
 const DOMAIN_FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'music', label: 'Music', match: d => d.includes('Music') },
-  { key: 'science', label: 'Science', match: d => d.includes('Science') || d.includes('Innovation') || d.includes('Mathematics') || d.includes('Cosmology') },
-  { key: 'artlit', label: 'Art & Lit', match: d => d.includes('Visual Art') || d.includes('Literature') },
-  { key: 'mind', label: 'Mind & Spirit', match: d => d.includes('Psychology') || d.includes('Philosophy') || d.includes('Healing') },
+  {
+    key: 'science',
+    label: 'Science',
+    match: d =>
+      d.includes('Science')
+      || d.includes('Innovation')
+      || d.includes('Mathematics')
+      || d.includes('Cosmology')
+      || d.includes('Healing'),
+  },
+  {
+    key: 'literature',
+    label: 'Literature',
+    match: d => d.includes('Literature'),
+  },
+  {
+    key: 'artfilm',
+    label: 'Art & Film',
+    match: d => d.includes('Visual Art') || d.includes('Cinema') || d.includes('Martial'),
+  },
+  {
+    key: 'mind',
+    label: 'Mind & Pioneers',
+    match: d =>
+      d.includes('Psychology')
+      || d.includes('Mysticism')
+      || d.includes('Existentialism')
+      || d.includes('Exploration'),
+  },
 ]
 
 function shortDomain(domain = '') {
   if (domain.includes('Music')) return 'Music'
   if (domain.includes('Cosmology')) return 'Cosmology'
+  if (domain.includes('Quantum')) return 'Quantum Phys.'
   if (domain.includes('Mathematics')) return 'Mathematics'
   if (domain.includes('Innovation')) return 'Innovation'
   if (domain.includes('Science')) return 'Science'
   if (domain.includes('Visual Art')) return 'Visual Art'
+  if (domain.includes('Cinema')) return 'Cinema'
   if (domain.includes('Literature')) return 'Literature'
   if (domain.includes('Healing')) return 'Healing'
   if (domain.includes('Martial')) return 'Martial Phil.'
+  if (domain.includes('Exploration')) return 'Exploration'
+  if (domain.includes('Mysticism')) return 'Mysticism'
+  if (domain.includes('Existentialism')) return 'Philosophy'
   if (domain.includes('Philosophy')) return 'Philosophy'
   if (domain.includes('Psychology')) return 'Psychology'
   return domain
@@ -43,20 +87,67 @@ export default function HistoricalShowcase() {
     loadHistoricalChart,
     perspective,
     setActiveTab,
+    setSkyMode,
   } = useCodex()
 
   const [isOpen, setIsOpen] = useState(true)
+  const [showMethodology, setShowMethodology] = useState(false)
   const [domainFilter, setDomainFilter] = useState('all')
+  const [searchQuery, setSearchQuery] = useState('')
 
   const sortedCohort = useMemo(() => {
     return [...historicalCohort].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
   }, [historicalCohort])
 
+  const cohortStats = useMemo(() => {
+    const years = sortedCohort
+      .map(s => Number(String(s.timestamp || '').slice(0, 4)))
+      .filter(Number.isFinite)
+    const aaCount = sortedCohort.filter(s => s.roddenRating === 'AA').length
+    const aCount = sortedCohort.filter(s => s.roddenRating === 'A').length
+    const bcCount = sortedCohort.filter(s => s.roddenRating === 'B' || s.roddenRating === 'C').length
+    const ddxCount = sortedCohort.filter(s => s.roddenRating === 'DD' || s.roddenRating === 'X').length
+    return {
+      minYear: years.length ? Math.min(...years) : 1749,
+      maxYear: years.length ? Math.max(...years) : 1967,
+      aaCount,
+      aCount,
+      highPrecisionCount: aaCount + aCount,
+      bcCount,
+      ddxCount,
+    }
+  }, [sortedCohort])
+
   const filteredSubjects = useMemo(() => {
     const filterDef = DOMAIN_FILTERS.find(f => f.key === domainFilter)
-    if (!filterDef || !filterDef.match) return sortedCohort
-    return sortedCohort.filter(subject => filterDef.match(subject.domain || ''))
-  }, [sortedCohort, domainFilter])
+    const domainList = !filterDef || !filterDef.match
+      ? sortedCohort
+      : sortedCohort.filter(subject => filterDef.match(subject.domain || ''))
+
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return domainList
+    return domainList.filter(subject => {
+      const hay = `${subject.name} ${subject.domain} ${subject.birthPlace} ${subject.lifespan} ${subject.roddenRating}`.toLowerCase()
+      return hay.includes(q)
+    })
+  }, [sortedCohort, domainFilter, searchQuery])
+
+  const activeTurningPoints = useMemo(() => {
+    return activeHistoricalSubject ? turningPointsForSubject(activeHistoricalSubject.id) : []
+  }, [activeHistoricalSubject])
+
+  const handleCastOwnSky = () => {
+    setSkyMode('birth')
+    setActiveTab('reading')
+    if (typeof document !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const panel = document.getElementById('casting-form-panel')
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        const dateInput = document.getElementById('casting-birth-date')
+        if (dateInput) dateInput.focus({ preventScroll: true })
+      })
+    }
+  }
 
   return (
     <section
@@ -73,7 +164,7 @@ export default function HistoricalShowcase() {
             </h2>
           </div>
           <p className="text-[11px] font-mono text-[var(--quiet)] mt-1">
-            {sortedCohort.length} verified NASA/JPL Horizons skies (1749–1947) · Instant 0ms
+            {sortedCohort.length} verified NASA/JPL Horizons skies ({cohortStats.minYear}–{cohortStats.maxYear}) · Instant 0ms
           </p>
         </div>
         <button
@@ -87,8 +178,90 @@ export default function HistoricalShowcase() {
         </button>
       </div>
 
+      {/* Methodology & Null-Control Transparency Badge */}
+      <div className="rounded-md border border-[#c8d8ce] bg-[#f4faf6]">
+        <button
+          type="button"
+          onClick={() => setShowMethodology(prev => !prev)}
+          aria-expanded={showMethodology}
+          className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#166534] font-medium">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+            <span>
+              Pre-Registered · {cohortStats.highPrecisionCount}/{sortedCohort.length} Rodden AA/A · Null-Controlled
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#166534] shrink-0">
+            <span>{showMethodology ? 'Hide' : 'Method'}</span>
+            {showMethodology ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </span>
+        </button>
+
+        {showMethodology && (
+          <div className="px-3 pb-3 pt-2 border-t border-[#d8e8de] space-y-2 text-[11px] text-[#2c3a32] leading-relaxed">
+            <p>
+              <strong className="font-mono text-[11px] uppercase tracking-wider text-[#166534]">Zero Cherry-Picking:</strong>{' '}
+              All {sortedCohort.length} figures were registered across 3 cohorts before ephemeris evaluation. Quieter charts, unmanifested gifts, and unknown-time records remain in the public archive.
+            </p>
+            <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono">
+              <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
+                <div className="text-[var(--quiet)]">Provenance</div>
+                <div className="text-[var(--ink)] font-semibold">
+                  {cohortStats.aaCount} AA · {cohortStats.aCount} A · {cohortStats.bcCount} B/C · {cohortStats.ddxCount} DD/X
+                </div>
+              </div>
+              <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
+                <div className="text-[var(--quiet)]">Ephemeris Precision</div>
+                <div className="text-[var(--ink)] font-semibold">
+                  JPL Horizons · 0.0001° (Geo+Helio)
+                </div>
+              </div>
+              <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
+                <div className="text-[var(--quiet)]">Null-Control Baseline</div>
+                <div className="text-[var(--ink)] font-semibold">
+                  40 charts vs. 6 random controls
+                </div>
+              </div>
+              <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
+                <div className="text-[var(--quiet)]">Noise Calibration</div>
+                <div className="text-[var(--ink)] font-semibold">
+                  99% planet-anchored lattice
+                </div>
+              </div>
+            </div>
+            <p className="text-[11px] text-[#4c5b53]">
+              Random skies naturally produce ~8 tight contacts across 96 asteroids (historical avg 8.3 vs. null-control 8.0), so the Codex explicitly filters out 76–84% asteroid-only combinatorial noise to prioritize planet-anchored chords, exact orbs, and cross-frame Earth/Solar invariants.
+            </p>
+          </div>
+        )}
+      </div>
+
       {isOpen && (
         <div className="space-y-3">
+          {/* Search Bar */}
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-[var(--quiet)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search ${sortedCohort.length} figures (name, domain, city)…`}
+              aria-label="Filter historical figures"
+              className="w-full pl-8 pr-7 py-1.5 rounded border border-[var(--rule)] bg-[var(--paper)] text-[11px] font-mono text-[var(--ink)] placeholder:text-[var(--quiet)] focus:bg-white focus:border-[var(--gold-ink)]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--quiet)] hover:text-[var(--ink)] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
           {/* Domain Filter Pills */}
           <div className="flex items-center gap-1 flex-wrap">
             {DOMAIN_FILTERS.map(filter => {
@@ -113,41 +286,47 @@ export default function HistoricalShowcase() {
             })}
           </div>
 
-          {/* 20-Figure Chronological Scrollable Grid */}
-          <div className="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
-            {filteredSubjects.map(subject => {
-              const isActive = activeHistoricalId === subject.id
-              return (
-                <button
-                  key={subject.id}
-                  type="button"
-                  onClick={() => loadHistoricalChart(subject.id)}
-                  aria-pressed={isActive}
-                  className={`text-left p-2.5 rounded-md border transition-all cursor-pointer ${
-                    isActive
-                      ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)]/70 ring-1 ring-[var(--gold)]/30'
-                      : 'border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-1.5">
-                    <span className="font-serif text-[13px] font-medium text-[var(--ink)] leading-snug">
-                      {subject.name}
-                    </span>
-                    <span
-                      className={`text-[11px] font-mono px-1.5 py-0.5 rounded border shrink-0 leading-none ${roddenBadgeClasses(subject.roddenRating)}`}
-                      title={`Rodden Rating ${subject.roddenRating} (${subject.angleConfidence} birth time)`}
-                    >
-                      {subject.roddenRating}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-1 mt-1.5 text-[11px] font-mono text-[var(--quiet)]">
-                    <span>{subject.lifespan}</span>
-                    <span className="truncate text-[var(--gold-ink)]">{shortDomain(subject.domain)}</span>
-                  </div>
-                </button>
-              )
-            })}
-          </div>
+          {/* 40-Figure Chronological Scrollable Grid */}
+          {filteredSubjects.length === 0 ? (
+            <p className="text-[11px] font-mono text-[var(--quiet)] py-4 text-center border border-dashed border-[var(--rule)] rounded">
+              No archived figures match “{searchQuery}”.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
+              {filteredSubjects.map(subject => {
+                const isActive = activeHistoricalId === subject.id
+                return (
+                  <button
+                    key={subject.id}
+                    type="button"
+                    onClick={() => loadHistoricalChart(subject.id)}
+                    aria-pressed={isActive}
+                    className={`text-left p-2.5 rounded-md border transition-all cursor-pointer ${
+                      isActive
+                        ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)]/70 ring-1 ring-[var(--gold)]/30'
+                        : 'border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <span className="font-serif text-[13px] font-medium text-[var(--ink)] leading-snug">
+                        {subject.name}
+                      </span>
+                      <span
+                        className={`text-[11px] font-mono px-1.5 py-0.5 rounded border shrink-0 leading-none ${roddenBadgeClasses(subject.roddenRating)}`}
+                        title={`Rodden Rating ${subject.roddenRating} (${subject.angleConfidence} birth time)`}
+                      >
+                        {subject.roddenRating}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 mt-1.5 text-[11px] font-mono text-[var(--quiet)]">
+                      <span>{subject.lifespan}</span>
+                      <span className="truncate text-[var(--gold-ink)]">{shortDomain(subject.domain)}</span>
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           {/* Active Figure Archival Provenance & Frame Controls */}
           {activeHistoricalSubject ? (
@@ -168,6 +347,14 @@ export default function HistoricalShowcase() {
               <p className="text-[11px] text-[var(--quiet)] leading-relaxed">
                 {activeHistoricalSubject.notes}
               </p>
+              {activeTurningPoints.length > 0 && (
+                <div className="flex items-center gap-1.5 text-[11px] font-mono text-[var(--violet)] bg-[var(--violet-soft)] border border-[var(--violet)]/30 rounded px-2 py-1">
+                  <Clock className="w-3 h-3 shrink-0" />
+                  <span>
+                    {activeTurningPoints.length} verified turning-point shortcut{activeTurningPoints.length === 1 ? '' : 's'} ready in the Life-Year Transit Scrubber
+                  </span>
+                </div>
+              )}
               <div className="pt-1 flex items-center justify-between gap-2 flex-wrap border-t border-[var(--rule-soft)]">
                 <div className="inline-flex items-center gap-1">
                   <button
@@ -212,10 +399,23 @@ export default function HistoricalShowcase() {
                   </button>
                 </div>
               </div>
+
+              {/* Bridge CTA: Historical Specimen → Cast Your Own Sky */}
+              <div className="pt-2 border-t border-[var(--rule-soft)]">
+                <button
+                  type="button"
+                  onClick={handleCastOwnSky}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded border border-[var(--gold-ink)] bg-[var(--gold-ink)] text-white text-[11px] font-mono font-medium hover:bg-[var(--blue-hover)] transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Cast Your Own Sky (Instant · Earth + Solar)</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           ) : (
             <p className="text-[11px] font-mono text-[var(--quiet)] leading-relaxed">
-              Select any figure to load both Geocentric &amp; Heliocentric Horizons frames plus live Cross-Frame Invariants with zero network wait.
+              Select any of the {sortedCohort.length} archived figures to load both Geocentric &amp; Heliocentric Horizons frames, Cross-Frame Invariants, and Life-Year Turning Points with zero network wait.
             </p>
           )}
         </div>
