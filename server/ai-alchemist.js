@@ -125,20 +125,24 @@ function buildUserPrompt(packet) {
   const courtsText = (packet.synthesizedCourts || [])
     .map(c => {
       const members = c.courtiers
-        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
+        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier}${m.cazimi ? ', CAZIMI' : ''} — ${m.epithet}: ${m.office})`)
         .join('; ')
-      return `- ${c.planetName}'s Court (${c.planetSubtitle}): ${members}`
+      const courtTag = c.hasCazimi ? ' [CAZIMI]' : (c.isSolarRootEarth ? ' [SOLAR ROOT EARTH]' : '')
+      return `- ${c.planetName}'s Court${courtTag} (${c.planetSubtitle}): ${members}`
     })
     .join('\n')
 
   const latticeText = (packet.eclipticLattice || [])
     .flatMap(g =>
-      g.aspects.map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
+      g.aspects.map(a => {
+        const anchorTag = a.planetAnchored ? 'Planet-Anchored' : 'Asteroid Lattice'
+        return `- [${g.family} · ${anchorTag} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`
+      })
     )
     .join('\n')
 
   const tightText = (packet.tightConjunctions || [])
-    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .map(c => `- ${c.title}${c.cazimi ? ' [CAZIMI ≤0.26°]' : (c.coreExact ? ' [CORE-EXACT ≤0.25°]' : '')} [Seed lore: ${c.prose}]`)
     .join('\n')
 
   const workingText = (packet.workingConjunctions || [])
@@ -146,17 +150,22 @@ function buildUserPrompt(packet) {
     .join('\n')
 
   const dualText = (packet.dualMirrorSummary || '')
+  const invariantsText = (packet.crossFrameInvariants || [])
+    .slice(0, 6)
+    .map(inv => `${inv.glyphName} ☌ ${inv.planetName} (${inv.primaryOrb.toFixed(2)}° / ${inv.companionOrb.toFixed(2)}° — ${inv.epithet})`)
+    .join('; ')
 
   return `Synthesize this ${packet.perspective || 'geocentric'} chart (${packet.skyMode || 'birth'} mode) into fresh, non-repetitive alchemical metaphors.
 
 STAR LINEAGE BRAID: ${packet.braidLineageName} (Echo: ${packet.echoLineageName})
 SPEAKING GATES: ${packet.speakingGatesSummary || 'Measured across the 10-gate decagon'}
 DUAL-MIRROR COMPANION FRAME: ${dualText || 'Earth Vessel & Solar Soul Root'}
+CROSS-FRAME INVARIANTS (BEDROCK IN BOTH GEO & HELIO): ${invariantsText || 'None measured in both frames'}
 
-1. POPULATED PLANETARY COURTS:
+1. POPULATED PLANETARY COURTS (ORDERED BY PROMINENCE):
 ${courtsText || 'None within 3°'}
 
-2. THE ECLIPTIC LATTICE (ULTRA-TIGHT DECAGONAL GEOMETRY):
+2. THE ECLIPTIC LATTICE (PLANET-ANCHORED GEOMETRY PRIORITIZED):
 ${latticeText || 'None'}
 
 3. TIGHTEST CONJUNCTIONS (< 1°):
@@ -165,7 +174,7 @@ ${tightText || 'None under 1°'}
 4. WORKING CONJUNCTIONS (1° to 2.6°):
 ${workingText || 'None in 1°–2.6° range'}
 
-Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
+Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, honor Cazimi / Planet-Anchored / Cross-Frame Invariant markers as structural bedrock, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
 }
 
 function extractJsonObject(rawText) {
