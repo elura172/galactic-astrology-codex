@@ -7,12 +7,15 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  ArrowUpRight,
 } from 'lucide-react'
+import TransitTimeline from './TransitTimeline'
 
 export default function ReadingFolio() {
   const {
     readingData,
     skyMode,
+    setSkyMode,
     birthParams,
     activeHistoricalSubject,
     perspective,
@@ -764,6 +767,48 @@ export default function ReadingFolio() {
           )}
         </div>
       </div>
+
+      {/* Interactive Life-Year Transit Scrubber & Turning Points */}
+      <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
+
+      {/* Historical Specimen → Cast Your Own Sky Bridge CTA */}
+      {activeHistoricalSubject && (
+        <section
+          className="archival-plate p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4"
+          style={{ '--plate-pigment': '#8a6d3b' }}
+        >
+          <div className="min-w-0 space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#8a6d3b] font-semibold">
+              From Archive to Your Own Sky
+            </div>
+            <h3 className="font-serif text-lg font-semibold text-[#1c1b18]">
+              Curious which starlines, courts, and turning points anchor your birth chart?
+            </h3>
+            <p className="text-xs font-mono text-[#5c5850]">
+              Casts both Geocentric (Earth Vessel) and Heliocentric (Solar Root) skies in &lt;1ms offline, refined against NASA/JPL Horizons.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSkyMode('birth')
+              if (typeof document !== 'undefined') {
+                window.requestAnimationFrame(() => {
+                  const panel = document.getElementById('casting-form-panel')
+                  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  const dateInput = document.getElementById('casting-birth-date')
+                  if (dateInput) dateInput.focus({ preventScroll: true })
+                })
+              }
+            }}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 border border-[#1c1b18] bg-[#1c1b18] text-[#faf8f2] text-xs font-mono uppercase tracking-[0.08em] hover:bg-[#2d2b26] transition-colors cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Cast Your Own Sky</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
+        </section>
+      )}
     </div>
   )
 }
