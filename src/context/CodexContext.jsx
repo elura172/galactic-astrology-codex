@@ -123,6 +123,9 @@ export function CodexProvider({ children }) {
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
+  const activeControllerRef = useRef(null)
+  const lastPerspectiveRef = useRef(perspective)
+  const skySnapshotRef = useRef({ skyTimestamp, skyMode, birthParams: null })
 
   // Default chart parameters (Standard Greenwich J2000.0 astronomical reference epoch)
   const [birthParams, setBirthParams] = useState({
@@ -141,6 +144,7 @@ export function CodexProvider({ children }) {
       timezone: 'UTC',
     },
   })
+  skySnapshotRef.current = { skyTimestamp, skyMode, birthParams }
 
   // Retained natal field for live-sky comparison
   const [natalField, setNatalField] = useState(null)
@@ -416,10 +420,14 @@ export function CodexProvider({ children }) {
     persp = perspective,
     engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
   } = {}) => {
-    if (abortController) {
-      abortController.abort()
+    // Record that this perspective change is already being handled by calculateSky
+    // so perspective-only instant-rehydration effects do not abort this request.
+    lastPerspectiveRef.current = persp
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort()
     }
     const controller = new AbortController()
+    activeControllerRef.current = controller
     setAbortController(controller)
     setIsCalculating(true)
     setProgressMsg('Attuning to the celestial ephemeris…')
@@ -510,6 +518,8 @@ export function CodexProvider({ children }) {
         }
       }
 
+      if (activeControllerRef.current !== controller) return
+
       setSkyPlacements(glyphPlacements)
       setMajorPlacements(majors)
       setEphemerisSource(sourceLabel)
@@ -548,9 +558,16 @@ export function CodexProvider({ children }) {
         })
       }
 
-      setProgressMsg('')
-      setIsCalculating(false)
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null
+        setAbortController(null)
+        setProgressMsg('')
+        setIsCalculating(false)
+      }
     } catch (err) {
+      if (activeControllerRef.current !== controller) return
+      activeControllerRef.current = null
+      setAbortController(null)
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
@@ -559,7 +576,7 @@ export function CodexProvider({ children }) {
       }
       setIsCalculating(false)
     }
-  }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
+  }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
 
   const hydrateHistoricalSky = useCallback((id, targetPersp, { updateBirthForm = false } = {}) => {
     const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
@@ -623,10 +640,12 @@ export function CodexProvider({ children }) {
   // Load any of the 20 verified historical figures in 0ms with zero network calls
   const loadHistoricalChart = useCallback((id, perspOverride = null) => {
     const targetPersp = perspOverride || perspective
-    setAbortController(prev => {
-      if (prev) prev.abort()
-      return null
-    })
+    lastPerspectiveRef.current = targetPersp
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort()
+      activeControllerRef.current = null
+    }
+    setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
     setStage2Cache(null)
@@ -641,38 +660,46 @@ export function CodexProvider({ children }) {
     return true
   }, [perspective, hydrateHistoricalSky])
 
-  // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame
-  const lastPerspectiveRef = useRef(perspective)
+  // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame on a historical figure
+  // Deliberately depends only on historical ID & perspective so switching skyMode ('live') is preserved.
   useEffect(() => {
-    if (activeHistoricalId) {
-      lastPerspectiveRef.current = perspective
-      hydrateHistoricalSky(activeHistoricalId, perspective, { updateBirthForm: false })
-      return
-    }
+    if (!activeHistoricalId) return
+    lastPerspectiveRef.current = perspective
+    hydrateHistoricalSky(activeHistoricalId, perspective, { updateBirthForm: false })
+  }, [activeHistoricalId, perspective, hydrateHistoricalSky])
+
+  // Instant 0ms Geo <-> Helio re-hydration for custom charts when a control calls only setPerspective()
+  // (e.g. CastingForm). Callers that dispatch calculateSky() in the same event already sync
+  // lastPerspectiveRef.current = persp so newly dispatched Horizons requests are never aborted.
+  useEffect(() => {
+    if (activeHistoricalId) return
     if (lastPerspectiveRef.current === perspective) return
     lastPerspectiveRef.current = perspective
-    if (!skyTimestamp) return
 
-    setAbortController(prev => {
-      if (prev) prev.abort()
-      return null
-    })
+    const { skyTimestamp: currentTimestamp, skyMode: currentMode, birthParams: currentBirth } = skySnapshotRef.current
+    if (!currentTimestamp) return
+
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort()
+      activeControllerRef.current = null
+    }
+    setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
 
-    const instantResult = computeInstantSky({ glyphs, instant: skyTimestamp, perspective })
+    const instantResult = computeInstantSky({ glyphs, instant: currentTimestamp, perspective })
     setSkyPlacements(instantResult.glyphPlacements)
     setMajorPlacements(instantResult.majorPlacements)
     setEphemerisSource(instantResult.source)
 
     const isHelio = perspective === 'heliocentric'
-    const lat = Number(birthParams.latitude)
-    const lon = Number(birthParams.longitude)
+    const lat = Number(currentBirth?.latitude)
+    const lon = Number(currentBirth?.longitude)
     let computedAngles = null
-    if (!isHelio && birthParams.latitude !== '' && birthParams.longitude !== '' && Number.isFinite(lat) && Number.isFinite(lon) && birthParams.confidence !== 'unknown') {
-      computedAngles = chartAngles(new Date(skyTimestamp), lat, lon)
+    if (!isHelio && currentBirth?.latitude !== '' && currentBirth?.longitude !== '' && Number.isFinite(lat) && Number.isFinite(lon) && currentBirth?.confidence !== 'unknown') {
+      computedAngles = chartAngles(new Date(currentTimestamp), lat, lon)
       setChartAnglesState(computedAngles)
-      setAngleConfidence(birthParams.confidence || 'exact')
+      setAngleConfidence(currentBirth.confidence || 'exact')
       setHouses(computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null)
     } else {
       setChartAnglesState(null)
@@ -680,15 +707,15 @@ export function CodexProvider({ children }) {
       setHouses(null)
     }
 
-    if (skyMode === 'birth') {
+    if (currentMode === 'birth') {
       setNatalField({
-        instant: skyTimestamp,
+        instant: currentTimestamp,
         placements: instantResult.glyphPlacements,
         planets: instantResult.majorPlacements,
         angles: computedAngles,
       })
     }
-  }, [activeHistoricalId, perspective, hydrateHistoricalSky, glyphs, skyTimestamp, skyMode, birthParams.latitude, birthParams.longitude, birthParams.confidence])
+  }, [perspective, activeHistoricalId, glyphs])
 
   // Auto-calculate initial reference chart on mount (Standard Greenwich J2000.0 epoch)
   useEffect(() => {
