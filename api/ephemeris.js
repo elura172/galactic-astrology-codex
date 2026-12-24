@@ -9,13 +9,22 @@
 // app itself; they are sent anyway so the canvas editor (a different origin)
 // can point `ephemerisEndpoint` here while a design is being worked on.
 
-import { CENTERS, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
+import {
+  CENTERS,
+  dedupeInFlight,
+  fetchHorizonsWithRetry,
+  horizonsUrl,
+  mapConcurrent,
+  parseHorizonsPlacement,
+  resolveHorizonsConcurrency,
+} from '../server/horizons.js'
 
 // A placement for a fixed body at a fixed instant never changes, so anything
 // already fetched can be answered from memory. Per-instance and lost on a cold
 // start — a real cache would need Redis or KV, but this alone collapses repeat
 // readings of the same chart from ~20s to nothing.
 const memo = new Map()
+const inFlight = new Map()
 const MEMO_LIMIT = 5000
 
 const CORS = {
@@ -42,24 +51,23 @@ async function placement(body, timestamp, frame) {
   const cached = memo.get(key)
   if (cached) return { ...cached, seat: body.seat ?? null, name: body.name ?? null }
 
-  // Horizons is a shared public service and throttles a burst; a 429 or a 5xx
-  // means wait, not fail. Without this one throttled body fails a whole batch,
-  // which the client then reports as a lost reading.
-  let payload
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 500 * 2 ** (attempt - 1)))
-    const response = await fetch(horizonsUrl(body.command, timestamp, frame), { signal: AbortSignal.timeout(20000) })
-    if (response.ok) { payload = await response.json(); break }
-    if (response.status !== 429 && response.status < 500) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
-    if (attempt === 2) throw new Error(`Horizons is unavailable (HTTP ${response.status}).`)
-  }
-  const position = parseHorizonsPlacement(payload)
-  const result = {
-    command: body.command, ...position, timestamp,
-    center: frame, origin: CENTERS[frame], frame: 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
-  }
-  if (memo.size >= MEMO_LIMIT) memo.clear()
-  memo.set(key, result)
+  const result = await dedupeInFlight(inFlight, key, async () => {
+    const again = memo.get(key)
+    if (again) return again
+
+    // Horizons is a shared public service and throttles a burst; a 429 or a 5xx
+    // means wait, not fail. Without this one throttled body fails a whole batch,
+    // which the client then reports as a lost reading.
+    const payload = await fetchHorizonsWithRetry(horizonsUrl(body.command, timestamp, frame), { timeoutMs: 20000 })
+    const position = parseHorizonsPlacement(payload)
+    const computed = {
+      command: body.command, ...position, timestamp,
+      center: frame, origin: CENTERS[frame], frame: 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
+    }
+    if (memo.size >= MEMO_LIMIT) memo.clear()
+    memo.set(key, computed)
+    return computed
+  })
   return { ...result, seat: body.seat ?? null, name: body.name ?? null }
 }
 
@@ -80,9 +88,8 @@ export default async function handler(request, response) {
   }
 
   try {
-    // Two at a time: Horizons is a shared public service and the client already
-    // batches, so this stays polite without making a reading feel slow.
-    const placements = await mapConcurrent(input.bodies, 2, item => placement(item, input.timestamp, input.frame))
+    const concurrency = resolveHorizonsConcurrency()
+    const placements = await mapConcurrent(input.bodies, concurrency, item => placement(item, input.timestamp, input.frame))
     // An ephemeris for a past instant is immutable; let the CDN and the browser
     // keep it. Readings for "now" vary by the minute, which the timestamp in the
     // request body already distinguishes.
