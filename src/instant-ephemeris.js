@@ -297,11 +297,16 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
 
   const glyphPlacements = placementsBySeat(rawPlacements, glyphs)
   const majorPlacements = computeMajorPlanets(instant, perspective)
-  const allAnchored = bodies.length > 0 && anchoredCount === bodies.length
+  const matchedGlyphCount = rawPlacements.length
+  const totalGlyphCount = bodies.length
+  const allAnchored = totalGlyphCount > 0 && anchoredCount === totalGlyphCount
 
   return {
     glyphPlacements,
     majorPlacements,
+    isAnchorEpoch: allAnchored,
+    matchedGlyphCount,
+    totalGlyphCount,
     source: allAnchored
       ? 'NASA/JPL Horizons (Standard Epoch Anchor)'
       : 'Codex Offline Multi-Epoch Keplerian (JPL Elements)',
