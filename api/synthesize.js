@@ -1,8 +1,9 @@
 import { runStage2Alchemist } from '../server/ai-alchemist.js'
+import { createRateLimiter } from '../server/api-state.js'
 
 const WINDOW_MS = 10 * 60_000
 const LIMIT = 10
-const requests = new Map()
+const rateLimiter = createRateLimiter({ windowMs: WINDOW_MS, limit: LIMIT, maxEntries: 2000 })
 const MAX_BODY_BYTES = 250_000
 
 function respond(response, status, payload) {
@@ -24,15 +25,8 @@ function allowedOrigin(request) {
 }
 
 function limited(request) {
-  const now = Date.now()
-  const ip = String(request.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim()
-  const bucket = requests.get(ip)
-  if (bucket && now - bucket.start < WINDOW_MS && bucket.count >= LIMIT) return true
-  requests.set(ip, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
-  if (requests.size > 2000) {
-    for (const [key, value] of requests) if (now - value.start >= WINDOW_MS) requests.delete(key)
-  }
-  return false
+  const ip = String(request.headers?.['x-forwarded-for'] || 'unknown').split(',')[0].trim()
+  return !rateLimiter.check(ip).allowed
 }
 
 export default async function handler(request, response) {
