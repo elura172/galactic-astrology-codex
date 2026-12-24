@@ -274,13 +274,13 @@ export function eclipticTo3D(longitudeDeg, latitudeDeg = 0, radius = 100, vertic
 function estimateBodyRadiusAU(command, ringIndex = 0) {
   if (!command) return 2.7 + (ringIndex % 5) * 0.15
   const rec = anchors[command]
-  if (rec?.h1990 && rec?.h2026) {
-    const dtDays = 13243.244 // 1990-06-27 to 2026-09-29
-    const rawArc = normalizeLongitude(rec.h2026[0] - rec.h1990[0])
-    // Most main-belt asteroids complete 6..11 orbits in 36.25 years; Centaurs complete 0..2
+  if (rec?.j2000h && rec?.j2026h) {
+    const dtDays = 9496.5 // 2000-01-01T12:00Z to 2026-01-01T00:00Z (26.0 years)
+    const rawArc = normalizeLongitude(rec.j2026h[0] - rec.j2000h[0])
+    // Most main-belt asteroids complete 5..8 orbits in 26 years; Centaurs complete 0..1
     const catNum = parseInt(command, 10) || 1
     const isCentaurOrOuter = [2060, 5145, 7066, 8405, 10199, 10370, 52872, 136199].includes(catNum)
-    const orbits = isCentaurOrOuter ? (rawArc > 180 ? 0 : 1) : 7 + (catNum % 4)
+    const orbits = isCentaurOrOuter ? (rawArc > 180 ? 0 : 1) : 5 + (catNum % 4)
     const n = (orbits * 360 + rawArc) / dtDays
     const periodYears = (360 / n) / 365.25636
     const aAU = Math.pow(periodYears, 2 / 3)
