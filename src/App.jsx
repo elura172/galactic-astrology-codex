@@ -7,6 +7,7 @@ import FloatingDock from './components/navigation/FloatingDock'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
+const HistoricalShowcase = lazy(() => import('./components/oracle/HistoricalShowcase'))
 const ReadingFolio = lazy(() => import('./components/oracle/ReadingFolio'))
 const LineageGrid = lazy(() => import('./components/lineages/LineageGrid'))
 const CodexArchive = lazy(() => import('./components/codex/CodexArchive'))
@@ -107,8 +108,8 @@ function MainContent() {
 
         {/* 2. Oracle Reading Realm */}
         {activeTab === 'reading' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6">
-            <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-3 lg:space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+            <div className="lg:col-span-4 space-y-3 lg:space-y-4">
               {showMobileSummaryBar && (
                 <section
                   aria-label="Birth Data Summary"
@@ -144,9 +145,10 @@ function MainContent() {
 
               <div
                 id="reading-casting-panel"
-                className={showMobileSummaryBar && !mobileCastingOpen ? 'hidden lg:block' : 'block'}
+                className={showMobileSummaryBar && !mobileCastingOpen ? 'hidden lg:block space-y-4' : 'block space-y-4'}
               >
                 <CastingForm onSubmitSuccess={handleReadingCastSuccess} />
+                <HistoricalShowcase />
               </div>
             </div>
             <div ref={readingFolioRef} className="lg:col-span-8 scroll-mt-6">

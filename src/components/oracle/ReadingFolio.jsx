@@ -20,6 +20,7 @@ export default function ReadingFolio() {
     readingData,
     skyMode,
     birthParams,
+    activeHistoricalSubject,
     perspective,
     setSelectedSeat,
     setActiveTab,
@@ -108,7 +109,11 @@ export default function ReadingFolio() {
             </span>
           </div>
           <p className="text-xs font-mono text-[#5e606e] mt-1.5">
-            {skyMode === 'live' ? 'Current sky instant' : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
+            {skyMode === 'live'
+              ? 'Current sky instant'
+              : activeHistoricalSubject
+                ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${activeHistoricalSubject.birthLocal} · ${activeHistoricalSubject.birthPlace} · Rodden ${activeHistoricalSubject.roddenRating}`
+                : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
           </p>
         </div>
 
@@ -199,11 +204,48 @@ export default function ReadingFolio() {
 
               {readingData.deepSynthesis?.starlineSeedVow && (
                 <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/60">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold mb-1">
-                    ✦ The Starline Seed Vow
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+                      ✦ The Starline Seed Vow
+                    </div>
+                    {readingData.deepSynthesis?.topVow?.planetAnchored && (
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#b8c8ef] bg-white text-[#0037b0]">
+                        Planet-Anchored · {readingData.deepSynthesis.topVow.orbLabel}
+                      </span>
+                    )}
                   </div>
                   <div className="font-serif italic text-base text-[#141413] leading-relaxed">
                     “{readingData.deepSynthesis.starlineSeedVow}”
+                  </div>
+                </div>
+              )}
+
+              {readingData.deepSynthesis?.crossFrameInvariants?.length > 0 && (
+                <div className="p-3.5 rounded border border-[#d8c499] bg-[#faf6ec] space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f671e] font-semibold">
+                      ◈ Cross-Frame Invariants (Both Earth Vessel &amp; Solar Root)
+                    </span>
+                    <span className="text-[10px] font-mono text-[#5e606e]">
+                      {readingData.deepSynthesis.crossFrameInvariants.length} invariant{readingData.deepSynthesis.crossFrameInvariants.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {readingData.deepSynthesis.crossFrameInvariants.slice(0, 6).map((inv) => (
+                      <button
+                        key={`inv-${inv.planetName}-${inv.seatNumber}`}
+                        type="button"
+                        onClick={() => inspectSeatOnWheel(Number(inv.seatNumber))}
+                        className="px-2.5 py-1 rounded border border-[#d8c499] bg-white hover:border-[#8f671e] text-xs font-mono text-[#141413] cursor-pointer transition-colors"
+                        title={inv.epithet}
+                      >
+                        <span className="font-serif font-semibold">{inv.glyphName}</span>{' '}
+                        <span className="text-[#8f671e]">☌ {inv.planetName}</span>{' '}
+                        <span className="text-[10px] text-[#5e606e]">
+                          ({inv.primaryOrb.toFixed(2)}° / {inv.companionOrb.toFixed(2)}°)
+                        </span>
+                      </button>
+                    ))}
                   </div>
                 </div>
               )}
@@ -252,13 +294,23 @@ export default function ReadingFolio() {
                   className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#dfdcd4] pb-2">
-                    <div>
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-serif text-base font-semibold text-[#141413]">
                         {court.planetSymbol} {court.planetName}’s Court
                       </span>
-                      <span className="text-xs font-mono text-[#5e606e] ml-2">
+                      <span className="text-xs font-mono text-[#5e606e]">
                         ({court.planetSubtitle})
                       </span>
+                      {court.hasCazimi && (
+                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#d8c499] bg-[#fdf7e7] text-[#8f671e] font-semibold">
+                          ✦ Cazimi
+                        </span>
+                      )}
+                      {court.isSolarRootEarth && (
+                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+                          ⊕ Solar Root
+                        </span>
+                      )}
                     </div>
                     <span className="text-xs font-mono text-[#0037b0] font-semibold">
                       {court.focusTitle}
@@ -274,8 +326,13 @@ export default function ReadingFolio() {
                         className="flex items-center justify-between p-2.5 rounded border border-[#dfdcd4] bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
                       >
                         <div className="min-w-0">
-                          <div className="font-serif text-xs text-[#141413] font-semibold truncate">
-                            {ct.name} ({ct.cat})
+                          <div className="font-serif text-xs text-[#141413] font-semibold truncate flex items-center gap-1.5">
+                            <span className="truncate">{ct.name} ({ct.cat})</span>
+                            {ct.cazimi && (
+                              <span className="text-[9.5px] font-mono uppercase px-1 py-0.2 rounded bg-[#fdf7e7] border border-[#d8c499] text-[#8f671e] shrink-0">
+                                Cazimi
+                              </span>
+                            )}
                           </div>
                           <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
                             {ct.epithet}
@@ -334,9 +391,22 @@ export default function ReadingFolio() {
                   <div className="space-y-2.5 pt-1">
                     {group.aspects.map((asp, idx) => (
                       <div key={`${group.family}-${idx}`} className="p-3 rounded border border-[#dfdcd4] bg-white">
-                        <div className="text-xs sm:text-sm font-serif text-[#141413]">
-                          <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
-                          <span className="font-semibold">{asp.headline}</span>
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <div className="text-xs sm:text-sm font-serif text-[#141413]">
+                            <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
+                            <span className="font-semibold">{asp.headline}</span>
+                          </div>
+                          {typeof asp.planetAnchored === 'boolean' && (
+                            <span
+                              className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${
+                                asp.planetAnchored
+                                  ? 'border-[#b8c8ef] bg-[#e9eefb]/60 text-[#0037b0]'
+                                  : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
+                              }`}
+                            >
+                              {asp.planetAnchored ? 'Planet-Anchored' : 'Asteroid Lattice'}
+                            </span>
+                          )}
                         </div>
                         <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
                           {asp.bodyText}
@@ -383,8 +453,22 @@ export default function ReadingFolio() {
                       onClick={() => inspectSeatOnWheel(c.seatNumber)}
                       className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
                     >
-                      <div className="font-serif text-sm font-semibold text-[#0037b0]">
-                        {c.title}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="font-serif text-sm font-semibold text-[#0037b0]">
+                          {c.title}
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          {c.cazimi && (
+                            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#d8c499] bg-[#fdf7e7] text-[#8f671e] font-semibold">
+                              ✦ Cazimi
+                            </span>
+                          )}
+                          {!c.cazimi && c.coreExact && (
+                            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold">
+                              Core-Exact ≤0.25°
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
                         {c.prose}
