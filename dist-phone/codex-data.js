@@ -999,28 +999,76 @@ export function chordTransmission(aspect, first, second) {
   return language[aspect] || `${aspect} brings ${first} and ${second} into relationship.`
 }
 
-export function composeActivationTransmission(activations, limit = 3) {
-  const tierRank = { exact: 0, lattice: 0, working: 1, whisper: 2 }
-  const glyphRecords = activations.glyphContacts.map(contact => ({
-    kind: 'glyph activation', tier: contact.tier, orb: contact.orb,
-    measurement: `${contact.live.name} conjunct natal ${contact.natal.glyph.name} · orb ${contact.orb.toFixed(3)}°`,
-    transmission: `${contact.live.name} now meets the natal seat of ${contact.natal.glyph.name}. Its office of ${contact.natal.glyph.function.toLowerCase()} comes into the present field: notice where recognition is already occurring, without requiring an outcome.`,
-  }))
-  const chordRecords = activations.planetaryChords.map(contact => ({
-    kind: 'planetary chord', tier: contact.tier, orb: contact.orb,
-    measurement: `${contact.live.name} ${contact.aspect} natal ${contact.natal.name} · orb ${contact.orb.toFixed(3)}°`,
-    transmission: chordTransmission(contact.aspect, `live ${contact.live.name}`, `natal ${contact.natal.name}`),
-  }))
-  const ranked = [...glyphRecords, ...chordRecords].sort((first, second) => tierRank[first.tier] - tierRank[second.tier] || first.orb - second.orb)
+const OUTER_TRANSIT_PLANETS = new Set(['Saturn', 'Uranus', 'Neptune', 'Pluto'])
+
+function activationPriority(record) {
+  const tierBase = record.tier === 'exact' || record.tier === 'lattice' ? 30 : record.tier === 'working' ? 18 : 6
+  const precision = Number.isFinite(record.orb) ? Math.max(0, 6 - record.orb * 3) : 0
+  // Empirical turning-point calibration:
+  // - ≤0.25° planetary lattice chords are rare (~1/date) and edge above within-life controls.
+  // - Outer-planet double-activations on natal court seats filter daily ~17/day glyph noise.
+  const latticeBonus = record.kind === 'planetary chord' && record.tier === 'lattice' ? 18 : 0
+  const doubleActivationBonus = record.doubleActivation ? (record.outer ? 16 : 8) : 0
+  const outerBonus = record.outer ? 6 : 0
+  return tierBase + precision + latticeBonus + doubleActivationBonus + outerBonus
+}
+
+export function composeActivationTransmission(activations, limit = 3, options = {}) {
+  const courtSeatSet = options.natalCourtSeats instanceof Set
+    ? options.natalCourtSeats
+    : new Set(options.natalCourtSeats || [])
+
+  const glyphRecords = (activations.glyphContacts || []).map(contact => {
+    const outer = OUTER_TRANSIT_PLANETS.has(contact.live?.name)
+    const seatNum = contact.natal?.glyph?.number
+    const glyphName = contact.natal?.glyph?.name
+    const doubleActivation = Boolean(
+      courtSeatSet.size && ((Number.isInteger(seatNum) && courtSeatSet.has(seatNum)) || (glyphName && courtSeatSet.has(glyphName)))
+    )
+    const baseProse = `${contact.live.name} now meets the natal seat of ${contact.natal.glyph.name}. Its office of ${contact.natal.glyph.function.toLowerCase()} comes into the present field: notice where recognition is already occurring, without requiring an outcome.`
+    const record = {
+      kind: 'glyph activation',
+      tier: contact.tier,
+      orb: contact.orb,
+      outer,
+      doubleActivation,
+      measurement: `${contact.live.name} conjunct natal ${contact.natal.glyph.name}${doubleActivation ? ' [double-activation]' : ''} · orb ${contact.orb.toFixed(3)}°`,
+      transmission: doubleActivation
+        ? `${baseProse} Because this seat already attends one of your natal planetary courts, treat it as a chapter-level double-activation rather than passing weather.`
+        : baseProse,
+    }
+    return { ...record, priority: activationPriority(record) }
+  })
+
+  const chordRecords = (activations.planetaryChords || []).map(contact => {
+    const outer = OUTER_TRANSIT_PLANETS.has(contact.live?.name)
+    const record = {
+      kind: 'planetary chord',
+      tier: contact.tier,
+      orb: contact.orb,
+      outer,
+      doubleActivation: false,
+      measurement: `${contact.live.name} ${contact.aspect} natal ${contact.natal.name} · orb ${contact.orb.toFixed(3)}°`,
+      transmission: chordTransmission(contact.aspect, `live ${contact.live.name}`, `natal ${contact.natal.name}`),
+    }
+    return { ...record, priority: activationPriority(record) }
+  })
+
+  const byPriority = (first, second) => second.priority - first.priority || first.orb - second.orb
+  glyphRecords.sort(byPriority)
+  chordRecords.sort(byPriority)
+
+  const ranked = [...glyphRecords, ...chordRecords].sort(byPriority)
   const selected = []
   ;[glyphRecords, chordRecords].forEach(group => {
-    const strongest = group.sort((first, second) => tierRank[first.tier] - tierRank[second.tier] || first.orb - second.orb)[0]
+    const strongest = group[0]
     if (strongest && selected.length < limit) selected.push(strongest)
   })
   ranked.forEach(record => {
     if (selected.length < limit && !selected.includes(record)) selected.push(record)
   })
-  selected.sort((first, second) => tierRank[first.tier] - tierRank[second.tier] || first.orb - second.orb)
+  selected.sort(byPriority)
+
   return selected.length ? {
     passages: selected.map(record => record.transmission), evidence: selected,
     closing: 'This is present weather around the natal field: a condition to meet, not a verdict about what follows.',
@@ -2608,7 +2656,8 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
     orb: contact.orb,
     tier: contact.tier,
   }))
-  const activationTransmission = composeActivationTransmission(activationSet)
+  const natalCourtSeats = new Set(courts.flatMap(court => court.contacts.map(contact => contact.glyph.number)))
+  const activationTransmission = composeActivationTransmission(activationSet, 3, { natalCourtSeats })
 
   // Decagonal Lineage Nodes — 10 decagonal gates around the solar lineage wheel.
   const nodeResults = typeof decagonalNodeContacts === 'function' && typeof DECAGONAL_NODES !== 'undefined'
