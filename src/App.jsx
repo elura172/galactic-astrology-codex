@@ -23,6 +23,7 @@ function MainContent() {
   return (
     <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
+        <div key={activeTab} className="astrolabe-view-panel">
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
           <div className="flex flex-col lg:flex-row items-start gap-6">
@@ -87,6 +88,7 @@ function MainContent() {
 
         {/* 6. 3D Heliocentric Orrery & Dodecahedral Vow Lattice Realm */}
         {activeTab === 'orrery' && <HeliocentricOrrery3D />}
+        </div>
       </Suspense>
     </main>
   )
@@ -95,7 +97,7 @@ function MainContent() {
 export default function App() {
   return (
     <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
+      <div className="astrolabe-shell min-h-screen relative selection:bg-[#efe4ca] selection:text-ink">
         <CelestialBackground />
         <TopBar />
         <MainContent />
