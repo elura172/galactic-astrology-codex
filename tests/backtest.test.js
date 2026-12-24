@@ -252,3 +252,75 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   const md = formatTransitMarkdownReport(summary)
   assert.match(md, /Turning-Point Transit Backtest Report/)
 })
+
+test('historical-skies archive resolves all 10 figures with exact geo/helio + companion frames and matches timestamps', async () => {
+  const {
+    HISTORICAL_SKIES,
+    findHistoricalById,
+    findHistoricalByTimestamp,
+    resolveHistoricalSky,
+  } = await import('../src/historical-skies.js')
+  const { buildDeepSynthesis } = await import('../src/deep-synthesis.js')
+  const { planetaryCourts, populatedCourts } = await import('../src/reading.js')
+  const { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } = await import('../src/chart.js')
+
+  assert.equal(Object.keys(HISTORICAL_SKIES).length, HISTORICAL_COHORT.length)
+
+  for (const subject of HISTORICAL_COHORT) {
+    assert.equal(findHistoricalById(subject.id)?.id, subject.id)
+    assert.equal(findHistoricalByTimestamp(subject.timestamp)?.id, subject.id)
+    // Minute-truncated UTC timestamp (as round-tripped by CastingForm) must also match
+    assert.equal(findHistoricalByTimestamp(`${subject.timestamp.slice(0, 16)}:00.000Z`)?.id, subject.id)
+
+    const geo = resolveHistoricalSky(subject.id, glyphs, 'geocentric')
+    assert.ok(geo, `Missing geo archive for ${subject.id}`)
+    assert.equal(geo.majorPlacements.length, 10)
+    assert.equal(geo.companionPerspective, 'heliocentric')
+    assert.equal(geo.companionMajorPlacements.length, 9)
+    assert.ok(geo.glyphPlacements.size >= 96, `Expected >=96 measured seats for ${subject.id}`)
+    assert.equal(geo.companionGlyphPlacements.size, geo.glyphPlacements.size)
+
+    const helio = resolveHistoricalSky(subject.id, glyphs, 'heliocentric')
+    assert.ok(helio, `Missing helio archive for ${subject.id}`)
+    assert.equal(helio.majorPlacements.length, 9)
+    assert.ok(helio.majorPlacements.some(p => p.command === '399' && p.name === 'Earth'))
+    assert.equal(helio.companionPerspective, 'geocentric')
+    assert.equal(helio.companionMajorPlacements.length, 10)
+  }
+
+  assert.equal(findHistoricalByTimestamp('1990-05-20T04:56:00.000Z'), null)
+  assert.equal(resolveHistoricalSky('nonexistent', glyphs, 'geocentric'), null)
+
+  // End-to-end smoke check 1: Van Gogh Geo surfaces #1 Sun court with Sophia + Chopin Cazimi
+  const vg = resolveHistoricalSky('vangogh', glyphs, 'geocentric')
+  const vgGeoCourts = populatedCourts(planetaryCourts(glyphs, vg.glyphPlacements, vg.majorPlacements, MAJOR_BODIES))
+  const vgHelioCourts = populatedCourts(planetaryCourts(glyphs, vg.companionGlyphPlacements, vg.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const vgDeep = buildDeepSynthesis({
+    readingData: { populatedCourts: vgGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    glyphs,
+    majorPlacements: vg.majorPlacements,
+    skyPlacements: vg.glyphPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts: vgHelioCourts,
+  })
+  assert.equal(vgDeep.synthesizedCourts[0]?.planetName, 'Sun')
+  assert.equal(vgDeep.synthesizedCourts[0]?.hasCazimi, true)
+  assert.ok(vgDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Sophia' && c.cazimi), 'Van Gogh Sophia ☌ Sun Cazimi must be detected')
+  assert.ok(vgDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Chopin' && c.cazimi), 'Van Gogh Chopin ☌ Sun Cazimi must be detected')
+
+  // End-to-end smoke check 2: Chopin Geo + companion Helio surfaces live Cross-Frame Invariants
+  const chopin = resolveHistoricalSky('chopin', glyphs, 'geocentric')
+  const chGeoCourts = populatedCourts(planetaryCourts(glyphs, chopin.glyphPlacements, chopin.majorPlacements, MAJOR_BODIES))
+  const chHelioCourts = populatedCourts(planetaryCourts(glyphs, chopin.companionGlyphPlacements, chopin.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const chDeep = buildDeepSynthesis({
+    readingData: { populatedCourts: chGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    glyphs,
+    majorPlacements: chopin.majorPlacements,
+    skyPlacements: chopin.glyphPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts: chHelioCourts,
+  })
+  assert.ok(chDeep.crossFrameInvariants.length >= 4, 'Chopin should surface multiple live cross-frame invariants')
+  assert.ok(chDeep.crossFrameInvariants.some(i => i.glyphName === 'Euterpe' && i.planetName === 'Pluto'))
+})
+

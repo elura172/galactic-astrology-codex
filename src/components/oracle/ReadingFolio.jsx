@@ -19,6 +19,7 @@ export default function ReadingFolio() {
     readingData,
     skyMode,
     birthParams,
+    activeHistoricalSubject,
     perspective,
     setSelectedSeat,
     setActiveTab,
@@ -106,7 +107,11 @@ export default function ReadingFolio() {
             </span>
           </div>
           <p className="text-xs font-mono text-[#5e606e] mt-1.5">
-            {skyMode === 'live' ? 'Current sky instant' : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
+            {skyMode === 'live'
+              ? 'Current sky instant'
+              : activeHistoricalSubject
+                ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${activeHistoricalSubject.birthLocal} · ${activeHistoricalSubject.birthPlace} · Rodden ${activeHistoricalSubject.roddenRating}`
+                : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
           </p>
         </div>
 

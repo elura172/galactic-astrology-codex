@@ -12,6 +12,7 @@
     "audit:reference": "node scripts/audit-reference.js",
     "backtest": "node scripts/backtest.js",
     "backtest:transits": "node scripts/backtest-transits.js",
+    "build:historical": "node scripts/build-historical-skies.js",
     "test": "node --test tests/*.test.js",
     "build": "npm run build:phone && npm run build:bundle && vite build",
     "preview": "vite preview"
