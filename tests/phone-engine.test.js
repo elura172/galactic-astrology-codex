@@ -34,10 +34,10 @@ function pass(options = {}) {
 const INTERFACE_EXPORTS = [
   'GROUPS', 'chordDestinations', 'chordSigilDataUri', 'computeReading',
   'dodecaFaceDataUri', 'dodecaFaces', 'fetchGlyphLongitudes',
-  'fetchGlyphLongitudesDirect', 'fixtureLongitudes', 'latticeDataUri',
-  'lineageSigilDataUri', 'moonLongitude', 'parseCodex', 'parseLineages',
-  'planetLongitudes', 'resolveBirthplace', 'resolveBirthplaceAsync',
-  'seamCounterpart', 'sigilDataUri',
+  'fetchGlyphLongitudesDirect', 'fixtureLongitudes', 'keplerianGlyphLongitudes',
+  'latticeDataUri', 'lineageSigilDataUri', 'moonLongitude', 'parseCodex',
+  'parseLineages', 'planetLongitudes', 'resolveBirthplace',
+  'resolveBirthplaceAsync', 'seamCounterpart', 'sigilDataUri',
 ]
 
 test('the generated module keeps every export the interface calls', () => {
@@ -679,5 +679,42 @@ test('src-phone/ephemeris.js fetchGlyphLongitudesDirect fetches, caches in local
   } finally {
     globalThis.fetch = realFetch
     globalThis.localStorage = realLocalStorage
+  }
+})
+
+test('keplerianGlyphLongitudes and planetLongitudes match NASA/JPL Horizons ground truth offline', async () => {
+  const { HISTORICAL_SKIES } = await import('../src/historical-skies.js')
+  const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
+  const angDiff = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180)
+  const sampleIds = ['kahlo', 'sagan', 'bowie']
+  const planetCmds = { Mercury: '199', Venus: '299', Mars: '499', Jupiter: '599', Saturn: '699', Uranus: '799', Neptune: '899', Pluto: '999', Sun: '10' }
+
+  for (const frame of ['heliocentric', 'geocentric']) {
+    const key = frame === 'heliocentric' ? 'helio' : 'geo'
+    const astErrs = []
+    const planetErrs = []
+
+    for (const id of sampleIds) {
+      const fig = ALL_HISTORICAL_COHORTS.find(f => f.id === id)
+      const truth = HISTORICAL_SKIES[id][key]
+      const glyphsMap = engine.keplerianGlyphLongitudes(glyphs, fig.timestamp, frame)
+      assert.equal(glyphsMap.placements.length, 96)
+
+      for (const p of glyphsMap.placements) {
+        astErrs.push(angDiff(p.longitude, truth[p.command][0]))
+      }
+      for (const p of engine.planetLongitudes(fig.timestamp, frame)) {
+        const cmd = planetCmds[p.name]
+        if (cmd && truth[cmd]) planetErrs.push(angDiff(p.longitude, truth[cmd][0]))
+      }
+    }
+
+    astErrs.sort((a, b) => a - b)
+    const p50 = astErrs[Math.floor(astErrs.length * 0.5)]
+    const p95 = astErrs[Math.floor(astErrs.length * 0.95)]
+    const maxPlanet = Math.max(...planetErrs)
+    assert.ok(p50 < 0.06, `phone ${frame} asteroid median ${p50.toFixed(4)}° exceeded 0.06°`)
+    assert.ok(p95 < 0.45, `phone ${frame} asteroid p95 ${p95.toFixed(4)}° exceeded 0.45°`)
+    assert.ok(maxPlanet < 0.25, `phone ${frame} planet max ${maxPlanet.toFixed(4)}° exceeded 0.25°`)
   }
 })

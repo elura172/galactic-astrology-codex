@@ -1,4 +1,5 @@
 import { julianDate } from '../src/chart.js'
+import { PLANET_ELEMENTS, julianDayFromIso, helioXYZ, keplerianAsteroidPosition } from './keplerian.js'
 
 // Fixture glyph longitudes (golden-angle spread) — used when the ephemeris service is unreachable.
 // Keyed by catalogue command, not name, so seam seats stay distinct downstream.
@@ -24,6 +25,24 @@ export function fixtureLongitudes(glyphs) {
 function withPlacements(lonByName, placements) {
   Object.defineProperty(lonByName, 'placements', { value: placements, enumerable: false })
   return lonByName
+}
+
+// Offline multi-epoch Keplerian glyph longitudes (1800–2050, ~0.032° median error vs Horizons).
+// Replaces synthetic golden-angle fixtures whenever the ephemeris service is unreachable.
+export function keplerianGlyphLongitudes(glyphs, timestamp, frame = 'heliocentric') {
+  const jd = julianDayFromIso(timestamp)
+  const T = (jd - 2451545) / 36525
+  const earth = frame === 'geocentric' ? helioXYZ(PLANET_ELEMENTS[2], T) : null
+  const bodies = uniqueBodies(glyphs)
+  const lonByName = new Map()
+  const placements = []
+  bodies.forEach(body => {
+    const pos = keplerianAsteroidPosition(body.command, jd, frame, earth)
+    if (!pos) return
+    if (!lonByName.has(body.name)) lonByName.set(body.name, pos.longitude)
+    placements.push({ command: body.command, name: body.name, longitude: pos.longitude, latitude: pos.latitude })
+  })
+  return withPlacements(lonByName, placements)
 }
 
 // The repo's own service protocol (server/server.js): POST { timestamp, bodies:[{command,name,seat}] }

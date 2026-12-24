@@ -253,7 +253,7 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   assert.match(md, /Turning-Point Transit Backtest Report/)
 })
 
-test('historical-skies archive resolves all 20 figures with exact geo/helio + companion frames and matches timestamps', async () => {
+test('historical-skies archive resolves all 40 figures with exact geo/helio + companion frames and matches timestamps', async () => {
   const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
   const {
     HISTORICAL_SKIES,
@@ -266,7 +266,7 @@ test('historical-skies archive resolves all 20 figures with exact geo/helio + co
   const { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } = await import('../src/chart.js')
 
   assert.equal(Object.keys(HISTORICAL_SKIES).length, ALL_HISTORICAL_COHORTS.length)
-  assert.equal(ALL_HISTORICAL_COHORTS.length, 20)
+  assert.equal(ALL_HISTORICAL_COHORTS.length, 40)
 
   for (const subject of ALL_HISTORICAL_COHORTS) {
     assert.equal(findHistoricalById(subject.id)?.id, subject.id)
@@ -340,12 +340,34 @@ test('historical-skies archive resolves all 20 figures with exact geo/helio + co
   assert.equal(bwDeep.synthesizedCourts[0]?.planetName, 'Sun')
   assert.ok(bwDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Helena' && c.cazimi))
   assert.ok(bwDeep.crossFrameInvariants.some(i => i.glyphName === 'Logos' && i.planetName === 'Uranus'))
+
+  // End-to-end smoke check 4: Batch 3 John Lennon surfaces Quaoar ☌ Neptune cross-frame invariant
+  const lennon = resolveHistoricalSky('lennon', glyphs, 'geocentric')
+  const jlGeoCourts = populatedCourts(planetaryCourts(glyphs, lennon.glyphPlacements, lennon.majorPlacements, MAJOR_BODIES))
+  const jlHelioCourts = populatedCourts(planetaryCourts(glyphs, lennon.companionGlyphPlacements, lennon.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const jlDeep = buildDeepSynthesis({
+    readingData: { populatedCourts: jlGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    glyphs,
+    majorPlacements: lennon.majorPlacements,
+    skyPlacements: lennon.glyphPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts: jlHelioCourts,
+  })
+  assert.ok(jlDeep.crossFrameInvariants.some(i => i.glyphName === 'Quaoar' && i.planetName === 'Neptune'))
 })
 
-test('Batch 2 holdout cohort has 10 valid unique subjects and silences angles when angleConfidence is unknown', async () => {
-  const { HISTORICAL_COHORT_BATCH_2, ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
+test('Batch 2 and Batch 3 cohorts have valid unique subjects, 100% AA/A in Batch 3, and silence angles when unknown', async () => {
+  const { HISTORICAL_COHORT_BATCH_2, HISTORICAL_COHORT_BATCH_3, ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
   assert.equal(HISTORICAL_COHORT_BATCH_2.length, 10)
-  assert.equal(ALL_HISTORICAL_COHORTS.length, HISTORICAL_COHORT.length + HISTORICAL_COHORT_BATCH_2.length)
+  assert.equal(HISTORICAL_COHORT_BATCH_3.length, 20)
+  assert.equal(
+    ALL_HISTORICAL_COHORTS.length,
+    HISTORICAL_COHORT.length + HISTORICAL_COHORT_BATCH_2.length + HISTORICAL_COHORT_BATCH_3.length
+  )
+  assert.ok(
+    HISTORICAL_COHORT_BATCH_3.every(s => s.roddenRating === 'AA' || s.roddenRating === 'A'),
+    'Batch 3 subjects must all be Rodden AA or A'
+  )
   const ids = new Set(ALL_HISTORICAL_COHORTS.map(s => s.id))
   assert.equal(ids.size, ALL_HISTORICAL_COHORTS.length)
 

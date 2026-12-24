@@ -30,7 +30,7 @@ export const REQUIRED_EXPORTS = [
   'GROUPS', 'CHORDS', 'parseCodex', 'seamCounterpart', 'parseLineages',
   'angularSeparation', 'conjunction', 'decagonalChord', 'computeSampleReading',
   'sigilDataUri', 'lineageSigilDataUri', 'wheelDataUri', 'wheelSeatPosition',
-  'julianDate', 'planetLongitudes', 'fixtureLongitudes', 'uniqueBodies',
+  'julianDate', 'planetLongitudes', 'fixtureLongitudes', 'keplerianGlyphLongitudes', 'uniqueBodies',
   'fetchGlyphLongitudes', 'computeReading', 'dodecaFaceDataUri', 'dodecaFaces',
   'chordSigilDataUri', 'latticeDataUri', 'moonLongitude', 'HORIZONS_ENDPOINT',
   'horizonsUrl', 'parseHorizonsPlacement', 'fetchGlyphLongitudesDirect',
