@@ -18,6 +18,7 @@ import {
   Check,
   Orbit,
 } from 'lucide-react'
+import TransitTimeline from './TransitTimeline'
 
 export default function ReadingFolio() {
   const {
@@ -120,7 +121,7 @@ export default function ReadingFolio() {
           <button
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
-            onClick={() => triggerStage2Alchemy({ bypassCache: true })}
+            onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
             className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
@@ -653,6 +654,8 @@ export default function ReadingFolio() {
           )}
         </section>
       )}
+      {/* Interactive Life-Year Transit Scrubber & Turning Points */}
+      <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
     </div>
   )
 }

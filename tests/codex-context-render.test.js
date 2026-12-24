@@ -496,12 +496,12 @@ test('geocentric Horizons progress batches trigger 0 re-renders in TopBar, MainC
       )
     })
 
-    // Dispatch a geocentric Horizons calculation (mount now uses 0ms instant solver)
+    // Dispatch an off-anchor geocentric Horizons calculation so background Horizons refinement runs
     let calcPromise
     await React.act(async () => {
       calcPromise = calculateSkyFn({
         mode: 'birth',
-        momentIso: '2000-01-01T12:00',
+        momentIso: '2000-06-15T12:00',
         ianaTimezone: 'UTC',
         coords: { latitude: 51.4769, longitude: -0.0005 },
         confidence: 'exact',
@@ -725,7 +725,7 @@ test('SeatInspector memoizes seamCounterpart and chordDestinations when selected
       await React.act(async () => {
         actionsRef.calculateSky({
           mode: 'birth',
-          momentIso: '2000-01-01T12:00',
+          momentIso: '2000-06-15T12:00',
           ianaTimezone: 'UTC',
           coords: { latitude: 51.4769, longitude: -0.0005 },
           confidence: 'exact',
