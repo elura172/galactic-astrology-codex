@@ -93,16 +93,18 @@ export function collectNineSeams(glyphs = []) {
 }
 
 let sharedAstrolabeCtx = null
+let sharedAstrolabeCtor = null
 
 function getAstrolabeAudioContext() {
   if (typeof window === 'undefined') return null
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return null
-  if (!sharedAstrolabeCtx || sharedAstrolabeCtx.state === 'closed') {
+  if (!sharedAstrolabeCtx || sharedAstrolabeCtx.state === 'closed' || sharedAstrolabeCtor !== AudioCtx) {
     sharedAstrolabeCtx = new AudioCtx()
+    sharedAstrolabeCtor = AudioCtx
   }
   if (sharedAstrolabeCtx.state === 'suspended') {
-    sharedAstrolabeCtx.resume().catch(() => {})
+    Promise.resolve(sharedAstrolabeCtx.resume?.()).catch(() => {})
   }
   return sharedAstrolabeCtx
 }
@@ -389,13 +391,14 @@ export function deriveSoundFieldPrescription(readingData, majorPlacements = []) 
 
 // Phase 1: Celestial Ephemeris Calibration Ticks + Rising Overtone Shimmer during Stage-2 AI synthesis
 export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000, muted = false } = {}) {
-  if (muted || typeof window === 'undefined') return () => {}
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  if (!AudioCtx) return () => {}
+  if (muted) return () => {}
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx) return () => {}
 
-  const ctx = new AudioCtx()
   const now = ctx.currentTime
   const totalSec = durationMs / 1000
+  const oscillators = []
+  const nodes = []
 
   // Rising golden-ratio overtone swell
   const swellOsc = ctx.createOscillator()
@@ -409,6 +412,8 @@ export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000
   swellOsc.connect(swellGain).connect(ctx.destination)
   swellOsc.start(now)
   swellOsc.stop(now + totalSec + 0.05)
+  oscillators.push(swellOsc)
+  nodes.push(swellOsc, swellGain)
 
   // Precision astrolabe / relay calibration clicks (108-seat scan)
   const ratios = [1, 10 / 9, 5 / 4, 4 / 3, 3 / 2, 8 / 5, 2]
@@ -425,26 +430,41 @@ export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000
     tickOsc.connect(tickGain).connect(ctx.destination)
     tickOsc.start(now + t)
     tickOsc.stop(now + t + 0.12)
+    oscillators.push(tickOsc)
+    nodes.push(tickOsc, tickGain)
   }
 
-  const cleanupTimer = setTimeout(() => {
-    ctx.close().catch(() => {})
-  }, durationMs + 300)
-
-  return () => {
-    clearTimeout(cleanupTimer)
-    ctx.close().catch(() => {})
+  let cleanedUp = false
+  let cleanupTimer = null
+  const cleanup = () => {
+    if (cleanedUp) return
+    cleanedUp = true
+    if (cleanupTimer !== null) {
+      clearTimeout(cleanupTimer)
+      cleanupTimer = null
+    }
+    oscillators.forEach(osc => {
+      try { osc.stop() } catch {}
+    })
+    nodes.forEach(node => {
+      try { node.disconnect() } catch {}
+    })
   }
+
+  cleanupTimer = setTimeout(cleanup, durationMs + 300)
+
+  return cleanup
 }
 
 // Synthesizes the tactile mechanical sound of the vending machine coin-latch + 80mm thermal printer stepper motor
 export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {}) {
-  if (muted || typeof window === 'undefined') return () => {}
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  if (!AudioCtx) return () => {}
+  if (muted) return () => {}
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx) return () => {}
 
-  const ctx = new AudioCtx()
   const now = ctx.currentTime
+  const oscillators = []
+  const nodes = []
 
   // 1. Initial brass relay / button clunk
   const clunkOsc = ctx.createOscillator()
@@ -457,6 +477,8 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
   clunkOsc.connect(clunkGain).connect(ctx.destination)
   clunkOsc.start(now)
   clunkOsc.stop(now + 0.095)
+  oscillators.push(clunkOsc)
+  nodes.push(clunkOsc, clunkGain)
 
   // 2. Stepper motor pulse train (thermal line-by-line feed)
   const totalSec = durationMs / 1000
@@ -473,6 +495,8 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
     stepOsc.connect(stepGain).connect(ctx.destination)
     stepOsc.start(now + t)
     stepOsc.stop(now + t + 0.03)
+    oscillators.push(stepOsc)
+    nodes.push(stepOsc, stepGain)
   }
 
   // 3. Final auto-cutter snick + crystal chime
@@ -487,20 +511,41 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
   chimeOsc.connect(chimeGain).connect(ctx.destination)
   chimeOsc.start(cutTime)
   chimeOsc.stop(cutTime + 0.6)
+  oscillators.push(chimeOsc)
+  nodes.push(chimeOsc, chimeGain)
 
-  setTimeout(() => {
-    ctx.close().catch(() => {})
-  }, durationMs + 700)
-
-  return () => {
-    ctx.close().catch(() => {})
+  let cleanedUp = false
+  let cleanupTimer = null
+  const cleanup = () => {
+    if (cleanedUp) return
+    cleanedUp = true
+    if (cleanupTimer !== null) {
+      clearTimeout(cleanupTimer)
+      cleanupTimer = null
+    }
+    oscillators.forEach(osc => {
+      try { osc.stop() } catch {}
+    })
+    nodes.forEach(node => {
+      try { node.disconnect() } catch {}
+    })
   }
+
+  cleanupTimer = setTimeout(cleanup, durationMs + 700)
+
+  return cleanup
 }
 
 // Live interactive Web Audio player for the Kiosk Headphone / Handset Station
 export function createSoundFieldPlayer(prescription) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext
-  const ctx = new AudioCtx()
+  const ctx = getAstrolabeAudioContext()
+  if (!ctx) {
+    return {
+      analyser: null,
+      stop: () => {},
+    }
+  }
+
   const masterGain = ctx.createGain()
   masterGain.gain.setValueAtTime(0.001, ctx.currentTime)
   masterGain.gain.exponentialRampToValueAtTime(0.32, ctx.currentTime + 1.2)
@@ -510,7 +555,10 @@ export function createSoundFieldPlayer(prescription) {
   masterGain.connect(analyser)
   analyser.connect(ctx.destination)
 
-  const nodes = []
+  const oscillators = []
+  const allNodes = [masterGain, analyser]
+  const activeBellOscs = new Set()
+  const activeBellNodes = new Set()
   const now = ctx.currentTime
 
   // Left & Right binaural root carrier
@@ -531,6 +579,7 @@ export function createSoundFieldPlayer(prescription) {
     rightPan.pan.value = 0.65
     leftOsc.connect(leftPan).connect(rootGain)
     rightOsc.connect(rightPan).connect(rootGain)
+    allNodes.push(leftPan, rightPan)
   } else {
     leftOsc.connect(rootGain)
     rightOsc.connect(rootGain)
@@ -538,7 +587,8 @@ export function createSoundFieldPlayer(prescription) {
   rootGain.connect(masterGain)
   leftOsc.start(now)
   rightOsc.start(now)
-  nodes.push(leftOsc, rightOsc)
+  oscillators.push(leftOsc, rightOsc)
+  allNodes.push(leftOsc, rightOsc, rootGain)
 
   // Harmonic chord overtones with slow LFO breathing
   prescription.overtones.slice(1).forEach((partial, idx) => {
@@ -563,13 +613,16 @@ export function createSoundFieldPlayer(prescription) {
 
     osc.start(now)
     lfo.start(now)
-    nodes.push(osc, lfo)
+    oscillators.push(osc, lfo)
+    allNodes.push(osc, filter, gain, lfo, lfoGain)
   })
 
   // Periodic crystalline planetary bell pings
+  let stopped = false
   let bellTimer = null
+  let stopTimer = null
   const triggerBell = () => {
-    if (ctx.state === 'closed') return
+    if (stopped || ctx.state === 'closed') return
     const bells = prescription.planetaryBells || []
     if (!bells.length) return
     const bell = bells[Math.floor(Math.random() * bells.length)]
@@ -582,6 +635,16 @@ export function createSoundFieldPlayer(prescription) {
     bellGain.gain.linearRampToValueAtTime(0.075, t + 0.08)
     bellGain.gain.exponentialRampToValueAtTime(0.0001, t + 3.6)
     bellOsc.connect(bellGain).connect(masterGain)
+    activeBellOscs.add(bellOsc)
+    activeBellNodes.add(bellOsc)
+    activeBellNodes.add(bellGain)
+    bellOsc.onended = () => {
+      activeBellOscs.delete(bellOsc)
+      activeBellNodes.delete(bellOsc)
+      activeBellNodes.delete(bellGain)
+      try { bellOsc.disconnect() } catch {}
+      try { bellGain.disconnect() } catch {}
+    }
     bellOsc.start(t)
     bellOsc.stop(t + 3.7)
   }
@@ -589,22 +652,45 @@ export function createSoundFieldPlayer(prescription) {
   triggerBell()
   bellTimer = setInterval(triggerBell, 4200)
 
+  const finishStop = () => {
+    stopTimer = null
+    oscillators.forEach(n => {
+      try { n.stop() } catch {}
+    })
+    activeBellOscs.forEach(osc => {
+      try { osc.stop() } catch {}
+    })
+    allNodes.forEach(n => {
+      try { n.disconnect() } catch {}
+    })
+    activeBellNodes.forEach(n => {
+      try { n.disconnect() } catch {}
+    })
+    activeBellOscs.clear()
+    activeBellNodes.clear()
+  }
+
   return {
     analyser,
     stop: () => {
-      clearInterval(bellTimer)
+      if (stopped) return
+      stopped = true
+      if (bellTimer !== null) {
+        clearInterval(bellTimer)
+        bellTimer = null
+      }
+      if (stopTimer !== null) {
+        clearTimeout(stopTimer)
+        stopTimer = null
+      }
       try {
         const stopAt = ctx.currentTime + 0.35
-        masterGain.gain.setValueAtTime(masterGain.gain.value, ctx.currentTime)
+        masterGain.gain.cancelScheduledValues?.(ctx.currentTime)
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value || 0.0001), ctx.currentTime)
         masterGain.gain.exponentialRampToValueAtTime(0.0001, stopAt)
-        setTimeout(() => {
-          nodes.forEach(n => {
-            try { n.stop() } catch {}
-          })
-          ctx.close().catch(() => {})
-        }, 400)
+        stopTimer = setTimeout(finishStop, 400)
       } catch {
-        ctx.close().catch(() => {})
+        finishStop()
       }
     },
   }
