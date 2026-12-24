@@ -15,7 +15,12 @@ import { parseCodex } from '../src/codex.js'
 import { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } from '../src/chart.js'
 import { uniqueMeasuredBodies } from '../src/sky.js'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
-import { HISTORICAL_COHORT, NULL_CONTROL_COHORT } from '../src/backtest-cohort.js'
+import {
+  HISTORICAL_COHORT,
+  HISTORICAL_COHORT_BATCH_2,
+  ALL_HISTORICAL_COHORTS,
+  NULL_CONTROL_COHORT,
+} from '../src/backtest-cohort.js'
 import { evaluateSubject, summarizeBacktest, formatMarkdownReport } from '../src/backtest.js'
 
 const ROOT = new URL('../', import.meta.url)
@@ -27,15 +32,18 @@ await mkdir(BACKTEST_OUT, { recursive: true })
 
 function parseArgs(argv) {
   const options = {
+    cohort: 'batch1',
     only: null,
     controls: NULL_CONTROL_COHORT.length,
     blind: false,
     concurrency: 2,
-    outJson: join(BACKTEST_OUT.pathname, 'report.json'),
-    outMd: join(BACKTEST_OUT.pathname, 'report.md'),
+    outJson: null,
+    outMd: null,
   }
   for (const arg of argv) {
-    if (arg.startsWith('--only=')) {
+    if (arg.startsWith('--cohort=')) {
+      options.cohort = arg.slice(9).trim().toLowerCase()
+    } else if (arg.startsWith('--only=')) {
       options.only = new Set(arg.slice(7).split(',').map(s => s.trim().toLowerCase()).filter(Boolean))
     } else if (arg.startsWith('--controls=')) {
       options.controls = Math.max(0, Number(arg.slice(11)) || 0)
@@ -47,6 +55,9 @@ function parseArgs(argv) {
       options.outJson = arg.slice(6)
     }
   }
+  const stem = options.cohort === 'batch1' ? 'report' : options.cohort
+  if (!options.outJson) options.outJson = join(BACKTEST_OUT.pathname, `${stem}.json`)
+  if (!options.outMd) options.outMd = join(BACKTEST_OUT.pathname, `${stem}.md`)
   return options
 }
 
@@ -123,9 +134,15 @@ const codexMarkdown = await readFile(new URL('../codex_of_celestial_glyphs.md', 
 const glyphs = parseCodex(codexMarkdown)
 const uniqueGlyphBodies = uniqueMeasuredBodies(glyphs)
 
+const cohortPool = options.cohort === 'batch2'
+  ? HISTORICAL_COHORT_BATCH_2
+  : options.cohort === 'all'
+    ? ALL_HISTORICAL_COHORTS
+    : HISTORICAL_COHORT
+
 const historicalSubjects = options.only
-  ? HISTORICAL_COHORT.filter(s => options.only.has(s.id.toLowerCase()))
-  : HISTORICAL_COHORT
+  ? ALL_HISTORICAL_COHORTS.filter(s => options.only.has(s.id.toLowerCase()))
+  : cohortPool
 const controlSubjects = options.only
   ? NULL_CONTROL_COHORT.filter(s => options.only.has(s.id.toLowerCase()))
   : NULL_CONTROL_COHORT.slice(0, options.controls)
@@ -136,7 +153,7 @@ if (!subjects.length) {
   process.exit(1)
 }
 
-console.log(`Galactic Astrology Codex · Historical Backtest`)
+console.log(`Galactic Astrology Codex · Historical Backtest (${options.cohort})`)
 console.log(`Subjects: ${historicalSubjects.length} historical + ${controlSubjects.length} null controls (${uniqueGlyphBodies.length} glyph bodies + major planets, both frames)\n`)
 
 const evaluated = []

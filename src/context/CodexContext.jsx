@@ -27,7 +27,7 @@ import { chordTransmission, composeTransmission, finalSentence } from '../synthe
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
-import { HISTORICAL_COHORT } from '../backtest-cohort.js'
+import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 
 const cleanText = value => value
@@ -656,7 +656,7 @@ export function CodexProvider({ children }) {
 
   const activeHistoricalSubject = useMemo(() => {
     if (!activeHistoricalId) return null
-    return HISTORICAL_COHORT.find(subject => subject.id === activeHistoricalId) || null
+    return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
   }, [activeHistoricalId])
 
   const value = {
@@ -697,7 +697,7 @@ export function CodexProvider({ children }) {
     natalField,
     readingData,
     calculateSky,
-    historicalCohort: HISTORICAL_COHORT,
+    historicalCohort: ALL_HISTORICAL_COHORTS,
     activeHistoricalId,
     activeHistoricalSubject,
     loadHistoricalChart,

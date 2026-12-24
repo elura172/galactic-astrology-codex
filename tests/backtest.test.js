@@ -253,7 +253,8 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   assert.match(md, /Turning-Point Transit Backtest Report/)
 })
 
-test('historical-skies archive resolves all 10 figures with exact geo/helio + companion frames and matches timestamps', async () => {
+test('historical-skies archive resolves all 20 figures with exact geo/helio + companion frames and matches timestamps', async () => {
+  const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
   const {
     HISTORICAL_SKIES,
     findHistoricalById,
@@ -264,9 +265,10 @@ test('historical-skies archive resolves all 10 figures with exact geo/helio + co
   const { planetaryCourts, populatedCourts } = await import('../src/reading.js')
   const { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } = await import('../src/chart.js')
 
-  assert.equal(Object.keys(HISTORICAL_SKIES).length, HISTORICAL_COHORT.length)
+  assert.equal(Object.keys(HISTORICAL_SKIES).length, ALL_HISTORICAL_COHORTS.length)
+  assert.equal(ALL_HISTORICAL_COHORTS.length, 20)
 
-  for (const subject of HISTORICAL_COHORT) {
+  for (const subject of ALL_HISTORICAL_COHORTS) {
     assert.equal(findHistoricalById(subject.id)?.id, subject.id)
     assert.equal(findHistoricalByTimestamp(subject.timestamp)?.id, subject.id)
     // Minute-truncated UTC timestamp (as round-tripped by CastingForm) must also match
@@ -274,9 +276,9 @@ test('historical-skies archive resolves all 10 figures with exact geo/helio + co
 
     const geo = resolveHistoricalSky(subject.id, glyphs, 'geocentric')
     assert.ok(geo, `Missing geo archive for ${subject.id}`)
-    assert.equal(geo.majorPlacements.length, 10)
+    assert.equal(geo.majorPlacements.length, 10, `Expected all 10 Geo planets for ${subject.id}`)
     assert.equal(geo.companionPerspective, 'heliocentric')
-    assert.equal(geo.companionMajorPlacements.length, 9)
+    assert.equal(geo.companionMajorPlacements.length, 9, `Expected all 9 Helio planets for ${subject.id}`)
     assert.ok(geo.glyphPlacements.size >= 96, `Expected >=96 measured seats for ${subject.id}`)
     assert.equal(geo.companionGlyphPlacements.size, geo.glyphPlacements.size)
 
@@ -322,5 +324,42 @@ test('historical-skies archive resolves all 10 figures with exact geo/helio + co
   })
   assert.ok(chDeep.crossFrameInvariants.length >= 4, 'Chopin should surface multiple live cross-frame invariants')
   assert.ok(chDeep.crossFrameInvariants.some(i => i.glyphName === 'Euterpe' && i.planetName === 'Pluto'))
+
+  // End-to-end smoke check 3: Batch 2 David Bowie surfaces #1 Sun court with Helena Cazimi + Logos ☌ Uranus invariant
+  const bowie = resolveHistoricalSky('bowie', glyphs, 'geocentric')
+  const bwGeoCourts = populatedCourts(planetaryCourts(glyphs, bowie.glyphPlacements, bowie.majorPlacements, MAJOR_BODIES))
+  const bwHelioCourts = populatedCourts(planetaryCourts(glyphs, bowie.companionGlyphPlacements, bowie.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const bwDeep = buildDeepSynthesis({
+    readingData: { populatedCourts: bwGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    glyphs,
+    majorPlacements: bowie.majorPlacements,
+    skyPlacements: bowie.glyphPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts: bwHelioCourts,
+  })
+  assert.equal(bwDeep.synthesizedCourts[0]?.planetName, 'Sun')
+  assert.ok(bwDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Helena' && c.cazimi))
+  assert.ok(bwDeep.crossFrameInvariants.some(i => i.glyphName === 'Logos' && i.planetName === 'Uranus'))
 })
+
+test('Batch 2 holdout cohort has 10 valid unique subjects and silences angles when angleConfidence is unknown', async () => {
+  const { HISTORICAL_COHORT_BATCH_2, ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
+  assert.equal(HISTORICAL_COHORT_BATCH_2.length, 10)
+  assert.equal(ALL_HISTORICAL_COHORTS.length, HISTORICAL_COHORT.length + HISTORICAL_COHORT_BATCH_2.length)
+  const ids = new Set(ALL_HISTORICAL_COHORTS.map(s => s.id))
+  assert.equal(ids.size, ALL_HISTORICAL_COHORTS.length)
+
+  const sky = syntheticSky(11)
+  const nightingale = HISTORICAL_COHORT_BATCH_2.find(s => s.id === 'nightingale')
+  assert.equal(nightingale.angleConfidence, 'unknown')
+  const frame = evaluateFrame({
+    subject: nightingale,
+    frame: 'geocentric',
+    majorPlacements: sky.geo.majorPlacements,
+    glyphPlacementsList: sky.geo.glyphPlacementsList,
+    glyphs,
+  })
+  assert.equal(frame.angles, null)
+})
+
 

@@ -3,20 +3,25 @@ import { useCodex } from '../../context/CodexContext'
 import { BookOpen, ChevronDown, ChevronUp, Orbit, Sparkles, Compass } from 'lucide-react'
 
 const DOMAIN_FILTERS = [
-  { key: 'all', label: 'All (10)' },
+  { key: 'all', label: 'All' },
   { key: 'music', label: 'Music', match: d => d.includes('Music') },
-  { key: 'science', label: 'Science', match: d => d.includes('Science') || d.includes('Innovation') },
-  { key: 'art', label: 'Visual Art', match: d => d.includes('Visual Art') },
-  { key: 'mind', label: 'Mind & Lit', match: d => d.includes('Psychology') || d.includes('Literature') },
+  { key: 'science', label: 'Science', match: d => d.includes('Science') || d.includes('Innovation') || d.includes('Mathematics') || d.includes('Cosmology') },
+  { key: 'artlit', label: 'Art & Lit', match: d => d.includes('Visual Art') || d.includes('Literature') },
+  { key: 'mind', label: 'Mind & Spirit', match: d => d.includes('Psychology') || d.includes('Philosophy') || d.includes('Healing') },
 ]
 
 function shortDomain(domain = '') {
   if (domain.includes('Music')) return 'Music'
+  if (domain.includes('Cosmology')) return 'Cosmology'
+  if (domain.includes('Mathematics')) return 'Mathematics'
   if (domain.includes('Innovation')) return 'Innovation'
   if (domain.includes('Science')) return 'Science'
   if (domain.includes('Visual Art')) return 'Visual Art'
-  if (domain.includes('Psychology')) return 'Psychology'
   if (domain.includes('Literature')) return 'Literature'
+  if (domain.includes('Healing')) return 'Healing'
+  if (domain.includes('Martial')) return 'Martial Phil.'
+  if (domain.includes('Philosophy')) return 'Philosophy'
+  if (domain.includes('Psychology')) return 'Psychology'
   return domain
 }
 
@@ -43,11 +48,15 @@ export default function HistoricalShowcase() {
   const [isOpen, setIsOpen] = useState(true)
   const [domainFilter, setDomainFilter] = useState('all')
 
+  const sortedCohort = useMemo(() => {
+    return [...historicalCohort].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+  }, [historicalCohort])
+
   const filteredSubjects = useMemo(() => {
     const filterDef = DOMAIN_FILTERS.find(f => f.key === domainFilter)
-    if (!filterDef || !filterDef.match) return historicalCohort
-    return historicalCohort.filter(subject => filterDef.match(subject.domain || ''))
-  }, [historicalCohort, domainFilter])
+    if (!filterDef || !filterDef.match) return sortedCohort
+    return sortedCohort.filter(subject => filterDef.match(subject.domain || ''))
+  }, [sortedCohort, domainFilter])
 
   return (
     <section
@@ -64,7 +73,7 @@ export default function HistoricalShowcase() {
             </h2>
           </div>
           <p className="text-[11px] font-mono text-[#5e606e] mt-1">
-            10 verified NASA/JPL Horizons skies · Instant 0ms
+            {sortedCohort.length} verified NASA/JPL Horizons skies (1749–1947) · Instant 0ms
           </p>
         </div>
         <button
@@ -84,6 +93,9 @@ export default function HistoricalShowcase() {
           <div className="flex items-center gap-1 flex-wrap">
             {DOMAIN_FILTERS.map(filter => {
               const selected = domainFilter === filter.key
+              const count = filter.match
+                ? sortedCohort.filter(s => filter.match(s.domain || '')).length
+                : sortedCohort.length
               return (
                 <button
                   key={filter.key}
@@ -95,14 +107,14 @@ export default function HistoricalShowcase() {
                       : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:text-[#141413] hover:bg-white'
                   }`}
                 >
-                  {filter.label}
+                  {filter.label} ({count})
                 </button>
               )
             })}
           </div>
 
-          {/* 10-Figure Compact Grid */}
-          <div className="grid grid-cols-2 gap-2">
+          {/* 20-Figure Chronological Scrollable Grid */}
+          <div className="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
             {filteredSubjects.map(subject => {
               const isActive = activeHistoricalId === subject.id
               return (
@@ -151,6 +163,7 @@ export default function HistoricalShowcase() {
               </div>
               <p className="text-[11px] font-mono text-[#141413]">
                 {activeHistoricalSubject.birthPlace}
+                {activeHistoricalSubject.angleConfidence === 'unknown' ? ' · Angles silenced (no birth time)' : ''}
               </p>
               <p className="text-[11px] text-[#5e606e] leading-relaxed">
                 {activeHistoricalSubject.notes}

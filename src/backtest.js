@@ -212,7 +212,7 @@ export function evaluateFrame({
   const skyPlacements = placementsBySeat(glyphPlacementsList, glyphs)
   const companionSkyPlacements = placementsBySeat(companionGlyphPlacementsList, glyphs)
 
-  const anglesState = !isHelio && Number.isFinite(subject.latitude) && Number.isFinite(subject.longitude)
+  const anglesState = !isHelio && subject.angleConfidence !== 'unknown' && Number.isFinite(subject.latitude) && Number.isFinite(subject.longitude)
     ? chartAngles(new Date(subject.timestamp), subject.latitude, subject.longitude)
     : null
 
