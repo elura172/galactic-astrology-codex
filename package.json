@@ -10,6 +10,7 @@
     "build:bundle": "node scripts/build-phone-bundle.js",
     "check:phone": "node scripts/build-phone-engine.js --check",
     "audit:reference": "node scripts/audit-reference.js",
+    "backtest": "node scripts/backtest.js",
     "test": "node --test tests/*.test.js",
     "build": "npm run build:phone && npm run build:bundle && vite build",
     "preview": "vite preview"

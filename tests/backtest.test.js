@@ -1,0 +1,207 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { parseCodex } from '../src/codex.js'
+import { HISTORICAL_COHORT, NULL_CONTROL_COHORT } from '../src/backtest-cohort.js'
+import {
+  auditLatticeChords,
+  computeMultiLayerLineages,
+  evaluateFrame,
+  evaluateSubject,
+  summarizeBacktest,
+  formatMarkdownReport,
+} from '../src/backtest.js'
+
+const codexMarkdown = await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8')
+const glyphs = parseCodex(codexMarkdown)
+const glyphByNumber = new Map(glyphs.map(g => [g.number, g]))
+
+function syntheticSky(offset = 0) {
+  const uniqueByCommand = new Map()
+  glyphs.filter(g => g.catalogueId).forEach((g, idx) => {
+    const command = g.catalogueId.horizonsCommand
+    if (!uniqueByCommand.has(command)) {
+      uniqueByCommand.set(command, {
+        command,
+        name: g.name,
+        longitude: (idx * 3.7 + offset) % 360,
+        latitude: 0,
+      })
+    }
+  })
+  const geoPlanets = [
+    { command: '10', name: 'Sun', symbol: '☉', longitude: (10 + offset) % 360 },
+    { command: '301', name: 'Moon', symbol: '☽', longitude: (82 + offset) % 360 },
+    { command: '199', name: 'Mercury', symbol: '☿', longitude: (18 + offset) % 360 },
+    { command: '299', name: 'Venus', symbol: '♀', longitude: (46 + offset) % 360 },
+    { command: '499', name: 'Mars', symbol: '♂', longitude: (120 + offset) % 360 },
+    { command: '599', name: 'Jupiter', symbol: '♃', longitude: (155 + offset) % 360 },
+    { command: '699', name: 'Saturn', symbol: '♄', longitude: (210 + offset) % 360 },
+    { command: '799', name: 'Uranus', symbol: '♅', longitude: (260 + offset) % 360 },
+    { command: '899', name: 'Neptune', symbol: '♆', longitude: (295 + offset) % 360 },
+    { command: '999', name: 'Pluto', symbol: '♇', longitude: (340 + offset) % 360 },
+  ]
+  const helioPlanets = [
+    { command: '399', name: 'Earth', symbol: '⊕', longitude: (190 + offset) % 360 },
+    ...geoPlanets.slice(2),
+  ]
+  const glyphList = [...uniqueByCommand.values()]
+  return {
+    geo: { majorPlacements: geoPlanets, glyphPlacementsList: glyphList },
+    helio: { majorPlacements: helioPlanets, glyphPlacementsList: glyphList },
+  }
+}
+
+test('historical cohort and null controls have valid ISO timestamps and unique IDs', () => {
+  const all = [...HISTORICAL_COHORT, ...NULL_CONTROL_COHORT]
+  const ids = new Set(all.map(s => s.id))
+  assert.equal(ids.size, all.length)
+  assert.ok(HISTORICAL_COHORT.length >= 10)
+  assert.ok(NULL_CONTROL_COHORT.length >= 6)
+  all.forEach(s => {
+    assert.ok(Number.isFinite(new Date(s.timestamp).getTime()), `Invalid timestamp for ${s.id}`)
+    assert.ok(Number.isFinite(s.latitude) && Math.abs(s.latitude) <= 90)
+    assert.ok(Number.isFinite(s.longitude) && Math.abs(s.longitude) <= 180)
+  })
+})
+
+test('auditLatticeChords separates planet-anchored chords from asteroid-only chords', () => {
+  const points = [
+    { id: 'planet:10', kind: 'planet', label: 'Sun', longitude: 0 },
+    { id: 'glyph:1;', kind: 'glyph', label: 'Ceres', longitude: 72.02 },
+    { id: 'glyph:2;', kind: 'glyph', label: 'Pallas', longitude: 10 },
+    { id: 'glyph:3;', kind: 'glyph', label: 'Juno', longitude: 118.01 },
+  ]
+  const audit = auditLatticeChords(points)
+  assert.equal(audit.latticeTotal, 2)
+  assert.equal(audit.planetAnchoredCount, 1)
+  assert.equal(audit.asteroidOnlyCount, 1)
+  assert.equal(audit.asteroidOnlyRatio, 0.5)
+  assert.equal(audit.ultraTightTotal, 2)
+  assert.equal(audit.ultraTightPlanetAnchored, 1)
+  assert.equal(audit.topPlanetChords[0].aspect, 'Gift')
+})
+
+test('computeMultiLayerLineages aggregates courts, angles, gates, and cluster weights', () => {
+  const seatLyra = glyphs.find(g => g.groupIndex === 1)
+  const seatSirius = glyphs.find(g => g.groupIndex === 5)
+  const ranked = computeMultiLayerLineages({
+    populatedCourtsList: [
+      { body: { command: '10', name: 'Sun' }, contacts: [{ glyph: seatLyra, tier: 'exact', orb: 0.2 }] },
+    ],
+    angles: [{ confidence: 'exact', contacts: [{ glyph: seatLyra, tier: 'working', orb: 1.5 }] }],
+    populatedNodes: [],
+    gatesOcc: [{ silent: false, lineage: 'Sirius', contacts: [{ tier: 'whisper', orb: 2.5 }] }],
+    cluster: { seats: [seatLyra.number, seatSirius.number] },
+    glyphByNumber,
+  })
+  assert.equal(ranked[0].lineage, 'Lyra')
+  assert.ok(ranked[0].score > ranked[1].score)
+})
+
+test('evaluateSubject and summarizeBacktest produce full metrics, invariants, blind cards, and markdown', () => {
+  const histSubject = HISTORICAL_COHORT[0]
+  const ctrlSubject = NULL_CONTROL_COHORT[0]
+  const histSky = syntheticSky(0)
+  const ctrlSky = syntheticSky(17)
+
+  const histResult = evaluateSubject({ subject: histSubject, geo: histSky.geo, helio: histSky.helio, glyphs })
+  const ctrlResult = evaluateSubject({ subject: ctrlSubject, geo: ctrlSky.geo, helio: ctrlSky.helio, glyphs })
+
+  assert.equal(histResult.geocentric.frame, 'geocentric')
+  assert.equal(histResult.heliocentric.frame, 'heliocentric')
+  assert.ok(histResult.geocentric.angles)
+  assert.equal(histResult.heliocentric.angles, null)
+  assert.ok(histResult.geocentric.selfSeat, 'Chopin should report namesake self-seat 3784')
+  assert.ok(Array.isArray(histResult.crossFrameInvariants))
+
+  const summary = summarizeBacktest([histResult, ctrlResult])
+  assert.equal(summary.counts.historical, 1)
+  assert.equal(summary.counts.controls, 1)
+  assert.equal(summary.blindCards.length, 1)
+  assert.equal(summary.blindCards[0].code, 'SUBJECT-01')
+
+  const md = formatMarkdownReport(summary)
+  assert.match(md, /Historical Backtest & Calibration Report/)
+  assert.match(md, /Frédéric Chopin/)
+})
+
+test('evaluateFrame works cleanly without coordinates (no angles)', () => {
+  const sky = syntheticSky(5)
+  const frame = evaluateFrame({
+    subject: { id: 'no-coords', name: 'No Coords', timestamp: '1850-01-01T12:00:00.000Z' },
+    frame: 'geocentric',
+    majorPlacements: sky.geo.majorPlacements,
+    glyphPlacementsList: sky.geo.glyphPlacementsList,
+    glyphs,
+  })
+  assert.equal(frame.angles, null)
+  assert.ok(frame.metrics.occupiedGates + frame.metrics.silentGates === 10)
+})
+
+test('buildDeepSynthesis prioritizes planet-anchored lattice chords, prominence courts, cazimi, and cross-frame invariants', async () => {
+  const { buildDeepSynthesis } = await import('../src/deep-synthesis.js')
+  const sophia = glyphs.find(g => g.name === 'Sophia')
+  const chopin = glyphs.find(g => g.name === 'Chopin')
+  const euterpe = glyphs.find(g => g.name === 'Euterpe')
+  const skyPlacements = new Map([
+    [sophia.number, { command: sophia.catalogueId.horizonsCommand, seat: sophia.number, name: sophia.name, longitude: 10.05 }],
+    [chopin.number, { command: chopin.catalogueId.horizonsCommand, seat: chopin.number, name: chopin.name, longitude: 118.12 }],
+    [euterpe.number, { command: euterpe.catalogueId.horizonsCommand, seat: euterpe.number, name: euterpe.name, longitude: 200.4 }],
+  ])
+  const majorPlacements = [
+    { command: '10', name: 'Sun', symbol: '☉', longitude: 10.0 },
+    { command: '301', name: 'Moon', symbol: '☽', longitude: 50.0 },
+    { command: '999', name: 'Pluto', symbol: '♇', longitude: 200.0 },
+  ]
+  const readingData = {
+    populatedCourts: [
+      // Moon has a loose whisper contact; Sun has a Cazimi exact contact; Pluto has an exact contact
+      { body: majorPlacements[1], planet: majorPlacements[1], contacts: [{ glyph: chopin, orb: 2.5, tier: 'whisper' }] },
+      { body: majorPlacements[0], planet: majorPlacements[0], contacts: [{ glyph: sophia, orb: 0.05, tier: 'exact' }] },
+      { body: majorPlacements[2], planet: majorPlacements[2], contacts: [{ glyph: euterpe, orb: 0.4, tier: 'exact' }] },
+    ],
+    // Deliberately pass ONLY an asteroid-only Vow in chordFamilies to verify direct planet-anchored discovery beats it
+    chordFamilies: new Map([
+      ['Vow', [{
+        first: { kind: 'glyph', label: 'Sophia' },
+        second: { kind: 'glyph', label: 'Chopin' },
+        aspect: 'Vow',
+        angle: 108,
+        orb: 0.01,
+        tier: 'lattice',
+      }]],
+    ]),
+    braid: [{ lineage: 'Lyra' }, { lineage: 'Vega' }],
+  }
+  const companionPopulatedCourts = [
+    { body: majorPlacements[2], planet: majorPlacements[2], contacts: [{ glyph: euterpe, orb: 0.55, tier: 'exact' }] },
+  ]
+
+  const deep = buildDeepSynthesis({
+    readingData,
+    glyphs,
+    majorPlacements,
+    skyPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts,
+  })
+
+  // 1. Sun Cazimi court outranks Moon whisper court
+  assert.equal(deep.synthesizedCourts[0].planetName, 'Sun')
+  assert.equal(deep.synthesizedCourts[0].hasCazimi, true)
+  assert.equal(deep.tightConjunctions[0].cazimi, true)
+  assert.match(deep.tightConjunctions[0].title, /Cazimi/)
+
+  // 2. Planet-anchored Sun × Chopin (108.12° -> 0.12° Vow) beats asteroid-only Sophia × Chopin (0.01°)
+  assert.equal(deep.calibration.seedVowPlanetAnchored, true)
+  assert.equal(deep.topVow.planetAnchored, true)
+  assert.match(deep.topVow.pairTitle, /Sun/)
+  assert.match(deep.topVow.pairTitle, /Chopin/)
+
+  // 3. Cross-frame invariant (Euterpe ☌ Pluto) is surfaced and woven into dualMirrorBridge
+  assert.equal(deep.crossFrameInvariants.length, 1)
+  assert.equal(deep.crossFrameInvariants[0].glyphName, 'Euterpe')
+  assert.equal(deep.crossFrameInvariants[0].planetName, 'Pluto')
+  assert.match(deep.dualMirrorBridge, /Euterpe ☌ Pluto/)
+})
