@@ -85,7 +85,7 @@ test('drawOrreryScene renders all 9 layers cleanly on a mock 2D canvas context',
     fillText: () => calls.push('fillText'),
   }
 
-  const instant = '1990-06-27T01:32:00.000Z'
+  const instant = '2000-01-01T12:00:00.000Z'
   const sky = computeInstantSky({ glyphs, instant, perspective: 'heliocentric' })
   const sceneData = buildHeliocentricSceneData({
     glyphs,

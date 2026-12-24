@@ -27,9 +27,9 @@ test('buildStage1Reading returns null when placements are empty', () => {
 })
 
 test('buildStage1Reading builds a deterministic geocentric reading with angles and deep synthesis', () => {
-  const skyTimestamp = '1990-05-20T04:56:00.000Z'
+  const skyTimestamp = '2000-01-01T12:00:00.000Z'
   const sky = computeInstantSky({ glyphs, instant: skyTimestamp, perspective: 'geocentric' })
-  const angles = chartAngles(new Date(skyTimestamp), 43.6479, -79.4001)
+  const angles = chartAngles(new Date(skyTimestamp), 51.4769, -0.0005)
 
   const reading = buildStage1Reading({
     glyphs,
@@ -57,7 +57,7 @@ test('buildStage1Reading builds a deterministic geocentric reading with angles a
 })
 
 test('buildStage1Reading builds a deterministic heliocentric reading with decagonal nodes', () => {
-  const skyTimestamp = '1990-06-27T01:32:00.000Z'
+  const skyTimestamp = '2026-01-01T00:00:00.000Z'
   const sky = computeInstantSky({ glyphs, instant: skyTimestamp, perspective: 'heliocentric' })
 
   const reading = buildStage1Reading({
@@ -75,5 +75,30 @@ test('buildStage1Reading builds a deterministic heliocentric reading with decago
   assert.equal(reading.nodeResults.length, 10)
   assert.equal(reading.gatesOcc.length, 10)
   assert.ok(reading.evidence.length > 0)
+  assert.ok(reading.deepSynthesis)
+})
+
+test('buildStage1Reading honors matching companionSkyOverride', () => {
+  const skyTimestamp = '2000-01-01T12:00:00.000Z'
+  const sky = computeInstantSky({ glyphs, instant: skyTimestamp, perspective: 'geocentric' })
+  const helioSky = computeInstantSky({ glyphs, instant: skyTimestamp, perspective: 'heliocentric' })
+
+  const reading = buildStage1Reading({
+    glyphs,
+    glyphByNumber,
+    skyPlacements: sky.glyphPlacements,
+    majorPlacements: sky.majorPlacements,
+    perspective: 'geocentric',
+    skyTimestamp,
+    companionSkyOverride: {
+      timestamp: skyTimestamp,
+      perspective: 'heliocentric',
+      glyphPlacements: helioSky.glyphPlacements,
+      majorPlacements: helioSky.majorPlacements,
+    },
+  })
+
+  assert.ok(reading)
+  assert.equal(reading.chartKey, `${skyTimestamp}|geocentric`)
   assert.ok(reading.deepSynthesis)
 })

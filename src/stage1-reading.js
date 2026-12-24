@@ -28,6 +28,7 @@ export function buildStage1Reading({
   angleConfidence = 'exact',
   perspective = 'geocentric',
   skyTimestamp = '',
+  companionSkyOverride = null,
 }) {
   if (!skyPlacements?.size || !majorPlacements?.length) return null
 
@@ -173,11 +174,17 @@ export function buildStage1Reading({
   // Compute Companion Frame (Dual-Mirror: Earth Vessel <-> Solar Soul Root) in one pass
   const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
   const companionMajorBodies = isHelio ? MAJOR_BODIES : HELIOCENTRIC_MAJOR_BODIES
-  const companionSky = computeInstantSky({
-    glyphs,
-    instant: skyTimestamp || new Date().toISOString(),
-    perspective: companionPersp,
-  })
+  const companionSky = (
+    companionSkyOverride &&
+    companionSkyOverride.perspective === companionPersp &&
+    companionSkyOverride.timestamp === skyTimestamp
+  )
+    ? companionSkyOverride
+    : computeInstantSky({
+        glyphs,
+        instant: skyTimestamp || new Date().toISOString(),
+        perspective: companionPersp,
+      })
   const companionCourtsAll = planetaryCourts(
     glyphs,
     companionSky.glyphPlacements,
