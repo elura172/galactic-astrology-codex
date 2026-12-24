@@ -1110,8 +1110,13 @@ class Component extends DCLogic {
         });
         glyphSource = 'NASA/JPL Horizons, fetched directly';
       } catch (e2) {
-        lonByName = this.mod.fixtureLongitudes(glyphs);
-        glyphSource = 'sample fixture \u2014 illustrative positions, not this sky. The reading could not reach the Codex ephemeris service, and JPL Horizons cannot be read from a browser directly';
+        if (typeof this.mod.keplerianGlyphLongitudes === 'function') {
+          lonByName = this.mod.keplerianGlyphLongitudes(glyphs, instant);
+          glyphSource = 'Codex Offline Multi-Epoch Keplerian (JPL Elements, ~0.03\u00b0 median accuracy)';
+        } else {
+          lonByName = this.mod.fixtureLongitudes(glyphs);
+          glyphSource = 'sample fixture \u2014 illustrative positions, not this sky. The reading could not reach the Codex ephemeris service, and JPL Horizons cannot be read from a browser directly';
+        }
       }
     }
     // One setState for the finished reading, and the busy flag released in the

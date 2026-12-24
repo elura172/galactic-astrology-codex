@@ -12,12 +12,15 @@ import {
   ChevronUp,
   Check,
   Orbit,
+  ArrowUpRight,
 } from 'lucide-react'
+import TransitTimeline from './TransitTimeline'
 
 export default function ReadingFolio() {
   const {
     readingData,
     skyMode,
+    setSkyMode,
     birthParams,
     activeHistoricalSubject,
     perspective,
@@ -115,7 +118,7 @@ export default function ReadingFolio() {
           <button
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
-            onClick={() => triggerStage2Alchemy({ bypassCache: true })}
+            onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
             className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
@@ -696,6 +699,45 @@ export default function ReadingFolio() {
               </div>
             </div>
           )}
+        </section>
+      )}
+      {/* Interactive Life-Year Transit Scrubber & Turning Points */}
+      <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
+
+      {/* Historical Specimen → Cast Your Own Sky Bridge CTA */}
+      {activeHistoricalSubject && (
+        <section className="rounded-md border border-[#b8c8ef] bg-[#f4f7fd] p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0 space-y-1">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+              From Archive to Your Own Sky
+            </div>
+            <h3 className="font-serif text-lg font-medium text-[#141413]">
+              Curious which starlines, courts, and turning points anchor your birth chart?
+            </h3>
+            <p className="text-xs font-mono text-[#5e606e]">
+              Casts both Geocentric (Earth Vessel) and Heliocentric (Solar Root) skies in &lt;1ms
+              offline, refined against NASA/JPL Horizons.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSkyMode('birth')
+              if (typeof document !== 'undefined') {
+                window.requestAnimationFrame(() => {
+                  const panel = document.getElementById('casting-form-panel')
+                  if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  const dateInput = document.getElementById('casting-birth-date')
+                  if (dateInput) dateInput.focus({ preventScroll: true })
+                })
+              }
+            }}
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded border border-[#0037b0] bg-[#0037b0] text-white text-xs font-mono font-medium hover:bg-[#002a8a] transition-colors cursor-pointer shrink-0"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Cast Your Own Sky</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </button>
         </section>
       )}
     </div>

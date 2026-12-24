@@ -177,6 +177,7 @@ export default function CastingForm({ embedded = false }) {
 
   return (
     <form
+      id={embedded ? undefined : 'casting-form-panel'}
       onSubmit={handleCast}
       className={
         embedded
