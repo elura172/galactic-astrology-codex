@@ -381,11 +381,11 @@ export function CodexProvider({ children }) {
 
     return {
       ...baseReading,
-      chartKey: `${skyTimestamp || ''}|${perspective}`,
+      chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
       sentence: deepSynthesis?.richFinalSentence || sentence,
       deepSynthesis,
     }
-  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride])
+  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride, ephemerisSource])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
@@ -401,9 +401,14 @@ export function CodexProvider({ children }) {
     return stage1ReadingData
   }, [stage1ReadingData, stage2Cache])
 
+  const latestChartKeyRef = useRef(null)
+  latestChartKeyRef.current = stage1ReadingData?.chartKey || null
+  const aiServiceUnavailableRef = useRef(false)
+
   // Stage-2 Live AI Alchemist trigger
-  const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return
+  const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
+    if (!stage1ReadingData?.deepSynthesis) return null
+    if (!manual && aiServiceUnavailableRef.current) return null
     const targetKey = stage1ReadingData.chartKey
     const engine = engineOverride || aiEnginePreference
 
@@ -432,32 +437,46 @@ export function CodexProvider({ children }) {
           bypassCache,
         }),
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => null)
       if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || `HTTP ${res.status}`)
+        if (res.status === 404 || res.status === 503) {
+          aiServiceUnavailableRef.current = true
+        }
+        const message = data?.error || (
+          res.status === 404 || res.status === 503
+            ? 'AI synthesis is not configured for this deployment.'
+            : `AI synthesis unavailable (HTTP ${res.status}).`
+        )
+        throw new Error(message)
       }
+      aiServiceUnavailableRef.current = false
+      if (latestChartKeyRef.current !== targetKey) return null
       setStage2Cache({
         chartKey: targetKey,
         response: data,
       })
       return data
     } catch (err) {
-      setAiSynthesisError(err.message)
+      if (latestChartKeyRef.current === targetKey) {
+        setAiSynthesisError(err.message || 'AI synthesis unavailable.')
+      }
       return null
     } finally {
       setIsSynthesizingAi(false)
     }
   }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
-  // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles
+  // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
     if (!aiSynthesisEnabled) return
+    if (isCalculating) return
+    if (aiServiceUnavailableRef.current) return
     if (!stage1ReadingData?.chartKey) return
     if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
     triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
 
-  // Calculation dispatcher
+  // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
     mode = 'birth',
     momentIso,
@@ -465,7 +484,7 @@ export function CodexProvider({ children }) {
     ianaTimezone = null,
     confidence = 'exact',
     persp = perspective,
-    engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
+    engine = 'horizons', // 'horizons' (instant-first + exact refinement) | 'instant' (offline only)
   } = {}) => {
     // Record that this perspective change is already being handled by calculateSky
     // so perspective-only instant-rehydration effects do not abort this request.
@@ -476,8 +495,6 @@ export function CodexProvider({ children }) {
     const controller = new AbortController()
     activeControllerRef.current = controller
     setAbortController(controller)
-    setIsCalculating(true)
-    setProgressMsg('Attuning to the celestial ephemeris…')
 
     try {
       const isHelio = persp === 'heliocentric'
@@ -505,72 +522,6 @@ export function CodexProvider({ children }) {
       setSkyTimestamp(instant)
       setSkyMode(mode)
 
-      let glyphPlacements
-      let majors
-      let sourceLabel = 'Codex Instant Keplerian + JPL Epoch Anchors'
-
-      const archivedHistorical = mode === 'birth' ? findHistoricalByTimestamp(instant) : null
-      const archivedResolved = archivedHistorical
-        ? resolveHistoricalSky(archivedHistorical.id, glyphs, persp)
-        : null
-
-      if (archivedResolved) {
-        glyphPlacements = archivedResolved.glyphPlacements
-        majors = archivedResolved.majorPlacements
-        sourceLabel = archivedResolved.source
-        setActiveHistoricalId(archivedHistorical.id)
-        setCompanionSkyOverride({
-          timestamp: instant,
-          perspective: archivedResolved.companionPerspective,
-          glyphPlacements: archivedResolved.companionGlyphPlacements,
-          majorPlacements: archivedResolved.companionMajorPlacements,
-        })
-      } else {
-        setActiveHistoricalId(null)
-        setCompanionSkyOverride(null)
-
-        if (engine === 'horizons') {
-          try {
-            const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-            const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-            const result = await fetchEphemerisInBatches({
-              timestamp: instant,
-              bodies,
-              center: persp,
-              signal: controller.signal,
-              onProgress: ({ completed, total }) => {
-                setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
-              },
-            })
-            glyphPlacements = placementsBySeat(result.placements, glyphs)
-            majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
-              const meta = majorBodies.find(b => b.command === p.command)
-              return { ...p, symbol: meta?.symbol || '✦' }
-            })
-            sourceLabel = 'NASA/JPL Horizons Ephemeris'
-          } catch (horizonsErr) {
-            if (horizonsErr?.name === 'AbortError') throw horizonsErr
-            // Static deployments (e.g. Vercel) or offline sessions seamlessly fall back
-            // to our multi-epoch Keplerian solver (~0.04° median error across 1800–2050).
-            const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
-            glyphPlacements = instantResult.glyphPlacements
-            majors = instantResult.majorPlacements
-            sourceLabel = instantResult.source
-          }
-        } else {
-          const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
-          glyphPlacements = instantResult.glyphPlacements
-          majors = instantResult.majorPlacements
-          sourceLabel = instantResult.source
-        }
-      }
-
-      if (activeControllerRef.current !== controller) return
-
-      setSkyPlacements(glyphPlacements)
-      setMajorPlacements(majors)
-      setEphemerisSource(sourceLabel)
-
       // Compute angles and houses for geocentric charts with coordinates
       const targetCoords = coords || (birthParams.latitude !== '' && birthParams.longitude !== ''
         ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
@@ -596,13 +547,97 @@ export function CodexProvider({ children }) {
         setHouses(null)
       }
 
-      if (mode === 'birth') {
-        setNatalField({
-          instant,
-          placements: glyphPlacements,
-          planets: majors,
-          angles: computedAngles,
+      const commitPlacements = (glyphPlacements, majors, sourceLabel) => {
+        setSkyPlacements(glyphPlacements)
+        setMajorPlacements(majors)
+        setEphemerisSource(sourceLabel)
+        if (mode === 'birth') {
+          setNatalField({
+            instant,
+            placements: glyphPlacements,
+            planets: majors,
+            angles: computedAngles,
+          })
+        }
+      }
+
+      const archivedHistorical = mode === 'birth' ? findHistoricalByTimestamp(instant) : null
+      const archivedResolved = archivedHistorical
+        ? resolveHistoricalSky(archivedHistorical.id, glyphs, persp)
+        : null
+
+      if (archivedResolved) {
+        setActiveHistoricalId(archivedHistorical.id)
+        setCompanionSkyOverride({
+          timestamp: instant,
+          perspective: archivedResolved.companionPerspective,
+          glyphPlacements: archivedResolved.companionGlyphPlacements,
+          majorPlacements: archivedResolved.companionMajorPlacements,
         })
+        commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null
+          setAbortController(null)
+          setProgressMsg('')
+          setIsCalculating(false)
+        }
+        return
+      }
+
+      setActiveHistoricalId(null)
+      setCompanionSkyOverride(null)
+
+      // Step 1: Commit <1ms offline Keplerian / exact standard-epoch anchor placements immediately
+      const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
+      commitPlacements(instantResult.glyphPlacements, instantResult.majorPlacements, instantResult.source)
+
+      // Exact J2000/J2026 Horizons anchors (within 1s of the true anchor epoch) or instant-only mode need zero network calls
+      const epochMs = instantDate.getTime()
+      const isExactStandardEpoch = (
+        Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
+        || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
+      )
+      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      if (engine !== 'horizons' || isExactAnchor) {
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null
+          setAbortController(null)
+          setProgressMsg('')
+          setIsCalculating(false)
+        }
+        return
+      }
+
+      // Step 2: Quietly refine off-anchor charts with live NASA/JPL Horizons in the background.
+      // If /api/ephemeris is unreachable, throttled, or offline, keep the instant Keplerian sky cleanly.
+      setIsCalculating(true)
+      setProgressMsg('Refining with NASA/JPL Horizons…')
+      try {
+        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
+        const result = await fetchEphemerisInBatches({
+          timestamp: instant,
+          bodies,
+          center: persp,
+          signal: controller.signal,
+          onProgress: ({ completed, total }) => {
+            if (activeControllerRef.current === controller) {
+              setProgressMsg(`Refining with JPL Horizons (${completed}/${total})…`)
+            }
+          },
+        })
+        if (activeControllerRef.current !== controller) return
+        const refinedGlyphs = placementsBySeat(result.placements, glyphs)
+        const refinedMajors = result.placements
+          .filter(p => majorBodies.some(b => b.command === p.command))
+          .map(p => {
+            const meta = majorBodies.find(b => b.command === p.command)
+            return { ...p, symbol: meta?.symbol || '✦' }
+          })
+        commitPlacements(refinedGlyphs, refinedMajors, 'NASA/JPL Horizons Ephemeris')
+      } catch (horizonsErr) {
+        if (horizonsErr?.name === 'AbortError') throw horizonsErr
+        // Keep the already-rendered multi-epoch Keplerian chart without alarming error banners
       }
 
       if (activeControllerRef.current === controller) {
