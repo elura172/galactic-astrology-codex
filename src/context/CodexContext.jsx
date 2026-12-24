@@ -334,11 +334,11 @@ export function CodexProvider({ children }) {
 
     return {
       ...baseReading,
-      chartKey: `${skyTimestamp || ''}|${perspective}`,
+      chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
       sentence: deepSynthesis?.richFinalSentence || sentence,
       deepSynthesis,
     }
-  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride])
+  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride, ephemerisSource])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
@@ -419,14 +419,15 @@ export function CodexProvider({ children }) {
     }
   }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
-  // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles
+  // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
     if (!aiSynthesisEnabled) return
+    if (isCalculating) return
     if (aiServiceUnavailableRef.current) return
     if (!stage1ReadingData?.chartKey) return
     if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
     triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
 
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
@@ -543,8 +544,13 @@ export function CodexProvider({ children }) {
       const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
       commitPlacements(instantResult.glyphPlacements, instantResult.majorPlacements, instantResult.source)
 
-      // Exact J2000/J2026 Horizons anchors or explicit instant-only mode need zero network calls
-      const isExactAnchor = instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      // Exact J2000/J2026 Horizons anchors (within 1s of the true anchor epoch) or instant-only mode need zero network calls
+      const epochMs = instantDate.getTime()
+      const isExactStandardEpoch = (
+        Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
+        || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
+      )
+      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
