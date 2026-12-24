@@ -168,27 +168,30 @@ for (let i = 0; i < subjects.length; i += 1) {
   const totalFailures = geo.failures.length + helio.failures.length
   const totalFetched = geo.fetchedCount + helio.fetchedCount
   const totalCached = geo.cachedCount + helio.cachedCount
-  console.log(
-    `[${String(i + 1).padStart(2, '0')}/${String(subjects.length).padStart(2, '0')}] ${subject.name.padEnd(20)} ` +
-    `${elapsed.padStart(5)}s · cached:${String(totalCached).padStart(3)} fetched:${String(totalFetched).padStart(3)} failures:${totalFailures}`
-  )
-  if (totalFailures > 0) {
-    console.warn(`  Warning: ${totalFailures} failed bodies for ${subject.name}:`, [...geo.failures, ...helio.failures].map(f => `${f.name}(${f.error})`).join(', '))
+  if (!options.blind) {
+    console.log(
+      `[${String(i + 1).padStart(2, '0')}/${String(subjects.length).padStart(2, '0')}] ${subject.name.padEnd(20)} ` +
+      `${elapsed.padStart(5)}s · cached:${String(totalCached).padStart(3)} fetched:${String(totalFetched).padStart(3)} failures:${totalFailures}`
+    )
+    if (totalFailures > 0) {
+      console.warn(`  Warning: ${totalFailures} failed bodies for ${subject.name} (excluded from cohort aggregates):`, [...geo.failures, ...helio.failures].map(f => `${f.name}(${f.error})`).join(', '))
+    }
   }
   evaluated.push(evaluateSubject({ subject, geo, helio, glyphs }))
 }
 
 const summary = summarizeBacktest(evaluated)
 const markdown = formatMarkdownReport(summary)
+const blindCardsPath = join(BACKTEST_OUT.pathname, `${options.cohort === 'batch1' ? 'blind-cards' : `${options.cohort}-blind-cards`}.json`)
 
 await writeFile(options.outJson, JSON.stringify(summary, null, 2))
 await writeFile(options.outMd, markdown)
+await writeFile(blindCardsPath, JSON.stringify({ generatedAt: summary.generatedAt, cards: summary.blindCards }, null, 2))
 
-console.log(`\nCompleted ${subjects.length} charts in ${((Date.now() - startedAt) / 1000).toFixed(1)}s.`)
-console.log(`Saved JSON report → ${options.outJson}`)
-console.log(`Saved Markdown    → ${options.outMd}\n`)
+console.log(`\nCompleted ${subjects.length} charts (${summary.counts.complete} complete, ${summary.counts.incomplete} incomplete excluded from aggregates) in ${((Date.now() - startedAt) / 1000).toFixed(1)}s.`)
 
 if (options.blind) {
+  console.log(`Saved redacted blind cards → ${blindCardsPath}\n`)
   console.log('=== BLIND EVALUATION CARDS ===\n')
   summary.blindCards.forEach(card => {
     console.log(`${card.code}`)
@@ -199,5 +202,8 @@ if (options.blind) {
     console.log(`  Cross-Frame:   ${card.crossFrameInvariants.map(i => `${i.glyph} ☌ ${i.planet}`).join(' · ') || 'none'}\n`)
   })
 } else {
+  console.log(`Saved JSON report → ${options.outJson}`)
+  console.log(`Saved Markdown    → ${options.outMd}`)
+  console.log(`Saved Blind Cards → ${blindCardsPath}\n`)
   console.log(markdown)
 }

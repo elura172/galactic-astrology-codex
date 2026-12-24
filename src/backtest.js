@@ -420,6 +420,17 @@ export function evaluateFrame({
     .sort((a, b) => b.prominenceScore - a.prominenceScore)
 
   const totalCourtContacts = courtsSummary.reduce((sum, c) => sum + c.members.length, 0)
+  const exactConjunctionKeys = new Set()
+  courtsSummary.forEach(c => {
+    c.members.forEach(m => {
+      if (m.orb <= 1.0) exactConjunctionKeys.add(`${c.planet}|${m.glyph}`)
+    })
+  })
+  angles.forEach(a => {
+    a.contacts.forEach(c => {
+      if (c.orb <= 1.0) exactConjunctionKeys.add(`${a.label}|${c.glyph.name}`)
+    })
+  })
   const gateOnlyTop2 = [deep?.braidLineageName, deep?.echoLineageName].filter(Boolean)
   const multiLayerTop2 = multiLayerLineages.slice(0, 2).map(l => l.lineage)
   const expected = subject.expectedLineages || []
@@ -508,7 +519,7 @@ export function evaluateFrame({
     metrics: {
       populatedCourts: courtsSummary.length,
       totalCourtContacts,
-      exactConjunctions: tightConjunctions.length,
+      exactConjunctions: exactConjunctionKeys.size,
       clusterSize: cluster?.members.length || 0,
       clusterSpan: cluster ? round(cluster.span, 2) : null,
       occupiedGates: 10 - silent.length,
@@ -534,6 +545,18 @@ export function evaluateFrame({
  * cross-frame invariant conjunctions (same glyph conjunct same planet in both frames).
  */
 export function evaluateSubject({ subject, geo, helio, glyphs }) {
+  const geoFailures = (geo.failures || []).map(f => ({
+    command: f.command,
+    name: f.name,
+    error: f.error,
+  }))
+  const helioFailures = (helio.failures || []).map(f => ({
+    command: f.command,
+    name: f.name,
+    error: f.error,
+  }))
+  const failureCount = geoFailures.length + helioFailures.length
+
   const geocentric = evaluateFrame({
     subject,
     frame: 'geocentric',
@@ -574,6 +597,12 @@ export function evaluateSubject({ subject, geo, helio, glyphs }) {
 
   return {
     subject,
+    ephemeris: {
+      complete: failureCount === 0,
+      failureCount,
+      geoFailures,
+      helioFailures,
+    },
     geocentric,
     heliocentric,
     crossFrameInvariants,
@@ -621,17 +650,14 @@ function aggregateFrameMetrics(records, frameKey) {
 }
 
 /**
- * Generates redacted blind cards so evaluators can score chart resonance without knowing
- * which historical person each reading belongs to.
+ * Generates strictly redacted blind cards (no subject ID, name, or domain) so
+ * evaluators can score chart resonance without knowing who each reading belongs to.
  */
 export function buildBlindCards(records) {
   return records
     .filter(r => !r.subject.isControl)
     .map((r, index) => ({
       code: `SUBJECT-${String(index + 1).padStart(2, '0')}`,
-      actualId: r.subject.id,
-      actualName: r.subject.name,
-      actualDomain: r.subject.domain,
       geocentric: {
         gateOnlyLineage: `${r.geocentric.synthesis.gateOnlyPrimary} / ${r.geocentric.synthesis.gateOnlyEcho}`,
         multiLayerTop3: r.geocentric.synthesis.multiLayerTop3.map(l => `${l.lineage} (${l.score})`),
@@ -653,19 +679,54 @@ export function buildBlindCards(records) {
 }
 
 /**
+ * Separate answer key mapping blind evaluation codes back to historical identities.
+ */
+export function buildBlindAnswerKey(records) {
+  return records
+    .filter(r => !r.subject.isControl)
+    .map((r, index) => ({
+      code: `SUBJECT-${String(index + 1).padStart(2, '0')}`,
+      id: r.subject.id,
+      name: r.subject.name,
+      domain: r.subject.domain,
+      lifespan: r.subject.lifespan || null,
+    }))
+}
+
+/**
  * Summarizes an entire backtest run across historical subjects and null controls.
+ * Subjects with incomplete ephemeris fetches are retained in `records` and listed
+ * in `incompleteSubjects` but excluded from cohort aggregate metrics.
  */
 export function summarizeBacktest(records) {
-  const historical = records.filter(r => !r.subject.isControl)
-  const controls = records.filter(r => r.subject.isControl)
+  const isComplete = r => r.ephemeris?.complete !== false
+  const incompleteRecords = records.filter(r => !isComplete(r))
+  const completeRecords = records.filter(isComplete)
+
+  const historicalAll = records.filter(r => !r.subject.isControl)
+  const controlsAll = records.filter(r => r.subject.isControl)
+  const historical = completeRecords.filter(r => !r.subject.isControl)
+  const controls = completeRecords.filter(r => r.subject.isControl)
 
   const summary = {
     generatedAt: new Date().toISOString(),
     counts: {
       total: records.length,
+      complete: completeRecords.length,
+      incomplete: incompleteRecords.length,
       historical: historical.length,
       controls: controls.length,
+      historicalExcluded: historicalAll.length - historical.length,
+      controlsExcluded: controlsAll.length - controls.length,
     },
+    incompleteSubjects: incompleteRecords.map(r => ({
+      id: r.subject.id,
+      name: r.subject.name,
+      isControl: Boolean(r.subject.isControl),
+      failureCount: r.ephemeris.failureCount,
+      geoFailures: r.ephemeris.geoFailures,
+      helioFailures: r.ephemeris.helioFailures,
+    })),
     historical: {
       geocentric: aggregateFrameMetrics(historical, 'geocentric'),
       heliocentric: aggregateFrameMetrics(historical, 'heliocentric'),
@@ -676,7 +737,8 @@ export function summarizeBacktest(records) {
       heliocentric: aggregateFrameMetrics(controls, 'heliocentric'),
       avgCrossFrameInvariants: round(mean(controls.map(r => r.crossFrameInvariants.length)), 2),
     },
-    blindCards: buildBlindCards(records),
+    blindCards: buildBlindCards(completeRecords),
+    blindAnswerKey: buildBlindAnswerKey(completeRecords),
     records,
   }
   return summary
@@ -689,10 +751,14 @@ export function formatMarkdownReport(summary) {
   const cHel = summary.controls.heliocentric
   const pct = v => (v == null ? '—' : `${Math.round(v * 100)}%`)
 
+  const incompleteNote = summary.counts.incomplete
+    ? ` (${summary.counts.incomplete} incomplete chart${summary.counts.incomplete === 1 ? '' : 's'} excluded from aggregates)`
+    : ''
+
   const lines = [
     '# Galactic Astrology Codex — Historical Backtest & Calibration Report',
     '',
-    `Generated: ${summary.generatedAt} · **${summary.counts.historical} historical figures** vs. **${summary.counts.controls} matched 19th-century null controls** (NASA/JPL Horizons, 96 catalogue bodies + major planets, both frames).`,
+    `Generated: ${summary.generatedAt} · **${summary.counts.historical} historical figures** vs. **${summary.counts.controls} matched 19th-century null controls**${incompleteNote} (NASA/JPL Horizons, 96 catalogue bodies + major planets, both frames).`,
     '',
     '## 1. Cohort vs. Null-Control Calibration Summary',
     '',

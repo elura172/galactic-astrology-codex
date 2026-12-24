@@ -362,4 +362,80 @@ test('Batch 2 holdout cohort has 10 valid unique subjects and silences angles wh
   assert.equal(frame.angles, null)
 })
 
+test('PR #92 review regressions: uncapped exactConjunctions, strictly redacted blindCards, and incomplete ephemeris exclusion', () => {
+  // 1. Ten distinct glyphs within 1° of Sun must report >=10 exactConjunctions (not capped at 6)
+  const tenDistinctGlyphs = []
+  const seenCmd = new Set()
+  for (const g of glyphs) {
+    if (!g.catalogueId) continue
+    const cmd = g.catalogueId.horizonsCommand
+    if (seenCmd.has(cmd)) continue
+    seenCmd.add(cmd)
+    tenDistinctGlyphs.push({
+      command: cmd,
+      name: g.name,
+      longitude: 100 + tenDistinctGlyphs.length * 0.05,
+      latitude: 0,
+    })
+    if (tenDistinctGlyphs.length === 10) break
+  }
+  const denseFrame = evaluateFrame({
+    subject: { id: 'dense', name: 'Dense Synthetic', timestamp: '1850-01-01T12:00:00.000Z' },
+    frame: 'geocentric',
+    majorPlacements: [{ command: '10', name: 'Sun', symbol: '☉', longitude: 100.2 }],
+    glyphPlacementsList: tenDistinctGlyphs,
+    glyphs,
+  })
+  assert.equal(denseFrame.metrics.exactConjunctions, 10)
+  assert.ok(denseFrame.tightConjunctions.length <= 6, 'Presentation list remains concisely capped')
+
+  // 2 & 3. Redacted blindCards + separate blindAnswerKey + incomplete subject excluded from aggregates
+  const skyA = syntheticSky(0)
+  const skyB = syntheticSky(19)
+  const completeRec = evaluateSubject({
+    subject: HISTORICAL_COHORT[0],
+    geo: { ...skyA.geo, failures: [] },
+    helio: { ...skyA.helio, failures: [] },
+    glyphs,
+  })
+  const incompleteRec = evaluateSubject({
+    subject: HISTORICAL_COHORT[1],
+    geo: { majorPlacements: [], glyphPlacementsList: [], failures: [{ command: '10', name: 'Sun', error: 'HTTP 503' }] },
+    helio: { ...skyB.helio, failures: [] },
+    glyphs,
+  })
+  const ctrlRec = evaluateSubject({
+    subject: NULL_CONTROL_COHORT[0],
+    geo: { ...skyB.geo, failures: [] },
+    helio: { ...skyB.helio, failures: [] },
+    glyphs,
+  })
+
+  assert.equal(completeRec.ephemeris.complete, true)
+  assert.equal(incompleteRec.ephemeris.complete, false)
+  assert.equal(incompleteRec.ephemeris.failureCount, 1)
+
+  const summary = summarizeBacktest([completeRec, incompleteRec, ctrlRec])
+  assert.equal(summary.counts.total, 3)
+  assert.equal(summary.counts.complete, 2)
+  assert.equal(summary.counts.incomplete, 1)
+  assert.equal(summary.counts.historical, 1, 'Incomplete historical subject must be excluded from cohort aggregates')
+  assert.equal(summary.counts.historicalExcluded, 1)
+  assert.equal(summary.incompleteSubjects.length, 1)
+  assert.equal(summary.incompleteSubjects[0].id, HISTORICAL_COHORT[1].id)
+
+  // Blind cards contain zero identifying keys; answer key carries identity mapping separately
+  assert.equal(summary.blindCards.length, 1)
+  const card = summary.blindCards[0]
+  assert.equal(card.code, 'SUBJECT-01')
+  assert.equal('actualId' in card, false)
+  assert.equal('actualName' in card, false)
+  assert.equal('actualDomain' in card, false)
+  assert.equal('name' in card, false)
+  assert.equal(summary.blindAnswerKey.length, 1)
+  assert.equal(summary.blindAnswerKey[0].code, 'SUBJECT-01')
+  assert.equal(summary.blindAnswerKey[0].id, HISTORICAL_COHORT[0].id)
+})
+
+
 
