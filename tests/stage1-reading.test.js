@@ -40,11 +40,12 @@ test('buildStage1Reading builds a deterministic geocentric reading with angles a
     angleConfidence: 'exact',
     perspective: 'geocentric',
     skyTimestamp,
+    ephemerisSource: sky.source,
   })
 
   assert.ok(reading)
   assert.equal(reading.isHelio, false)
-  assert.equal(reading.chartKey, `${skyTimestamp}|geocentric`)
+  assert.equal(reading.chartKey, `${skyTimestamp}|geocentric|${sky.source}`)
   assert.ok(reading.courts.length > 0)
   assert.equal(reading.angles.length, 4)
   assert.deepEqual(reading.nodeResults, [])
@@ -70,7 +71,7 @@ test('buildStage1Reading builds a deterministic heliocentric reading with decago
 
   assert.ok(reading)
   assert.equal(reading.isHelio, true)
-  assert.equal(reading.chartKey, `${skyTimestamp}|heliocentric`)
+  assert.equal(reading.chartKey, `${skyTimestamp}|heliocentric|`)
   assert.deepEqual(reading.angles, [])
   assert.equal(reading.nodeResults.length, 10)
   assert.equal(reading.gatesOcc.length, 10)
@@ -99,6 +100,6 @@ test('buildStage1Reading honors matching companionSkyOverride', () => {
   })
 
   assert.ok(reading)
-  assert.equal(reading.chartKey, `${skyTimestamp}|geocentric`)
+  assert.equal(reading.chartKey, `${skyTimestamp}|geocentric|`)
   assert.ok(reading.deepSynthesis)
 })

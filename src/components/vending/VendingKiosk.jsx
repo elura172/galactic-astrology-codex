@@ -296,6 +296,7 @@ export default function VendingKiosk() {
     setSelectedSeat,
     setActiveTab,
     isSynthesizingAi,
+    aiSynthesisEnabled,
     aiEnginePreference,
     setAiEnginePreference,
     aiSynthesisError,
@@ -969,30 +970,37 @@ export default function VendingKiosk() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select
                   value={aiEnginePreference}
+                  disabled={!aiSynthesisEnabled || isSynthesizingAi}
                   onChange={(e) => {
                     const nextEngine = e.target.value
                     setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine })
+                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
                   }}
-                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
+                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="auto">Auto · Gemini 3 Flash</option>
                   <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
-                  <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                  {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
+                    <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                  )}
                 </select>
 
                 <button
                   type="button"
-                  disabled={isSynthesizingAi}
+                  disabled={isSynthesizingAi || !aiSynthesisEnabled}
                   onClick={() => {
                     triggerReceiptFeed()
-                    triggerStage2Alchemy({ bypassCache: true })
+                    triggerStage2Alchemy({ bypassCache: true, manual: true })
                   }}
-                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                  title="Generate a brand-new set of improvised metaphors for this chart"
+                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={
+                    aiSynthesisEnabled
+                      ? 'Generate a brand-new set of improvised metaphors for this chart'
+                      : 'AI synthesis is disabled until configured for this deployment'
+                  }
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                  <span>{isSynthesizingAi ? 'Improvising…' : 'Re-Improvise Alchemy'}</span>
+                  <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
                 </button>
               </div>
 
