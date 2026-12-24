@@ -13,6 +13,7 @@ import {
   Check,
   Orbit,
 } from 'lucide-react'
+import TransitTimeline from './TransitTimeline'
 
 export default function ReadingFolio() {
   const {
@@ -652,6 +653,8 @@ export default function ReadingFolio() {
           )}
         </section>
       )}
+      {/* Interactive Life-Year Transit Scrubber & Turning Points */}
+      <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
     </div>
   )
 }
