@@ -105,3 +105,40 @@ test('does not force an activation transmission from a measured silence', () => 
   assert.equal(result.evidence.length, 0)
   assert.match(result.passages[0], /quiet/)
 })
+
+test('prioritizes planetary lattice chords and outer-planet double-activations over routine inner-planet transits', () => {
+  const result = composeActivationTransmission(
+    {
+      glyphContacts: [
+        {
+          live: { name: 'Mercury' },
+          natal: { glyph: { number: 10, name: 'Routine', function: 'Passing signal' } },
+          tier: 'exact',
+          orb: 0.05,
+        },
+        {
+          live: { name: 'Pluto' },
+          natal: { glyph: { number: 42, name: 'Sophrosyne', function: 'Sacred restraint' } },
+          tier: 'exact',
+          orb: 0.35,
+        },
+      ],
+      planetaryChords: [
+        {
+          live: { name: 'Saturn' },
+          natal: { name: 'Pluto' },
+          aspect: 'Mirror',
+          tier: 'lattice',
+          orb: 0.19,
+        },
+      ],
+    },
+    2,
+    { natalCourtSeats: new Set([42]) },
+  )
+  assert.equal(result.evidence.length, 2)
+  assert.equal(result.evidence[0].kind, 'planetary chord')
+  assert.equal(result.evidence[1].doubleActivation, true)
+  assert.match(result.evidence[1].measurement, /Pluto.*Sophrosyne.*double-activation/)
+  assert.match(result.passages[1], /double-activation/)
+})

@@ -14,7 +14,10 @@
       "!public",
       "!graphify-out",
       "!node_modules",
-      "!.cache"
+      "!.cache",
+      "!src/asteroid-elements.js",
+      "!src/ephemeris-anchors.js",
+      "!src/historical-skies.js"
     ]
   },
   "formatter": {
