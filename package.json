@@ -7,6 +7,11 @@
     "dev": "vite",
     "sky": "node server/server.js",
     "audit:reference": "node scripts/audit-reference.js",
+    "backtest": "node scripts/backtest.js",
+    "backtest:transits": "node scripts/backtest-transits.js",
+    "build:historical": "node scripts/build-historical-skies.js",
+    "build:anchors": "node scripts/build-ephemeris-anchors.js",
+    "build:elements": "node scripts/build-asteroid-elements.js",
     "test": "node --test tests/*.test.js",
     "build": "vite build",
     "preview": "vite preview"
