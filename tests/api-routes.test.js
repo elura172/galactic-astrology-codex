@@ -254,7 +254,7 @@ test('api/ephemeris deduplicates concurrent fetches, preserves caller metadata, 
       method: 'POST',
       body: { timestamp: '2002-03-04T05:06:07.000Z', frame: 'geocentric', bodies: [{ command: '2;', seat: 's1', name: 'Pallas' }] },
     }, mockResponse())
-    assert.equal(failed.statusCode, 400)
+    assert.equal(failed.statusCode, 502)
 
     const retried = await ephemerisHandler({
       method: 'POST',
