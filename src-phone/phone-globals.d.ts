@@ -5,9 +5,16 @@ declare const CHORDS: any[]
 declare const MAJOR_CITIES: any[]
 declare const MAJOR_BODIES: any[]
 declare const DECAGONAL_NODES: any[]
+declare const ASTEROID_ELEMENTS: Record<string, any>
+declare const ASTEROID_EPOCH_JDS: number[]
+declare const PLANET_ELEMENTS: any[]
 
 declare function clean(value: any): string
+declare function normalizeLongitude(value: number): number
 declare function julianDate(date: Date): number
+declare function julianDayFromIso(iso: string): number
+declare function helioXYZ(elements: any, T: number): { x: number; y: number; z: number }
+declare function keplerianAsteroidPosition(command: string, jd: number, frame?: string, earth?: any): { longitude: number; latitude: number } | null
 declare function conjunction(a: number, b: number): any
 declare function decagonalChord(a: number, b: number): any
 declare function searchCities(rawQuery: string, options?: any): Promise<any[]>
