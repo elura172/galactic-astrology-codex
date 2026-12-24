@@ -26,7 +26,7 @@ declare function initiatoryWalk(gates: any[]): any
 declare function officeBraid(gates: any[]): any
 declare function strongestChords(points: any[], limit?: number): Map<string, any[]>
 declare function crossChartActivations(a: any, b: any, c?: any, d?: any): any
-declare function composeActivationTransmission(a: any, b?: any): any
+declare function composeActivationTransmission(a: any, b?: any, options?: any): any
 declare function decagonalNodeContacts(glyphs: any, placements: any, majors: any, nodes: any): any[]
 declare function composeTransmission(evidence: any[]): any
 declare function finalSentence(evidence: any[]): string

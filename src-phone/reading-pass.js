@@ -334,7 +334,8 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
     orb: contact.orb,
     tier: contact.tier,
   }))
-  const activationTransmission = composeActivationTransmission(activationSet)
+  const natalCourtSeats = new Set(courts.flatMap(court => court.contacts.map(contact => contact.glyph.number)))
+  const activationTransmission = composeActivationTransmission(activationSet, 3, { natalCourtSeats })
 
   // Decagonal Lineage Nodes — 10 decagonal gates around the solar lineage wheel.
   const nodeResults = typeof decagonalNodeContacts === 'function' && typeof DECAGONAL_NODES !== 'undefined'
