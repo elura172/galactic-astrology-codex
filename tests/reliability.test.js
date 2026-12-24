@@ -72,9 +72,9 @@ test('computeInstantSky returns explicit coverage metadata for anchor vs non-anc
     perspective: 'heliocentric',
   })
   assert.equal(nonAnchor.isAnchorEpoch, false)
-  assert.equal(nonAnchor.matchedGlyphCount, 0)
+  assert.equal(nonAnchor.matchedGlyphCount, 96)
   assert.equal(nonAnchor.totalGlyphCount, 96)
-  assert.equal(nonAnchor.glyphPlacements.size, 0)
+  assert.equal(nonAnchor.glyphPlacements.size, 105)
 
   const anchor = computeInstantSky({
     glyphs,
@@ -82,23 +82,16 @@ test('computeInstantSky returns explicit coverage metadata for anchor vs non-anc
     perspective: 'geocentric',
   })
   assert.equal(anchor.isAnchorEpoch, true)
-  assert.ok(anchor.matchedGlyphCount > 0)
+  assert.equal(anchor.matchedGlyphCount, 96)
   assert.equal(anchor.totalGlyphCount, 96)
-  assert.ok(anchor.glyphPlacements.size > 0)
+  assert.equal(anchor.glyphPlacements.size, 105)
 })
 
-test('buildDeepSynthesis and formatPlainTextReceipt surface degraded companion coverage on non-anchor dates', () => {
-  // Use the standard J2000 anchor sky for primary placements so primary chart is populated,
-  // paired with a non-anchor companion sky (1985-07-15) to simulate a real birth chart.
+test('buildDeepSynthesis and formatPlainTextReceipt surface degraded companion coverage when companion glyphs are missing', () => {
   const primarySky = computeInstantSky({
     glyphs,
     instant: '2000-01-01T12:00:00.000Z',
     perspective: 'geocentric',
-  })
-  const companionSky = computeInstantSky({
-    glyphs,
-    instant: '1985-07-15T12:00:00.000Z',
-    perspective: 'heliocentric',
   })
 
   const courts = planetaryCourts(glyphs, primarySky.glyphPlacements, primarySky.majorPlacements, MAJOR_BODIES)
@@ -123,6 +116,24 @@ test('buildDeepSynthesis and formatPlainTextReceipt surface degraded companion c
     evidence: [],
   }
 
+  // Full offline Keplerian companion coverage should NOT be flagged as degraded
+  const fullCompanion = buildDeepSynthesis({
+    readingData: baseReading,
+    glyphs,
+    majorPlacements: primarySky.majorPlacements,
+    skyPlacements: primarySky.glyphPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts: [],
+    companionCoverage: {
+      isAnchorEpoch: false,
+      matchedGlyphCount: 96,
+      totalGlyphCount: 96,
+    },
+  })
+  assert.equal(fullCompanion.companionDegraded, false)
+  assert.equal(fullCompanion.companionCoverageNotice, null)
+
+  // Missing companion glyph placements MUST be flagged as degraded and surfaced in receipts
   const deepSynthesis = buildDeepSynthesis({
     readingData: baseReading,
     glyphs,
@@ -131,9 +142,9 @@ test('buildDeepSynthesis and formatPlainTextReceipt surface degraded companion c
     perspective: 'geocentric',
     companionPopulatedCourts: [],
     companionCoverage: {
-      isAnchorEpoch: companionSky.isAnchorEpoch,
-      matchedGlyphCount: companionSky.matchedGlyphCount,
-      totalGlyphCount: companionSky.totalGlyphCount,
+      isAnchorEpoch: false,
+      matchedGlyphCount: 0,
+      totalGlyphCount: 96,
     },
   })
 

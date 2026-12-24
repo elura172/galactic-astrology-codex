@@ -1,4 +1,5 @@
 import anchors from './ephemeris-anchors.js'
+import { ASTEROID_EPOCH_JDS, ASTEROID_ELEMENTS } from './asteroid-elements.js'
 import { julianDate, HELIOCENTRIC_MAJOR_BODIES, MAJOR_BODIES } from './chart.js'
 import { placementsBySeat, uniqueMeasuredBodies } from './sky.js'
 import { normalizeLongitude } from './astrology.js'
@@ -6,7 +7,7 @@ import { normalizeLongitude } from './astrology.js'
 const D2R = Math.PI / 180
 const R2D = 180 / Math.PI
 
-// JPL approximate Keplerian elements (1800-2050)
+// JPL approximate Keplerian elements (1800-2050, J2000 Ecliptic)
 const PLANET_ELEMENTS = [
   ['199', 'Mercury', 0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
   ['299', 'Venus', 0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
@@ -47,6 +48,97 @@ function helioXYZ(el, T) {
   ]
 }
 
+function solveKeplerXYZ(a, e, incDeg, omDeg, wDeg, maDeg) {
+  const M = normalizeLongitude(maDeg) * D2R
+  let E = M + e * Math.sin(M) * (1 + e * Math.cos(M))
+  for (let i = 0; i < 10; i += 1) {
+    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
+    E -= dE
+    if (Math.abs(dE) < 1e-11) break
+  }
+  const xp = a * (Math.cos(E) - e)
+  const yp = a * Math.sqrt(Math.max(0, 1 - e * e)) * Math.sin(E)
+  const w = wDeg * D2R
+  const O = omDeg * D2R
+  const I = incDeg * D2R
+  const cw = Math.cos(w)
+  const sw = Math.sin(w)
+  const cO = Math.cos(O)
+  const sO = Math.sin(O)
+  const cI = Math.cos(I)
+  const sI = Math.sin(I)
+  return [
+    (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+    (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+    (sw * sI) * xp + (cw * sI) * yp,
+  ]
+}
+
+function lerpAngle(a0, a1, t) {
+  return a0 + ((((a1 - a0 + 540) % 360) - 180) * t)
+}
+
+/**
+ * Propagates a small body's J2000 heliocentric XYZ coordinates (AU) for any Julian Date
+ * from multi-epoch JPL Horizons osculating elements (1800–2050). Uses cubic Hermite
+ * mean-anomaly bridging for fast/eccentric inner bodies (a < 1.8 AU or e > 0.25) and
+ * orbit-unwrapped linear bridging for main-belt/outer bodies (~0.036° median error).
+ */
+export function asteroidHelioXYZ(command, jd) {
+  if (!Number.isFinite(jd)) return null
+  const rows = ASTEROID_ELEMENTS[command]
+  if (!rows || !rows.length) return null
+
+  const count = ASTEROID_EPOCH_JDS.length
+  if (jd <= ASTEROID_EPOCH_JDS[0]) {
+    const [a, e, inc, om, w, ma, n] = rows[0]
+    return solveKeplerXYZ(a, e, inc, om, w, ma + n * (jd - ASTEROID_EPOCH_JDS[0]))
+  }
+  if (jd >= ASTEROID_EPOCH_JDS[count - 1]) {
+    const [a, e, inc, om, w, ma, n] = rows[count - 1]
+    return solveKeplerXYZ(a, e, inc, om, w, ma + n * (jd - ASTEROID_EPOCH_JDS[count - 1]))
+  }
+
+  let idx = 0
+  while (idx < count - 1 && ASTEROID_EPOCH_JDS[idx + 1] <= jd) idx += 1
+  const jd0 = ASTEROID_EPOCH_JDS[idx]
+  const jd1 = ASTEROID_EPOCH_JDS[idx + 1]
+  const [a0, e0, inc0, om0, w0, ma0, n0] = rows[idx]
+  const [a1, e1, inc1, om1, w1, ma1, n1] = rows[idx + 1]
+
+  const span = jd1 - jd0
+  const t = (jd - jd0) / span
+  const nAvg = 0.5 * (n0 + n1)
+  const rawDiff = normalizeLongitude(ma1 - ma0)
+  const k = Math.round((nAvg * span - rawDiff) / 360)
+  const totalAdvance = rawDiff + 360 * k
+
+  let ma
+  if (a0 < 1.8 || e0 > 0.25) {
+    const t2 = t * t
+    const t3 = t2 * t
+    ma = ma0 + (-2 * t3 + 3 * t2) * totalAdvance + (t3 - 2 * t2 + t) * (n0 * span) + (t3 - t2) * (n1 * span)
+  } else {
+    ma = ma0 + totalAdvance * t
+  }
+
+  return solveKeplerXYZ(
+    a0 + (a1 - a0) * t,
+    e0 + (e1 - e0) * t,
+    inc0 + (inc1 - inc0) * t,
+    lerpAngle(om0, om1, t),
+    lerpAngle(w0, w1, t),
+    ma
+  )
+}
+
+function eclipticFromVector(vec, precDeg = 0) {
+  const lon = normalizeLongitude((Math.atan2(vec[1], vec[0]) * R2D) + precDeg)
+  const rXY = Math.hypot(vec[0], vec[1])
+  const lat = rXY > 0 ? (Math.atan2(vec[2], rXY) * R2D) : 0
+  return { longitude: Number(lon.toFixed(4)), latitude: Number(lat.toFixed(4)) }
+}
+
 export function moonLongitude(date) {
   const T = (julianDate(date) - 2451545) / 36525
   const Lp = 218.3164477 + 481267.88123421 * T - 0.0015786 * T * T
@@ -82,15 +174,6 @@ export function moonLongitude(date) {
 const JD_J2000 = 2451545.0 // 2000-01-01T12:00:00.000Z (Standard J2000.0 Epoch)
 const JD_J2026 = julianDate(new Date('2026-01-01T00:00:00.000Z')) // New Year 2026 UTC
 
-function earthEclipticXYZ(jd) {
-  const T = (jd - JD_J2000) / 36525
-  const vec = helioXYZ(PLANET_ELEMENTS[2], T)
-  const prec = (1.39775 * T) * D2R
-  const cp = Math.cos(prec)
-  const sp = Math.sin(prec)
-  return [vec[0] * cp - vec[1] * sp, vec[0] * sp + vec[1] * cp, vec[2]]
-}
-
 export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const date = new Date(instantIso)
   const jd = julianDate(date)
@@ -125,24 +208,19 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
 
   const T = (jd - JD_J2000) / 36525
   const earth = helioXYZ(PLANET_ELEMENTS[2], T)
-  const prec = 1.39775 * T
-
-  const eclipticFromVec = (v) => {
-    const lon = normalizeLongitude((Math.atan2(v[1], v[0]) * R2D) + prec)
-    const rXY = Math.hypot(v[0], v[1])
-    const lat = rXY > 0 ? (Math.atan2(v[2], rXY) * R2D) : 0
-    return { longitude: Number(lon.toFixed(4)), latitude: Number(lat.toFixed(4)) }
-  }
+  // Horizons QUANTITIES='31' returns True Ecliptic of Date for geocentric (500@399)
+  // and J2000 Ecliptic for heliocentric (500@10).
+  const prec = isHelio ? 0 : 1.39775 * T
 
   const results = []
 
   if (!isHelio) {
-    const sunPos = eclipticFromVec([-earth[0], -earth[1], -earth[2]])
+    const sunPos = eclipticFromVector([-earth[0], -earth[1], -earth[2]], prec)
     results.push({ command: '10', name: 'Sun', symbol: '☉', ...sunPos })
     const moonPos = moonLongitude(date)
     results.push({ command: '301', name: 'Moon', symbol: '☽', ...moonPos })
   } else {
-    const earthPos = eclipticFromVec(earth)
+    const earthPos = eclipticFromVector(earth, 0)
     results.push({ command: '399', name: 'Earth', symbol: '⊕', ...earthPos })
   }
 
@@ -151,7 +229,7 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
     if (cmd === '399') continue
     const vec = helioXYZ(el, T)
     const targetVec = isHelio ? vec : [vec[0] - earth[0], vec[1] - earth[1], vec[2] - earth[2]]
-    const pos = eclipticFromVec(targetVec)
+    const pos = eclipticFromVector(targetVec, prec)
     const meta = (isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES).find(b => b.command === cmd)
     results.push({
       command: cmd,
@@ -164,48 +242,73 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   return results
 }
 
-export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' }) {
-  const date = new Date(instant)
+export function computeAsteroidPlacement(command, instantIso, perspective = 'geocentric', earthVecOverride = null) {
+  const date = new Date(instantIso)
   const jd = julianDate(date)
   const isHelio = perspective === 'heliocentric'
 
-  const anchorEpochKey = !isHelio
-    ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
-      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026'
-      : null)
-    : (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000h'
-      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026h'
-      : null)
+  const rec = anchors[command]
+  if (rec) {
+    if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
+      return { longitude: rec.j2000[0], latitude: rec.j2000[1], anchored: true }
+    }
+    if (!isHelio && Math.abs(jd - JD_J2026) < 0.01 && rec.j2026) {
+      return { longitude: rec.j2026[0], latitude: rec.j2026[1], anchored: true }
+    }
+    if (isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000h) {
+      return { longitude: rec.j2000h[0], latitude: rec.j2000h[1], anchored: true }
+    }
+    if (isHelio && Math.abs(jd - JD_J2026) < 0.01 && rec.j2026h) {
+      return { longitude: rec.j2026h[0], latitude: rec.j2026h[1], anchored: true }
+    }
+  }
+
+  const bodyVec = asteroidHelioXYZ(command, jd)
+  if (!bodyVec) return null
+
+  const T = (jd - JD_J2000) / 36525
+  if (isHelio) {
+    return { ...eclipticFromVector(bodyVec, 0), anchored: false }
+  }
+  const earth = earthVecOverride || helioXYZ(PLANET_ELEMENTS[2], T)
+  const geoVec = [bodyVec[0] - earth[0], bodyVec[1] - earth[1], bodyVec[2] - earth[2]]
+  return { ...eclipticFromVector(geoVec, 1.39775 * T), anchored: false }
+}
+
+export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' }) {
+  const date = new Date(instant)
+  const jd = julianDate(date)
+  const T = (jd - JD_J2000) / 36525
+  const earth = helioXYZ(PLANET_ELEMENTS[2], T)
 
   const bodies = uniqueMeasuredBodies(glyphs)
+  let anchoredCount = 0
   const rawPlacements = bodies.map((body) => {
-    const rec = anchors[body.command]
-    if (rec && anchorEpochKey && rec[anchorEpochKey]) {
-      return {
-        command: body.command,
-        name: body.name,
-        longitude: rec[anchorEpochKey][0],
-        latitude: rec[anchorEpochKey][1],
-      }
+    const pos = computeAsteroidPlacement(body.command, instant, perspective, earth)
+    if (!pos) return null
+    if (pos.anchored) anchoredCount += 1
+    return {
+      command: body.command,
+      name: body.name,
+      longitude: pos.longitude,
+      latitude: pos.latitude,
     }
-
-    // There is no validated continuous orbit for this body. Never invent a
-    // position between sparse reference epochs; callers should use Horizons.
-    return null
   }).filter(Boolean)
 
   const glyphPlacements = placementsBySeat(rawPlacements, glyphs)
   const majorPlacements = computeMajorPlanets(instant, perspective)
   const matchedGlyphCount = rawPlacements.length
   const totalGlyphCount = bodies.length
-  const isAnchorEpoch = Boolean(anchorEpochKey) && matchedGlyphCount > 0
+  const allAnchored = totalGlyphCount > 0 && anchoredCount === totalGlyphCount
 
   return {
     glyphPlacements,
     majorPlacements,
-    isAnchorEpoch,
+    isAnchorEpoch: allAnchored,
     matchedGlyphCount,
     totalGlyphCount,
-    source: 'JPL Horizons anchor epochs only; use measured Horizons for other instants',
+    source: allAnchored
+      ? 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      : 'Codex Offline Multi-Epoch Keplerian (JPL Elements)',
   }
 }

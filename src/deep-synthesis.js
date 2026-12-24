@@ -1420,7 +1420,9 @@ export function buildDeepSynthesis({
 
   const compTop = companionCourts[0]
   const companionDegraded = Boolean(
-    companionCoverage && (!companionCoverage.isAnchorEpoch || companionCoverage.matchedGlyphCount === 0)
+    companionCoverage &&
+    (companionCoverage.matchedGlyphCount === 0 ||
+      (companionCoverage.totalGlyphCount > 0 && companionCoverage.matchedGlyphCount < companionCoverage.totalGlyphCount))
   )
   const companionCoverageNotice = companionDegraded
     ? `${companionFrameLabel} minor-planet courts are unavailable for this date (${companionCoverage.matchedGlyphCount}/${companionCoverage.totalGlyphCount} glyph bodies matched). Companion minor-planet courts require a cached JPL Horizons anchor epoch.`
