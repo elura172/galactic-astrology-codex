@@ -1,8 +1,9 @@
 import { runStage2Alchemist } from '../server/ai-alchemist.js'
+import { createRateLimiter } from './_rate-limit.js'
 
 const WINDOW_MS = 10 * 60_000
 const LIMIT = 10
-const requests = new Map()
+const rateLimiter = createRateLimiter({ windowMs: WINDOW_MS, limit: LIMIT })
 const MAX_BODY_BYTES = 250_000
 
 function respond(response, status, payload) {
@@ -23,23 +24,12 @@ function allowedOrigin(request) {
   }
 }
 
-function limited(request) {
-  const now = Date.now()
-  const ip = String(request.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim()
-  const bucket = requests.get(ip)
-  if (bucket && now - bucket.start < WINDOW_MS && bucket.count >= LIMIT) return true
-  requests.set(ip, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
-  if (requests.size > 2000) {
-    for (const [key, value] of requests) if (now - value.start >= WINDOW_MS) requests.delete(key)
-  }
-  return false
-}
-
 export default async function handler(request, response) {
   if (request.method !== 'POST') return respond(response, 405, { ok: false, error: 'Method not allowed.' })
   if (!allowedOrigin(request)) return respond(response, 403, { ok: false, error: 'Cross-origin synthesis requests are not allowed.' })
-  if (limited(request)) {
-    response.setHeader('retry-after', String(Math.ceil(WINDOW_MS / 1000)))
+  const limitState = rateLimiter.check(request)
+  if (limitState.limited) {
+    response.setHeader('retry-after', String(limitState.retryAfterSeconds))
     return respond(response, 429, { ok: false, error: 'Synthesis limit reached. Try again later.' })
   }
 
