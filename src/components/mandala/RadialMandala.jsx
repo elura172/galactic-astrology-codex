@@ -83,6 +83,13 @@ export default function RadialMandala({
   const [activeSoundingChord, setActiveSoundingChord] = useState(null)
   const [isArpeggiating, setIsArpeggiating] = useState(false)
   const [ripple, setRipple] = useState(null) // { x, y, color, key }
+  const [isTouchDevice, setIsTouchDevice] = useState(() => {
+    if (typeof window === 'undefined') return false
+    return Boolean(
+      window.matchMedia?.('(pointer: coarse)').matches ||
+      navigator.maxTouchPoints > 0
+    )
+  })
   const dragRef = useRef({ active: false, moved: false, startX: 0, startY: 0, originX: 0, originY: 0 })
   const cancelArpeggioRef = useRef(null)
 
@@ -222,7 +229,15 @@ export default function RadialMandala({
   }
 
   const handlePointerDown = (e) => {
+    if (e.pointerType === 'touch' && !isTouchDevice) {
+      setIsTouchDevice(true)
+    }
     if (e.button !== undefined && e.button !== 0) return
+    if (e.pointerType === 'touch' && zoom <= 1) {
+      dragRef.current.active = false
+      dragRef.current.moved = false
+      return
+    }
     dragRef.current = {
       active: true,
       moved: false,
@@ -235,6 +250,7 @@ export default function RadialMandala({
   }
 
   const handlePointerMove = (e) => {
+    if (e.pointerType === 'touch' && zoom <= 1) return
     if (!dragRef.current.active) return
     const dx = e.clientX - dragRef.current.startX
     const dy = e.clientY - dragRef.current.startY
@@ -269,6 +285,8 @@ export default function RadialMandala({
   }
 
   const resetView = () => {
+    dragRef.current.active = false
+    dragRef.current.moved = false
     setZoom(1)
     setPan({ x: 0, y: 0 })
   }
@@ -302,130 +320,148 @@ export default function RadialMandala({
     return []
   }, [showNineSeams, nineSeams, selectedGlyph])
 
+  const telemetrySuffix = showNineSeams
+    ? ' · 9 Seams visible'
+    : isTouchDevice && zoom <= 1
+      ? ' · Zoom to pan'
+      : ' · Drag to pan'
+
   return (
     <div
-      className="relative w-full h-[64vh] sm:h-[74vh] lg:h-[80vh] min-h-[480px] rounded-md border border-[#c9c6be] bg-white overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+      className={`relative w-full h-auto sm:h-[74vh] lg:h-[80vh] sm:min-h-[480px] rounded-md border border-[#c9c6be] bg-white overflow-hidden flex flex-col sm:flex-row sm:items-center sm:justify-center select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)] ${
+        zoom > 1 ? 'cursor-grab active:cursor-grabbing' : 'sm:cursor-grab sm:active:cursor-grabbing'
+      }`}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       onPointerLeave={handlePointerUp}
       onWheel={handleWheel}
-      style={{ touchAction: 'none' }}
+      style={{ touchAction: zoom > 1 ? 'none' : 'pan-y' }}
     >
-      {/* Top-Left Instrument Mode & Acoustic / Seam Controls */}
+      {/* Top Controls: two-row inline toolbar on mobile (< sm), absolute overlays on desktop (>= sm) */}
       <div
-        className="absolute top-3.5 left-3.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[70%]"
+        className="w-full flex flex-wrap items-center gap-1.5 px-3 pt-3 pb-2.5 sm:contents"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
-          />
-          <span className="text-[11px] font-mono text-[#141413] tracking-tight">
-            {isHelio ? 'Heliocentric · 10 Gates' : 'Geocentric · Whole-Sign'}
-          </span>
+        {/* Top-Left Instrument Mode & Acoustic / Seam Controls */}
+        <div
+          className="contents sm:flex sm:flex-wrap sm:items-center sm:gap-1.5 sm:absolute sm:top-3.5 sm:left-3.5 sm:z-20 sm:max-w-[70%]"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="order-1 sm:order-none flex items-center gap-1.5 sm:gap-2 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
+            />
+            <span className="text-[10px] sm:text-[11px] font-mono text-[#141413] tracking-tight whitespace-nowrap">
+              {isHelio ? 'Heliocentric · 10 Gates' : 'Geocentric · Whole-Sign'}
+            </span>
+          </div>
+
+          {/* Row break between row 1 (mode + zoom) and row 2 (seams + sounding + chords) on mobile */}
+          <div className="basis-full h-0 order-3 sm:hidden" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => setShowNineSeams(v => !v)}
+            aria-pressed={showNineSeams}
+            className={`order-4 sm:order-none inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded border text-[10.5px] sm:text-[11px] font-mono transition-colors cursor-pointer ${
+              showNineSeams
+                ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
+                : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
+            }`}
+            title="Illuminate the Nine Seams where repeated voices stitch across the wheel"
+          >
+            <Link2 className="w-3.5 h-3.5 shrink-0" />
+            <span>9 Seams</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleSounding}
+            aria-pressed={soundingEnabled}
+            className={`order-5 sm:order-none inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded border text-[10.5px] sm:text-[11px] font-mono transition-colors cursor-pointer ${
+              soundingEnabled
+                ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
+                : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
+            }`}
+            title="Toggle harmonic astrolabe sounding (sevenfold chamber frequencies & seam echoes)"
+          >
+            {soundingEnabled ? <Volume2 className="w-3.5 h-3.5 shrink-0" /> : <VolumeX className="w-3.5 h-3.5 shrink-0" />}
+            <span>{soundingEnabled ? `${selectedProfile.chamber} · ${selectedProfile.rootHz} Hz` : 'Sounding'}</span>
+          </button>
+
+          {showChords && activeChords.length > 0 && (
+            <button
+              type="button"
+              onClick={handleToggleFiveChordArpeggio}
+              className={`order-6 ml-auto sm:order-none sm:ml-0 inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded border text-[10.5px] sm:text-[11px] font-mono transition-colors cursor-pointer ${
+                isArpeggiating
+                  ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
+                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
+              }`}
+              title="Play the five decagonal chord ratios sequentially while illuminating each beam"
+            >
+              {isArpeggiating ? <Square className="w-3 h-3 fill-current shrink-0" /> : <Play className="w-3 h-3 fill-current shrink-0" />}
+              <span>{isArpeggiating ? (activeSoundingChord || 'Sounding…') : 'Sound 5 Chords'}</span>
+            </button>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowNineSeams(v => !v)}
-          aria-pressed={showNineSeams}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
-            showNineSeams
-              ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
-              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
-          }`}
-          title="Illuminate the Nine Seams where repeated voices stitch across the wheel"
+        {/* Top-Right Zoom & Inspector Controls */}
+        <div
+          className="order-2 ml-auto flex items-center gap-1.5 sm:order-none sm:ml-0 sm:gap-2 sm:absolute sm:top-3.5 sm:right-3.5 sm:z-20"
+          onPointerDown={(e) => e.stopPropagation()}
         >
-          <Link2 className="w-3.5 h-3.5" />
-          <span>9 Seams</span>
-        </button>
+          {inspectorHidden && onShowInspector && (
+            <button
+              type="button"
+              onClick={onShowInspector}
+              className="inline-flex items-center gap-1.5 min-h-[36px] sm:min-h-0 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] sm:text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            >
+              <PanelRightOpen className="w-3.5 h-3.5" />
+              <span>Inspector</span>
+            </button>
+          )}
 
-        <button
-          type="button"
-          onClick={toggleSounding}
-          aria-pressed={soundingEnabled}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
-            soundingEnabled
-              ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
-              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
-          }`}
-          title="Toggle harmonic astrolabe sounding (sevenfold chamber frequencies & seam echoes)"
-        >
-          {soundingEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-          <span>{soundingEnabled ? `${selectedProfile.chamber} · ${selectedProfile.rootHz} Hz` : 'Sounding'}</span>
-        </button>
-
-        {showChords && activeChords.length > 0 && (
-          <button
-            type="button"
-            onClick={handleToggleFiveChordArpeggio}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
-              isArpeggiating
-                ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
-                : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
-            }`}
-            title="Play the five decagonal chord ratios sequentially while illuminating each beam"
-          >
-            {isArpeggiating ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
-            <span>{isArpeggiating ? (activeSoundingChord || 'Sounding…') : 'Sound 5 Chords'}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Top-Right Zoom & Inspector Controls */}
-      <div
-        className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        {inspectorHidden && onShowInspector && (
-          <button
-            type="button"
-            onClick={onShowInspector}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
-          >
-            <PanelRightOpen className="w-3.5 h-3.5" />
-            <span>Inspector</span>
-          </button>
-        )}
-
-        <div className="flex items-center gap-0.5 p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => adjustZoom(0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
-            title="Zoom in"
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          <span className="px-1.5 text-[10px] font-mono text-[#5e606e] tabular-nums min-w-[38px] text-center">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={() => adjustZoom(-0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
-            title="Zoom out"
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={resetView}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
-            title="Reset perspective"
-            aria-label="Reset view"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex items-center gap-0.5 p-0.5 sm:p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={() => adjustZoom(0.25)}
+              className="min-h-[36px] min-w-[28px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1 sm:p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+              title="Zoom in"
+              aria-label="Zoom in"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+            <span className="px-1 sm:px-1.5 text-[10px] font-mono text-[#5e606e] tabular-nums min-w-[34px] sm:min-w-[38px] text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => adjustZoom(-0.25)}
+              className="min-h-[36px] min-w-[28px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1 sm:p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+              title="Zoom out"
+              aria-label="Zoom out"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
+              className="min-h-[36px] min-w-[28px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center p-1 sm:p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+              title="Reset perspective"
+              aria-label="Reset view"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Engraved Archival Astrolabe SVG */}
+      <div className="relative w-full aspect-square max-h-[340px] sm:aspect-auto sm:max-h-none sm:h-full overflow-hidden flex items-center justify-center px-2 sm:px-0">
       <svg
         viewBox="0 0 860 860"
         role="img"
@@ -902,32 +938,33 @@ export default function RadialMandala({
           </text>
         </g>
       </svg>
+      </div>
 
-      {/* Bottom-Left Live Hover / Selection Telemetry */}
-      <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]">
+      {/* Bottom-Left Live Hover / Selection Telemetry (full-width footer row on < sm, overlay pill on sm+) */}
+      <div className="w-full px-3 pt-2 pb-2.5 sm:w-auto sm:p-0 sm:absolute sm:bottom-3.5 sm:left-3.5 sm:z-20 pointer-events-none sm:max-w-[55%]">
         {hoveredInfo ? (
           <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
-            <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
+            <div className="text-[11px] font-mono font-semibold text-[#141413] sm:truncate">
               {hoveredInfo.title}
             </div>
-            <div className="text-[10px] font-mono text-[#5e606e] truncate">
+            <div className="text-[10px] font-mono text-[#5e606e] sm:truncate">
               {hoveredInfo.sub}
             </div>
           </div>
         ) : selectedGlyph ? (
           <div className="px-3 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4]/90 backdrop-blur-sm">
-            <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
+            <div className="text-[10.5px] font-mono text-[#5e606e] whitespace-normal sm:truncate">
               Selected: <span className="text-[#141413] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span>
-              {showNineSeams ? ' · 9 Seams visible' : ' · Drag to pan'}
+              {telemetrySuffix}
             </div>
           </div>
         ) : null}
       </div>
 
-      {/* Bottom-Right Interactive Chord Legend (in Chords mode) */}
+      {/* Bottom-Right Interactive Chord Legend (responsive 5-button grid below wheel on < sm, bottom-right overlay on sm+) */}
       {showChords && (
         <div
-          className="hidden sm:flex absolute bottom-3.5 right-3.5 z-20 items-center gap-1 p-1 rounded border border-[#c9c6be] bg-white/95 backdrop-blur-sm text-[10px] font-mono"
+          className="w-full px-3 pb-3 grid grid-cols-5 gap-1.5 sm:w-auto sm:flex sm:absolute sm:bottom-3.5 sm:right-3.5 sm:z-20 sm:items-center sm:gap-1 sm:p-1 sm:rounded sm:border sm:border-[#c9c6be] sm:bg-white/95 sm:backdrop-blur-sm text-[10px] font-mono"
           onPointerDown={(e) => e.stopPropagation()}
         >
           {Object.entries(CHORD_STYLES).map(([name, style]) => {
@@ -938,18 +975,21 @@ export default function RadialMandala({
                 type="button"
                 onClick={() => handleStrikeSingleChord(name)}
                 title={`Sound ${name} (${style.angle} · ${style.ratio})`}
-                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded transition-colors cursor-pointer ${
+                className={`flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 min-h-[44px] sm:min-h-0 px-1 py-1.5 sm:px-2 sm:py-1 rounded border sm:border-0 transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
-                    : 'text-[#5e606e] hover:bg-[#faf8f4] hover:text-[#141413]'
+                    ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
+                    : 'border-[#dfdcd4] bg-white sm:bg-transparent text-[#5e606e] hover:bg-[#faf8f4] hover:text-[#141413]'
                 }`}
               >
                 <span
-                  className="inline-block w-3 h-0.5 rounded-full"
-                  style={{ backgroundColor: style.stroke }}
+                  className="inline-block w-3.5 sm:w-3 h-0 mb-0.5 sm:mb-0 border-t-2 shrink-0"
+                  style={{
+                    borderColor: style.stroke,
+                    borderStyle: style.dash === 'none' ? 'solid' : 'dashed',
+                  }}
                 />
-                <span className="text-[#141413]">{name}</span>
-                <span className="text-[#8b8d99]">{style.angle}</span>
+                <span className="text-[9.5px] sm:text-[10px] leading-tight text-[#141413] font-medium sm:font-normal">{name}</span>
+                <span className="text-[8.5px] sm:text-[10px] leading-tight text-[#8b8d99]">{style.angle}</span>
               </button>
             )
           })}

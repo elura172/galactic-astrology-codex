@@ -531,15 +531,19 @@
 }
 
 @media (max-width: 1100px) {
-  .astrolabe-header { grid-template-columns: 1fr auto; gap: 10px 16px; }
+  .astrolabe-header { grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px 12px; }
   .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; justify-content: center; }
-  .astrolabe-status { display: none; }
+  .astrolabe-status { display: flex; align-items: center; gap: 0; }
+  .status-reading, .status-date { display: none; }
+  .status-frame { min-height: 36px; padding: 0 10px; }
 }
 @media (max-width: 600px) {
-  .astrolabe-header { position: static; grid-template-columns: minmax(0, 1fr) auto; padding: 11px 12px 9px; }
+  .astrolabe-header { position: static; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 11px 12px 9px; }
+  .astrolabe-brand { gap: 8px; }
   .astrolabe-seal { width: 32px; height: 32px; }
-  .astrolabe-wordmark h1 { font-size: 15px; }
-  .astrolabe-wordmark p { gap: 5px; font-size: 8.5px; }
+  .astrolabe-wordmark h1 { font-size: 14px; }
+  .astrolabe-wordmark p { gap: 5px; font-size: 8.5px; overflow: hidden; white-space: nowrap; }
+  .status-frame { min-height: 36px; padding: 0 8px; gap: 4px; font-size: 10px; }
   .astrolabe-sky-button { min-height: 36px; padding: 0 10px; font-size: 10px; }
   .astrolabe-sky-button svg { display: none; }
   .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 2px; }
