@@ -224,8 +224,27 @@
 .astrolabe-shell button:focus-visible,
 .astrolabe-shell a:focus-visible,
 .astrolabe-shell [tabindex]:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 1.5px var(--paper-card), 0 0 0 3px var(--blue);
+}
+
+/* SVG interactive nodes use concentric double-rule rings instead of rectangular bounding outlines */
+.astrolabe-shell svg .svg-focus-node,
+.astrolabe-shell svg .svg-focus-node:focus,
+.astrolabe-shell svg .svg-focus-node:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.svg-focus-ring {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.svg-focus-node:focus-visible .svg-focus-ring {
+  opacity: 1;
 }
 
 /* Archival SVG seat hover — zero coordinate jump */
@@ -563,5 +582,12 @@
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
+  }
+  .svg-focus-ring {
+    transition: none !important;
+  }
+  .mandala-ripple-ring {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }
