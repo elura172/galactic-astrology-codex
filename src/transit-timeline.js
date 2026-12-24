@@ -5,10 +5,23 @@
 // outer-planet double-activations).
 
 import { GROUPS } from './codex.js'
+import { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } from './chart.js'
 import { computeMajorPlanets } from './instant-ephemeris.js'
-import { crossChartActivations } from './reading.js'
+import { crossChartActivations, planetaryCourts } from './reading.js'
 import { composeActivationTransmission } from './synthesis.js'
 import { HISTORICAL_TURNING_POINTS, OUTER_PLANETS, SLOW_PLANETS } from './transit-backtest.js'
+
+function deriveNatalCourtSeats(glyphs, natalPlacements, natalPlanets, perspective) {
+  const majorBodies = perspective === 'heliocentric' ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+  const courts = planetaryCourts(glyphs, natalPlacements, natalPlanets, majorBodies)
+  const seats = new Set()
+  for (const court of courts) {
+    for (const contact of court.contacts) {
+      seats.add(contact.glyph.number)
+    }
+  }
+  return seats
+}
 
 function scoreActivations(activations) {
   const outerGlyphHits = activations.glyphContacts.filter(c => OUTER_PLANETS.has(c.live.name))
@@ -70,7 +83,8 @@ export function evaluateTransitMoment({
   const iso = Number.isFinite(date.getTime()) ? date.toISOString() : new Date().toISOString()
   const transitPlanets = computeMajorPlanets(iso, perspective)
   const activations = crossChartActivations(glyphs, natalPlacements, natalPlanets, transitPlanets)
-  const transmission = composeActivationTransmission(activations, 5)
+  const natalCourtSeats = deriveNatalCourtSeats(glyphs, natalPlacements, natalPlanets, perspective)
+  const transmission = composeActivationTransmission(activations, 5, { natalCourtSeats })
   const summary = scoreActivations(activations)
 
   const decoratedGlyphHits = activations.glyphContacts.slice(0, 14).map(hit => {

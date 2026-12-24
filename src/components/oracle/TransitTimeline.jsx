@@ -97,17 +97,23 @@ export default function TransitTimeline({ onInspectSeat }) {
     return () => clearInterval(timer)
   }, [isPlaying])
 
-  // Evaluate the exact selected transit instant (<1ms offline)
+  const activeTurningPoint = useMemo(
+    () => (activeTpId ? documentedTurningPoints.find(tp => tp.id === activeTpId) || null : null),
+    [activeTpId, documentedTurningPoints]
+  )
+
+  // Evaluate the exact selected transit instant (<1ms offline), preserving full UTC timestamp for documented turning points
   const evaluation = useMemo(() => {
     if (skyMode === 'live' || !skyPlacements?.size || !majorPlacements?.length) return null
+    const transitInstant = activeTurningPoint?.timestamp || `${transitDate}T12:00:00.000Z`
     return evaluateTransitMoment({
       glyphs,
       natalPlacements: skyPlacements,
       natalPlanets: majorPlacements,
-      transitInstant: `${transitDate}T12:00:00.000Z`,
+      transitInstant,
       perspective,
     })
-  }, [glyphs, skyPlacements, majorPlacements, transitDate, skyMode, perspective])
+  }, [glyphs, skyPlacements, majorPlacements, transitDate, activeTurningPoint, skyMode, perspective])
 
   if (skyMode === 'live' || !evaluation) return null
 

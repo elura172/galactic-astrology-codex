@@ -29,6 +29,10 @@ test('evaluateTransitMoment computes calibrated activations and transmission off
   assert.ok(result.summary.intensity > 0)
   assert.ok(result.transmission.passages.length > 0)
   assert.ok(result.topChords.length > 0 || result.topGlyphHits.length > 0)
+  assert.ok(
+    result.transmission.evidence.some(rec => rec.doubleActivation === true),
+    'expected natal court double-activation classification to be preserved in synthesis evidence'
+  )
 })
 
 test('scanLifeYearTimeline produces 85 yearly points and non-adjacent adult peak years in both frames', () => {
