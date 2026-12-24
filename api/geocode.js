@@ -8,11 +8,12 @@ const MAX_RETRIES = 2
 const RETRY_DELAYS_MS = [200, 400]
 const UPSTREAM_TIMEOUT_MS = 2500
 
-function json(response, status, value) {
-  const cacheable = status === 200 && Array.isArray(value?.results) && value.results.length > 0
+function json(response, status, value, { cacheable } = {}) {
+  const shouldCache =
+    cacheable ?? (status === 200 && Array.isArray(value?.results) && value.results.length > 0)
   response.setHeader(
     'cache-control',
-    cacheable ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
+    shouldCache ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
   )
   return response.status(status).json(value)
 }
@@ -51,7 +52,7 @@ async function fetchUpstreamWithRetries(url) {
 export default async function handler(request, response) {
   if (request.method !== 'GET') return json(response, 405, { error: 'Method not allowed.' })
   const query = String(request.query?.q || request.query?.name || '').trim()
-  if (query.length < 2) return json(response, 200, { query, results: [] })
+  if (query.length < 2) return json(response, 200, { query, results: [] }, { cacheable: true })
   if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
 
   const now = Date.now()
@@ -62,6 +63,9 @@ export default async function handler(request, response) {
     return json(response, 429, { error: 'City search limit reached. Try again shortly.' })
   }
   requests.set(address, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
+  if (requests.size > 2000) {
+    for (const [key, value] of requests) if (now - value.start >= WINDOW_MS) requests.delete(key)
+  }
 
   const cacheKey = query.toLocaleLowerCase()
   const cached = memo.get(cacheKey)
