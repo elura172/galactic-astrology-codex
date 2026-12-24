@@ -251,6 +251,186 @@
   50% { opacity: .35; }
 }
 
+/* Ten-Gate Initiatory Walk — Archival Plate & SVG Choreography */
+.walk-archival-plate {
+  --walk-paper: #f7f2e7;
+  --walk-paper-deep: #e7dfca;
+  --walk-recess: #efe7d6;
+  --walk-carbon: #20201d;
+  --walk-quiet: #6f6b60;
+  --walk-sepia: #5a4a35;
+  --walk-rule: #c8bfa8;
+  --walk-rule-soft: #dcd3be;
+  --walk-gold: #b68b3a;
+  --walk-gold-bright: #d4af5a;
+  --walk-gold-deep: #856120;
+  --walk-violet: #665778;
+  --walk-violet-deep: #4a3463;
+  --walk-oxide: #9c503d;
+  background-color: var(--walk-paper);
+  border: 1px solid var(--walk-rule);
+  color: var(--walk-carbon);
+  box-shadow:
+    0 1px 2px rgba(32, 32, 29, 0.05),
+    0 12px 30px -14px rgba(58, 46, 30, 0.14),
+    inset 0 0 0 3px var(--walk-paper),
+    inset 0 0 0 4px rgba(200, 191, 168, 0.45);
+}
+
+.walk-stillness-recess {
+  background: linear-gradient(180deg, #ede4d3 0%, #f3ecde 100%);
+  border: 1px solid #c8bfa8;
+  box-shadow:
+    inset 0 2px 5px rgba(32, 32, 29, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+
+.walk-voices-recess {
+  background: linear-gradient(180deg, #f3ecde 0%, #f8f4ea 100%);
+  border: 1px solid #cfc5b0;
+  box-shadow: inset 0 1px 3px rgba(32, 32, 29, 0.05);
+}
+
+.walk-btn-vow {
+  background: linear-gradient(180deg, #c59c4d 0%, #a57b2e 100%);
+  border: 1px solid #7e5c1e;
+  color: #fbf8f1;
+  text-shadow: 0 1px 1px rgba(32, 32, 29, 0.28);
+  box-shadow: 0 1px 2px rgba(32, 32, 29, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.walk-btn-vow:hover {
+  background: linear-gradient(180deg, #cfa759 0%, #b18637 100%);
+}
+
+.walk-btn-stop {
+  background: linear-gradient(180deg, #ac5c48 0%, #8f4533 100%);
+  border: 1px solid #6e3223;
+  color: #fbf8f1;
+  text-shadow: 0 1px 1px rgba(32, 32, 29, 0.28);
+  box-shadow: 0 1px 2px rgba(32, 32, 29, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.walk-btn-stop:hover {
+  background: linear-gradient(180deg, #b86550 0%, #9c503d 100%);
+}
+
+.walk-btn-paper {
+  background: linear-gradient(180deg, #fbf8f1 0%, #ede5d4 100%);
+  border: 1px solid #bfb49c;
+  color: #3a3126;
+  box-shadow: 0 1px 2px rgba(32, 32, 29, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+}
+.walk-btn-paper:hover {
+  background: linear-gradient(180deg, #ffffff 0%, #f3ecde 100%);
+  border-color: #9e8f73;
+}
+.walk-btn-paper.is-sounding {
+  border-color: #b68b3a;
+  color: #20201d;
+  box-shadow:
+    0 1px 2px rgba(32, 32, 29, 0.08),
+    inset 0 0 0 1px rgba(182, 139, 58, 0.22);
+}
+
+/* Double-rule archival focus ring (DESIGN_SYSTEM.md) */
+.walk-archival-plate button:focus-visible {
+  outline: 2px solid #20201d;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #f7f2e7, 0 0 0 5.5px #b68b3a;
+}
+
+.walk-gate-node {
+  outline: none;
+}
+.walk-gate-node:focus-visible .walk-gate-focus-ring {
+  opacity: 1;
+}
+.walk-gate-focus-ring {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+/* SVG Playback Choreography */
+.walk-segment-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: walk-stroke-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.walk-mirror-mask-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: walk-stroke-reveal 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.walk-bead-travel {
+  offset-distance: 0%;
+  offset-rotate: 0deg;
+  animation: walk-bead-move 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.walk-crossing-diamond {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 220ms ease, stroke 220ms ease;
+}
+.walk-crossing-flash {
+  animation: walk-diamond-flash 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.walk-ripple-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.walk-ripple-gold {
+  animation: walk-ripple-expand 1150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.walk-ripple-gold-fourth {
+  opacity: 0;
+  animation: walk-ripple-expand 1150ms cubic-bezier(0.16, 1, 0.3, 1) 140ms forwards;
+}
+.walk-ripple-breath {
+  animation: walk-stillness-breath 1280ms cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+}
+
+.walk-folio-fade {
+  animation: walk-folio-crossfade 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes walk-stroke-reveal {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes walk-bead-move {
+  0% { offset-distance: 0%; opacity: 0.25; }
+  12% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { offset-distance: 100%; opacity: 0; }
+}
+
+@keyframes walk-diamond-flash {
+  0% { transform: scale(1); filter: brightness(1); }
+  35% { transform: scale(1.65); filter: brightness(1.25); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+
+@keyframes walk-ripple-expand {
+  0% { transform: scale(0.75); opacity: 0.78; }
+  65% { opacity: 0.24; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+
+@keyframes walk-stillness-breath {
+  0% { transform: scale(0.86); opacity: 0.48; }
+  55% { transform: scale(1.38); opacity: 0.22; }
+  100% { transform: scale(1.62); opacity: 0; }
+}
+
+@keyframes walk-folio-crossfade {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Chamber Workspace */
 .chamber-workspace {
   max-width: 880px;
@@ -563,5 +743,18 @@
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
+  }
+  .walk-segment-draw,
+  .walk-mirror-mask-stroke {
+    stroke-dashoffset: 0 !important;
+    animation: none !important;
+  }
+  .walk-bead-travel,
+  .walk-ripple-gold,
+  .walk-ripple-gold-fourth,
+  .walk-ripple-breath,
+  .walk-crossing-flash,
+  .walk-folio-fade {
+    animation: none !important;
   }
 }
