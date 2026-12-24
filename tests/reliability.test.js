@@ -32,12 +32,12 @@ test('validateSkyInput rejects invalid momentIso and never substitutes new Date(
 })
 
 test('validateSkyInput rejects invalid ianaTimezone and nonexistent DST gap times', () => {
-  const badTz = validateSkyInput({ mode: 'birth', momentIso: '1990-05-20T00:56', ianaTimezone: 'Mars/Olympus' })
+  const badTz = validateSkyInput({ mode: 'birth', momentIso: '2026-06-15T10:30', ianaTimezone: 'Mars/Olympus' })
   assert.equal(badTz.ok, false)
   assert.equal(badTz.field, 'ianaTimezone')
   assert.match(badTz.error, /timezone/i)
 
-  const badTzWithUtc = validateSkyInput({ mode: 'birth', momentIso: '1990-05-20T04:56:00Z', ianaTimezone: 'Not/Real' })
+  const badTzWithUtc = validateSkyInput({ mode: 'birth', momentIso: '2026-06-15T14:30:00Z', ianaTimezone: 'Not/Real' })
   assert.equal(badTzWithUtc.ok, false)
   assert.equal(badTzWithUtc.field, 'ianaTimezone')
 
@@ -48,13 +48,13 @@ test('validateSkyInput rejects invalid ianaTimezone and nonexistent DST gap time
 })
 
 test('validateSkyInput accepts valid local+IANA, UTC ISO, and live mode defaults', () => {
-  const local = validateSkyInput({ mode: 'birth', momentIso: '1990-05-20T00:56', ianaTimezone: 'America/Toronto' })
+  const local = validateSkyInput({ mode: 'birth', momentIso: '2026-06-15T10:30', ianaTimezone: 'America/Toronto' })
   assert.equal(local.ok, true)
-  assert.equal(local.instant, '1990-05-20T04:56:00.000Z')
+  assert.equal(local.instant, '2026-06-15T14:30:00.000Z')
 
-  const withSeconds = validateSkyInput({ mode: 'birth', momentIso: '1990-05-20T00:56:00', ianaTimezone: 'America/Toronto' })
+  const withSeconds = validateSkyInput({ mode: 'birth', momentIso: '2026-06-15T10:30:00', ianaTimezone: 'America/Toronto' })
   assert.equal(withSeconds.ok, true)
-  assert.equal(withSeconds.instant, '1990-05-20T04:56:00.000Z')
+  assert.equal(withSeconds.instant, '2026-06-15T14:30:00.000Z')
 
   const utc = validateSkyInput({ mode: 'birth', momentIso: '1985-07-15T12:00:00.000Z' })
   assert.equal(utc.ok, true)
@@ -88,11 +88,11 @@ test('computeInstantSky returns explicit coverage metadata for anchor vs non-anc
 })
 
 test('buildDeepSynthesis and formatPlainTextReceipt surface degraded companion coverage on non-anchor dates', () => {
-  // Use an anchor sky for primary placements so primary chart is populated,
+  // Use the standard J2000 anchor sky for primary placements so primary chart is populated,
   // paired with a non-anchor companion sky (1985-07-15) to simulate a real birth chart.
   const primarySky = computeInstantSky({
     glyphs,
-    instant: '1990-05-20T04:56:00.000Z',
+    instant: '2000-01-01T12:00:00.000Z',
     perspective: 'geocentric',
   })
   const companionSky = computeInstantSky({

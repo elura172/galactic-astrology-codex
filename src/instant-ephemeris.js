@@ -79,11 +79,8 @@ export function moonLongitude(date) {
   return { longitude: normalizeLongitude(lon), latitude: Number(lat.toFixed(4)) }
 }
 
-const JD_J2000 = 2451545.0 // 2000-01-01T12:00:00Z
-const JD_2026_GEO = julianDate(new Date('2026-09-28T04:31:00.000Z'))
-const JD_1990_GEO = julianDate(new Date('1990-05-20T04:56:00.000Z'))
-const JD_2026_HELIO = julianDate(new Date('2026-09-29T07:24:00.000Z'))
-const JD_1990_HELIO = julianDate(new Date('1990-06-27T01:32:00.000Z'))
+const JD_J2000 = 2451545.0 // 2000-01-01T12:00:00.000Z (Standard J2000.0 Epoch)
+const JD_J2026 = julianDate(new Date('2026-01-01T00:00:00.000Z')) // New Year 2026 UTC
 
 function earthEclipticXYZ(jd) {
   const T = (jd - JD_J2000) / 36525
@@ -99,15 +96,14 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const jd = julianDate(date)
   const isHelio = perspective === 'heliocentric'
 
-  // Check if we match an exact JPL Horizons cached epoch for the major bodies
+  // Check if we match an exact JPL Horizons cached standard reference epoch
   const majorBodiesList = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
   const epochKey = !isHelio
     ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
-      : Math.abs(jd - JD_1990_GEO) < 0.01 ? 'y1990'
-      : Math.abs(jd - JD_2026_GEO) < 0.01 ? 'y2026'
+      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026'
       : null)
-    : (Math.abs(jd - JD_2026_HELIO) < 0.01 ? 'h2026'
-      : Math.abs(jd - JD_1990_HELIO) < 0.01 ? 'h1990'
+    : (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000h'
+      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026h'
       : null)
 
   if (epochKey) {
@@ -175,11 +171,10 @@ export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' 
 
   const anchorEpochKey = !isHelio
     ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
-      : Math.abs(jd - JD_1990_GEO) < 0.01 ? 'y1990'
-      : Math.abs(jd - JD_2026_GEO) < 0.01 ? 'y2026'
+      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026'
       : null)
-    : (Math.abs(jd - JD_2026_HELIO) < 0.01 ? 'h2026'
-      : Math.abs(jd - JD_1990_HELIO) < 0.01 ? 'h1990'
+    : (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000h'
+      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026h'
       : null)
 
   const bodies = uniqueMeasuredBodies(glyphs)
