@@ -205,3 +205,50 @@ test('buildDeepSynthesis prioritizes planet-anchored lattice chords, prominence 
   assert.equal(deep.crossFrameInvariants[0].planetName, 'Pluto')
   assert.match(deep.dualMirrorBridge, /Euterpe ☌ Pluto/)
 })
+
+test('turning-point transit cohort and matched controls are balanced and evaluate cleanly', async () => {
+  const {
+    HISTORICAL_TURNING_POINTS,
+    WITHIN_LIFE_CONTROLS,
+    evaluateTransitEvent,
+    summarizeTransitBacktest,
+    formatTransitMarkdownReport,
+  } = await import('../src/transit-backtest.js')
+
+  assert.equal(HISTORICAL_TURNING_POINTS.length, 20)
+  assert.equal(WITHIN_LIFE_CONTROLS.length, 20)
+  const validSubjectIds = new Set(HISTORICAL_COHORT.map(s => s.id))
+  ;[...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS].forEach(ev => {
+    assert.ok(validSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
+    assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
+  })
+
+  const natalSky = syntheticSky(0)
+  const liveSky = syntheticSky(108)
+  const tpRec = evaluateTransitEvent({
+    event: HISTORICAL_TURNING_POINTS[0],
+    subject: HISTORICAL_COHORT[0],
+    natalGeo: natalSky.geo,
+    natalHelio: natalSky.helio,
+    liveGeo: liveSky.geo.majorPlacements,
+    liveHelio: liveSky.helio.majorPlacements,
+    glyphs,
+  })
+  const ctrlRec = evaluateTransitEvent({
+    event: WITHIN_LIFE_CONTROLS[0],
+    subject: HISTORICAL_COHORT[0],
+    natalGeo: natalSky.geo,
+    natalHelio: natalSky.helio,
+    liveGeo: natalSky.geo.majorPlacements,
+    liveHelio: natalSky.helio.majorPlacements,
+    glyphs,
+  })
+
+  assert.equal(tpRec.geocentric.frame, 'geocentric')
+  assert.equal(tpRec.heliocentric.frame, 'heliocentric')
+  const summary = summarizeTransitBacktest([tpRec, ctrlRec])
+  assert.equal(summary.counts.turningPoints, 1)
+  assert.equal(summary.counts.controls, 1)
+  const md = formatTransitMarkdownReport(summary)
+  assert.match(md, /Turning-Point Transit Backtest Report/)
+})
