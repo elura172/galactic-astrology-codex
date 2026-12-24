@@ -425,9 +425,10 @@ function installControlledEphemerisFetch() {
   }
 }
 
-test('geocentric startup progress batches trigger 0 re-renders in TopBar, MainContent, FloatingDock, RadialMandala, and SeatInspector', async () => {
+test('geocentric Horizons progress batches trigger 0 re-renders in TopBar, MainContent, FloatingDock, RadialMandala, and SeatInspector', async () => {
   const {
     CodexProvider,
+    useCodexActions,
     useCodexNavigation,
     TopBar,
     FloatingDock,
@@ -443,6 +444,13 @@ test('geocentric startup progress batches trigger 0 re-renders in TopBar, MainCo
     RadialMandala: 0,
     SeatInspector: 0,
     CastingForm: 0,
+  }
+
+  let calculateSkyFn
+  function ActionsCapture() {
+    const { calculateSky } = useCodexActions()
+    calculateSkyFn = calculateSky
+    return null
   }
 
   const WTopBar = trackComponent('TopBar', TopBar, counts)
@@ -479,12 +487,28 @@ test('geocentric startup progress batches trigger 0 re-renders in TopBar, MainCo
         React.createElement(
           CodexProvider,
           null,
+          React.createElement(ActionsCapture),
           React.createElement(WTopBar),
           React.createElement(MainContentHarness),
           React.createElement(WFloatingDock),
           React.createElement(WCastingForm)
         )
       )
+    })
+
+    // Dispatch a geocentric Horizons calculation (mount now uses 0ms instant solver)
+    let calcPromise
+    await React.act(async () => {
+      calcPromise = calculateSkyFn({
+        mode: 'birth',
+        momentIso: '2000-01-01T12:00',
+        ianaTimezone: 'UTC',
+        coords: { latitude: 51.4769, longitude: -0.0005 },
+        confidence: 'exact',
+        persp: 'geocentric',
+        engine: 'horizons',
+      })
+      await Promise.resolve()
     })
 
     const beforeProgress = { ...counts }
@@ -502,6 +526,7 @@ test('geocentric startup progress batches trigger 0 re-renders in TopBar, MainCo
     assert.equal(afterProgress.CastingForm - beforeProgress.CastingForm, 13, 'CastingForm should receive all 13 progress updates')
 
     await ephemeris.resolveFinalBatch()
+    await calcPromise
     assert.equal(ephemeris.getBatchCount(), 14, 'All 14 geocentric Horizons batches should execute')
 
     const afterSettle = { ...counts }
@@ -697,6 +722,18 @@ test('SeatInspector memoizes seamCounterpart and chordDestinations when selected
     try {
       // Unrelated context updates (progress + highlight) must not re-render SeatInspector at all
       const rendersBefore = counts.SeatInspector
+      await React.act(async () => {
+        actionsRef.calculateSky({
+          mode: 'birth',
+          momentIso: '2000-01-01T12:00',
+          ianaTimezone: 'UTC',
+          coords: { latitude: 51.4769, longitude: -0.0005 },
+          confidence: 'exact',
+          persp: 'geocentric',
+          engine: 'horizons',
+        })
+        await Promise.resolve()
+      })
       await ephemeris.resolveNextBatch()
       await React.act(async () => {
         actionsRef.setActiveHighlight({ type: 'seat', id: 5 })
