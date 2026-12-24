@@ -8,6 +8,7 @@ import {
   horizonsUrl,
   mapConcurrent,
   parseHorizonsPlacement,
+  resolveHorizonsCommand,
 } from '../src/ephemeris-client.js'
 
 export {
@@ -18,6 +19,7 @@ export {
   horizonsUrl,
   mapConcurrent,
   parseHorizonsPlacement,
+  resolveHorizonsCommand,
 }
 
 export function julianDate(value) {

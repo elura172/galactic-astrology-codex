@@ -28,6 +28,7 @@ const SOURCES = [
   'src/astrology.js',
   'src/codex.js',
   'src/chart.js',
+  'src/asteroid-elements.js',
   'src/keplerian.js',
   'src/ephemeris-client.js',
   'src/cities.js',

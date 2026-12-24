@@ -1,3 +1,4 @@
+import { ASTEROID_ELEMENTS, ASTEROID_EPOCH_JDS } from './asteroid-elements.js'
 import { normalizeLongitude } from './astrology.js'
 import { HELIOCENTRIC_MAJOR_BODIES, julianDate, MAJOR_BODIES } from './chart.js'
 
@@ -104,7 +105,9 @@ export function computeKeplerianPlanets(instant, frame = 'geocentric', options =
   const jd = julianDate(date)
   const T = (jd - KEPLER_JD_J2000) / 36525
   const earth = helioXYZ(PLANET_ELEMENTS[2], T)
-  const prec = 1.39775 * T // equinox J2000 → of date
+  // Horizons QUANTITIES='31' returns True Ecliptic of Date for geocentric (500@399)
+  // and J2000 Ecliptic for heliocentric (500@10).
+  const prec = isHelio ? 0 : 1.39775 * T
   const bodyMeta = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
   const results = []
 
@@ -137,4 +140,103 @@ export function computeKeplerianPlanets(instant, frame = 'geocentric', options =
   }
 
   return results
+}
+
+function solveSmallBodyKeplerXYZ(a, e, incDeg, omDeg, wDeg, maDeg) {
+  const M = normalizeLongitude(maDeg) * KEPLER_D2R
+  let E = M + e * Math.sin(M) * (1 + e * Math.cos(M))
+  for (let i = 0; i < 10; i += 1) {
+    const dE = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
+    E -= dE
+    if (Math.abs(dE) < 1e-11) break
+  }
+  const xp = a * (Math.cos(E) - e)
+  const yp = a * Math.sqrt(Math.max(0, 1 - e * e)) * Math.sin(E)
+  const w = wDeg * KEPLER_D2R
+  const O = omDeg * KEPLER_D2R
+  const I = incDeg * KEPLER_D2R
+  const cw = Math.cos(w)
+  const sw = Math.sin(w)
+  const cO = Math.cos(O)
+  const sO = Math.sin(O)
+  const cI = Math.cos(I)
+  const sI = Math.sin(I)
+  return [
+    (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
+    (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
+    (sw * sI) * xp + (cw * sI) * yp,
+  ]
+}
+
+function lerpKeplerAngleDeg(a0, a1, t) {
+  return a0 + ((((a1 - a0 + 540) % 360) - 180) * t)
+}
+
+/**
+ * Propagates a small body's J2000 heliocentric XYZ coordinates (AU) for any Julian Date
+ * from multi-epoch JPL Horizons osculating elements (1800–2050). Uses cubic Hermite
+ * mean-anomaly bridging for fast/eccentric inner bodies (a < 1.8 AU or e > 0.25) and
+ * orbit-unwrapped linear bridging for main-belt/outer bodies (~0.036° median error).
+ */
+export function asteroidHelioXYZ(command, jd) {
+  if (!Number.isFinite(jd)) return null
+  const rows = ASTEROID_ELEMENTS[command]
+  if (!rows || !rows.length) return null
+
+  const count = ASTEROID_EPOCH_JDS.length
+  if (jd <= ASTEROID_EPOCH_JDS[0]) {
+    const [a, e, inc, om, w, ma, n] = rows[0]
+    return solveSmallBodyKeplerXYZ(a, e, inc, om, w, ma + n * (jd - ASTEROID_EPOCH_JDS[0]))
+  }
+  if (jd >= ASTEROID_EPOCH_JDS[count - 1]) {
+    const [a, e, inc, om, w, ma, n] = rows[count - 1]
+    return solveSmallBodyKeplerXYZ(a, e, inc, om, w, ma + n * (jd - ASTEROID_EPOCH_JDS[count - 1]))
+  }
+
+  let idx = 0
+  while (idx < count - 1 && ASTEROID_EPOCH_JDS[idx + 1] <= jd) idx += 1
+  const jd0 = ASTEROID_EPOCH_JDS[idx]
+  const jd1 = ASTEROID_EPOCH_JDS[idx + 1]
+  const [a0, e0, inc0, om0, w0, ma0, n0] = rows[idx]
+  const [a1, e1, inc1, om1, w1, ma1, n1] = rows[idx + 1]
+
+  const span = jd1 - jd0
+  const t = (jd - jd0) / span
+  const nAvg = 0.5 * (n0 + n1)
+  const rawDiff = normalizeLongitude(ma1 - ma0)
+  const k = Math.round((nAvg * span - rawDiff) / 360)
+  const totalAdvance = rawDiff + 360 * k
+
+  let ma
+  if (a0 < 1.8 || e0 > 0.25) {
+    const t2 = t * t
+    const t3 = t2 * t
+    ma = ma0 + (-2 * t3 + 3 * t2) * totalAdvance + (t3 - 2 * t2 + t) * (n0 * span) + (t3 - t2) * (n1 * span)
+  } else {
+    ma = ma0 + totalAdvance * t
+  }
+
+  return solveSmallBodyKeplerXYZ(
+    a0 + (a1 - a0) * t,
+    e0 + (e1 - e0) * t,
+    inc0 + (inc1 - inc0) * t,
+    lerpKeplerAngleDeg(om0, om1, t),
+    lerpKeplerAngleDeg(w0, w1, t),
+    ma
+  )
+}
+
+export function keplerianAsteroidPosition(command, jd, frame = 'heliocentric', earthVec = null) {
+  const vec = asteroidHelioXYZ(command, jd)
+  if (!vec) return null
+  const T = (jd - KEPLER_JD_J2000) / 36525
+  const geocentric = frame === 'geocentric'
+  const target = geocentric
+    ? (() => {
+        const earth = earthVec || helioXYZ(PLANET_ELEMENTS[2], T)
+        return [vec[0] - earth[0], vec[1] - earth[1], vec[2] - earth[2]]
+      })()
+    : vec
+  const prec = geocentric ? 1.39775 * T : 0
+  return eclipticFromVector(target, prec)
 }

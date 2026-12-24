@@ -1,32 +1,37 @@
 import anchors from './ephemeris-anchors.js'
 import { julianDate, HELIOCENTRIC_MAJOR_BODIES, MAJOR_BODIES } from './chart.js'
-import { computeKeplerianPlanets, moonPosition } from './keplerian.js'
+import {
+  PLANET_ELEMENTS,
+  asteroidHelioXYZ,
+  computeKeplerianPlanets,
+  eclipticFromVector,
+  helioXYZ,
+  moonPosition,
+} from './keplerian.js'
 import { placementsBySeat, uniqueMeasuredBodies } from './sky.js'
+
+export { asteroidHelioXYZ }
 
 export function moonLongitude(date) {
   return moonPosition(date)
 }
 
-const JD_J2000 = 2451545.0 // 2000-01-01T12:00:00Z
-const JD_2026_GEO = julianDate(new Date('2026-09-28T04:31:00.000Z'))
-const JD_1990_GEO = julianDate(new Date('1990-05-20T04:56:00.000Z'))
-const JD_2026_HELIO = julianDate(new Date('2026-09-29T07:24:00.000Z'))
-const JD_1990_HELIO = julianDate(new Date('1990-06-27T01:32:00.000Z'))
+const JD_J2000 = 2451545.0 // 2000-01-01T12:00:00.000Z (Standard J2000.0 Epoch)
+const JD_J2026 = julianDate(new Date('2026-01-01T00:00:00.000Z')) // New Year 2026 UTC
 
 export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const date = new Date(instantIso)
   const jd = julianDate(date)
   const isHelio = perspective === 'heliocentric'
 
-  // Check if we match an exact JPL Horizons cached epoch for the major bodies
+  // Check if we match an exact JPL Horizons cached standard reference epoch
   const majorBodiesList = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
   const epochKey = !isHelio
     ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
-      : Math.abs(jd - JD_1990_GEO) < 0.01 ? 'y1990'
-      : Math.abs(jd - JD_2026_GEO) < 0.01 ? 'y2026'
+      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026'
       : null)
-    : (Math.abs(jd - JD_2026_HELIO) < 0.01 ? 'h2026'
-      : Math.abs(jd - JD_1990_HELIO) < 0.01 ? 'h1990'
+    : (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000h'
+      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026h'
       : null)
 
   if (epochKey) {
@@ -49,45 +54,68 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   return computeKeplerianPlanets(date, perspective)
 }
 
-export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' }) {
-  const date = new Date(instant)
+export function computeAsteroidPlacement(command, instantIso, perspective = 'geocentric', earthVecOverride = null) {
+  const date = new Date(instantIso)
   const jd = julianDate(date)
   const isHelio = perspective === 'heliocentric'
 
-  const bodies = uniqueMeasuredBodies(glyphs)
-  const rawPlacements = bodies.map((body) => {
-    const rec = anchors[body.command]
-    if (rec) {
-      // Exact match check for cached JPL Horizons epochs
-      if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
-        return { command: body.command, name: body.name, longitude: rec.j2000[0], latitude: rec.j2000[1] }
-      }
-      if (!isHelio && Math.abs(jd - JD_1990_GEO) < 0.01 && rec.y1990) {
-        return { command: body.command, name: body.name, longitude: rec.y1990[0], latitude: rec.y1990[1] }
-      }
-      if (!isHelio && Math.abs(jd - JD_2026_GEO) < 0.01 && rec.y2026) {
-        return { command: body.command, name: body.name, longitude: rec.y2026[0], latitude: rec.y2026[1] }
-      }
-      if (isHelio && Math.abs(jd - JD_2026_HELIO) < 0.01 && rec.h2026) {
-        return { command: body.command, name: body.name, longitude: rec.h2026[0], latitude: rec.h2026[1] }
-      }
-      if (isHelio && Math.abs(jd - JD_1990_HELIO) < 0.01 && rec.h1990) {
-        return { command: body.command, name: body.name, longitude: rec.h1990[0], latitude: rec.h1990[1] }
-      }
-
+  const rec = anchors[command]
+  if (rec) {
+    if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
+      return { longitude: rec.j2000[0], latitude: rec.j2000[1], anchored: true }
     }
+    if (!isHelio && Math.abs(jd - JD_J2026) < 0.01 && rec.j2026) {
+      return { longitude: rec.j2026[0], latitude: rec.j2026[1], anchored: true }
+    }
+    if (isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000h) {
+      return { longitude: rec.j2000h[0], latitude: rec.j2000h[1], anchored: true }
+    }
+    if (isHelio && Math.abs(jd - JD_J2026) < 0.01 && rec.j2026h) {
+      return { longitude: rec.j2026h[0], latitude: rec.j2026h[1], anchored: true }
+    }
+  }
 
-    // There is no validated continuous orbit for this body. Never invent a
-    // position between sparse reference epochs; callers should use Horizons.
-    return null
+  const bodyVec = asteroidHelioXYZ(command, jd)
+  if (!bodyVec) return null
+
+  const T = (jd - JD_J2000) / 36525
+  if (isHelio) {
+    return { ...eclipticFromVector(bodyVec, 0), anchored: false }
+  }
+  const earth = earthVecOverride || helioXYZ(PLANET_ELEMENTS[2], T)
+  const geoVec = [bodyVec[0] - earth[0], bodyVec[1] - earth[1], bodyVec[2] - earth[2]]
+  return { ...eclipticFromVector(geoVec, 1.39775 * T), anchored: false }
+}
+
+export function computeInstantSky({ glyphs, instant, perspective = 'geocentric' }) {
+  const date = new Date(instant)
+  const jd = julianDate(date)
+  const T = (jd - JD_J2000) / 36525
+  const earth = helioXYZ(PLANET_ELEMENTS[2], T)
+
+  const bodies = uniqueMeasuredBodies(glyphs)
+  let anchoredCount = 0
+  const rawPlacements = bodies.map((body) => {
+    const pos = computeAsteroidPlacement(body.command, instant, perspective, earth)
+    if (!pos) return null
+    if (pos.anchored) anchoredCount += 1
+    return {
+      command: body.command,
+      name: body.name,
+      longitude: pos.longitude,
+      latitude: pos.latitude,
+    }
   }).filter(Boolean)
 
   const glyphPlacements = placementsBySeat(rawPlacements, glyphs)
   const majorPlacements = computeMajorPlanets(instant, perspective)
+  const allAnchored = bodies.length > 0 && anchoredCount === bodies.length
 
   return {
     glyphPlacements,
     majorPlacements,
-    source: 'JPL Horizons anchor epochs only; use measured Horizons for other instants',
+    source: allAnchored
+      ? 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      : 'Codex Offline Multi-Epoch Keplerian (JPL Elements)',
   }
 }

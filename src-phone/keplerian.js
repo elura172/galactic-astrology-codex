@@ -1,4 +1,4 @@
-import { computeKeplerianPlanets, moonPosition } from '../src/keplerian.js'
+import { asteroidHelioXYZ, computeKeplerianPlanets, moonPosition } from '../src/keplerian.js'
 
 // Compatibility wrapper for the phone runtime over canonical src/keplerian.js.
 // Heliocentric by default: from the Sun there is no Sun to plot, the Moon has
@@ -12,6 +12,10 @@ export function planetLongitudes(iso, frame = 'heliocentric', options = {}) {
     includeEarth: false,
     ...options,
   }).map(({ command, name, longitude, latitude }) => ({ command, name, longitude, latitude }))
+}
+
+export function keplerianAsteroidXYZ(command, jd) {
+  return asteroidHelioXYZ(command, jd)
 }
 
 // Scalar lunar ecliptic longitude for existing phone callers.
