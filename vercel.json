@@ -10,11 +10,14 @@
       "maxDuration": 60
     }
   },
-  "redirects": [
+  "rewrites": [
     {
       "source": "/phone",
-      "destination": "/",
-      "permanent": false
+      "destination": "/index.html"
+    },
+    {
+      "source": "/phone/(.*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [

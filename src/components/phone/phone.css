@@ -1,0 +1,730 @@
+/* Mobile-first archival shell for /phone */
+
+@keyframes phone-drift {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes phone-fadein {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes phone-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.phone-backdrop {
+  min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  background: #ede2cc;
+  color: #0a0e15;
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.phone-frame {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #f1e8d6;
+  color: #0a0e15;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  box-shadow: 0 0 0 1px rgba(10, 14, 21, 0.08);
+}
+
+/* Focus rings — always visible on keyboard navigation */
+.phone-frame button:focus-visible,
+.phone-frame a:focus-visible,
+.phone-frame input:focus-visible {
+  outline: 2px solid #0037b0;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.phone-threshold button:focus-visible {
+  outline: 2px solid #d9a55b;
+  outline-offset: 3px;
+}
+
+/* Threshold gate */
+.phone-threshold {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: radial-gradient(circle at 50% 35%, #182235 0%, #0a0e15 72%);
+  color: #f1e8d6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.phone-threshold-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 25% 25%, rgba(217, 165, 91, 0.14), transparent 45%),
+    radial-gradient(circle at 78% 72%, rgba(118, 150, 168, 0.12), transparent 50%);
+  animation: phone-drift 60s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.phone-threshold-inner {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 28px;
+}
+
+.phone-threshold-eyebrow {
+  margin-top: 18px;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(241, 232, 214, 0.78);
+}
+
+.phone-threshold-title {
+  margin: 18px 0 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 500;
+  font-size: 36px;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.phone-threshold-lead {
+  margin: 36px 0 0;
+  max-width: 34ch;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.5;
+  color: rgba(241, 232, 214, 0.92);
+}
+
+.phone-threshold-copy {
+  margin: 18px 0 0;
+  max-width: 36ch;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(241, 232, 214, 0.74);
+}
+
+.phone-threshold-btn {
+  margin-top: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 44px;
+  padding: 12px 32px;
+  background: transparent;
+  border: 1px solid #d9a55b;
+  color: #d9a55b;
+  border-radius: 2px;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.phone-threshold-btn:hover {
+  background: #d9a55b;
+  color: #0a0e15;
+}
+
+/* Main scroll panel */
+.phone-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: calc(28px + env(safe-area-inset-top)) 24px calc(88px + env(safe-area-inset-bottom));
+}
+
+.phone-fade {
+  animation: phone-fadein 420ms cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+.phone-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.phone-eyebrow {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #595346;
+}
+
+.phone-desktop-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a5e1b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.phone-desktop-link:hover {
+  color: #0a0e15;
+}
+
+.phone-h1 {
+  margin: 28px 0 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.phone-h1--center {
+  text-align: center;
+}
+
+.phone-subtitle {
+  margin: 12px 0 0;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #595346;
+}
+
+.phone-subtitle--center {
+  text-align: center;
+  font-style: italic;
+}
+
+/* Dodecahedral mandala */
+.phone-dodeca-stage {
+  margin: 32px auto 0;
+  width: 260px;
+  height: 270px;
+  perspective: 900px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-dodeca-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(-14deg);
+}
+
+.phone-dodeca-rotor {
+  position: relative;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+  animation: phone-spin 90s linear infinite;
+}
+
+.phone-dodeca-face {
+  position: absolute;
+  left: -55px;
+  top: -55px;
+  width: 110px;
+  height: 110px;
+  background-color: transparent;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0a0e15;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+.phone-dodeca-caption {
+  margin: 10px auto 0;
+  max-width: 42ch;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 11.5px;
+  font-style: italic;
+  line-height: 1.55;
+  color: #595346;
+  text-align: center;
+}
+
+/* Section headers and lists */
+.phone-section-head {
+  margin-top: 44px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.phone-section-title {
+  margin: 0;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #595346;
+}
+
+.phone-section-meta {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  color: #595346;
+}
+
+.phone-list {
+  margin-top: 8px;
+  border-top: 1px solid rgba(10, 14, 21, 0.12);
+  display: flex;
+  flex-direction: column;
+}
+
+.phone-row-btn {
+  width: 100%;
+  min-height: 48px;
+  min-width: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 4px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(10, 14, 21, 0.12);
+  text-align: left;
+  color: #0a0e15;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.phone-row-btn:hover {
+  color: #8a5e1b;
+  background: rgba(185, 132, 56, 0.06);
+}
+
+.phone-row-static {
+  width: 100%;
+  padding: 14px 4px;
+  border-bottom: 1px solid rgba(10, 14, 21, 0.12);
+}
+
+.phone-row-code {
+  min-width: 36px;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  color: #595346;
+}
+
+.phone-row-title {
+  flex: 1;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.phone-row-sub {
+  margin-top: 2px;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 12px;
+  color: #595346;
+}
+
+.phone-row-right {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  color: #595346;
+  text-align: right;
+}
+
+.phone-seam-badge {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a5e1b;
+}
+
+/* Back & navigation buttons */
+.phone-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 4px;
+  background: transparent;
+  border: 0;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #595346;
+  cursor: pointer;
+}
+
+.phone-back-btn:hover {
+  color: #8a5e1b;
+}
+
+.phone-pager {
+  margin-top: 44px;
+  border-top: 1px solid rgba(10, 14, 21, 0.12);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.phone-pager-btn {
+  flex: 1;
+  min-height: 56px;
+  min-width: 44px;
+  padding: 14px 4px;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  color: #0a0e15;
+  cursor: pointer;
+}
+
+.phone-pager-btn--next {
+  text-align: right;
+}
+
+.phone-pager-btn:hover {
+  color: #8a5e1b;
+}
+
+/* Detail / Chamber */
+.phone-sigil-lg {
+  width: 108px;
+  height: 108px;
+  display: block;
+  margin: 28px auto 0;
+}
+
+.phone-sigil-sm {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.phone-sigil-md {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+
+.phone-mirror {
+  margin: 36px auto;
+  max-width: 38ch;
+  text-align: center;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.4;
+  color: #0a0e15;
+}
+
+.phone-gold-rule {
+  margin: 0 auto 36px;
+  width: 56px;
+  border: 0;
+  border-top: 1px solid #b98438;
+}
+
+.phone-detail-row {
+  border-top: 1px solid rgba(10, 14, 21, 0.12);
+  padding: 18px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phone-detail-label {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #595346;
+}
+
+.phone-detail-body {
+  margin: 0;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #0a0e15;
+}
+
+/* Form controls */
+.phone-form {
+  margin-top: 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.phone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.phone-label {
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #595346;
+}
+
+.phone-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  background: rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(10, 14, 21, 0.24);
+  border-radius: 3px;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 16px;
+  color: #0a0e15;
+}
+
+.phone-hint {
+  margin: 2px 0 0;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #595346;
+}
+
+.phone-resolved {
+  margin: 2px 0 0;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11.5px;
+  color: #8a5e1b;
+}
+
+.phone-ambiguous-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.phone-chip-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  background: rgba(185, 132, 56, 0.12);
+  border: 1px solid #8a5e1b;
+  border-radius: 3px;
+  color: #0a0e15;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.phone-chip-btn:hover {
+  background: #8a5e1b;
+  color: #f1e8d6;
+}
+
+.phone-primary-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 44px;
+  padding: 12px 24px;
+  background: #0a0e15;
+  border: 1px solid #0a0e15;
+  border-radius: 2px;
+  color: #f1e8d6;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.phone-primary-btn:hover:not(:disabled) {
+  background: #8a5e1b;
+  border-color: #8a5e1b;
+}
+
+.phone-primary-btn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.phone-notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-left: 3px solid #9c503d;
+  background: rgba(156, 80, 61, 0.08);
+  font-family: Alata, Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #6e2d1e;
+}
+
+.phone-reading-note {
+  border: 1px solid rgba(10, 14, 21, 0.22);
+  border-radius: 3px;
+  padding: 14px 16px;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #3a362f;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.phone-lattice-img {
+  display: block;
+  width: 240px;
+  height: 240px;
+  margin: 20px auto 0;
+}
+
+.phone-synthesis {
+  margin: 44px auto 0;
+  max-width: 40ch;
+  text-align: center;
+}
+
+.phone-synthesis-passage {
+  margin: 16px 0 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.5;
+  color: #0a0e15;
+}
+
+.phone-synthesis-sentence {
+  margin: 16px 0 0;
+  font-family: Alata, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #3a362f;
+}
+
+/* Bottom Tab Bar */
+.phone-tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 560px;
+  z-index: 20;
+  border-top: 1px solid rgba(10, 14, 21, 0.14);
+  background: rgba(241, 232, 214, 0.96);
+  backdrop-filter: blur(8px);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.phone-tablist {
+  display: flex;
+  width: 100%;
+}
+
+.phone-tab {
+  flex: 1;
+  min-height: 56px;
+  min-width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 4px;
+  background: transparent;
+  border: 0;
+  font-family: 'Spline Sans Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #595346;
+  cursor: pointer;
+}
+
+.phone-tab[aria-selected='true'] {
+  color: #8a5e1b;
+  font-weight: 600;
+}
+
+.phone-tab-rule {
+  width: 22px;
+  height: 2px;
+  background: transparent;
+}
+
+.phone-tab[aria-selected='true'] .phone-tab-rule {
+  background: #8a5e1b;
+}
+
+.phone-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone-threshold-veil,
+  .phone-dodeca-rotor,
+  .phone-fade {
+    animation: none !important;
+  }
+  .phone-frame *,
+  .phone-frame *::before,
+  .phone-frame *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

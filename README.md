@@ -38,3 +38,12 @@ npm run build
 
 The interface imports the canonical Markdown directly, keeping the visual explorer in
 sync with the manuscripts. Its visual direction is recorded in `DESIGN_SYSTEM.md`.
+
+### Phone edition (`/phone`)
+
+A mobile-first, keyboard- and screen-reader-accessible edition of the Codex is served
+at `/phone` (and `/phone/`) in both local Vite development (`npm run dev`) and Vercel
+production. It lazy-loads a dedicated React shell (`src/components/phone/PhoneApp.jsx`)
+backed by the canonical `src-phone/` engine modules (`dist-phone/codex-data.js`),
+supporting the Threshold gate, the dodecahedral Wheel and Glyph Chamber, the Twelve
+Star Lineages, the Five Chords, and the Natal Resonance Pass.
