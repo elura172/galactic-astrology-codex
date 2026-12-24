@@ -33,30 +33,43 @@ import {
 
 const PRESET_TOKENS = [
   {
-    id: 'natal-1990',
-    label: '1990 Natal Seed',
-    sub: 'May 20, 1990 · 00:56 · Geo',
-    date: '1990-05-20',
-    time: '00:56',
+    id: 'j2000-ref',
+    label: 'J2000 Epoch (Geo)',
+    sub: 'Jan 1, 2000 · 12:00 UTC',
+    date: '2000-01-01',
+    time: '12:00',
     perspective: 'geocentric',
-    name: "ELURA'VETH · 0172",
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    name: 'GREENWICH J2000',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
   },
   {
-    id: 'helio-1990-lattice',
-    label: '1990 Helio Lattice',
-    sub: 'Courts & 0.01° Vows · Solar',
-    date: '1990-06-26',
-    time: '21:32',
+    id: 'j2000-helio',
+    label: 'J2000 Solar Root',
+    sub: 'Jan 1, 2000 · Heliocentric',
+    date: '2000-01-01',
+    time: '12:00',
     perspective: 'heliocentric',
-    name: "ELURA'VETH · SOLAR ROOT",
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    name: 'J2000 SOLAR ROOT',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
+  },
+  {
+    id: 'j2026-epoch',
+    label: '2026 New Year Sky',
+    sub: 'Jan 1, 2026 · 00:00 UTC',
+    date: '2026-01-01',
+    time: '00:00',
+    perspective: 'geocentric',
+    name: 'EPOCH 2026 · UTC',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
   },
   {
     id: 'waterworks-now',
@@ -69,19 +82,6 @@ const PRESET_TOKENS = [
     latitude: 43.6479,
     longitude: -79.4001,
     timezone: 'America/Toronto',
-  },
-  {
-    id: 'j2000-ref',
-    label: 'J2000 Epoch',
-    sub: 'Jan 1, 2000 · 12:00',
-    date: '2000-01-01',
-    time: '12:00',
-    perspective: 'geocentric',
-    name: 'GREENWICH J2000',
-    city: 'Greenwich, United Kingdom',
-    latitude: 51.4769,
-    longitude: -0.0005,
-    timezone: 'Europe/London',
   },
 ]
 
@@ -295,6 +295,7 @@ export default function VendingKiosk() {
     setSelectedSeat,
     setActiveTab,
     isSynthesizingAi,
+    aiSynthesisEnabled,
     aiEnginePreference,
     setAiEnginePreference,
     aiSynthesisError,
@@ -302,10 +303,10 @@ export default function VendingKiosk() {
   } = useCodex()
 
   // Form state
-  const [seekerName, setSeekerName] = useState(birthParams.name || 'WANDERER #0172')
-  const [momentDate, setMomentDate] = useState(() => (birthParams.moment || '1990-05-20T00:56').slice(0, 10))
-  const [momentTime, setMomentTime] = useState(() => (birthParams.moment || '1990-05-20T00:56').slice(11, 16) || '00:56')
-  const [cityQuery, setCityQuery] = useState(birthParams.city || 'Toronto, Ontario, Canada')
+  const [seekerName, setSeekerName] = useState(birthParams.name || 'GREENWICH J2000')
+  const [momentDate, setMomentDate] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(0, 10))
+  const [momentTime, setMomentTime] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(11, 16) || '12:00')
+  const [cityQuery, setCityQuery] = useState(birthParams.city || 'Greenwich, United Kingdom')
   const [citySuggestions, setCitySuggestions] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [paperStockId, setPaperStockId] = useState('bone')
@@ -419,12 +420,12 @@ export default function VendingKiosk() {
     if (typeof window === 'undefined') return
     const params = new URLSearchParams(window.location.search)
     if (params.get('souvenir') !== '1') return
-    const qName = params.get('name') || 'WANDERER #0172'
-    const qMoment = params.get('moment') || '1990-05-20T00:56'
-    const qCity = params.get('city') || 'Toronto, Ontario, Canada'
-    const qLat = Number(params.get('lat') ?? 43.6479)
-    const qLon = Number(params.get('lon') ?? -79.4001)
-    const qTz = params.get('tz') || 'America/Toronto'
+    const qName = params.get('name') || 'GREENWICH J2000'
+    const qMoment = params.get('moment') || '2000-01-01T12:00'
+    const qCity = params.get('city') || 'Greenwich, United Kingdom'
+    const qLat = Number(params.get('lat') ?? 51.4769)
+    const qLon = Number(params.get('lon') ?? -0.0005)
+    const qTz = params.get('tz') || 'UTC'
     const qPersp = params.get('persp') === 'heliocentric' ? 'heliocentric' : 'geocentric'
 
     setSeekerName(qName)
@@ -1051,30 +1052,37 @@ export default function VendingKiosk() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select
                   value={aiEnginePreference}
+                  disabled={!aiSynthesisEnabled || isSynthesizingAi}
                   onChange={(e) => {
                     const nextEngine = e.target.value
                     setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine })
+                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
                   }}
-                  className="touch-target px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
+                  className="touch-target px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="auto">Auto · Gemini 3 Flash</option>
                   <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
-                  <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                  {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
+                    <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                  )}
                 </select>
 
                 <button
                   type="button"
-                  disabled={isSynthesizingAi}
+                  disabled={isSynthesizingAi || !aiSynthesisEnabled}
                   onClick={() => {
                     triggerReceiptFeed()
-                    triggerStage2Alchemy({ bypassCache: true })
+                    triggerStage2Alchemy({ bypassCache: true, manual: true })
                   }}
-                  className="touch-target px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                  title="Generate a brand-new set of improvised metaphors for this chart"
+                  className="touch-target px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={
+                    aiSynthesisEnabled
+                      ? 'Generate a brand-new set of improvised metaphors for this chart'
+                      : 'AI synthesis is disabled until configured for this deployment'
+                  }
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                  <span>{isSynthesizingAi ? 'Improvising…' : 'Re-Improvise Alchemy'}</span>
+                  <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
                 </button>
               </div>
 
