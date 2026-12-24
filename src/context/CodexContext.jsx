@@ -28,6 +28,8 @@ import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiac
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { formatFallbackSourceLabel, LIVE_HORIZONS_SOURCE } from '../ephemeris-fallback.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
+import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 
 const cleanText = value => value
   ?.replace(/\*+/g, '')
@@ -121,26 +123,32 @@ export function CodexProvider({ children }) {
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [ephemerisError, setEphemerisError] = useState(null)
   const [isOfflineFallback, setIsOfflineFallback] = useState(false)
-  const abortControllerRef = useRef(null)
+  const [abortController, setAbortController] = useState(null)
+  const [activeHistoricalId, setActiveHistoricalId] = useState(null)
+  const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
+  const activeControllerRef = useRef(null)
   const lastSkyRequestRef = useRef(null)
+  const lastPerspectiveRef = useRef(perspective)
+  const skySnapshotRef = useRef({ skyTimestamp, skyMode, birthParams: null })
 
-  // Birth chart parameters (Defaulting to Waterworks Toronto coordinates for kiosk readiness)
+  // Default chart parameters (Standard Greenwich J2000.0 astronomical reference epoch)
   const [birthParams, setBirthParams] = useState({
-    name: 'WANDERER #0172',
-    moment: '1990-05-20T00:56',
+    name: 'GREENWICH J2000',
+    moment: '2000-01-01T12:00',
     confidence: 'exact',
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
     placeResolved: {
-      name: 'Toronto',
-      displayName: 'Toronto, Ontario, Canada',
-      latitude: 43.6479,
-      longitude: -79.4001,
-      timezone: 'America/Toronto',
+      name: 'Greenwich',
+      displayName: 'Greenwich, United Kingdom',
+      latitude: 51.4769,
+      longitude: -0.0005,
+      timezone: 'UTC',
     },
   })
+  skySnapshotRef.current = { skyTimestamp, skyMode, birthParams }
 
   // Retained natal field for live-sky comparison
   const [natalField, setNatalField] = useState(null)
@@ -298,11 +306,17 @@ export function CodexProvider({ children }) {
     // Compute Companion Frame (Dual-Mirror: Earth Vessel <-> Solar Soul Root) in one pass
     const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
     const companionMajorBodies = isHelio ? MAJOR_BODIES : HELIOCENTRIC_MAJOR_BODIES
-    const companionSky = computeInstantSky({
-      glyphs,
-      instant: skyTimestamp || new Date().toISOString(),
-      perspective: companionPersp,
-    })
+    const companionSky = (
+      companionSkyOverride &&
+      companionSkyOverride.perspective === companionPersp &&
+      companionSkyOverride.timestamp === skyTimestamp
+    )
+      ? companionSkyOverride
+      : computeInstantSky({
+          glyphs,
+          instant: skyTimestamp || new Date().toISOString(),
+          perspective: companionPersp,
+        })
     const companionCourtsAll = planetaryCourts(
       glyphs,
       companionSky.glyphPlacements,
@@ -324,11 +338,11 @@ export function CodexProvider({ children }) {
 
     return {
       ...baseReading,
-      chartKey: `${skyTimestamp || ''}|${perspective}`,
+      chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
       sentence: deepSynthesis?.richFinalSentence || sentence,
       deepSynthesis,
     }
-  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp])
+  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride, ephemerisSource])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
@@ -344,9 +358,14 @@ export function CodexProvider({ children }) {
     return stage1ReadingData
   }, [stage1ReadingData, stage2Cache])
 
+  const latestChartKeyRef = useRef(null)
+  latestChartKeyRef.current = stage1ReadingData?.chartKey || null
+  const aiServiceUnavailableRef = useRef(false)
+
   // Stage-2 Live AI Alchemist trigger
-  const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return
+  const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
+    if (!stage1ReadingData?.deepSynthesis) return null
+    if (!manual && aiServiceUnavailableRef.current) return null
     const targetKey = stage1ReadingData.chartKey
     const engine = engineOverride || aiEnginePreference
 
@@ -375,32 +394,46 @@ export function CodexProvider({ children }) {
           bypassCache,
         }),
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => null)
       if (!res.ok || !data?.ok) {
-        throw new Error(data?.error || `HTTP ${res.status}`)
+        if (res.status === 404 || res.status === 503) {
+          aiServiceUnavailableRef.current = true
+        }
+        const message = data?.error || (
+          res.status === 404 || res.status === 503
+            ? 'AI synthesis is not configured for this deployment.'
+            : `AI synthesis unavailable (HTTP ${res.status}).`
+        )
+        throw new Error(message)
       }
+      aiServiceUnavailableRef.current = false
+      if (latestChartKeyRef.current !== targetKey) return null
       setStage2Cache({
         chartKey: targetKey,
         response: data,
       })
       return data
     } catch (err) {
-      setAiSynthesisError(err.message)
+      if (latestChartKeyRef.current === targetKey) {
+        setAiSynthesisError(err.message || 'AI synthesis unavailable.')
+      }
       return null
     } finally {
       setIsSynthesizingAi(false)
     }
   }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
-  // Automatically trigger Stage-2 AI Alchemist whenever a new Stage-1 chart settles
+  // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
     if (!aiSynthesisEnabled) return
+    if (isCalculating) return
+    if (aiServiceUnavailableRef.current) return
     if (!stage1ReadingData?.chartKey) return
     if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
     triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
 
-  // Calculation dispatcher
+  // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
     mode = 'birth',
     momentIso,
@@ -408,7 +441,7 @@ export function CodexProvider({ children }) {
     ianaTimezone = null,
     confidence = 'exact',
     persp = perspective,
-    engine = 'horizons', // 'horizons' | 'instant' anchor-only preview
+    engine = 'horizons', // 'horizons' (instant-first + exact refinement) | 'instant' (offline only)
   } = {}) => {
     lastSkyRequestRef.current = {
       mode,
@@ -419,14 +452,15 @@ export function CodexProvider({ children }) {
       persp,
       engine,
     }
-
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort()
+    // Record that this perspective change is already being handled by calculateSky
+    // so perspective-only instant-rehydration effects do not abort this request.
+    lastPerspectiveRef.current = persp
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort()
     }
     const controller = new AbortController()
-    abortControllerRef.current = controller
-    setIsCalculating(true)
-    setProgressMsg('Attuning to the celestial ephemeris…')
+    activeControllerRef.current = controller
+    setAbortController(controller)
 
     try {
       const isHelio = persp === 'heliocentric'
@@ -454,54 +488,6 @@ export function CodexProvider({ children }) {
       setSkyTimestamp(instant)
       setSkyMode(mode)
 
-      let glyphPlacements
-      let majors
-      let sourceLabel = 'Codex Instant Keplerian + JPL Epoch Anchors'
-      let usedFallback = false
-      let fallbackErrorMsg = null
-
-      if (engine === 'horizons') {
-        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-        try {
-          const result = await fetchEphemerisInBatches({
-            timestamp: instant,
-            bodies,
-            center: persp,
-            signal: controller.signal,
-            onProgress: ({ completed, total }) => {
-              setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
-            },
-          })
-          glyphPlacements = placementsBySeat(result.placements, glyphs)
-          majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
-            const meta = majorBodies.find(b => b.command === p.command)
-            return { ...p, symbol: meta?.symbol || '✦' }
-          })
-          sourceLabel = LIVE_HORIZONS_SOURCE
-        } catch (horizonsErr) {
-          if (horizonsErr?.name === 'AbortError') {
-            throw horizonsErr
-          }
-          console.error('Ephemeris error, falling back to offline anchors:', horizonsErr)
-          const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
-          glyphPlacements = instantResult.glyphPlacements
-          majors = instantResult.majorPlacements
-          sourceLabel = formatFallbackSourceLabel(glyphPlacements)
-          usedFallback = true
-          fallbackErrorMsg = horizonsErr?.message || 'Unable to reach NASA/JPL Horizons.'
-        }
-      } else {
-        const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
-        glyphPlacements = instantResult.glyphPlacements
-        majors = instantResult.majorPlacements
-        sourceLabel = instantResult.source
-      }
-
-      setSkyPlacements(glyphPlacements)
-      setMajorPlacements(majors)
-      setEphemerisSource(sourceLabel)
-
       // Compute angles and houses for geocentric charts with coordinates
       const targetCoords = coords || (birthParams.latitude !== '' && birthParams.longitude !== ''
         ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
@@ -527,13 +513,109 @@ export function CodexProvider({ children }) {
         setHouses(null)
       }
 
-      if (mode === 'birth') {
-        setNatalField({
-          instant,
-          placements: glyphPlacements,
-          planets: majors,
-          angles: computedAngles,
+      const commitPlacements = (glyphPlacements, majors, sourceLabel) => {
+        setSkyPlacements(glyphPlacements)
+        setMajorPlacements(majors)
+        setEphemerisSource(sourceLabel)
+        if (mode === 'birth') {
+          setNatalField({
+            instant,
+            placements: glyphPlacements,
+            planets: majors,
+            angles: computedAngles,
+          })
+        }
+      }
+
+      const archivedHistorical = mode === 'birth' ? findHistoricalByTimestamp(instant) : null
+      const archivedResolved = archivedHistorical
+        ? resolveHistoricalSky(archivedHistorical.id, glyphs, persp)
+        : null
+
+      if (archivedResolved) {
+        setActiveHistoricalId(archivedHistorical.id)
+        setCompanionSkyOverride({
+          timestamp: instant,
+          perspective: archivedResolved.companionPerspective,
+          glyphPlacements: archivedResolved.companionGlyphPlacements,
+          majorPlacements: archivedResolved.companionMajorPlacements,
         })
+        commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null
+          setAbortController(null)
+          setProgressMsg('')
+          setIsCalculating(false)
+        }
+        return
+      }
+
+      setActiveHistoricalId(null)
+      setCompanionSkyOverride(null)
+
+      // Step 1: Commit <1ms offline Keplerian / exact standard-epoch anchor placements immediately
+      const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
+      commitPlacements(instantResult.glyphPlacements, instantResult.majorPlacements, instantResult.source)
+
+      // Exact J2000/J2026 Horizons anchors (within 1s of the true anchor epoch) or instant-only mode need zero network calls
+      const epochMs = instantDate.getTime()
+      const isExactStandardEpoch = (
+        Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
+        || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
+      )
+      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      if (engine !== 'horizons' || isExactAnchor) {
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null
+          setAbortController(null)
+          setProgressMsg('')
+          setIsCalculating(false)
+        }
+        return
+      }
+
+      // Step 2: Refine off-anchor charts with live NASA/JPL Horizons in the background.
+      // If /api/ephemeris is unreachable, throttled, or offline, keep the offline fallback sky
+      // and surface non-blocking status with a Retry control.
+      setIsCalculating(true)
+      setProgressMsg('Refining with NASA/JPL Horizons…')
+      let usedFallback = false
+      let fallbackErrorMsg = null
+      try {
+        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
+        const result = await fetchEphemerisInBatches({
+          timestamp: instant,
+          bodies,
+          center: persp,
+          signal: controller.signal,
+          onProgress: ({ completed, total }) => {
+            if (activeControllerRef.current === controller) {
+              setProgressMsg(`Refining with JPL Horizons (${completed}/${total})…`)
+            }
+          },
+        })
+        if (activeControllerRef.current !== controller) return
+        const refinedGlyphs = placementsBySeat(result.placements, glyphs)
+        const refinedMajors = result.placements
+          .filter(p => majorBodies.some(b => b.command === p.command))
+          .map(p => {
+            const meta = majorBodies.find(b => b.command === p.command)
+            return { ...p, symbol: meta?.symbol || '✦' }
+          })
+        commitPlacements(refinedGlyphs, refinedMajors, LIVE_HORIZONS_SOURCE)
+      } catch (horizonsErr) {
+        if (horizonsErr?.name === 'AbortError') throw horizonsErr
+        console.error('Ephemeris error, falling back to offline anchors:', horizonsErr)
+        const fallbackResult = computeInstantSky({ glyphs, instant, perspective: persp })
+        const fallbackSource = formatFallbackSourceLabel(fallbackResult.glyphPlacements, fallbackResult.source)
+        commitPlacements(fallbackResult.glyphPlacements, fallbackResult.majorPlacements, fallbackSource)
+        usedFallback = true
+        fallbackErrorMsg = horizonsErr?.message || 'Unable to reach NASA/JPL Horizons.'
       }
 
       if (usedFallback) {
@@ -546,28 +628,28 @@ export function CodexProvider({ children }) {
         setProgressMsg('')
       }
 
-      if (abortControllerRef.current === controller) {
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null
+        setAbortController(null)
         setIsCalculating(false)
       }
     } catch (err) {
+      if (activeControllerRef.current !== controller) return
+      activeControllerRef.current = null
+      setAbortController(null)
       if (err?.name === 'AbortError') {
-        if (abortControllerRef.current === controller) {
-          setProgressMsg('Calculation paused.')
-          setIsCalculating(false)
-        }
+        setProgressMsg('Calculation paused.')
+        setIsCalculating(false)
       } else {
         console.error('Ephemeris error:', err)
         const errorMessage = err?.message || 'Check connection.'
         setEphemerisError(errorMessage)
         setIsOfflineFallback(false)
         setProgressMsg(`Ephemeris error: ${errorMessage}`)
-        if (abortControllerRef.current === controller) {
-          setIsCalculating(false)
-        }
+        setIsCalculating(false)
       }
     }
   }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
-
   const retryCalculateSky = useCallback(() => {
     const lastRequest = lastSkyRequestRef.current
     if (lastRequest) {
@@ -586,22 +668,168 @@ export function CodexProvider({ children }) {
     })
   }, [calculateSky, skyMode, birthParams.moment, birthParams.timezone, birthParams.latitude, birthParams.longitude, birthParams.confidence, skyTimestamp, perspective])
 
-  // Auto-calculate initial natal chart on mount
+  const hydrateHistoricalSky = useCallback((id, targetPersp, { updateBirthForm = false } = {}) => {
+    const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
+    if (!resolved) return false
+
+    const subject = resolved.subject
+    const isHelio = targetPersp === 'heliocentric'
+
+    setSkyMode('birth')
+    setSkyTimestamp(subject.timestamp)
+    setSkyPlacements(resolved.glyphPlacements)
+    setMajorPlacements(resolved.majorPlacements)
+    setCompanionSkyOverride({
+      timestamp: subject.timestamp,
+      perspective: resolved.companionPerspective,
+      glyphPlacements: resolved.companionGlyphPlacements,
+      majorPlacements: resolved.companionMajorPlacements,
+    })
+    setEphemerisSource(resolved.source)
+
+    if (updateBirthForm) {
+      setBirthParams({
+        name: subject.name,
+        moment: subject.timestamp.slice(0, 16),
+        confidence: subject.angleConfidence || 'exact',
+        city: subject.birthPlace,
+        latitude: subject.latitude,
+        longitude: subject.longitude,
+        timezone: 'UTC',
+        placeResolved: {
+          name: subject.birthPlace,
+          displayName: subject.birthPlace,
+          latitude: subject.latitude,
+          longitude: subject.longitude,
+          timezone: 'UTC',
+        },
+      })
+    }
+
+    let computedAngles = null
+    if (!isHelio && Number.isFinite(subject.latitude) && Number.isFinite(subject.longitude) && subject.angleConfidence !== 'unknown') {
+      computedAngles = chartAngles(new Date(subject.timestamp), subject.latitude, subject.longitude)
+      setChartAnglesState(computedAngles)
+      setAngleConfidence(subject.angleConfidence || 'exact')
+      setHouses(computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null)
+    } else {
+      setChartAnglesState(null)
+      setAngleConfidence(null)
+      setHouses(null)
+    }
+
+    setNatalField({
+      instant: subject.timestamp,
+      placements: resolved.glyphPlacements,
+      planets: resolved.majorPlacements,
+      angles: computedAngles,
+    })
+    return true
+  }, [glyphs])
+
+  // Load any of the 20 verified historical figures in 0ms with zero network calls
+  const loadHistoricalChart = useCallback((id, perspOverride = null) => {
+    const targetPersp = perspOverride || perspective
+    lastPerspectiveRef.current = targetPersp
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort()
+      activeControllerRef.current = null
+    }
+    setAbortController(null)
+    setIsCalculating(false)
+    setProgressMsg('')
+    setEphemerisError(null)
+    setIsOfflineFallback(false)
+    setStage2Cache(null)
+
+    const ok = hydrateHistoricalSky(id, targetPersp, { updateBirthForm: true })
+    if (!ok) return false
+
+    setActiveHistoricalId(id)
+    if (perspOverride && perspOverride !== perspective) {
+      setPerspective(perspOverride)
+    }
+    return true
+  }, [perspective, hydrateHistoricalSky])
+
+  // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame on a historical figure
+  // Deliberately depends only on historical ID & perspective so switching skyMode ('live') is preserved.
+  useEffect(() => {
+    if (!activeHistoricalId) return
+    lastPerspectiveRef.current = perspective
+    hydrateHistoricalSky(activeHistoricalId, perspective, { updateBirthForm: false })
+  }, [activeHistoricalId, perspective, hydrateHistoricalSky])
+
+  // Instant 0ms Geo <-> Helio re-hydration for custom charts when a control calls only setPerspective()
+  // (e.g. CastingForm). Callers that dispatch calculateSky() in the same event already sync
+  // lastPerspectiveRef.current = persp so newly dispatched Horizons requests are never aborted.
+  useEffect(() => {
+    if (activeHistoricalId) return
+    if (lastPerspectiveRef.current === perspective) return
+    lastPerspectiveRef.current = perspective
+
+    const { skyTimestamp: currentTimestamp, skyMode: currentMode, birthParams: currentBirth } = skySnapshotRef.current
+    if (!currentTimestamp) return
+
+    if (activeControllerRef.current) {
+      activeControllerRef.current.abort()
+      activeControllerRef.current = null
+    }
+    setAbortController(null)
+    setIsCalculating(false)
+    setProgressMsg('')
+
+    const instantResult = computeInstantSky({ glyphs, instant: currentTimestamp, perspective })
+    setSkyPlacements(instantResult.glyphPlacements)
+    setMajorPlacements(instantResult.majorPlacements)
+    setEphemerisSource(instantResult.source)
+
+    const isHelio = perspective === 'heliocentric'
+    const lat = Number(currentBirth?.latitude)
+    const lon = Number(currentBirth?.longitude)
+    let computedAngles = null
+    if (!isHelio && currentBirth?.latitude !== '' && currentBirth?.longitude !== '' && Number.isFinite(lat) && Number.isFinite(lon) && currentBirth?.confidence !== 'unknown') {
+      computedAngles = chartAngles(new Date(currentTimestamp), lat, lon)
+      setChartAnglesState(computedAngles)
+      setAngleConfidence(currentBirth.confidence || 'exact')
+      setHouses(computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null)
+    } else {
+      setChartAnglesState(null)
+      setAngleConfidence(null)
+      setHouses(null)
+    }
+
+    if (currentMode === 'birth') {
+      setNatalField({
+        instant: currentTimestamp,
+        placements: instantResult.glyphPlacements,
+        planets: instantResult.majorPlacements,
+        angles: computedAngles,
+      })
+    }
+  }, [perspective, activeHistoricalId, glyphs])
+
+  // Auto-calculate initial reference chart on mount (Standard Greenwich J2000.0 epoch)
   useEffect(() => {
     calculateSky({
       mode: 'birth',
-      momentIso: '1990-05-20T00:56',
-      ianaTimezone: 'America/Toronto',
-      coords: { latitude: 43.6479, longitude: -79.4001 },
+      momentIso: '2000-01-01T12:00',
+      ianaTimezone: 'UTC',
+      coords: { latitude: 51.4769, longitude: -0.0005 },
       confidence: 'exact',
       persp: 'geocentric',
-      engine: 'horizons',
+      engine: 'instant',
     })
   }, [])
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
   }, [glyphByNumber, selectedSeat, glyphs])
+
+  const activeHistoricalSubject = useMemo(() => {
+    if (!activeHistoricalId) return null
+    return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
+  }, [activeHistoricalId])
 
   const value = {
     glyphs,
@@ -644,6 +872,10 @@ export function CodexProvider({ children }) {
     readingData,
     calculateSky,
     retryCalculateSky,
+    historicalCohort: ALL_HISTORICAL_COHORTS,
+    activeHistoricalId,
+    activeHistoricalSubject,
+    loadHistoricalChart,
     isSynthesizingAi,
     aiEnginePreference,
     setAiEnginePreference,

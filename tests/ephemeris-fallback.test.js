@@ -19,7 +19,7 @@ test('resolveSkyEphemeris uses live Horizons when healthy without invoking offli
   const res = await resolveSkyEphemeris({
     engine: 'horizons',
     glyphs,
-    instant: '1990-05-20T04:56:00.000Z',
+    instant: '2000-01-01T12:00:00.000Z',
     persp: 'geocentric',
     fetchHorizons: async ({ bodies }) => {
       fetchCount += 1
@@ -47,11 +47,11 @@ test('resolveSkyEphemeris uses live Horizons when healthy without invoking offli
   assert.equal(res.majorPlacements.length, 10)
 })
 
-test('resolveSkyEphemeris falls back to bundled 1990-05-20T04:56Z JPL anchors on Horizons failure', async () => {
+test('resolveSkyEphemeris falls back to bundled J2000 JPL anchors on Horizons failure', async () => {
   const res = await resolveSkyEphemeris({
     engine: 'horizons',
     glyphs,
-    instant: '1990-05-20T04:56:00.000Z',
+    instant: '2000-01-01T12:00:00.000Z',
     persp: 'geocentric',
     fetchHorizons: async () => {
       throw new Error('HTTP 503: Horizons unreachable')
@@ -61,7 +61,7 @@ test('resolveSkyEphemeris falls back to bundled 1990-05-20T04:56Z JPL anchors on
 
   const expectedInstant = computeInstantSky({
     glyphs,
-    instant: '1990-05-20T04:56:00.000Z',
+    instant: '2000-01-01T12:00:00.000Z',
     perspective: 'geocentric',
   })
   assert.equal(res.isOfflineFallback, true)
@@ -73,8 +73,8 @@ test('resolveSkyEphemeris falls back to bundled 1990-05-20T04:56Z JPL anchors on
   assert.match(res.sourceLabel, new RegExp(String(res.glyphPlacements.size)))
 })
 
-test('resolveSkyEphemeris falls back to Keplerian major planets only on unanchored epochs without inventing minor bodies', async () => {
-  const res = await resolveSkyEphemeris({
+test('resolveSkyEphemeris falls back to offline multi-epoch Keplerian on off-anchor dates and preserves major-planets-only fallback when unanchored', async () => {
+  const offAnchor = await resolveSkyEphemeris({
     engine: 'horizons',
     glyphs,
     instant: '2024-03-15T12:00:00.000Z',
@@ -85,11 +85,32 @@ test('resolveSkyEphemeris falls back to Keplerian major planets only on unanchor
     computeInstant: computeInstantSky,
   })
 
-  assert.equal(res.isOfflineFallback, true)
-  assert.equal(res.ephemerisError, 'Network offline')
-  assert.equal(res.glyphPlacements.size, 0)
-  assert.equal(res.majorPlacements.length, 10)
-  assert.match(res.sourceLabel, /Keplerian Major Planets Only/i)
+  assert.equal(offAnchor.isOfflineFallback, true)
+  assert.equal(offAnchor.ephemerisError, 'Network offline')
+  assert.equal(offAnchor.glyphPlacements.size, 105)
+  assert.equal(offAnchor.majorPlacements.length, 10)
+  assert.match(offAnchor.sourceLabel, /Offline Multi-Epoch Keplerian/i)
+
+  const unanchored = await resolveSkyEphemeris({
+    engine: 'horizons',
+    glyphs,
+    instant: '2024-03-15T12:00:00.000Z',
+    persp: 'geocentric',
+    fetchHorizons: async () => {
+      throw new Error('Network offline')
+    },
+    computeInstant: () => ({
+      glyphPlacements: new Map(),
+      majorPlacements: offAnchor.majorPlacements,
+      source: 'Offline Keplerian Major Planets Only',
+    }),
+  })
+
+  assert.equal(unanchored.isOfflineFallback, true)
+  assert.equal(unanchored.ephemerisError, 'Network offline')
+  assert.equal(unanchored.glyphPlacements.size, 0)
+  assert.equal(unanchored.majorPlacements.length, 10)
+  assert.match(unanchored.sourceLabel, /Keplerian Major Planets Only/i)
 })
 
 test('resolveSkyEphemeris does not trigger fallback on AbortError', async () => {
@@ -102,7 +123,7 @@ test('resolveSkyEphemeris does not trigger fallback on AbortError', async () => 
       resolveSkyEphemeris({
         engine: 'horizons',
         glyphs,
-        instant: '1990-05-20T04:56:00.000Z',
+        instant: '2000-01-01T12:00:00.000Z',
         persp: 'geocentric',
         fetchHorizons: async () => {
           throw abortErr

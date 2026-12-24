@@ -6,12 +6,15 @@ export const LIVE_HORIZONS_SOURCE = 'NASA/JPL Horizons Ephemeris'
 
 /**
  * Formats an accurate ephemeris source label when offline fallback is active,
- * distinguishing between matched cached JPL epoch anchors and Keplerian-only
- * major planet positions.
+ * distinguishing between matched cached JPL epoch anchors, multi-epoch
+ * Keplerian propagation, and Keplerian-only major planet positions.
  */
-export function formatFallbackSourceLabel(glyphPlacements) {
+export function formatFallbackSourceLabel(glyphPlacements, instantSource = '') {
   const anchoredCount = glyphPlacements?.size || 0
   if (anchoredCount > 0) {
+    if (instantSource && /keplerian/i.test(instantSource)) {
+      return `Offline Multi-Epoch Keplerian (${anchoredCount} bodies + major planets)`
+    }
     return `Offline JPL Epoch Anchors (${anchoredCount} anchored bodies + major planets)`
   }
   return 'Offline Keplerian Major Planets Only (unanchored epoch)'
@@ -68,7 +71,7 @@ export async function resolveSkyEphemeris({
       return {
         glyphPlacements: fallback.glyphPlacements,
         majorPlacements: fallback.majorPlacements,
-        sourceLabel: formatFallbackSourceLabel(fallback.glyphPlacements),
+        sourceLabel: formatFallbackSourceLabel(fallback.glyphPlacements, fallback.source),
         isOfflineFallback: true,
         ephemerisError: errorMessage,
       }
