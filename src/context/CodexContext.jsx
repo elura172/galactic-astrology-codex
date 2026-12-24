@@ -124,21 +124,21 @@ export function CodexProvider({ children }) {
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
 
-  // Birth chart parameters (Defaulting to Waterworks Toronto coordinates for kiosk readiness)
+  // Default chart parameters (Standard Greenwich J2000.0 astronomical reference epoch)
   const [birthParams, setBirthParams] = useState({
-    name: 'WANDERER #0172',
-    moment: '1990-05-20T00:56',
+    name: 'GREENWICH J2000',
+    moment: '2000-01-01T12:00',
     confidence: 'exact',
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
     placeResolved: {
-      name: 'Toronto',
-      displayName: 'Toronto, Ontario, Canada',
-      latitude: 43.6479,
-      longitude: -79.4001,
-      timezone: 'America/Toronto',
+      name: 'Greenwich',
+      displayName: 'Greenwich, United Kingdom',
+      latitude: 51.4769,
+      longitude: -0.0005,
+      timezone: 'UTC',
     },
   })
 
@@ -637,16 +637,16 @@ export function CodexProvider({ children }) {
     hydrateHistoricalSky(activeHistoricalId, perspective, { updateBirthForm: false })
   }, [activeHistoricalId, perspective, hydrateHistoricalSky])
 
-  // Auto-calculate initial natal chart on mount
+  // Auto-calculate initial reference chart on mount (Standard Greenwich J2000.0 epoch)
   useEffect(() => {
     calculateSky({
       mode: 'birth',
-      momentIso: '1990-05-20T00:56',
-      ianaTimezone: 'America/Toronto',
-      coords: { latitude: 43.6479, longitude: -79.4001 },
+      momentIso: '2000-01-01T12:00',
+      ianaTimezone: 'UTC',
+      coords: { latitude: 51.4769, longitude: -0.0005 },
       confidence: 'exact',
       persp: 'geocentric',
-      engine: 'horizons',
+      engine: 'instant',
     })
   }, [])
 
