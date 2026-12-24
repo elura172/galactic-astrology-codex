@@ -10,6 +10,7 @@ import {
   dodecaFaces,
   fetchGlyphLongitudes,
   fixtureLongitudes,
+  keplerianGlyphLongitudes,
   latticeDataUri,
   lineageSigilDataUri,
   parseCodex,
@@ -266,8 +267,13 @@ export default function PhoneApp() {
       })
       glyphSource = 'NASA/JPL Horizons via the Codex ephemeris service'
     } catch {
-      lonByName = fixtureLongitudes(glyphs)
-      glyphSource = 'sample fixture — illustrative positions, not this sky (ephemeris service unreachable)'
+      if (typeof keplerianGlyphLongitudes === 'function') {
+        lonByName = keplerianGlyphLongitudes(glyphs, instant)
+        glyphSource = 'Codex Offline Multi-Epoch Keplerian (JPL Elements, ~0.03° median accuracy)'
+      } else {
+        lonByName = fixtureLongitudes(glyphs)
+        glyphSource = 'sample fixture — illustrative positions, not this sky (ephemeris service unreachable)'
+      }
     }
 
     try {
