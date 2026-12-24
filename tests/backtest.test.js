@@ -290,7 +290,7 @@ test('historical-skies archive resolves all 20 figures with exact geo/helio + co
     assert.equal(helio.companionMajorPlacements.length, 10)
   }
 
-  assert.equal(findHistoricalByTimestamp('1990-05-20T04:56:00.000Z'), null)
+  assert.equal(findHistoricalByTimestamp('2000-01-01T12:00:00.000Z'), null)
   assert.equal(resolveHistoricalSky('nonexistent', glyphs, 'geocentric'), null)
 
   // End-to-end smoke check 1: Van Gogh Geo surfaces #1 Sun court with Sophia + Chopin Cazimi

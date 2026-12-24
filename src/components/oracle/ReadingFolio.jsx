@@ -124,7 +124,7 @@ export default function ReadingFolio() {
           <button
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
-            onClick={() => triggerStage2Alchemy({ bypassCache: true })}
+            onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
             className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 border border-[#1c1b18] bg-[#1c1b18] text-[#faf8f2] text-[11px] font-mono uppercase tracking-[0.08em] hover:bg-[#2d2b26] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
