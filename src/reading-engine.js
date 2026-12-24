@@ -29,6 +29,7 @@ export function computeStage1Reading({
   perspective,
   skyTimestamp,
   companionSkyOverride = null,
+  ephemerisSource = '',
 }) {
   if (!skyPlacements?.size || !majorPlacements?.length) return null
 
@@ -206,7 +207,7 @@ export function computeStage1Reading({
 
   return {
     ...baseReading,
-    chartKey: `${skyTimestamp || ''}|${perspective}`,
+    chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
     sentence: deepSynthesis?.richFinalSentence || sentence,
     deepSynthesis,
   }
