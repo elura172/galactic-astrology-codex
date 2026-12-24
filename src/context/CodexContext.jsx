@@ -13,6 +13,8 @@ import {
   zonedDateTime,
 } from '../chart.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies } from '../sky.js'
+import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
+import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 
 const READING_TABS = new Set(['reading', 'vending', 'walk'])
 
@@ -60,22 +62,24 @@ export function CodexProvider({ children }) {
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [abortController, setAbortController] = useState(null)
+  const [activeHistoricalId, setActiveHistoricalId] = useState(null)
+  const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
 
-  // Birth chart parameters (Defaulting to Waterworks Toronto coordinates for kiosk readiness)
+  // Default chart parameters (Standard Greenwich J2000.0 astronomical reference epoch)
   const [birthParams, setBirthParams] = useState({
-    name: 'WANDERER #0172',
-    moment: '1990-05-20T00:56',
+    name: 'GREENWICH J2000',
+    moment: '2000-01-01T12:00',
     confidence: 'exact',
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
     placeResolved: {
-      name: 'Toronto',
-      displayName: 'Toronto, Ontario, Canada',
-      latitude: 43.6479,
-      longitude: -79.4001,
-      timezone: 'America/Toronto',
+      name: 'Greenwich',
+      displayName: 'Greenwich, United Kingdom',
+      latitude: 51.4769,
+      longitude: -0.0005,
+      timezone: 'UTC',
     },
   })
 
@@ -135,8 +139,9 @@ export function CodexProvider({ children }) {
       angleConfidence,
       perspective,
       skyTimestamp,
+      companionSkyOverride,
     })
-  }, [readingEngine, isReadingTab, glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp])
+  }, [readingEngine, isReadingTab, glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
@@ -168,6 +173,7 @@ export function CodexProvider({ children }) {
         angleConfidence,
         perspective,
         skyTimestamp,
+        companionSkyOverride,
       })
     }
     if (!resolvedStage1?.deepSynthesis) return
@@ -224,6 +230,7 @@ export function CodexProvider({ children }) {
     chartAnglesState,
     angleConfidence,
     skyTimestamp,
+    companionSkyOverride,
     aiEnginePreference,
     perspective,
     skyMode,
@@ -286,33 +293,54 @@ export function CodexProvider({ children }) {
       let majors
       let sourceLabel = 'Codex Instant Keplerian + JPL Epoch Anchors'
 
-      if (engine === 'horizons') {
-        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-        const result = await fetchEphemerisInBatches({
+      const archivedHistorical = mode === 'birth' ? findHistoricalByTimestamp(instant) : null
+      const archivedResolved = archivedHistorical
+        ? resolveHistoricalSky(archivedHistorical.id, glyphs, persp)
+        : null
+
+      if (archivedResolved) {
+        glyphPlacements = archivedResolved.glyphPlacements
+        majors = archivedResolved.majorPlacements
+        sourceLabel = archivedResolved.source
+        setActiveHistoricalId(archivedHistorical.id)
+        setCompanionSkyOverride({
           timestamp: instant,
-          bodies,
-          center: persp,
-          signal: controller.signal,
-          onProgress: ({ completed, total }) => {
-            setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
-          },
+          perspective: archivedResolved.companionPerspective,
+          glyphPlacements: archivedResolved.companionGlyphPlacements,
+          majorPlacements: archivedResolved.companionMajorPlacements,
         })
-        glyphPlacements = placementsBySeat(result.placements, glyphs)
-        majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
-          const meta = majorBodies.find(b => b.command === p.command)
-          return { ...p, symbol: meta?.symbol || '✦' }
-        })
-        sourceLabel = 'NASA/JPL Horizons Ephemeris'
       } else {
-        const { computeInstantSky } = await import('../instant-ephemeris.js')
-        if (controller.signal.aborted) {
-          throw new DOMException('Aborted', 'AbortError')
+        setActiveHistoricalId(null)
+        setCompanionSkyOverride(null)
+
+        if (engine === 'horizons') {
+          const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+          const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
+          const result = await fetchEphemerisInBatches({
+            timestamp: instant,
+            bodies,
+            center: persp,
+            signal: controller.signal,
+            onProgress: ({ completed, total }) => {
+              setProgressMsg(`Receiving JPL Horizons (${completed}/${total})…`)
+            },
+          })
+          glyphPlacements = placementsBySeat(result.placements, glyphs)
+          majors = result.placements.filter(p => majorBodies.some(b => b.command === p.command)).map(p => {
+            const meta = majorBodies.find(b => b.command === p.command)
+            return { ...p, symbol: meta?.symbol || '✦' }
+          })
+          sourceLabel = 'NASA/JPL Horizons Ephemeris'
+        } else {
+          const { computeInstantSky } = await import('../instant-ephemeris.js')
+          if (controller.signal.aborted) {
+            throw new DOMException('Aborted', 'AbortError')
+          }
+          const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
+          glyphPlacements = instantResult.glyphPlacements
+          majors = instantResult.majorPlacements
+          sourceLabel = instantResult.source
         }
-        const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
-        glyphPlacements = instantResult.glyphPlacements
-        majors = instantResult.majorPlacements
-        sourceLabel = instantResult.source
       }
 
       setSkyPlacements(glyphPlacements)
@@ -366,22 +394,113 @@ export function CodexProvider({ children }) {
     }
   }, [glyphs, perspective, abortController, birthParams.latitude, birthParams.longitude])
 
-  // Auto-calculate initial natal chart on mount
+  const hydrateHistoricalSky = useCallback((id, targetPersp, { updateBirthForm = false } = {}) => {
+    const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
+    if (!resolved) return false
+
+    const subject = resolved.subject
+    const isHelio = targetPersp === 'heliocentric'
+
+    setSkyMode('birth')
+    setSkyTimestamp(subject.timestamp)
+    setSkyPlacements(resolved.glyphPlacements)
+    setMajorPlacements(resolved.majorPlacements)
+    setCompanionSkyOverride({
+      timestamp: subject.timestamp,
+      perspective: resolved.companionPerspective,
+      glyphPlacements: resolved.companionGlyphPlacements,
+      majorPlacements: resolved.companionMajorPlacements,
+    })
+    setEphemerisSource(resolved.source)
+
+    if (updateBirthForm) {
+      setBirthParams({
+        name: subject.name,
+        moment: subject.timestamp.slice(0, 16),
+        confidence: subject.angleConfidence || 'exact',
+        city: subject.birthPlace,
+        latitude: subject.latitude,
+        longitude: subject.longitude,
+        timezone: 'UTC',
+        placeResolved: {
+          name: subject.birthPlace,
+          displayName: subject.birthPlace,
+          latitude: subject.latitude,
+          longitude: subject.longitude,
+          timezone: 'UTC',
+        },
+      })
+    }
+
+    let computedAngles = null
+    if (!isHelio && Number.isFinite(subject.latitude) && Number.isFinite(subject.longitude) && subject.angleConfidence !== 'unknown') {
+      computedAngles = chartAngles(new Date(subject.timestamp), subject.latitude, subject.longitude)
+      setChartAnglesState(computedAngles)
+      setAngleConfidence(subject.angleConfidence || 'exact')
+      setHouses(computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null)
+    } else {
+      setChartAnglesState(null)
+      setAngleConfidence(null)
+      setHouses(null)
+    }
+
+    setNatalField({
+      instant: subject.timestamp,
+      placements: resolved.glyphPlacements,
+      planets: resolved.majorPlacements,
+      angles: computedAngles,
+    })
+    return true
+  }, [glyphs])
+
+  // Load any of the 10 verified historical figures in 0ms with zero network calls
+  const loadHistoricalChart = useCallback((id, perspOverride = null) => {
+    const targetPersp = perspOverride || perspective
+    setAbortController(prev => {
+      if (prev) prev.abort()
+      return null
+    })
+    setIsCalculating(false)
+    setProgressMsg('')
+    setStage2Cache(null)
+
+    const ok = hydrateHistoricalSky(id, targetPersp, { updateBirthForm: true })
+    if (!ok) return false
+
+    setActiveHistoricalId(id)
+    if (perspOverride && perspOverride !== perspective) {
+      setPerspective(perspOverride)
+    }
+    return true
+  }, [perspective, hydrateHistoricalSky])
+
+  // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame on a historical figure
+  useEffect(() => {
+    if (!activeHistoricalId) return
+    hydrateHistoricalSky(activeHistoricalId, perspective, { updateBirthForm: false })
+  }, [activeHistoricalId, perspective, hydrateHistoricalSky])
+
+  // Auto-calculate initial reference chart on mount (Standard Greenwich J2000.0 epoch)
   useEffect(() => {
     calculateSky({
       mode: 'birth',
-      momentIso: '1990-05-20T00:56',
-      ianaTimezone: 'America/Toronto',
-      coords: { latitude: 43.6479, longitude: -79.4001 },
+      momentIso: '2000-01-01T12:00',
+      ianaTimezone: 'UTC',
+      coords: { latitude: 51.4769, longitude: -0.0005 },
       confidence: 'exact',
       persp: 'geocentric',
-      engine: 'horizons',
+      engine: 'instant',
     })
   }, [])
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
   }, [glyphByNumber, selectedSeat, glyphs])
+
+  const activeHistoricalSubject = useMemo(() => {
+    if (!activeHistoricalId) return null
+    return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
+  }, [activeHistoricalId])
 
   const value = {
     glyphs,
@@ -421,6 +540,10 @@ export function CodexProvider({ children }) {
     natalField,
     readingData,
     calculateSky,
+    historicalCohort: ALL_HISTORICAL_COHORTS,
+    activeHistoricalId,
+    activeHistoricalSubject,
+    loadHistoricalChart,
     isSynthesizingAi,
     aiEnginePreference,
     setAiEnginePreference,
