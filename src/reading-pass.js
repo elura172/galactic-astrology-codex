@@ -375,7 +375,8 @@ export function computeReadingPass({
     orb: contact.orb,
     tier: contact.tier,
   }))
-  const activationTransmission = composeActivationTransmission(activationSet)
+  const natalCourtSeats = new Set(courts.flatMap(court => court.contacts.map(contact => contact.glyph.number)))
+  const activationTransmission = composeActivationTransmission(activationSet, 3, { natalCourtSeats })
 
   // Decagonal Lineage Nodes — evaluated consistently in both geocentric and heliocentric frames.
   const nodeResults = decagonalNodeContacts(glyphs, seated, normalizedMajors, DECAGONAL_NODES)
