@@ -213,7 +213,7 @@ test('retries HTTP 429 and 5xx with exponential backoff before succeeding', asyn
   }
 })
 
-test('fails immediately on non-retryable 4xx and returns 400 after exhausting 5xx retries', async () => {
+test('fails immediately on non-retryable 4xx and returns 502 after exhausting 5xx retries', async () => {
   const realFetch = globalThis.fetch
   const realSetTimeout = globalThis.setTimeout
   const delays = []
@@ -239,7 +239,7 @@ test('fails immediately on non-retryable 4xx and returns 400 after exhausting 5x
       },
     }, notFoundRes)
 
-    assert.equal(notFoundRes.statusCode, 400)
+    assert.equal(notFoundRes.statusCode, 502)
     assert.equal(notFoundRes.headers.get('cache-control'), 'no-store')
     assert.equal(calls, 1)
     assert.deepEqual(delays, [])
@@ -260,7 +260,7 @@ test('fails immediately on non-retryable 4xx and returns 400 after exhausting 5x
       },
     }, unavailableRes)
 
-    assert.equal(unavailableRes.statusCode, 400)
+    assert.equal(unavailableRes.statusCode, 502)
     assert.equal(unavailableRes.headers.get('cache-control'), 'no-store')
     assert.equal(calls, 3)
     assert.deepEqual(delays, [500, 1000])

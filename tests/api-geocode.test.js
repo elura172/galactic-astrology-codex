@@ -29,7 +29,7 @@ test('rejects non-GET requests with 405', async () => {
   await handler({ method: 'POST', query: { q: 'Kyoto' }, headers: {} }, res)
   assert.equal(res.statusCode, 405)
   assert.deepEqual(res.body, { error: 'Method not allowed.' })
-  assert.equal(res.headers.get('cache-control'), 'public, s-maxage=3600, stale-while-revalidate=86400')
+  assert.equal(res.headers.get('cache-control'), 'no-store')
 })
 
 test('returns empty results without calling upstream for queries shorter than 2 characters', async () => {
