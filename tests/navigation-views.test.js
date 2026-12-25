@@ -12,12 +12,13 @@ import {
   resolveTab,
 } from '../src/navigation/views.js'
 
-test('view registry defines all 10 canonical tabs with labels and titles', () => {
+test('view registry defines all 11 canonical tabs with labels and titles', () => {
   const expectedIds = [
     'mandala',
     'chords',
     'chamber',
     'reading',
+    'atlas',
     'sky',
     'walk',
     'vending',
@@ -26,7 +27,7 @@ test('view registry defines all 10 canonical tabs with labels and titles', () =>
     'orrery',
   ]
   assert.deepEqual(VALID_TAB_IDS, expectedIds)
-  assert.equal(VIEWS.length, 10)
+  assert.equal(VIEWS.length, 11)
   for (const view of VIEWS) {
     assert.ok(view.label.length > 0)
     assert.equal(view.title, `${view.label} - ${APP_TITLE}`)

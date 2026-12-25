@@ -6,6 +6,7 @@ const VIEW_DEFINITIONS = [
   { id: 'chords', label: 'Chords' },
   { id: 'chamber', label: 'Astral Chamber' },
   { id: 'reading', label: 'Reading' },
+  { id: 'atlas', label: 'Atlas' },
   { id: 'sky', label: 'Set the Sky' },
   { id: 'walk', label: 'Walk' },
   { id: 'vending', label: 'Print Folio' },
