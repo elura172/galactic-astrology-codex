@@ -18,7 +18,7 @@ import {
 } from 'lucide-react'
 
 const SECTION_TABS = [
-  { id: 'corpus', label: '40-Chart Corpus' },
+  { id: 'corpus', label: 'Chart Corpus' },
   { id: 'timing', label: '54-vs-54 Timing Study' },
   { id: 'frames', label: 'Earth vs. Solar Split' },
   { id: 'namesakes', label: 'Namesake Glyph Audit' },
@@ -198,7 +198,7 @@ export default function CorpusAtlas() {
               <span>Empirical Chart Corpus · Retrospective Timing Verification</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[var(--ink)]">
-              The 40-Chart Verification Atlas
+              The {summary.totalSubjects}-Chart Verification Atlas
             </h2>
             <p className="text-sm text-[var(--ink-soft)] leading-relaxed">
               An open empirical casebook of <strong>{summary.totalSubjects} historical nativities</strong> ({summary.minYear}–{summary.maxYear})
@@ -281,7 +281,7 @@ export default function CorpusAtlas() {
               <span className="text-xs font-mono text-[var(--ink)]">unique-body locks</span>
             </div>
             <p className="text-[11.5px] text-[var(--quiet)]">
-              {summary.subjectsWithInvariants}/40 dual-frame locked · {summary.subjectsPureDivergence}/40 pure frame split
+              {summary.subjectsWithInvariants}/{summary.totalSubjects} dual-frame locked · {summary.subjectsPureDivergence}/{summary.totalSubjects} pure frame split
             </p>
           </div>
         </div>
@@ -295,6 +295,7 @@ export default function CorpusAtlas() {
       >
         {SECTION_TABS.map(tab => {
           const isActive = section === tab.id
+          const label = tab.id === 'corpus' ? `${summary.totalSubjects}-Chart Corpus` : tab.label
           const badge =
             tab.id === 'corpus'
               ? summary.totalSubjects
@@ -317,7 +318,7 @@ export default function CorpusAtlas() {
                   : 'bg-white border-[var(--rule)] text-[var(--ink-soft)] hover:border-[var(--gold-ink)] hover:text-[var(--ink)]'
               }`}
             >
-              <span>{tab.label}</span>
+              <span>{label}</span>
               <span
                 className={`px-1.5 py-0.5 rounded-xs text-[11px] ${
                   isActive ? 'bg-white/20 text-white' : 'bg-[var(--paper-low)] text-[var(--quiet)]'
@@ -330,9 +331,9 @@ export default function CorpusAtlas() {
         })}
       </nav>
 
-      {/* 1. 40-CHART CORPUS DIRECTORY */}
+      {/* 1. EMPIRICAL CHART CORPUS DIRECTORY */}
       {section === 'corpus' && (
-        <section id="atlas-corpus-panel" aria-label="40-Chart Empirical Corpus Directory" className="space-y-4">
+        <section id="atlas-corpus-panel" aria-label={`${summary.totalSubjects}-Chart Empirical Corpus Directory`} className="space-y-4">
           <div className="rounded-md border border-[var(--rule)] bg-white p-4 space-y-3">
             <div className="flex flex-col md:flex-row gap-3">
               <div className="relative flex-1">
@@ -340,7 +341,7 @@ export default function CorpusAtlas() {
                 <input
                   id="atlas-corpus-search"
                   type="search"
-                  aria-label="Filter 40 historical charts"
+                  aria-label={`Filter ${summary.totalSubjects} historical charts`}
                   placeholder="Filter by figure, city, domain, or glyph (e.g. Van Gogh, Quaoar, Sappho, Vienna)…"
                   value={corpusQuery}
                   onChange={e => setCorpusQuery(e.target.value)}
@@ -607,7 +608,7 @@ export default function CorpusAtlas() {
                 </span>
               </div>
               <p className="text-xs text-[var(--ink-soft)] leading-relaxed">
-                Each of the <strong>54 documented turning points</strong> across all 40 lives was paired with a
+                Each of the <strong>{transitStudy.counts.turningPoints} documented turning points</strong> across the {transitStudy.counts.subjects} pre-registered study lives was paired with a
                 <strong> matched within-life control date</strong> (offset in the same lifespan, excluding documented crisis/breakthrough windows).
                 Across 2⁴⁰ exact per-subject sign flips, <strong>Cross-Frame Outer-Planet Invariants</strong> (Saturn–Pluto contacting the
                 same natal glyph in both Earth & Solar frames simultaneously) rose from <strong>{crossFrameOuter.ctrlAvg}</strong> to{' '}
@@ -885,11 +886,11 @@ export default function CorpusAtlas() {
       {section === 'frames' && (
         <section id="atlas-frames-panel" aria-label="Earth vs. Solar Frame Split Findings" className="space-y-5">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            {/* Pure Frame Divergence (7 / 40) */}
+            {/* Pure Frame Divergence */}
             <div className="rounded-md border border-[var(--rule)] bg-white p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif text-lg font-medium text-[var(--ink)]">
-                  Pure Earth / Solar Divergence ({frameSplit.pureDivergenceSubjects.length}/40)
+                  Pure Earth / Solar Divergence ({frameSplit.pureDivergenceSubjects.length}/{summary.totalSubjects})
                 </h3>
                 <span className="px-2 py-0.5 rounded-xs border border-[var(--gold-border)] bg-[var(--paper-card)] text-[11px] font-mono text-[var(--gold-ink)]">
                   0 Shared Courts
@@ -945,7 +946,7 @@ export default function CorpusAtlas() {
             <div className="rounded-md border border-[var(--rule)] bg-white p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif text-lg font-medium text-[var(--ink)]">
-                  Strongest Cross-Frame Invariants ({summary.subjectsWithInvariants}/40)
+                  Strongest Cross-Frame Invariants ({summary.subjectsWithInvariants}/{summary.totalSubjects})
                 </h3>
                 <span className="px-2 py-0.5 rounded-xs border border-[#b9dfc7] bg-[#eef7f1] text-[11px] font-mono text-[#166534]">
                   {summary.totalCrossFrameInvariants} Locks
@@ -1064,7 +1065,7 @@ export default function CorpusAtlas() {
                       #{item.seats.join('/')} {item.glyph}
                     </button>
                     <span className="text-[11px] font-mono text-[var(--gold-ink)] font-semibold">
-                      {item.uniqueFigureCount}/40 charts
+                      {item.uniqueFigureCount}/{summary.totalSubjects} charts
                     </span>
                   </div>
                   <div className="text-[11px] text-[var(--quiet)] line-clamp-1">{item.office}</div>
@@ -1091,7 +1092,7 @@ export default function CorpusAtlas() {
                 Self-Resonance Audit (Post-1600 Namesake Figures)
               </h3>
               <p className="text-xs text-[var(--quiet)] leading-relaxed">
-                Three historical figures in the 40-chart corpus have a namesake asteroid embedded in the 108-seat Codex (<strong>Tesla</strong>, <strong>Goethe</strong>, <strong>Chopin</strong>).
+                Three historical figures in the {summary.totalSubjects}-chart corpus have a namesake asteroid embedded in the 108-seat Codex (<strong>Tesla</strong>, <strong>Goethe</strong>, <strong>Chopin</strong>).
                 <em> Astronomical boundary note:</em> NASA/JPL Horizons enforces a hard small-body integration floor at <code>1599-12-11 UT</code>, so pre-1600 figures like Leonardo da Vinci (1452) are transparently excluded from small-body verification.
               </p>
             </div>
@@ -1165,7 +1166,7 @@ export default function CorpusAtlas() {
                 Cross-Resonance Matrix (All 7 Historical-Person Glyphs × {namesakeAudit.cohortSize} Charts)
               </h3>
               <p className="text-xs text-[var(--quiet)]">
-                Tightest exact planetary and angular conjunctions (≤2.5°) formed by the 7 historical-person asteroids across the full 40-figure corpus.
+                Tightest exact planetary and angular conjunctions (≤2.5°) formed by the 7 historical-person asteroids across the full {namesakeAudit.cohortSize}-figure corpus.
               </p>
             </div>
 

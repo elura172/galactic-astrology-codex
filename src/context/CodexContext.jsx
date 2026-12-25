@@ -997,7 +997,7 @@ export function CodexProvider({ children }) {
   useEffect(() => {
     if (typeof document === 'undefined') return
     if (activeTab === 'atlas') {
-      document.title = '40-Chart Verification Atlas — Galactic Astrology Codex'
+      document.title = `${ALL_HISTORICAL_COHORTS.length}-Chart Verification Atlas — Galactic Astrology Codex`
       return
     }
     const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
