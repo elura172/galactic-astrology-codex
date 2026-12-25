@@ -164,6 +164,7 @@ export default async function handler(request, response) {
     return response.status(413).json({ error: 'Request body is too large.' })
   }
 
+  let input
   try {
     const body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
@@ -174,7 +175,13 @@ export default async function handler(request, response) {
       response.setHeader('cache-control', 'no-store')
       return response.status(413).json({ error: 'Request body is too large.' })
     }
-    const input = validate(body)
+    input = validate(body)
+  } catch (error) {
+    response.setHeader('cache-control', 'no-store')
+    return response.status(400).json({ error: error.message || 'Invalid ephemeris request.' })
+  }
+
+  try {
     const uniqueCommands = [...new Set(input.bodies.map(item => item.command))]
     // Two at a time: Horizons is a shared public service and the client already
     // batches, so this stays polite without making a reading feel slow.
@@ -188,6 +195,6 @@ export default async function handler(request, response) {
     return response.status(200).json({ timestamp: input.timestamp, frame: input.frame, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
     response.setHeader('cache-control', 'no-store')
-    return response.status(400).json({ error: error.message })
+    return response.status(502).json({ error: error.message || 'Horizons upstream request failed.' })
   }
 }
