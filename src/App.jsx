@@ -6,6 +6,8 @@ import FloatingDock from './components/navigation/FloatingDock'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
+const HistoricalShowcase = lazy(() => import('./components/oracle/HistoricalShowcase'))
+const FeaturedArchiveBar = lazy(() => import('./components/oracle/FeaturedArchiveBar'))
 const ReadingFolio = lazy(() => import('./components/oracle/ReadingFolio'))
 const LineageGrid = lazy(() => import('./components/lineages/LineageGrid'))
 const CodexArchive = lazy(() => import('./components/codex/CodexArchive'))
@@ -24,20 +26,23 @@ function MainContent() {
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
-          <div className="flex flex-col lg:flex-row items-start gap-6">
-            <div className="w-full lg:flex-1">
-              <RadialMandala
-                showChords={false}
-                onSeatSelect={() => setShowInspector(true)}
-                inspectorHidden={!showInspector}
-                onShowInspector={() => setShowInspector(true)}
-              />
-            </div>
-            {showInspector && (
-              <div className="w-full lg:w-96 shrink-0">
-                <SeatInspector onClose={() => setShowInspector(false)} />
+          <div>
+            <FeaturedArchiveBar />
+            <div className="flex flex-col lg:flex-row items-start gap-6">
+              <div className="w-full lg:flex-1">
+                <RadialMandala
+                  showChords={false}
+                  onSeatSelect={() => setShowInspector(true)}
+                  inspectorHidden={!showInspector}
+                  onShowInspector={() => setShowInspector(true)}
+                />
               </div>
-            )}
+              {showInspector && (
+                <div className="w-full lg:w-96 shrink-0">
+                  <SeatInspector onClose={() => setShowInspector(false)} />
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -60,9 +65,10 @@ function MainContent() {
 
         {/* 2. Oracle Reading Realm */}
         {activeTab === 'reading' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-4 space-y-4">
               <CastingForm />
+              <HistoricalShowcase />
             </div>
             <div className="lg:col-span-8">
               <ReadingFolio />
