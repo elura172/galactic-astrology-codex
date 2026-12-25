@@ -122,3 +122,58 @@ test('decagonalNodeContacts maps planetary and glyph conjunctions to the 10 Gold
   assert.ok(Math.abs(records[1].contacts[0].orb - 0.2) < 1e-9)
 })
 
+test('covers missing placements, empty clusters, tie-breaks, and default arguments in reading helpers', () => {
+  const mixedGlyphs = [
+    { number: 5, name: 'Five' },
+    { number: 2, name: 'Two' },
+    { number: 9, name: 'Unplaced' },
+  ]
+  const tiePlacements = new Map([[5, { longitude: 10.5 }], [2, { longitude: 9.5 }]])
+
+  const courts = planetaryCourts(mixedGlyphs, tiePlacements, [{ command: '10', longitude: 10 }], [{ command: '10', name: 'Sun' }])
+  assert.deepEqual(courts[0].contacts.map(contact => contact.glyph.number), [2, 5])
+
+  const defaultAngles = angleContacts(mixedGlyphs, tiePlacements, {
+    ascendant: 10, midheaven: 100, descendant: 190, imumCoeli: 280,
+  })
+  assert.equal(defaultAngles[0].confidence, 'exact')
+  assert.deepEqual(defaultAngles[0].contacts.map(contact => contact.glyph.number), [2, 5])
+
+  assert.equal(densestCluster(mixedGlyphs, new Map()), null)
+  const narrowCluster = densestCluster(
+    [
+      { number: 1, catalogueId: { horizonsCommand: '1;' } },
+      { number: 2, catalogueId: { horizonsCommand: '2;' } },
+      { number: 3, catalogueId: { horizonsCommand: '3;' } },
+      { number: 4, catalogueId: { horizonsCommand: '4;' } },
+    ],
+    new Map([
+      [1, { command: '1;', longitude: 10 }],
+      [2, { command: '2;', longitude: 14 }],
+      [3, { command: '3;', longitude: 100 }],
+      [4, { command: '4;', longitude: 101 }],
+    ]),
+  )
+  assert.equal(narrowCluster.span, 1)
+  assert.deepEqual(narrowCluster.seats, [3, 4])
+
+  const activations = crossChartActivations(
+    mixedGlyphs,
+    tiePlacements,
+    [{ command: '10', name: 'Sun', longitude: 82 }, { command: '301', name: 'Moon', longitude: 82.4 }],
+    [{ command: '499', name: 'Mars', longitude: 10 }],
+  )
+  assert.deepEqual(activations.glyphContacts.map(contact => contact.natal.glyph.number), [2, 5])
+  assert.equal(activations.planetaryChords.length, 2)
+  assert.equal(activations.planetaryChords[0].natal.name, 'Sun')
+
+  assert.deepEqual(decagonalNodeContacts(mixedGlyphs, tiePlacements), [])
+  const multiNode = decagonalNodeContacts(
+    mixedGlyphs,
+    new Map([[5, { longitude: 0.8 }], [2, { longitude: 0.2 }]]),
+    [{ command: '10', name: 'Sun', symbol: '☉', longitude: 1.5 }],
+    [{ index: 1, angle: 0, gate: 'Vow Crown' }],
+  )
+  assert.deepEqual(multiNode[0].contacts.map(contact => Number(contact.orb.toFixed(1))), [0.2, 0.8, 1.5])
+})
+

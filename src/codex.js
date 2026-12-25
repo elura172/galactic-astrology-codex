@@ -101,7 +101,7 @@ export function relatedGlyphNumbers(glyph, glyphs) {
   const candidates = [
     counterpart?.number,
     ...adjacentFaces(glyph).map(face => face.number),
-    ...chordDestinations(glyph, glyphByNumber).map(destination => destination.target.number),
+    ...chordDestinations(glyph, glyphByNumber).map(destination => destination.target?.number),
   ]
   return [...new Set(candidates.filter(number => number && number !== glyph.number))]
 }

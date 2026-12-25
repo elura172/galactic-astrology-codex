@@ -63,3 +63,56 @@ test('builds an explicit technical record without birthplace or reader identity'
   assert.ok(!JSON.stringify(record).includes('birthplace'))
   assert.ok(!JSON.stringify(record).includes('reader'))
 })
+
+test('rolls zodiacLabel cleanly across sign boundaries and rejects non-finite values', () => {
+  assert.equal(zodiacLabel(29.994), '29.99° Aries')
+  assert.equal(zodiacLabel(29.999), '0.00° Taurus')
+  assert.equal(zodiacLabel(359.999), '0.00° Aries')
+  assert.equal(zodiacLabel(-0.001), '0.00° Aries')
+  assert.equal(zodiacLabel(-0), '0.00° Aries')
+  ;[NaN, Infinity, -Infinity, '0', null, undefined].forEach(value => {
+    assert.throws(() => zodiacLabel(value), TypeError)
+  })
+})
+
+test('validates batchSize and handles empty bodies and error responses in fetchEphemerisInBatches', async () => {
+  for (const batchSize of [0, -1, 1.5, NaN, Infinity]) {
+    await assert.rejects(fetchEphemerisInBatches({
+      timestamp: '2000-01-01T12:00:00.000Z', bodies: [{ command: '1;' }], batchSize,
+      fetcher: async () => { throw new Error('should not fetch') },
+    }), RangeError)
+  }
+
+  let fetchCalls = 0
+  const empty = await fetchEphemerisInBatches({
+    timestamp: '2000-01-01T12:00:00.000Z', bodies: [], batchSize: 4,
+    fetcher: async () => { fetchCalls += 1; return { ok: true, json: async () => ({ placements: [] }) } },
+  })
+  assert.equal(fetchCalls, 0)
+  assert.deepEqual(empty.placements, [])
+
+  await assert.rejects(fetchEphemerisInBatches({
+    timestamp: '2000-01-01T12:00:00.000Z', bodies: [{ command: '1;' }],
+    fetcher: async () => ({ ok: false, json: async () => ({ error: 'Upstream unavailable' }) }),
+  }), /Upstream unavailable/)
+
+  await assert.rejects(fetchEphemerisInBatches({
+    timestamp: '2000-01-01T12:00:00.000Z', bodies: [{ command: '1;' }],
+    fetcher: async () => ({ ok: false, json: async () => ({}) }),
+  }), /could not be opened/)
+})
+
+test('captures heliocentric frame, planets, angles, and houses in technicalRecord', () => {
+  const record = technicalRecord({
+    timestamp: '2000-01-01T12:00:00Z', mode: 'live', center: 'heliocentric',
+    placements: new Map(),
+    planets: [{ command: '399', name: 'Earth', longitude: 100.5, latitude: 0, extra: 'ignored' }],
+    angles: { ascendant: 10, midheaven: 280 },
+    houses: [{ house: 1, cusp: 0 }],
+    angleConfidence: 'exact',
+  })
+  assert.equal(record.chart.frame, 'heliocentric ecliptic-of-date')
+  assert.deepEqual(record.planetaryPlacements, [{ command: '399', name: 'Earth', longitude: 100.5, latitude: 0 }])
+  assert.deepEqual(record.angles, { confidence: 'exact', ascendant: 10, midheaven: 280 })
+  assert.deepEqual(record.houses, { system: 'Whole Sign', cusps: [{ house: 1, cusp: 0 }] })
+})

@@ -119,3 +119,53 @@ test('every seat Function is unique across the canon, so rings carry the braid',
   assert.equal(functions.length, 108)
   assert.equal(new Set(functions).size, 108)
 })
+
+test('handles unknown gates, silent walks, missing placements, and tie-breaks in gate helpers', () => {
+  assert.equal(gateByName('Nonexistent Gate'), null)
+
+  const emptyOccupancy = gateOccupancy([{ number: 1, groupIndex: 0, name: 'Unplaced' }], new Map())
+  assert.equal(silentGates(emptyOccupancy).length, 10)
+  assert.deepEqual(loudestGates(emptyOccupancy), [])
+  assert.equal(initiatoryWalk(emptyOccupancy).opensAt, null)
+
+  // Equal orb tie-break by contactLabel and default point kind
+  const tieGlyphs = [
+    { number: 1, groupIndex: 0, name: 'Zeta', function: '' },
+    { number: 2, groupIndex: 99, name: 'OutOfBounds' },
+  ]
+  const tiePlacements = new Map([[1, { longitude: 268 }], [2, { longitude: 267 }]])
+  const tiePoints = [
+    { name: 'Alpha', longitude: 268 },
+    { longitude: 268 },
+    { name: 'Beta', longitude: 304 },
+    { name: 'Gamma', longitude: 304 },
+  ]
+  const occ = gateOccupancy(tieGlyphs, tiePlacements, tiePoints)
+  const vowCrown = occ.find(gate => gate.name === 'Vow Crown')
+  assert.equal(vowCrown.contacts[0].glyph.name, 'OutOfBounds')
+  assert.equal(vowCrown.contacts[1].kind, 'point')
+  assert.equal(vowCrown.contacts[2].point.name, 'Alpha')
+  assert.equal(vowCrown.contacts[3].glyph.name, 'Zeta')
+
+  // loudestGates tie-break on equal tightest orb prefers gate with more contacts
+  const loudest = loudestGates([
+    { name: 'One', silent: false, contacts: [{ orb: 1 }] },
+    { name: 'Two', silent: false, contacts: [{ orb: 1 }, { orb: 2 }] },
+  ])
+  assert.equal(loudest[0].name, 'Two')
+
+  // officeBraid ignores invalid groupIndex, omits empty function, and tie-breaks by tightestOrb
+  const braid = officeBraid(occ)
+  assert.equal(braid.length, 1)
+  assert.equal(braid[0].ring, 'I')
+  assert.deepEqual(braid[0].functions, [])
+
+  const orbTieBraid = officeBraid([
+    { name: 'Vow Crown', silent: false, contacts: [
+      { kind: 'glyph', orb: 1.5, glyph: { number: 1, groupIndex: 0, function: 'A' } },
+      { kind: 'glyph', orb: 0.5, glyph: { number: 10, groupIndex: 1, function: 'B' } },
+    ] },
+  ])
+  assert.equal(orbTieBraid[0].ring, 'II')
+  assert.equal(orbTieBraid[1].ring, 'I')
+})

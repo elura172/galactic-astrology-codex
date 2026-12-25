@@ -58,3 +58,46 @@ test('declares the 10 decagonal nodes at 36-degree intervals aligned to canonica
   assert.equal(DECAGONAL_NODES[9].lineage, 'Pleiades')
 })
 
+test('handles DST fall-back ambiguity and rejects malformed dates or timezones', () => {
+  const fallBack = zonedDateTime('2024-11-03T01:30', 'America/Toronto')
+  assert.ok(Number.isFinite(fallBack.getTime()))
+  const formatted = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(fallBack)
+  assert.equal(formatted, '2024-11-03, 01:30')
+
+  assert.throws(() => zonedDateTime('2024-11-03', 'America/Toronto'), TypeError)
+  assert.throws(() => zonedDateTime('2024-11-03T01:30', 'Mars/Olympus_Mons'), TypeError)
+})
+
+test('handles polar latitudes and rejects out-of-range coordinates and malformed house wheels', () => {
+  for (const latitude of [90, -90]) {
+    const angles = chartAngles(new Date('2000-01-01T12:00:00.000Z'), latitude, 0)
+    assert.ok(Number.isFinite(angles.ascendant) && angles.ascendant >= 0 && angles.ascendant < 360)
+    assert.ok(Number.isFinite(angles.midheaven) && angles.midheaven >= 0 && angles.midheaven < 360)
+    assert.equal(angles.descendant, (angles.ascendant + 180) % 360)
+    assert.equal(angles.imumCoeli, (angles.midheaven + 180) % 360)
+  }
+
+  for (const [lat, lon] of [[91, 0], [-91, 0], [0, 181], [0, -181], [NaN, 0], [0, Infinity]]) {
+    assert.throws(() => chartAngles(new Date('2000-01-01T12:00:00.000Z'), lat, lon), RangeError)
+  }
+
+  for (const badWheel of [null, [], wholeSignHouses(0).slice(0, 11)]) {
+    assert.throws(() => houseForLongitude(15, badWheel), TypeError)
+  }
+})
+
+test('lineageHouseResonance skips unplaced glyphs and aggregates shared house-lineage seats', () => {
+  const glyphs = [
+    { number: 1, groupIndex: 0 },
+    { number: 2, groupIndex: 0 },
+    { number: 3, groupIndex: 1 },
+  ]
+  const placements = new Map([[1, { longitude: 32 }], [2, { longitude: 45 }]])
+  assert.deepEqual(lineageHouseResonance(glyphs, placements, wholeSignHouses(35)), [
+    { house: 1, groupIndex: 0, seats: [1, 2] },
+  ])
+})
+
