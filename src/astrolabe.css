@@ -1,3 +1,8 @@
+html {
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: 96px;
+}
+
 .astrolabe-shell {
   --paper: #faf8f4;
   --paper-card: #ffffff;
@@ -186,11 +191,12 @@
 .astrolabe-tools {
   position: fixed;
   right: 50%;
-  bottom: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   align-items: center;
   gap: 3px;
+  max-width: calc(100vw - 16px);
   padding: 5px;
   border: 1px solid var(--rule);
   border-radius: 6px;
@@ -210,6 +216,7 @@
   border-radius: 4px;
   background: transparent;
   font: 10.5px 'Spline Sans Mono', monospace;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
@@ -568,7 +575,7 @@
     padding: 5px 5px calc(5px + var(--safe-bottom));
     transform: none;
   }
-  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-width: var(--touch-target-min); min-height: var(--touch-target-min); padding: 6px 2px; font-size: 8.5px; }
+  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-width: var(--touch-target-min); min-height: var(--touch-target-min); padding: 6px 2px; font-size: 8.5px; white-space: nowrap; }
   .astrolabe-shell main { padding: 14px 12px calc(104px + var(--safe-bottom)); }
   .chamber-workspace { margin: 0 auto 20px; padding: 20px 16px; }
   .chamber-workspace blockquote { font-size: 17px; }

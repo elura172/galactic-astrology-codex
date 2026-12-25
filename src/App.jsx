@@ -23,7 +23,7 @@ function MainContent() {
   const [showInspector, setShowInspector] = useState(true)
 
   return (
-    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32">
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
@@ -77,7 +77,7 @@ function MainContent() {
           </div>
         )}
 
-        {/* 2b. 40-Chart Verification Atlas (Empirical Corpus) */}
+        {/* 2b. Empirical Verification Atlas */}
         {activeTab === 'atlas' && <CorpusAtlas />}
 
         {activeTab === 'sky' && <SkyCalibration />}
