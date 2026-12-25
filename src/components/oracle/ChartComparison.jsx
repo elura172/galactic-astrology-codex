@@ -252,7 +252,7 @@ export default function ChartComparison({
             </span>
           </div>
           <p className="text-[11px] font-mono text-[#5e606e] mt-1">
-            Compare {chartALabel} against any of the 40 verified Horizons figures or a custom second birth chart
+            Compare {chartALabel} against any of the {historicalCohort.length} verified Horizons figures or a custom second birth chart
           </p>
         </div>
         {isOpen ? <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />}
@@ -274,7 +274,7 @@ export default function ChartComparison({
                   }`}
                 >
                   <BookOpen className="w-3 h-3" />
-                  <span>40-Figure Archive</span>
+                  <span>{historicalCohort.length}-Figure Archive</span>
                 </button>
                 <button
                   type="button"
