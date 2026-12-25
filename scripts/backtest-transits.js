@@ -14,10 +14,13 @@ import { parseCodex } from '../src/codex.js'
 import { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } from '../src/chart.js'
 import { uniqueMeasuredBodies } from '../src/sky.js'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '../server/horizons.js'
-import { HISTORICAL_COHORT } from '../src/backtest-cohort.js'
+import { ALL_HISTORICAL_COHORTS } from '../src/backtest-cohort.js'
 import {
   HISTORICAL_TURNING_POINTS,
   WITHIN_LIFE_CONTROLS,
+  PRE_REGISTERED_TURNING_POINTS,
+  ALL_TURNING_POINTS,
+  ALL_WITHIN_LIFE_CONTROLS,
   evaluateTransitEvent,
   summarizeTransitBacktest,
   formatTransitMarkdownReport,
@@ -30,12 +33,14 @@ await mkdir(EPHEMERIS_CACHE, { recursive: true })
 await mkdir(BACKTEST_OUT, { recursive: true })
 
 function parseArgs(argv) {
-  const options = { only: null, concurrency: 3 }
+  const options = { only: null, concurrency: 3, all: false }
   for (const arg of argv) {
     if (arg.startsWith('--only=')) {
       options.only = new Set(arg.slice(7).split(',').map(s => s.trim().toLowerCase()).filter(Boolean))
     } else if (arg.startsWith('--concurrency=')) {
       options.concurrency = Math.min(4, Math.max(1, Number(arg.slice(14)) || 3))
+    } else if (arg === '--all') {
+      options.all = true
     }
   }
   return options
@@ -100,14 +105,19 @@ async function fetchBodies(bodies, timestamp, frame, concurrency) {
 const options = parseArgs(process.argv.slice(2))
 const glyphs = parseCodex(await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'))
 const uniqueGlyphBodies = uniqueMeasuredBodies(glyphs)
-const subjectById = new Map(HISTORICAL_COHORT.map(s => [s.id, s]))
+const subjectById = new Map(ALL_HISTORICAL_COHORTS.map(s => [s.id, s]))
 
-const allEvents = [...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS].filter(ev =>
+const eventPool = options.only
+  ? [...ALL_TURNING_POINTS, ...ALL_WITHIN_LIFE_CONTROLS]
+  : options.all
+    ? [...PRE_REGISTERED_TURNING_POINTS, ...ALL_WITHIN_LIFE_CONTROLS]
+    : [...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS]
+const allEvents = eventPool.filter(ev =>
   !options.only || options.only.has(ev.subjectId)
 )
 
 const neededSubjectIds = [...new Set(allEvents.map(e => e.subjectId))]
-console.log(`Galactic Astrology Codex · Turning-Point Transit Backtest`)
+console.log(`Galactic Astrology Codex · Turning-Point Transit Backtest${options.all ? ' (All 40 Figures · 54 vs 54)' : ''}`)
 console.log(`Subjects: ${neededSubjectIds.length} · Events: ${allEvents.filter(e => !e.isControl).length} turning points + ${allEvents.filter(e => e.isControl).length} matched within-life controls\n`)
 
 // 1. Load (or fetch if missing) natal skies for needed subjects
@@ -156,8 +166,9 @@ for (let i = 0; i < allEvents.length; i += 1) {
 
 const summary = summarizeTransitBacktest(evaluated)
 const markdown = formatTransitMarkdownReport(summary)
-const outJson = join(BACKTEST_OUT.pathname, 'transits.json')
-const outMd = join(BACKTEST_OUT.pathname, 'transits.md')
+const stem = options.all ? 'transits-all' : 'transits'
+const outJson = join(BACKTEST_OUT.pathname, `${stem}.json`)
+const outMd = join(BACKTEST_OUT.pathname, `${stem}.md`)
 await writeFile(outJson, JSON.stringify(summary, null, 2))
 await writeFile(outMd, markdown)
 
