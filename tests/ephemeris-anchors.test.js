@@ -6,7 +6,7 @@ import { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } from '../src/chart.js'
 import { parseCodex } from '../src/codex.js'
 import { uniqueMeasuredBodies } from '../src/sky.js'
 
-const VALID_EPOCHS = new Set(['j2000', 'y1990', 'y2026', 'h1990', 'h2026'])
+const VALID_EPOCHS = new Set(['j2000', 'j2026', 'j2000h', 'j2026h'])
 const codexMarkdown = readFileSync(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8')
 const glyphs = parseCodex(codexMarkdown)
 
@@ -38,7 +38,7 @@ test('all geocentric and heliocentric major bodies have complete canonical ancho
   for (const body of MAJOR_BODIES) {
     const rec = anchors[body.command]
     assert.ok(rec, `missing anchor record for geocentric major body ${body.name} (${body.command})`)
-    for (const epoch of ['j2000', 'y1990', 'y2026']) {
+    for (const epoch of ['j2000', 'j2026']) {
       assert.ok(Array.isArray(rec[epoch]), `missing ${epoch} anchor for ${body.name} (${body.command})`)
     }
   }
@@ -46,7 +46,7 @@ test('all geocentric and heliocentric major bodies have complete canonical ancho
   for (const body of HELIOCENTRIC_MAJOR_BODIES) {
     const rec = anchors[body.command]
     assert.ok(rec, `missing anchor record for heliocentric major body ${body.name} (${body.command})`)
-    for (const epoch of ['h1990', 'h2026']) {
+    for (const epoch of ['j2000h', 'j2026h']) {
       assert.ok(Array.isArray(rec[epoch]), `missing ${epoch} anchor for ${body.name} (${body.command})`)
     }
   }

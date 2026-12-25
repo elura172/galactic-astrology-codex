@@ -160,10 +160,15 @@ test('buildDeepSynthesis builds Stage-1 courts, lattice families, conjunctions, 
     perspective: 'geocentric',
   })
 
-  assert.equal(synthStage1.synthesizedCourts[0].focusTitle, 'Intellectualized Devotion & Sacred Aesthetics')
-  assert.equal(synthStage1.synthesizedCourts[0].courtiers.length, 1)
-  assert.equal(synthStage1.synthesizedCourts[1].focusTitle, 'The Sacred Warrior & Somatic Philosopher')
-  assert.equal(synthStage1.synthesizedCourts[2].focusTitle, 'Sovereignty Through the Underworld')
+  const venusCourt = synthStage1.synthesizedCourts.find(c => c.planetName === 'Venus')
+  const marsCourt = synthStage1.synthesizedCourts.find(c => c.planetName === 'Mars')
+  const jupiterCourt = synthStage1.synthesizedCourts.find(c => c.planetName === 'Jupiter')
+  assert.equal(venusCourt.focusTitle, 'Intellectualized Devotion & Sacred Aesthetics')
+  assert.equal(venusCourt.courtiers.length, 1)
+  assert.equal(marsCourt.focusTitle, 'The Sacred Warrior & Somatic Philosopher')
+  assert.equal(jupiterCourt.focusTitle, 'Sovereignty Through the Underworld')
+  // Calibrated synthesis sorts courts by prominenceScore descending, then tightestOrb ascending
+  assert.equal(synthStage1.synthesizedCourts[0].planetName, 'Jupiter')
   assert.equal(synthStage1.eclipticLattice.length, 5)
   assert.ok(synthStage1.tightConjunctions.length >= 2)
   assert.ok(synthStage1.workingConjunctions.length >= 2)

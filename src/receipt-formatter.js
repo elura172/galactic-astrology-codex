@@ -85,6 +85,7 @@ export function buildReceiptData({
   skyMode,
   perspective,
   ephemerisSource,
+  baseOrigin: explicitBaseOrigin = '',
 }) {
   const dateObj = new Date(skyTimestamp || Date.now())
   const jd = julianDate(dateObj)
@@ -237,9 +238,10 @@ export function buildReceiptData({
     }
   })
 
-  const baseOrigin = typeof window !== 'undefined' && window.location?.origin
-    ? window.location.origin
-    : 'http://localhost:5173'
+  const baseOrigin = (
+    explicitBaseOrigin
+    || (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '')
+  ).replace(/\/$/, '')
   const souvenirParams = new URLSearchParams({
     souvenir: '1',
     id: serialNumber,
