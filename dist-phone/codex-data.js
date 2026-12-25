@@ -477,15 +477,44 @@ export function formatCityDisplay(city) {
   return parts.join(', ')
 }
 
-export function searchOfflineCities(rawQuery, limit = 8) {
-  const query = rawQuery.trim().toLowerCase()
+const DEFAULT_CITY_SEARCH_LIMIT = 8
+const DEFAULT_CITY_SEARCH_TIMEOUT_MS = 3500
+
+function normalizeCityText(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+}
+
+function resolveCitySearchLimit(limitOrOptions, fallback = DEFAULT_CITY_SEARCH_LIMIT) {
+  const raw =
+    typeof limitOrOptions === 'object' && limitOrOptions !== null
+      ? limitOrOptions.limit
+      : limitOrOptions
+  const parsed = Number(raw)
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback
+  return Math.floor(parsed)
+}
+
+function createCityAbortError(reason) {
+  if (reason instanceof Error && reason.name === 'AbortError') return reason
+  const error = new Error(typeof reason === 'string' && reason ? reason : 'The operation was aborted.')
+  error.name = 'AbortError'
+  return error
+}
+
+export function searchOfflineCities(rawQuery, limitOrOptions = DEFAULT_CITY_SEARCH_LIMIT) {
+  const query = normalizeCityText(rawQuery)
   if (query.length < 2) return []
 
+  const maxResults = resolveCitySearchLimit(limitOrOptions, DEFAULT_CITY_SEARCH_LIMIT)
   const matches = []
   for (const city of MAJOR_CITIES) {
-    const name = city.name.toLowerCase()
-    const admin = (city.admin1 || '').toLowerCase()
-    const country = (city.country || '').toLowerCase()
+    const name = normalizeCityText(city.name)
+    const admin = normalizeCityText(city.admin1)
+    const country = normalizeCityText(city.country)
 
     let score = 0
     if (name === query) score = 100
@@ -503,20 +532,59 @@ export function searchOfflineCities(rawQuery, limit = 8) {
     }
   }
 
-  return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, limit)
+  return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, maxResults)
 }
 
-export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
-  const query = rawQuery.trim()
+export async function searchCities(
+  rawQuery,
+  {
+    signal,
+    apiEndpoint = '/api/geocode',
+    fetcher = fetch,
+    limit = DEFAULT_CITY_SEARCH_LIMIT,
+    timeoutMs = DEFAULT_CITY_SEARCH_TIMEOUT_MS,
+  } = {}
+) {
+  const query = String(rawQuery || '').trim()
   if (query.length < 2) return []
 
-  const offline = searchOfflineCities(query, limit)
+  if (signal?.aborted) {
+    throw createCityAbortError(signal.reason)
+  }
+
+  const maxResults = resolveCitySearchLimit(limit, DEFAULT_CITY_SEARCH_LIMIT)
+  const offline = searchOfflineCities(query, maxResults)
+
+  const controller = new AbortController()
+  let timedOut = false
+  let timeoutId = null
+
+  const onCallerAbort = () => {
+    controller.abort(signal.reason)
+  }
+
+  if (signal) {
+    signal.addEventListener('abort', onCallerAbort, { once: true })
+  }
+
+  if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort(new Error('City search timed out'))
+    }, timeoutMs)
+  }
 
   try {
     const url = `${apiEndpoint}?q=${encodeURIComponent(query)}`
-    const response = await fetcher(url, { signal })
+    const response = await fetcher(url, { signal: controller.signal })
+    if (signal?.aborted) {
+      throw createCityAbortError(signal.reason)
+    }
     if (response.ok) {
       const data = await response.json()
+      if (signal?.aborted) {
+        throw createCityAbortError(signal.reason)
+      }
       if (Array.isArray(data.results) && data.results.length) {
         const remote = data.results.map(item => ({
           name: item.name,
@@ -532,19 +600,27 @@ export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geoco
         const seen = new Set()
         const merged = []
         for (const item of [...remote, ...offline]) {
-          const key = `${item.name.toLowerCase()}|${Math.round(item.latitude * 10)}|${Math.round(item.longitude * 10)}`
+          const key = `${normalizeCityText(item.name)}|${Math.round(item.latitude * 10)}|${Math.round(item.longitude * 10)}`
           if (!seen.has(key)) {
             seen.add(key)
             merged.push(item)
           }
-          if (merged.length >= limit) break
+          if (merged.length >= maxResults) break
         }
         return merged
       }
     }
   } catch (error) {
-    if (error.name === 'AbortError') throw error
-    // Graceful offline fallback
+    if (signal?.aborted) {
+      throw createCityAbortError(error?.name === 'AbortError' ? error : signal.reason)
+    }
+    if (!timedOut && error?.name === 'AbortError') {
+      throw error
+    }
+    // Graceful offline fallback on timeout, network, or upstream errors
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId)
+    if (signal) signal.removeEventListener('abort', onCallerAbort)
   }
 
   return offline
