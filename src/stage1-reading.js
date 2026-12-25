@@ -207,6 +207,7 @@ export function buildStage1Reading({
 
   return {
     ...baseReading,
+    companionSky,
     chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
     sentence: deepSynthesis?.richFinalSentence || sentence,
     deepSynthesis,

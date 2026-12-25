@@ -101,5 +101,8 @@ test('buildStage1Reading honors matching companionSkyOverride', () => {
 
   assert.ok(reading)
   assert.equal(reading.chartKey, `${skyTimestamp}|geocentric|`)
+  assert.ok(reading.companionSky)
+  assert.equal(reading.companionSky.perspective, 'heliocentric')
+  assert.equal(reading.companionSky.glyphPlacements, helioSky.glyphPlacements)
   assert.ok(reading.deepSynthesis)
 })
