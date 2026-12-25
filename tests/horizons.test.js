@@ -2,12 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   cacheKey,
+  centerFor,
   horizonsUrl,
   julianDate,
   mapConcurrent,
   parseHorizonsPlacement,
   resolveHorizonsCommand,
 } from '../server/horizons.js'
+
+test('centerFor accepts canonical frames and rejects prototype properties', () => {
+  assert.equal(centerFor('heliocentric'), '500@10')
+  assert.equal(centerFor('geocentric'), '500@399')
+  assert.equal(centerFor('500@10'), '500@10')
+  assert.throws(() => centerFor('toString'), TypeError)
+  assert.throws(() => centerFor('constructor'), TypeError)
+  assert.throws(() => centerFor('__proto__'), TypeError)
+  assert.throws(() => centerFor('valueOf'), TypeError)
+})
 
 test('converts ISO instants to Julian dates and constructs constrained queries', () => {
   assert.equal(julianDate('2000-01-01T12:00:00.000Z'), 2451545)
