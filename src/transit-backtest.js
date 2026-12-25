@@ -513,7 +513,38 @@ export const EXTENDED_TURNING_POINTS = [
   },
 ]
 
-export const ALL_TURNING_POINTS = [...HISTORICAL_TURNING_POINTS, ...EXTENDED_TURNING_POINTS]
+export const PRE_REGISTERED_TURNING_POINTS = [
+  ...HISTORICAL_TURNING_POINTS,
+  ...EXTENDED_TURNING_POINTS,
+]
+
+// Curated turning-point shortcuts for post-cohort archive additions (kept separate
+// from the 54-vs-54 pre-registered statistical benchmark to avoid post-hoc contamination).
+export const ARCHIVE_TURNING_POINT_ADDITIONS = [
+  {
+    id: 'herbert-dunes',
+    subjectId: 'herbert',
+    date: '1957-11-15',
+    timestamp: '1957-11-15T12:00:00.000Z',
+    category: 'initiation',
+    title: 'Florence, Oregon Sand Dunes Research Trip',
+    notes: 'Surveys USDA grass-stabilization projects on Oregon’s moving dunes, sparking the ecological vision of Arrakis and Dune.',
+  },
+  {
+    id: 'herbert-dune-published',
+    subjectId: 'herbert',
+    date: '1965-08-01',
+    timestamp: '1965-08-01T12:00:00.000Z',
+    category: 'breakthrough',
+    title: 'First Publication of Dune (Chilton Books)',
+    notes: 'After more than twenty rejections, Chilton releases Dune, which goes on to win the inaugural Nebula Award and the Hugo Award.',
+  },
+]
+
+export const ALL_TURNING_POINTS = [
+  ...PRE_REGISTERED_TURNING_POINTS,
+  ...ARCHIVE_TURNING_POINT_ADDITIONS,
+]
 
 // 20 matched within-life control dates (2 ordinary dates per figure inside their own adult life,
 // separated from their turning points so each figure serves as their own baseline).
@@ -539,6 +570,47 @@ export const WITHIN_LIFE_CONTROLS = [
   { id: 'kahlo-ctrl-1', subjectId: 'kahlo', date: '1935-06-15', timestamp: '1935-06-15T12:00:00.000Z', category: 'control', isControl: true, title: 'Kahlo Control A' },
   { id: 'kahlo-ctrl-2', subjectId: 'kahlo', date: '1945-01-28', timestamp: '1945-01-28T12:00:00.000Z', category: 'control', isControl: true, title: 'Kahlo Control B' },
 ]
+
+// 34 matched within-life adult control dates paired 1-to-1 with EXTENDED_TURNING_POINTS
+// across Batch 2 & Batch 3 (each separated by ≥2.5 years from its subject's turning points).
+export const EXTENDED_WITHIN_LIFE_CONTROLS = [
+  { id: 'goethe-ctrl-1', subjectId: 'goethe', date: '1780-02-14', timestamp: '1780-02-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Goethe Control A' },
+  { id: 'goethe-ctrl-2', subjectId: 'goethe', date: '1804-11-18', timestamp: '1804-11-18T12:00:00.000Z', category: 'control', isControl: true, title: 'Goethe Control B' },
+  { id: 'mozart-ctrl-1', subjectId: 'mozart', date: '1777-03-19', timestamp: '1777-03-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Mozart Control A' },
+  { id: 'mozart-ctrl-2', subjectId: 'mozart', date: '1784-05-12', timestamp: '1784-05-12T12:00:00.000Z', category: 'control', isControl: true, title: 'Mozart Control B' },
+  { id: 'shelley-ctrl-1', subjectId: 'shelley', date: '1827-10-08', timestamp: '1827-10-08T12:00:00.000Z', category: 'control', isControl: true, title: 'Shelley Control A' },
+  { id: 'shelley-ctrl-2', subjectId: 'shelley', date: '1839-04-21', timestamp: '1839-04-21T12:00:00.000Z', category: 'control', isControl: true, title: 'Shelley Control B' },
+  { id: 'nightingale-ctrl-1', subjectId: 'nightingale', date: '1872-07-14', timestamp: '1872-07-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Nightingale Control A' },
+  { id: 'wilde-ctrl-1', subjectId: 'wilde', date: '1879-08-11', timestamp: '1879-08-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Wilde Control A' },
+  { id: 'wilde-ctrl-2', subjectId: 'wilde', date: '1885-03-27', timestamp: '1885-03-27T12:00:00.000Z', category: 'control', isControl: true, title: 'Wilde Control B' },
+  { id: 'freud-ctrl-1', subjectId: 'freud', date: '1914-05-09', timestamp: '1914-05-09T12:00:00.000Z', category: 'control', isControl: true, title: 'Freud Control A' },
+  { id: 'picasso-ctrl-1', subjectId: 'picasso', date: '1918-09-22', timestamp: '1918-09-22T12:00:00.000Z', category: 'control', isControl: true, title: 'Picasso Control A' },
+  { id: 'ramanujan-ctrl-1', subjectId: 'ramanujan', date: '1909-08-22', timestamp: '1909-08-22T12:00:00.000Z', category: 'control', isControl: true, title: 'Ramanujan Control A' },
+  { id: 'yogananda-ctrl-1', subjectId: 'yogananda', date: '1934-04-17', timestamp: '1934-04-17T12:00:00.000Z', category: 'control', isControl: true, title: 'Yogananda Control A' },
+  { id: 'earhart-ctrl-1', subjectId: 'earhart', date: '1923-11-03', timestamp: '1923-11-03T12:00:00.000Z', category: 'control', isControl: true, title: 'Earhart Control A' },
+  { id: 'borges-ctrl-1', subjectId: 'borges', date: '1929-02-18', timestamp: '1929-02-18T12:00:00.000Z', category: 'control', isControl: true, title: 'Borges Control A' },
+  { id: 'heisenberg-ctrl-1', subjectId: 'heisenberg', date: '1951-08-12', timestamp: '1951-08-12T12:00:00.000Z', category: 'control', isControl: true, title: 'Heisenberg Control A' },
+  { id: 'dali-ctrl-1', subjectId: 'dali', date: '1955-01-24', timestamp: '1955-01-24T12:00:00.000Z', category: 'control', isControl: true, title: 'Dali Control A' },
+  { id: 'beauvoir-ctrl-1', subjectId: 'beauvoir', date: '1935-09-14', timestamp: '1935-09-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Beauvoir Control A' },
+  { id: 'weil-ctrl-1', subjectId: 'weil', date: '1932-11-28', timestamp: '1932-11-28T12:00:00.000Z', category: 'control', isControl: true, title: 'Weil Control A' },
+  { id: 'turing-ctrl-1', subjectId: 'turing', date: '1947-03-06', timestamp: '1947-03-06T12:00:00.000Z', category: 'control', isControl: true, title: 'Turing Control A' },
+  { id: 'camus-ctrl-1', subjectId: 'camus', date: '1947-06-19', timestamp: '1947-06-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Camus Control A' },
+  { id: 'welles-ctrl-1', subjectId: 'welles', date: '1962-10-08', timestamp: '1962-10-08T12:00:00.000Z', category: 'control', isControl: true, title: 'Welles Control A' },
+  { id: 'coltrane-ctrl-1', subjectId: 'coltrane', date: '1953-05-14', timestamp: '1953-05-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Coltrane Control A' },
+  { id: 'angelou-ctrl-1', subjectId: 'angelou', date: '1956-07-23', timestamp: '1956-07-23T12:00:00.000Z', category: 'control', isControl: true, title: 'Angelou Control A' },
+  { id: 'plath-ctrl-1', subjectId: 'plath', date: '1957-04-11', timestamp: '1957-04-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Plath Control A' },
+  { id: 'simone-ctrl-1', subjectId: 'simone', date: '1978-09-05', timestamp: '1978-09-05T12:00:00.000Z', category: 'control', isControl: true, title: 'Simone Control A' },
+  { id: 'sagan-ctrl-1', subjectId: 'sagan', date: '1965-02-11', timestamp: '1965-02-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Sagan Control A' },
+  { id: 'lennon-ctrl-1', subjectId: 'lennon', date: '1963-04-28', timestamp: '1963-04-28T12:00:00.000Z', category: 'control', isControl: true, title: 'Lennon Control A' },
+  { id: 'brucelee-ctrl-1', subjectId: 'brucelee', date: '1963-08-19', timestamp: '1963-08-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Bruce Lee Control A' },
+  { id: 'franklin-ctrl-1', subjectId: 'franklin', date: '1984-11-16', timestamp: '1984-11-16T12:00:00.000Z', category: 'control', isControl: true, title: 'Franklin Control A' },
+  { id: 'hendrix-ctrl-1', subjectId: 'hendrix', date: '1964-02-19', timestamp: '1964-02-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Hendrix Control A' },
+  { id: 'lynch-ctrl-1', subjectId: 'lynch', date: '1972-07-07', timestamp: '1972-07-07T12:00:00.000Z', category: 'control', isControl: true, title: 'Lynch Control A' },
+  { id: 'bowie-ctrl-1', subjectId: 'bowie', date: '1987-03-19', timestamp: '1987-03-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Bowie Control A' },
+  { id: 'cobain-ctrl-1', subjectId: 'cobain', date: '1988-03-14', timestamp: '1988-03-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Cobain Control A' },
+]
+
+export const ALL_WITHIN_LIFE_CONTROLS = [...WITHIN_LIFE_CONTROLS, ...EXTENDED_WITHIN_LIFE_CONTROLS]
 
 function round(v, d = 3) {
   return Number(v.toFixed(d))
