@@ -4,26 +4,28 @@ html {
 }
 
 .astrolabe-shell {
-  --paper: #faf8f4;
-  --paper-card: #ffffff;
-  --paper-low: #f3f0ea;
-  --paper-mid: #ece8e0;
-  --ink: #141413;
-  --ink-soft: #343438;
-  --quiet: #5e606e;
-  --rule: #c9c6be;
-  --rule-soft: #dfdcd4;
-  --blue: #0037b0;
-  --blue-hover: #002b8a;
-  --blue-soft: #e9eefb;
-  --blue-border: #b8c8ef;
-  --violet: #5800c0;
-  --violet-soft: #f3ecfc;
-  --coral: #b51d04;
-  --coral-soft: #fdf0ed;
-  --gold: #8f671e;
-  --sage: #166534;
-  --teal: #0e7490;
+  --astral: #090a0a;
+  --paper: #f7f4ec;
+  --paper-card: #faf8f2;
+  --paper-low: #f4f0e6;
+  --paper-mid: #e7dfca;
+  --ink: #1c1b18;
+  --ink-soft: #34332f;
+  --quiet: #5c5850;
+  --rule: rgba(28, 27, 24, 0.22);
+  --rule-soft: rgba(28, 27, 24, 0.14);
+  --blue: #4a5d73;
+  --blue-hover: #36475a;
+  --blue-soft: #eef2f5;
+  --blue-border: rgba(74, 93, 115, 0.38);
+  --violet: #665778;
+  --violet-soft: #f3eff7;
+  --coral: #8c4a3b;
+  --coral-soft: #f7ece8;
+  --gold: #b68b3a;
+  --gold-ink: #8a6d3b;
+  --sage: #4a6b5d;
+  --teal: #3e6360;
   min-height: 100vh;
   color: var(--ink);
   background: var(--paper);
@@ -51,7 +53,7 @@ html {
   min-height: 82px;
   padding: 12px clamp(16px, 3vw, 40px);
   color: var(--ink);
-  background: rgba(250, 248, 244, .95);
+  background: rgba(247, 244, 236, .95);
   border-bottom: 1px solid var(--rule);
   backdrop-filter: blur(12px);
 }
@@ -62,10 +64,10 @@ html {
   width: 38px;
   height: 38px;
   flex: 0 0 auto;
-  color: var(--blue);
-  border: 1px solid var(--blue);
+  color: var(--ink);
+  border: 1px solid var(--ink);
   border-radius: 50%;
-  background: #fff;
+  background: var(--paper-card);
 }
 .astrolabe-wordmark { min-width: 0; }
 .astrolabe-wordmark h1 {
@@ -83,20 +85,20 @@ html {
   margin: 5px 0 0;
   color: var(--quiet);
   font: 10px/1.2 'Spline Sans Mono', monospace;
-  letter-spacing: .02em;
+  letter-spacing: .04em;
   text-transform: uppercase;
 }
-.astrolabe-wordmark p span { color: var(--blue); font-weight: 600; }
-.astrolabe-wordmark p i { width: 3px; height: 3px; background: #a5a7b8; border-radius: 50%; }
+.astrolabe-wordmark p span { color: var(--ink); font-weight: 600; }
+.astrolabe-wordmark p i { width: 3px; height: 3px; background: var(--quiet); opacity: .45; border-radius: 50%; }
 
 .astrolabe-lenses {
   display: flex;
   align-items: center;
   gap: 3px;
-  padding: 4px;
+  padding: 3px;
   border: 1px solid var(--rule);
-  border-radius: 5px;
-  background: #fff;
+  border-radius: 2px;
+  background: var(--paper-card);
 }
 .astrolabe-lenses button {
   display: flex;
@@ -104,23 +106,23 @@ html {
   gap: 7px;
   min-height: 36px;
   padding: 0 12px;
-  color: #3d404e;
+  color: var(--quiet);
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: 1px;
   background: transparent;
   font: 11px 'Spline Sans Mono', monospace;
   cursor: pointer;
   transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
-.astrolabe-lenses button:hover { color: var(--blue); background: #f6f7fb; }
+.astrolabe-lenses button:hover { color: var(--ink); background: var(--paper-low); }
 .astrolabe-lenses button.is-active {
-  color: var(--blue);
-  border-color: var(--blue-border);
-  background: var(--blue-soft);
+  color: var(--paper-card);
+  border-color: var(--ink);
+  background: var(--ink);
   font-weight: 500;
 }
-.lens-number { color: #8b8d99; font-size: 9px; }
-.astrolabe-lenses button.is-active .lens-number { color: var(--blue); opacity: .75; }
+.lens-number { color: var(--quiet); opacity: .7; font-size: 9px; }
+.astrolabe-lenses button.is-active .lens-number { color: var(--paper-card); opacity: .75; }
 
 .astrolabe-status {
   display: grid;
@@ -135,32 +137,34 @@ html {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--blue);
+  color: var(--ink);
   text-transform: uppercase;
 }
-.status-mark { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; }
+.status-mark { width: 6px; height: 6px; background: var(--ink); border-radius: 50%; }
 .status-mark.is-busy { background: var(--coral); animation: astrolabe-pulse 1.2s ease-in-out infinite; }
-.status-date { grid-column: 1; white-space: nowrap; }
+.status-date { grid-column: 1; white-space: nowrap; color: var(--ink); }
 .status-frame {
   display: inline-flex;
   grid-column: 2;
   grid-row: 1 / span 2;
   align-items: center;
   gap: 5px;
-  padding: 5px 9px;
+  min-height: 36px;
+  padding: 5px 10px;
   border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: #fff;
+  border-radius: 2px;
+  background: var(--paper-card);
   color: var(--ink);
   font: 10px 'Spline Sans Mono', monospace;
+  letter-spacing: .06em;
   text-transform: uppercase;
   cursor: pointer;
   transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
 }
 .status-frame:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-  background: var(--blue-soft);
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--paper-low);
 }
 
 .astrolabe-sky-button {
@@ -168,21 +172,23 @@ html {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 38px;
-  padding: 0 14px;
-  color: #ffffff;
-  border: 1px solid var(--blue);
-  border-radius: 4px;
-  background: var(--blue);
+  min-height: 44px;
+  padding: 0 15px;
+  color: var(--paper-card);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
   font: 500 11px 'Spline Sans Mono', monospace;
+  letter-spacing: .06em;
+  text-transform: uppercase;
   cursor: pointer;
   transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
 }
-.astrolabe-sky-button:hover { background: var(--blue-hover); border-color: var(--blue-hover); }
+.astrolabe-sky-button:hover { background: #2d2b26; border-color: #2d2b26; }
 .astrolabe-sky-button.is-active {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #faf8f4;
+  background: var(--gold-ink);
+  border-color: var(--gold-ink);
+  color: var(--paper-card);
 }
 
 .astrolabe-tools {
@@ -196,9 +202,9 @@ html {
   max-width: calc(100vw - 16px);
   padding: 5px;
   border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, .97);
-  box-shadow: 0 6px 24px rgba(20, 20, 19, .10);
+  border-radius: 2px;
+  background: rgba(250, 248, 242, .96);
+  box-shadow: 0 6px 24px rgba(28, 27, 24, .08);
   backdrop-filter: blur(10px);
   transform: translateX(50%);
 }
@@ -206,11 +212,11 @@ html {
   display: flex;
   align-items: center;
   gap: 7px;
-  min-height: 36px;
+  min-height: 38px;
   padding: 0 12px;
   color: var(--quiet);
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 1px;
   background: transparent;
   font: 10.5px 'Spline Sans Mono', monospace;
   white-space: nowrap;
@@ -222,17 +228,190 @@ html {
   background: var(--paper-low);
 }
 .astrolabe-tools button.is-active {
-  color: var(--blue);
-  border-color: var(--blue-border);
-  background: var(--blue-soft);
+  color: var(--paper-card);
+  border-color: var(--ink);
+  background: var(--ink);
   font-weight: 500;
 }
 
+/* Double-rule visible focus states (DESIGN_SYSTEM.md) */
 .astrolabe-shell button:focus-visible,
 .astrolabe-shell a:focus-visible,
+.astrolabe-shell input:focus-visible,
 .astrolabe-shell [tabindex]:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--ink);
+}
+
+/* Archival Paper Plate & Eyebrow Rules */
+.archival-plate {
+  background-color: #faf8f2;
+  border: 1px solid rgba(28, 27, 24, 0.22);
+  border-top: 3px double var(--plate-pigment, #1c1b18);
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.archival-plate:hover {
+  border-color: rgba(28, 27, 24, 0.48);
+  border-top-color: var(--plate-pigment, #1c1b18);
+  background-color: #fcfbf7;
+}
+.archival-sheet {
+  background-color: #faf8f2;
+  border: 1px solid rgba(28, 27, 24, 0.22);
+}
+
+.eyebrow-rule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+.eyebrow-rule::before,
+.eyebrow-rule::after {
+  content: "";
+  height: 1px;
+  width: 3.5rem;
+  background-color: rgba(28, 27, 24, 0.25);
+}
+
+/* Ceremonial Threshold Entry Overlay (DESIGN_SYSTEM.md State 1) */
+.codex-threshold {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  padding: 32px;
+  color: #eee9dd;
+  text-align: center;
+  background-color: #090a0a;
+  background-image:
+    linear-gradient(rgba(231, 223, 202, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(231, 223, 202, 0.03) 1px, transparent 1px),
+    radial-gradient(circle at 50% 42%, #1e1c20 0%, #0d0e0f 38%, #090a0a 72%);
+  background-size: 64px 64px, 64px 64px, auto;
+  transition: opacity 520ms ease, visibility 520ms ease, transform 620ms cubic-bezier(.2, .8, .2, 1);
+}
+.codex-threshold::before,
+.codex-threshold::after {
+  content: "";
+  position: absolute;
+  inset: 24px;
+  border: 1px solid rgba(231, 223, 202, 0.18);
+  pointer-events: none;
+}
+.codex-threshold::after {
+  inset: 34px;
+  border-style: dashed;
+  opacity: 0.36;
+}
+.codex-threshold.is-departing {
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(1.04);
+}
+.codex-threshold-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 640px;
+}
+.codex-threshold-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 124px;
+  height: 124px;
+  margin-bottom: 28px;
+  color: #b68b3a;
+}
+.codex-threshold-numeral {
+  position: absolute;
+  font: 500 17px/1 'Spline Sans Mono', monospace;
+  letter-spacing: 0.14em;
+  color: #b68b3a;
+}
+.codex-threshold-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin: 0 0 16px;
+  color: #b5afa0;
+  font: 500 10.5px/1.4 'Spline Sans Mono', monospace;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.codex-threshold-title {
+  margin: 0;
+  color: #f4efe3;
+  font: 500 clamp(38px, 6.5vw, 72px)/0.98 'Playfair Display', Georgia, serif;
+  letter-spacing: -0.03em;
+  text-shadow: 1px 0 rgba(164, 99, 112, 0.35), -1px 0 rgba(118, 150, 168, 0.3);
+}
+.codex-threshold-title em {
+  font-style: italic;
+  font-weight: 500;
+  color: #c9aa6c;
+}
+.codex-threshold-lede {
+  max-width: 480px;
+  margin: 22px auto 34px;
+  color: #a8a295;
+  font: 400 15px/1.65 'Playfair Display', Georgia, serif;
+}
+.codex-threshold-enter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  min-width: 248px;
+  min-height: 48px;
+  padding: 10px 12px 10px 20px;
+  color: #f4efe3;
+  border: 1px solid rgba(231, 223, 202, 0.55);
+  background: transparent;
+  font: 500 11px/1 'Spline Sans Mono', monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+.codex-threshold-enter-glyph {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #090a0a;
+  background: #e7dfca;
+  font-size: 14px;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.codex-threshold-enter:hover {
+  color: #090a0a;
+  background: #e7dfca;
+  border-color: #e7dfca;
+}
+.codex-threshold-enter:hover .codex-threshold-enter-glyph {
+  color: #e7dfca;
+  background: #090a0a;
+}
+.codex-threshold-enter:focus-visible {
+  outline: 1px solid #e7dfca;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 2px #090a0a, 0 0 0 3px #e7dfca;
+}
+.codex-threshold-hint {
+  margin: 16px 0 0;
+  color: #777268;
+  font: 400 10px/1.4 'Spline Sans Mono', monospace;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 /* Archival SVG seat hover — zero coordinate jump */
@@ -566,7 +745,8 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .astrolabe-shell *, .astrolabe-shell *::before, .astrolabe-shell *::after {
+  .astrolabe-shell *, .astrolabe-shell *::before, .astrolabe-shell *::after,
+  .codex-threshold, .codex-threshold * {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     transition-duration: .01ms !important;
