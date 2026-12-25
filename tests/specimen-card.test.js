@@ -199,4 +199,21 @@ test('renderSynastrySpecimenCardSvg outputs valid, XML-escaped archival synastry
   assert.ok(svg.includes('Mercury ☌ Sappho'))
   assert.ok(svg.includes('SHARED BRIDGE: Sirius'))
   assert.ok(svg.endsWith('</svg>'))
+
+  // Regression guard: heliocentric synastry card must display heliocentric invariant orbs, not geocentric
+  const helioSvg = renderSynastrySpecimenCardSvg({
+    perspective: 'heliocentric',
+    chartA: { label: 'Ada Lovelace', subtitle: '1815–1852' },
+    chartB: { label: 'Frida Kahlo', subtitle: '1907–1954' },
+    summaryLine: '1 dual-frame invariant',
+    sharedInvariants: [
+      { planetName: 'Neptune', glyphName: 'Anubis', aGeoOrb: 1.57, bGeoOrb: 1.22, aHelioOrb: 1.53, bHelioOrb: 1.99 },
+    ],
+    sharedCourts: [
+      { planetName: 'Neptune', glyphName: 'Anubis', orbA: 1.53, orbB: 1.99 },
+    ],
+  })
+  assert.ok(helioSvg.includes('SOLAR ROOT SYNASTRY'))
+  assert.ok(helioSvg.includes('1.53° / 1.99°'), 'Heliocentric card must print heliocentric invariant orbs')
+  assert.ok(!helioSvg.includes('1.57° / 1.22°'), 'Heliocentric card must not print geocentric invariant orbs')
 })

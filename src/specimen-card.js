@@ -401,7 +401,10 @@ export function renderSynastrySpecimenCardSvg(
 
   const leftItems = []
   for (const inv of (comparison?.sharedInvariants || []).slice(0, 3)) {
-    leftItems.push(`[⊕+☉] ${inv.planetName} ☌ ${inv.glyphName} (${Number(inv.aGeoOrb).toFixed(2)}° / ${Number(inv.bGeoOrb).toFixed(2)}°)`)
+    const aOrb = isHelio ? inv.aHelioOrb : inv.aGeoOrb
+    const bOrb = isHelio ? inv.bHelioOrb : inv.bGeoOrb
+    const frameTag = isHelio ? '☉' : '⊕'
+    leftItems.push(`[⊕+☉] ${inv.planetName} ☌ ${inv.glyphName} (${frameTag} ${Number(aOrb).toFixed(2)}° / ${Number(bOrb).toFixed(2)}°)`)
   }
   for (const sc of (comparison?.sharedCourts || []).slice(0, 6)) {
     if (leftItems.length >= 5) break

@@ -109,10 +109,14 @@ export default function ChartComparison({
           : { mode: 'historical', figureId: selectedHistoricalId }
       ))
     } else if (targetMode === 'custom') {
-      // Never write private custom second-chart dates into browser history automatically
-      setActiveCompareTarget(prev => (prev?.mode === 'historical' ? null : prev))
+      // Keep an explicitly shared incoming compareMoment active while unchanged;
+      // clear if the user edits it to a different private date (never auto-written to URL).
+      const currentMoment = `${customDate}T${(customTime || '12:00').slice(0, 5)}`
+      setActiveCompareTarget(prev => (
+        prev?.mode === 'custom' && prev.moment === currentMoment ? prev : null
+      ))
     }
-  }, [isOpen, targetMode, selectedHistoricalId, activeHistoricalId, setActiveCompareTarget])
+  }, [isOpen, targetMode, selectedHistoricalId, activeHistoricalId, customDate, customTime, setActiveCompareTarget])
 
   // Prevent comparing a figure against itself when Chart A switches
   useEffect(() => {
