@@ -30,11 +30,18 @@ interface, editorial, export, and publication work.
 
 ## Interface development
 
+The repository ships a single unified, responsive React 19 + Vite application for both
+desktop and mobile viewports. Legacy `/phone` links redirect automatically to `/`.
+
 ```bash
-npm install
+npm ci
 npm run dev
+npm test
 npm run build
 ```
 
 The interface imports the canonical Markdown directly, keeping the visual explorer in
-sync with the manuscripts. Its visual direction is recorded in `DESIGN_SYSTEM.md`.
+sync with the manuscripts without any separate phone bundle or manual template patching.
+GitHub Actions CI (`.github/workflows/ci.yml`) runs `npm test` and `npm run build` on
+every pull request and push to `main`. Its visual direction is recorded in
+`DESIGN_SYSTEM.md`.

@@ -303,128 +303,136 @@ export default function RadialMandala({
   }, [showNineSeams, nineSeams, selectedGlyph])
 
   return (
-    <div
-      className="relative w-full h-[64vh] sm:h-[74vh] lg:h-[80vh] min-h-[480px] rounded-md border border-[#c9c6be] bg-white overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onPointerLeave={handlePointerUp}
-      onWheel={handleWheel}
-      style={{ touchAction: 'none' }}
-    >
-      {/* Top-Left Instrument Mode & Acoustic / Seam Controls */}
+    <div className="relative w-full rounded-md border border-[#c9c6be] bg-white overflow-hidden flex flex-col shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+      {/* Top Instrument Controls — stacked bar on mobile, floating overlay on sm+ */}
       <div
-        className="absolute top-3.5 left-3.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[70%]"
+        className="flex flex-wrap items-center justify-between gap-2 p-2.5 border-b border-[#dfdcd4] bg-[#faf8f4] sm:contents"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
-          />
-          <span className="text-[11px] font-mono text-[#141413] tracking-tight">
-            {isHelio ? 'Heliocentric · 10 Gates' : 'Geocentric · Whole-Sign'}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowNineSeams(v => !v)}
-          aria-pressed={showNineSeams}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
-            showNineSeams
-              ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
-              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
-          }`}
-          title="Illuminate the Nine Seams where repeated voices stitch across the wheel"
+        {/* Top-Left Instrument Mode & Acoustic / Seam Controls */}
+        <div
+          className="sm:absolute sm:top-3.5 sm:left-3.5 z-20 flex flex-wrap items-center gap-1.5 sm:max-w-[70%]"
+          onPointerDown={(e) => e.stopPropagation()}
         >
-          <Link2 className="w-3.5 h-3.5" />
-          <span>9 Seams</span>
-        </button>
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+            <span
+              className="w-2 h-2 rounded-full shrink-0"
+              style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
+            />
+            <span className="text-[11px] font-mono text-[#141413] tracking-tight">
+              {isHelio ? 'Heliocentric · 10 Gates' : 'Geocentric · Whole-Sign'}
+            </span>
+          </div>
 
-        <button
-          type="button"
-          onClick={toggleSounding}
-          aria-pressed={soundingEnabled}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
-            soundingEnabled
-              ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
-              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
-          }`}
-          title="Toggle harmonic astrolabe sounding (sevenfold chamber frequencies & seam echoes)"
-        >
-          {soundingEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-          <span>{soundingEnabled ? `${selectedProfile.chamber} · ${selectedProfile.rootHz} Hz` : 'Sounding'}</span>
-        </button>
-
-        {showChords && activeChords.length > 0 && (
           <button
             type="button"
-            onClick={handleToggleFiveChordArpeggio}
+            onClick={() => setShowNineSeams(v => !v)}
+            aria-pressed={showNineSeams}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
-              isArpeggiating
-                ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
-                : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
+              showNineSeams
+                ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
+                : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
             }`}
-            title="Play the five decagonal chord ratios sequentially while illuminating each beam"
+            title="Illuminate the Nine Seams where repeated voices stitch across the wheel"
           >
-            {isArpeggiating ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
-            <span>{isArpeggiating ? (activeSoundingChord || 'Sounding…') : 'Sound 5 Chords'}</span>
+            <Link2 className="w-3.5 h-3.5" />
+            <span>9 Seams</span>
           </button>
-        )}
-      </div>
 
-      {/* Top-Right Zoom & Inspector Controls */}
-      <div
-        className="absolute top-3.5 right-3.5 z-20 flex items-center gap-2"
-        onPointerDown={(e) => e.stopPropagation()}
-      >
-        {inspectorHidden && onShowInspector && (
           <button
             type="button"
-            onClick={onShowInspector}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            onClick={toggleSounding}
+            aria-pressed={soundingEnabled}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+              soundingEnabled
+                ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
+                : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
+            }`}
+            title="Toggle harmonic astrolabe sounding (sevenfold chamber frequencies & seam echoes)"
           >
-            <PanelRightOpen className="w-3.5 h-3.5" />
-            <span>Inspector</span>
+            {soundingEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            <span>{soundingEnabled ? `${selectedProfile.chamber} · ${selectedProfile.rootHz} Hz` : 'Sounding'}</span>
           </button>
-        )}
 
-        <div className="flex items-center gap-0.5 p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
-          <button
-            type="button"
-            onClick={() => adjustZoom(0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
-            title="Zoom in"
-            aria-label="Zoom in"
-          >
-            <ZoomIn className="w-4 h-4" />
-          </button>
-          <span className="px-1.5 text-[10px] font-mono text-[#5e606e] tabular-nums min-w-[38px] text-center">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={() => adjustZoom(-0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
-            title="Zoom out"
-            aria-label="Zoom out"
-          >
-            <ZoomOut className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={resetView}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
-            title="Reset perspective"
-            aria-label="Reset view"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
+          {showChords && activeChords.length > 0 && (
+            <button
+              type="button"
+              onClick={handleToggleFiveChordArpeggio}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+                isArpeggiating
+                  ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
+                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
+              }`}
+              title="Play the five decagonal chord ratios sequentially while illuminating each beam"
+            >
+              {isArpeggiating ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
+              <span>{isArpeggiating ? (activeSoundingChord || 'Sounding…') : 'Sound 5 Chords'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Top-Right Zoom & Inspector Controls */}
+        <div
+          className="sm:absolute sm:top-3.5 sm:right-3.5 z-20 flex items-center gap-2 ml-auto"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          {inspectorHidden && onShowInspector && (
+            <button
+              type="button"
+              onClick={onShowInspector}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            >
+              <PanelRightOpen className="w-3.5 h-3.5" />
+              <span>Inspector</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-0.5 p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={() => adjustZoom(0.25)}
+              className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+              title="Zoom in"
+              aria-label="Zoom in"
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+            <span className="px-1.5 text-[10px] font-mono text-[#5e606e] tabular-nums min-w-[38px] text-center">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => adjustZoom(-0.25)}
+              className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+              title="Zoom out"
+              aria-label="Zoom out"
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={resetView}
+              className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+              title="Reset perspective"
+              aria-label="Reset view"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
 
+      {/* Interactive Pan/Zoom Canvas */}
+      <div
+        className="relative w-full h-[380px] sm:h-[74vh] lg:h-[80vh] sm:min-h-[480px] overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing select-none"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        onWheel={handleWheel}
+        style={{ touchAction: 'none' }}
+      >
       {/* Engraved Archival Astrolabe SVG */}
       <svg
         viewBox="0 0 860 860"
@@ -902,59 +910,63 @@ export default function RadialMandala({
           </text>
         </g>
       </svg>
-
-      {/* Bottom-Left Live Hover / Selection Telemetry */}
-      <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]">
-        {hoveredInfo ? (
-          <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
-            <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
-              {hoveredInfo.title}
-            </div>
-            <div className="text-[10px] font-mono text-[#5e606e] truncate">
-              {hoveredInfo.sub}
-            </div>
-          </div>
-        ) : selectedGlyph ? (
-          <div className="px-3 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4]/90 backdrop-blur-sm">
-            <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
-              Selected: <span className="text-[#141413] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span>
-              {showNineSeams ? ' · 9 Seams visible' : ' · Drag to pan'}
-            </div>
-          </div>
-        ) : null}
       </div>
 
-      {/* Bottom-Right Interactive Chord Legend (in Chords mode) */}
-      {showChords && (
-        <div
-          className="hidden sm:flex absolute bottom-3.5 right-3.5 z-20 items-center gap-1 p-1 rounded border border-[#c9c6be] bg-white/95 backdrop-blur-sm text-[10px] font-mono"
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          {Object.entries(CHORD_STYLES).map(([name, style]) => {
-            const isActive = activeSoundingChord === name
-            return (
-              <button
-                key={name}
-                type="button"
-                onClick={() => handleStrikeSingleChord(name)}
-                title={`Sound ${name} (${style.angle} · ${style.ratio})`}
-                className={`inline-flex items-center gap-1.5 px-2 py-1 rounded transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
-                    : 'text-[#5e606e] hover:bg-[#faf8f4] hover:text-[#141413]'
-                }`}
-              >
-                <span
-                  className="inline-block w-3 h-0.5 rounded-full"
-                  style={{ backgroundColor: style.stroke }}
-                />
-                <span className="text-[#141413]">{name}</span>
-                <span className="text-[#8b8d99]">{style.angle}</span>
-              </button>
-            )
-          })}
+      {/* Bottom Telemetry & Chord Legend — stacked footer on mobile, floating overlay on sm+ */}
+      <div className="flex flex-col gap-2 p-2.5 border-t border-[#dfdcd4] bg-[#faf8f4] sm:contents">
+        {/* Bottom-Left Live Hover / Selection Telemetry */}
+        <div className="sm:absolute sm:bottom-3.5 sm:left-3.5 z-20 pointer-events-none sm:max-w-[55%]">
+          {hoveredInfo ? (
+            <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
+              <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
+                {hoveredInfo.title}
+              </div>
+              <div className="text-[10px] font-mono text-[#5e606e] truncate">
+                {hoveredInfo.sub}
+              </div>
+            </div>
+          ) : selectedGlyph ? (
+            <div className="px-3 py-1.5 rounded border border-[#dfdcd4] bg-white/90 sm:bg-[#faf8f4]/90 backdrop-blur-sm">
+              <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
+                Selected: <span className="text-[#141413] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span>
+                {showNineSeams ? ' · 9 Seams visible' : ' · Drag to pan'}
+              </div>
+            </div>
+          ) : null}
         </div>
-      )}
+
+        {/* Bottom-Right Interactive Chord Legend (in Chords mode) */}
+        {showChords && (
+          <div
+            className="flex flex-wrap sm:flex-nowrap sm:absolute sm:bottom-3.5 sm:right-3.5 z-20 items-center gap-1 p-1 rounded border border-[#c9c6be] bg-white/95 backdrop-blur-sm text-[10px] font-mono"
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            {Object.entries(CHORD_STYLES).map(([name, style]) => {
+              const isActive = activeSoundingChord === name
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => handleStrikeSingleChord(name)}
+                  title={`Sound ${name} (${style.angle} · ${style.ratio})`}
+                  className={`inline-flex items-center gap-1.5 px-2 py-1 rounded transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
+                      : 'text-[#5e606e] hover:bg-[#faf8f4] hover:text-[#141413]'
+                  }`}
+                >
+                  <span
+                    className="inline-block w-3 h-0.5 rounded-full"
+                    style={{ backgroundColor: style.stroke }}
+                  />
+                  <span className="text-[#141413]">{name}</span>
+                  <span className="text-[#8b8d99]">{style.angle}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+      </div>
     </div>
   )
 }
