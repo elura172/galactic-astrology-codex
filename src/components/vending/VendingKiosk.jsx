@@ -772,11 +772,11 @@ export default function VendingKiosk() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setSoundEffectsMuted(m => !m)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="touch-target flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Toggle mechanical printer stepper sound"
           >
             {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[#b51d04]" /> : <Volume2 className="w-4 h-4 text-[#0037b0]" />}
@@ -786,7 +786,7 @@ export default function VendingKiosk() {
           <button
             type="button"
             onClick={() => setKioskFullscreen(f => !f)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
+            className="touch-target flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
             title="Toggle dedicated Kiosk installation screen"
           >
             {kioskFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -855,7 +855,7 @@ export default function VendingKiosk() {
                 value={seekerName}
                 onChange={(e) => setSeekerName(e.target.value)}
                 placeholder="e.g. WANDERER #0172"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] uppercase tracking-wider focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="touch-target w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] uppercase tracking-wider focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
             </div>
 
@@ -871,7 +871,7 @@ export default function VendingKiosk() {
                   required
                   value={momentDate}
                   onChange={(e) => setMomentDate(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                  className="touch-target w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
                 />
               </div>
 
@@ -885,7 +885,7 @@ export default function VendingKiosk() {
                   required
                   value={momentTime}
                   onChange={(e) => setMomentTime(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                  className="touch-target w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
                 />
               </div>
             </div>
@@ -906,7 +906,7 @@ export default function VendingKiosk() {
                   setDropdownOpen(true)
                 }}
                 placeholder="Search city (e.g. Toronto, Kyoto, Paris)"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="touch-target w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
 
               {dropdownOpen && citySuggestions.length > 0 && (
@@ -954,7 +954,7 @@ export default function VendingKiosk() {
                         engine: 'horizons',
                       })
                     }}
-                    className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
+                    className={`touch-target py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                       perspective === 'geocentric'
                         ? 'bg-[#0037b0] text-white font-semibold'
                         : 'text-[#5e606e] hover:text-[#141413]'
@@ -978,7 +978,7 @@ export default function VendingKiosk() {
                         engine: 'horizons',
                       })
                     }}
-                    className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
+                    className={`touch-target py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                       perspective === 'heliocentric'
                         ? 'bg-[#5800c0] text-white font-semibold'
                         : 'text-[#5e606e] hover:text-[#141413]'
@@ -996,7 +996,7 @@ export default function VendingKiosk() {
                 <select
                   value={paperStockId}
                   onChange={(e) => setPaperStockId(e.target.value)}
-                  className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
+                  className="touch-target w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
                 >
                   {PAPER_STOCKS.map(stock => (
                     <option key={stock.id} value={stock.id}>
@@ -1058,7 +1058,7 @@ export default function VendingKiosk() {
                     setAiEnginePreference(nextEngine)
                     triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
                   }}
-                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="touch-target px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="auto">Auto · Gemini 3 Flash</option>
                   <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
@@ -1074,7 +1074,7 @@ export default function VendingKiosk() {
                     triggerReceiptFeed()
                     triggerStage2Alchemy({ bypassCache: true, manual: true })
                   }}
-                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="touch-target px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   title={
                     aiSynthesisEnabled
                       ? 'Generate a brand-new set of improvised metaphors for this chart'
@@ -1153,7 +1153,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={toggleHeadphoneListen}
-                className={`min-h-[42px] py-2.5 px-3 rounded font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                className={`touch-target min-h-[42px] py-2.5 px-3 rounded font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   isListening
                     ? 'bg-[#b51d04] border border-[#b51d04] text-white hover:bg-[#961703]'
                     : 'bg-[#e9eefb] border border-[#b8c8ef] text-[#0037b0] hover:bg-[#dce5f9]'
@@ -1167,7 +1167,7 @@ export default function VendingKiosk() {
                 type="button"
                 onClick={handleDownloadWav}
                 disabled={isRenderingWav}
-                className="min-h-[42px] py-2.5 px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-xs text-[#141413] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className="touch-target min-h-[42px] py-2.5 px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-xs text-[#141413] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isRenderingWav ? (
                   <>
@@ -1734,7 +1734,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handlePrintThermal}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] hover:bg-[#dce5f9] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="touch-target min-h-[38px] py-2 px-2.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] hover:bg-[#dce5f9] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 title="Standard 80mm OS Print Dialog"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1744,7 +1744,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleHardwareEscPosPrint}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="touch-target min-h-[38px] py-2 px-2.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 title="Direct WebUSB / WebSerial ESC/POS Hardware Thermal Printer (Epson / Star)"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1754,7 +1754,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleDownloadTxt}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="touch-target min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <FileText className="w-3.5 h-3.5 text-[#0037b0]" />
                 <span>.TXT Slip</span>
@@ -1763,7 +1763,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleCopyTxt}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="touch-target min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 {copiedSlip ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 text-[#0037b0]" />}
                 <span>{copiedSlip ? 'Copied!' : 'Copy'}</span>
@@ -1772,7 +1772,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={triggerReceiptFeed}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="touch-target min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 text-[#0037b0]" />
                 <span>Re-Feed</span>
