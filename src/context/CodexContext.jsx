@@ -26,6 +26,7 @@ import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gate
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
+import { formatFallbackSourceLabel, LIVE_HORIZONS_SOURCE } from '../ephemeris-fallback.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
@@ -121,6 +122,8 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
+  const [ephemerisError, setEphemerisError] = useState(null)
+  const [isOfflineFallback, setIsOfflineFallback] = useState(false)
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
@@ -507,8 +510,11 @@ export function CodexProvider({ children }) {
 
       lastSkyRequestRef.current = {
         mode,
+        momentIso: instant,
+        ianaTimezone: 'UTC',
         coords: targetCoords,
         confidence,
+        persp,
         engine,
       }
 
@@ -568,6 +574,8 @@ export function CodexProvider({ children }) {
           majorPlacements: archivedResolved.companionMajorPlacements,
         })
         commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
           setAbortController(null)
@@ -596,6 +604,8 @@ export function CodexProvider({ children }) {
       const cachedHorizons = engine === 'horizons' ? horizonsCacheRef.current.get(horizonsCacheKey) : null
       if (cachedHorizons) {
         commitPlacements(cachedHorizons.glyphPlacements, cachedHorizons.majorPlacements, cachedHorizons.source)
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
           setAbortController(null)
@@ -617,6 +627,8 @@ export function CodexProvider({ children }) {
       )
       const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
       if (engine !== 'horizons' || isExactAnchor) {
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
           setAbortController(null)
@@ -626,10 +638,13 @@ export function CodexProvider({ children }) {
         return
       }
 
-      // Step 2: Quietly refine off-anchor charts with live NASA/JPL Horizons in the background.
-      // If /api/ephemeris is unreachable, throttled, or offline, keep the instant Keplerian sky cleanly.
+      // Step 2: Refine off-anchor charts with live NASA/JPL Horizons in the background.
+      // If /api/ephemeris is unreachable, throttled, or offline, keep the offline fallback sky
+      // and surface non-blocking status with a Retry control.
       setIsCalculating(true)
       setProgressMsg('Refining with NASA/JPL Horizons…')
+      let usedFallback = false
+      let fallbackErrorMsg = null
       try {
         const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
         const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
@@ -652,7 +667,7 @@ export function CodexProvider({ children }) {
             const meta = majorBodies.find(b => b.command === p.command)
             return { ...p, symbol: meta?.symbol || '✦' }
           })
-        const refinedSource = 'NASA/JPL Horizons Ephemeris'
+        const refinedSource = LIVE_HORIZONS_SOURCE
         if (horizonsCacheRef.current.size >= 24) {
           const oldestKey = horizonsCacheRef.current.keys().next().value
           if (oldestKey) horizonsCacheRef.current.delete(oldestKey)
@@ -665,28 +680,63 @@ export function CodexProvider({ children }) {
         commitPlacements(refinedGlyphs, refinedMajors, refinedSource)
       } catch (horizonsErr) {
         if (horizonsErr?.name === 'AbortError') throw horizonsErr
-        // Keep the already-rendered multi-epoch Keplerian chart without alarming error banners
+        console.error('Ephemeris error, falling back to offline anchors:', horizonsErr)
+        const fallbackResult = computeInstantSky({ glyphs, instant, perspective: persp })
+        const fallbackSource = formatFallbackSourceLabel(fallbackResult.glyphPlacements, fallbackResult.source)
+        commitPlacements(fallbackResult.glyphPlacements, fallbackResult.majorPlacements, fallbackSource)
+        usedFallback = true
+        fallbackErrorMsg = horizonsErr?.message || 'Unable to reach NASA/JPL Horizons.'
+      }
+
+      if (usedFallback) {
+        setEphemerisError(fallbackErrorMsg)
+        setIsOfflineFallback(true)
+        setProgressMsg(`Offline fallback active: ${fallbackErrorMsg}`)
+      } else {
+        setEphemerisError(null)
+        setIsOfflineFallback(false)
+        setProgressMsg('')
       }
 
       if (activeControllerRef.current === controller) {
         activeControllerRef.current = null
         setAbortController(null)
-        setProgressMsg('')
         setIsCalculating(false)
       }
     } catch (err) {
       if (activeControllerRef.current !== controller) return
       activeControllerRef.current = null
       setAbortController(null)
-      if (err.name === 'AbortError') {
+      if (err?.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
+        setIsCalculating(false)
       } else {
         console.error('Ephemeris error:', err)
-        setProgressMsg(`Ephemeris error: ${err.message || 'Check connection.'}`)
+        const errorMessage = err?.message || 'Check connection.'
+        setEphemerisError(errorMessage)
+        setIsOfflineFallback(false)
+        setProgressMsg(`Ephemeris error: ${errorMessage}`)
+        setIsCalculating(false)
       }
-      setIsCalculating(false)
     }
   }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
+  const retryCalculateSky = useCallback(() => {
+    const lastRequest = lastSkyRequestRef.current
+    if (lastRequest?.momentIso) {
+      return calculateSky({ ...lastRequest, engine: 'horizons' })
+    }
+    return calculateSky({
+      mode: skyMode,
+      momentIso: birthParams.moment || skyTimestamp,
+      ianaTimezone: birthParams.timezone || null,
+      coords: birthParams.latitude !== '' && birthParams.longitude !== ''
+        ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+        : null,
+      confidence: birthParams.confidence || 'exact',
+      persp: perspective,
+      engine: 'horizons',
+    })
+  }, [calculateSky, skyMode, birthParams.moment, birthParams.timezone, birthParams.latitude, birthParams.longitude, birthParams.confidence, skyTimestamp, perspective])
 
   const hydrateHistoricalSky = useCallback((id, targetPersp, { updateBirthForm = false } = {}) => {
     const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
@@ -758,6 +808,8 @@ export function CodexProvider({ children }) {
     setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
+    setEphemerisError(null)
+    setIsOfflineFallback(false)
     setStage2Cache(null)
 
     const ok = hydrateHistoricalSky(id, targetPersp, { updateBirthForm: true })
@@ -1044,12 +1096,15 @@ export function CodexProvider({ children }) {
     isCalculating,
     progressMsg,
     ephemerisSource,
+    ephemerisError,
+    isOfflineFallback,
     birthParams,
     setBirthParams,
     natalField,
     readingData,
     historicalResonances,
     calculateSky,
+    retryCalculateSky,
     historicalCohort: ALL_HISTORICAL_COHORTS,
     activeHistoricalId,
     activeHistoricalSubject,

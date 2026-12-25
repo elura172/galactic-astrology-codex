@@ -1,6 +1,6 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Orbit, Sun } from 'lucide-react'
+import { Compass, Orbit, RotateCcw, Sun } from 'lucide-react'
 
 const lenses = [
   { id: 'mandala', label: 'Rings', number: '01' },
@@ -18,7 +18,21 @@ export default function TopBar() {
     skyMode,
     perspective,
     switchPerspective,
+    ephemerisError,
+    isOfflineFallback,
+    retryCalculateSky,
   } = useCodex()
+
+  const isDegraded = !isCalculating && Boolean(ephemerisError || isOfflineFallback)
+  const statusLabel = isCalculating
+    ? 'Measuring sky'
+    : isOfflineFallback
+      ? 'Offline fallback'
+      : ephemerisError
+        ? 'Ephemeris error'
+        : skyMode === 'live'
+          ? 'Live sky'
+          : 'Natal sky'
 
   const dateLabel = React.useMemo(() => {
     try {
@@ -63,9 +77,24 @@ export default function TopBar() {
       </nav>
 
       <div className="astrolabe-status">
-        <div className="status-reading">
-          <span className={`status-mark ${isCalculating ? 'is-busy' : ''}`} />
-          <span>{isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}</span>
+        <div
+          className={`status-reading ${isDegraded ? 'is-fallback' : ''}`}
+          title={ephemerisError || undefined}
+        >
+          <span className={`status-mark ${isCalculating ? 'is-busy' : isDegraded ? 'is-fallback' : ''}`} />
+          <span>{statusLabel}</span>
+          {isDegraded && (
+            <button
+              type="button"
+              className="status-retry"
+              onClick={retryCalculateSky}
+              disabled={isCalculating}
+              title={ephemerisError ? `Retry live Horizons (${ephemerisError})` : 'Retry live NASA/JPL Horizons'}
+            >
+              <RotateCcw size={10} aria-hidden="true" />
+              <span>Retry</span>
+            </button>
+          )}
         </div>
         <span className="status-date">{dateLabel}</span>
         <button

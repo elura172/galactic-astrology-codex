@@ -138,8 +138,36 @@ html {
   color: var(--blue);
   text-transform: uppercase;
 }
-.status-mark { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; }
+.status-reading.is-fallback {
+  color: var(--gold);
+}
+.status-mark { width: 6px; height: 6px; background: var(--blue); border-radius: 50%; flex: 0 0 auto; }
 .status-mark.is-busy { background: var(--coral); animation: astrolabe-pulse 1.2s ease-in-out infinite; }
+.status-mark.is-fallback { background: var(--gold); }
+.status-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border: 1px solid #e0c389;
+  border-radius: 3px;
+  background: #fdf6e7;
+  color: #734f12;
+  font: 600 9px 'Spline Sans Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.status-retry:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.status-retry:disabled {
+  opacity: .55;
+  cursor: wait;
+}
 .status-date { grid-column: 1; white-space: nowrap; }
 .status-frame {
   display: inline-flex;
