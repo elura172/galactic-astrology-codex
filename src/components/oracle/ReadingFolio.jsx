@@ -18,6 +18,7 @@ import {
   Download,
 } from 'lucide-react'
 import TransitTimeline from './TransitTimeline'
+import UnmanifestedGiftsCard from './UnmanifestedGiftsCard'
 import HistoricalResonanceCard from './HistoricalResonanceCard'
 import ChartComparison from './ChartComparison'
 
@@ -349,6 +350,9 @@ export default function ReadingFolio() {
           )}
         </section>
       )}
+
+      {/* Unmanifested Gifts & Dual-Frame Tension (Earth Vessel vs. Solar Root + Quiet Spaces) */}
+      <UnmanifestedGiftsCard onInspectSeat={inspectSeatOnWheel} />
 
       {/* "Who Shares Your Sky?" — Top 3 Historical Resonances across 40 Verified Horizons Charts */}
       <HistoricalResonanceCard

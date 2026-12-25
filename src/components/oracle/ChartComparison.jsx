@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { compareCharts, resolveComparisonTarget } from '../../synastry'
+import { downloadSynastrySpecimenCard } from '../../specimen-card'
 import {
   GitCompareArrows,
   ChevronDown,
@@ -11,6 +12,9 @@ import {
   ArrowRight,
   Calendar,
   BookOpen,
+  Link2,
+  Check,
+  Download,
 } from 'lucide-react'
 
 export default function ChartComparison({
@@ -27,22 +31,67 @@ export default function ChartComparison({
     historicalResonances,
     activeHistoricalId,
     activeHistoricalSubject,
+    activeCompareTarget,
+    setActiveCompareTarget,
+    ephemerisSource,
+    getShareUrl,
     birthParams,
     skyMode,
     perspective,
     loadHistoricalChart,
   } = useCodex()
 
-  const [isOpen, setIsOpen] = useState(false)
-  const [targetMode, setTargetMode] = useState('historical') // 'historical' | 'custom'
+  const [isOpen, setIsOpen] = useState(() => Boolean(activeCompareTarget))
+  const [targetMode, setTargetMode] = useState(() =>
+    activeCompareTarget?.mode === 'custom' ? 'custom' : 'historical',
+  )
   const [selectedHistoricalId, setSelectedHistoricalId] = useState(() => {
+    if (
+      activeCompareTarget?.mode === 'historical' &&
+      activeCompareTarget.figureId &&
+      activeCompareTarget.figureId !== activeHistoricalId
+    ) {
+      return activeCompareTarget.figureId
+    }
     const firstKin = historicalResonances?.matches?.[0]?.subject?.id
     if (firstKin && firstKin !== activeHistoricalId) return firstKin
     return activeHistoricalId === 'vangogh' ? 'chopin' : 'vangogh'
   })
-  const [customDate, setCustomDate] = useState('1990-06-21')
-  const [customTime, setCustomTime] = useState('12:00')
+  const [customDate, setCustomDate] = useState(() =>
+    activeCompareTarget?.mode === 'custom' && activeCompareTarget.moment
+      ? activeCompareTarget.moment.slice(0, 10)
+      : '1990-06-21',
+  )
+  const [customTime, setCustomTime] = useState(() =>
+    activeCompareTarget?.mode === 'custom' && activeCompareTarget.moment
+      ? activeCompareTarget.moment.slice(11, 16)
+      : '12:00',
+  )
   const [customLabel, setCustomLabel] = useState('Partner / Second Sky')
+  const [copiedCompareLink, setCopiedCompareLink] = useState(false)
+  const [downloadingSynastryCard, setDownloadingSynastryCard] = useState(false)
+  const didInitialScrollRef = useRef(false)
+
+  // Auto-scroll into view once when hydrated directly from a ?compare= / ?compareMoment= deep link
+  useEffect(() => {
+    if (didInitialScrollRef.current || !activeCompareTarget) return
+    didInitialScrollRef.current = true
+    setIsOpen(true)
+    if (activeCompareTarget.mode === 'historical' && activeCompareTarget.figureId) {
+      setTargetMode('historical')
+      setSelectedHistoricalId(activeCompareTarget.figureId)
+    } else if (activeCompareTarget.mode === 'custom' && activeCompareTarget.moment) {
+      setTargetMode('custom')
+      setCustomDate(activeCompareTarget.moment.slice(0, 10))
+      setCustomTime(activeCompareTarget.moment.slice(11, 16))
+    }
+    if (typeof document !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById('chart-comparison-panel')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }, [activeCompareTarget])
 
   // Sync cleanly when triggered from HistoricalResonanceCard ("Compare Side-by-Side")
   useEffect(() => {
@@ -52,6 +101,40 @@ export default function ChartComparison({
     setIsOpen(true)
     onClearRequest?.()
   }, [requestedTargetId, onClearRequest])
+
+  // Keep public historical comparison state reflected in URL query params (?compare=<id>)
+  useEffect(() => {
+    if (!isOpen) {
+      setActiveCompareTarget((prev) => (prev ? null : prev))
+      return
+    }
+    if (
+      targetMode === 'historical' &&
+      selectedHistoricalId &&
+      selectedHistoricalId !== activeHistoricalId
+    ) {
+      setActiveCompareTarget((prev) =>
+        prev?.mode === 'historical' && prev.figureId === selectedHistoricalId
+          ? prev
+          : { mode: 'historical', figureId: selectedHistoricalId },
+      )
+    } else if (targetMode === 'custom') {
+      // Keep an explicitly shared incoming compareMoment active while unchanged;
+      // clear if the user edits it to a different private date (never auto-written to URL).
+      const currentMoment = `${customDate}T${(customTime || '12:00').slice(0, 5)}`
+      setActiveCompareTarget((prev) =>
+        prev?.mode === 'custom' && prev.moment === currentMoment ? prev : null,
+      )
+    }
+  }, [
+    isOpen,
+    targetMode,
+    selectedHistoricalId,
+    activeHistoricalId,
+    customDate,
+    customTime,
+    setActiveCompareTarget,
+  ])
 
   // Prevent comparing a figure against itself when Chart A switches
   useEffect(() => {
@@ -139,6 +222,44 @@ export default function ChartComparison({
     perspective,
   ])
 
+  const buildCurrentCompareUrl = () => {
+    if (targetMode === 'historical' && selectedHistoricalId) {
+      return getShareUrl({ tab: 'reading', compareFigureId: selectedHistoricalId })
+    }
+    const moment = `${customDate}T${(customTime || '12:00').slice(0, 5)}`
+    return getShareUrl({ tab: 'reading', compareMoment: moment })
+  }
+
+  const handleCopyCompareLink = async () => {
+    try {
+      const shareLink = buildCurrentCompareUrl()
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareLink)
+      }
+      setCopiedCompareLink(true)
+      setTimeout(() => setCopiedCompareLink(false), 2000)
+    } catch {
+      setCopiedCompareLink(false)
+    }
+  }
+
+  const handleDownloadSynastryCard = async () => {
+    if (!comparison) return
+    setDownloadingSynastryCard(true)
+    try {
+      const shareUrl = buildCurrentCompareUrl()
+      const slugA = activeHistoricalSubject?.id || (skyMode === 'live' ? 'live-sky' : 'natal')
+      const slugB = targetMode === 'historical' ? selectedHistoricalId : `custom-${customDate}`
+      await downloadSynastrySpecimenCard(
+        comparison,
+        `codex-synastry-${slugA}-vs-${slugB}-${perspective}`,
+        { ephemerisSource, shareUrl },
+      )
+    } finally {
+      setDownloadingSynastryCard(false)
+    }
+  }
+
   const isHelio = perspective === 'heliocentric'
   const accentText = isHelio ? 'text-[#5800c0]' : 'text-[#0037b0]'
   const accentPill = isHelio
@@ -213,18 +334,49 @@ export default function ChartComparison({
                 </button>
               </div>
 
-              {targetMode === 'historical' && targetChartB?.subject && (
-                <button
-                  type="button"
-                  onClick={() => loadHistoricalChart(targetChartB.subject.id, perspective)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#c9c6be] bg-white text-[10.5px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
-                >
-                  <span>
-                    Load {targetChartB.subject.name.split(' ').slice(-1)[0]} as Main Chart
-                  </span>
-                  <ArrowRight className="w-3 h-3" />
-                </button>
-              )}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {comparison && (
+                  <>
+                    <button
+                      type="button"
+                      id="compare-share-link-btn"
+                      onClick={handleCopyCompareLink}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#c9c6be] bg-white text-[10.5px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
+                      title="Copy shareable side-by-side comparison link"
+                    >
+                      {copiedCompareLink ? (
+                        <Check className="w-3 h-3 text-[#166534]" />
+                      ) : (
+                        <Link2 className="w-3 h-3" />
+                      )}
+                      <span>{copiedCompareLink ? 'Link Copied' : 'Share Compare'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      id="compare-download-card-btn"
+                      onClick={handleDownloadSynastryCard}
+                      disabled={downloadingSynastryCard}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#0037b0] bg-[#0037b0] text-white text-[10.5px] font-mono font-medium hover:bg-[#002a8a] disabled:opacity-60 transition-colors cursor-pointer"
+                      title="Download 2400×1350 archival Synastry Specimen Card PNG"
+                    >
+                      <Download className="w-3 h-3" />
+                      <span>{downloadingSynastryCard ? 'Rendering…' : 'Synastry Card'}</span>
+                    </button>
+                  </>
+                )}
+                {targetMode === 'historical' && targetChartB?.subject && (
+                  <button
+                    type="button"
+                    onClick={() => loadHistoricalChart(targetChartB.subject.id, perspective)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#c9c6be] bg-white text-[10.5px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
+                  >
+                    <span>
+                      Load {targetChartB.subject.name.split(' ').slice(-1)[0]} as Main Chart
+                    </span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             </div>
 
             {targetMode === 'historical' ? (
