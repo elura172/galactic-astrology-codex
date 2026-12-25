@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Users, ChevronDown, ChevronUp, Sparkles, ArrowRight, Orbit } from 'lucide-react'
+import { Users, ChevronDown, ChevronUp, Sparkles, ArrowRight, Orbit, GitCompareArrows } from 'lucide-react'
 
 function roddenPillClasses(rating) {
   if (rating === 'AA' || rating === 'A') {
@@ -12,7 +12,7 @@ function roddenPillClasses(rating) {
   return 'border-[#d5d2ca] bg-[#f3f0ea] text-[#5e606e]'
 }
 
-export default function HistoricalResonanceCard({ onInspectSeat }) {
+export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubject }) {
   const {
     historicalResonances,
     activeHistoricalSubject,
@@ -184,15 +184,29 @@ export default function HistoricalResonanceCard({ onInspectSeat }) {
                     )}
                   </div>
 
-                  {/* Jump CTA */}
-                  <button
-                    type="button"
-                    onClick={() => loadHistoricalChart(subject.id, perspective)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
-                  >
-                    <span>Inspect {subject.name.split(' ').slice(-1)[0]}’s Chart</span>
-                    <ArrowRight className="w-3 h-3" />
-                  </button>
+                  {/* Action CTAs */}
+                  <div className="flex items-center gap-1.5">
+                    {onCompareSubject && (
+                      <button
+                        type="button"
+                        onClick={() => onCompareSubject(subject.id)}
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[10.5px] font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
+                        title={`Compare side-by-side with ${subject.name}`}
+                      >
+                        <GitCompareArrows className="w-3 h-3 shrink-0" />
+                        <span>Compare</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => loadHistoricalChart(subject.id, perspective)}
+                      className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded border border-[#c9c6be] bg-white text-[10.5px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
+                      title={`Load ${subject.name}’s full chart`}
+                    >
+                      <span className="truncate">{subject.name.split(' ').slice(-1)[0]}</span>
+                      <ArrowRight className="w-3 h-3 shrink-0" />
+                    </button>
+                  </div>
                 </div>
               )
             })}
