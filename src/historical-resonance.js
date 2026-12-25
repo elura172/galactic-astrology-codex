@@ -26,7 +26,9 @@ function planetSpeedWeight(name) {
 
 function buildCourtMap(glyphs, glyphPlacements, majorPlacements, perspective) {
   const majorBodies = perspective === 'heliocentric' ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-  const populated = populatedCourts(planetaryCourts(glyphs, glyphPlacements, majorPlacements, majorBodies))
+  const populated = populatedCourts(
+    planetaryCourts(glyphs, glyphPlacements, majorPlacements, majorBodies),
+  )
   const byKey = new Map()
   const lineageWeight = new Map()
 
@@ -77,12 +79,14 @@ function extractChartProfile({
   helioGlyphPlacements,
   helioMajorPlacements,
 }) {
-  const geo = geoGlyphPlacements?.size && geoMajorPlacements?.length
-    ? buildCourtMap(glyphs, geoGlyphPlacements, geoMajorPlacements, 'geocentric')
-    : { byKey: new Map(), topLineages: [] }
-  const helio = helioGlyphPlacements?.size && helioMajorPlacements?.length
-    ? buildCourtMap(glyphs, helioGlyphPlacements, helioMajorPlacements, 'heliocentric')
-    : { byKey: new Map(), topLineages: [] }
+  const geo =
+    geoGlyphPlacements?.size && geoMajorPlacements?.length
+      ? buildCourtMap(glyphs, geoGlyphPlacements, geoMajorPlacements, 'geocentric')
+      : { byKey: new Map(), topLineages: [] }
+  const helio =
+    helioGlyphPlacements?.size && helioMajorPlacements?.length
+      ? buildCourtMap(glyphs, helioGlyphPlacements, helioMajorPlacements, 'heliocentric')
+      : { byKey: new Map(), topLineages: [] }
 
   const invariants = new Map()
   for (const [key, gEntry] of geo.byKey.entries()) {
@@ -114,7 +118,7 @@ const historicalProfileCache = new WeakMap()
 
 function getHistoricalProfiles(glyphs) {
   if (historicalProfileCache.has(glyphs)) return historicalProfileCache.get(glyphs)
-  const profiles = ALL_HISTORICAL_COHORTS.map(subject => {
+  const profiles = ALL_HISTORICAL_COHORTS.map((subject) => {
     const geoSky = resolveHistoricalSky(subject.id, glyphs, 'geocentric')
     if (!geoSky) return null
     const profile = extractChartProfile({
@@ -133,7 +137,7 @@ function getHistoricalProfiles(glyphs) {
 
 function computeSynastryLocks(userPlanets, histPlanets, histGlyphPlacements, histCourtByKey) {
   const locks = []
-  const userPersonal = userPlanets.filter(p => PERSONAL_PLANETS.has(p.name))
+  const userPersonal = userPlanets.filter((p) => PERSONAL_PLANETS.has(p.name))
   const seen = new Set()
 
   // 1. Personal planet conjunct historical planet (exact ≤1.0°)
@@ -198,7 +202,9 @@ function buildSummaryLine({ sharedCourts, sharedInvariants, synastryLocks, share
     parts.push(`Dual-frame invariant ${top.glyphName} ☌ ${top.planetName}`)
   } else if (sharedCourts.length) {
     const top = sharedCourts[0]
-    parts.push(`Shared ${top.planetName} ☌ ${top.glyphName} court (${top.userOrb.toFixed(2)}° / ${top.historicalOrb.toFixed(2)}°)`)
+    parts.push(
+      `Shared ${top.planetName} ☌ ${top.glyphName} court (${top.userOrb.toFixed(2)}° / ${top.historicalOrb.toFixed(2)}°)`,
+    )
   }
   if (synastryLocks.length) {
     parts.push(synastryLocks[0].detail)
@@ -264,10 +270,11 @@ export function matchHistoricalResonances({
       const pWeight = planetSpeedWeight(uEntry.planetName)
       const bothExact = uEntry.orb <= 1.0 && hEntry.orb <= 1.0
       const anyCazimi = uEntry.isCazimi || hEntry.isCazimi
-      const contrib = pWeight
-        * (1.2 + Math.max(0, 3.0 - avgOrb) * 0.65)
-        * (bothExact ? 1.45 : 1.0)
-        * (anyCazimi ? 1.3 : 1.0)
+      const contrib =
+        pWeight *
+        (1.2 + Math.max(0, 3.0 - avgOrb) * 0.65) *
+        (bothExact ? 1.45 : 1.0) *
+        (anyCazimi ? 1.3 : 1.0)
       courtScore += contrib
       sharedCourts.push({
         planetName: uEntry.planetName,
@@ -301,7 +308,12 @@ export function matchHistoricalResonances({
     }
 
     // 3. Exact Personal-Planet Synastry Locks (≤1.0° planet or ≤0.5° court glyph)
-    const synastryLocks = computeSynastryLocks(userPlanets, histPlanets, histGlyphPlacements, histCourts)
+    const synastryLocks = computeSynastryLocks(
+      userPlanets,
+      histPlanets,
+      histGlyphPlacements,
+      histCourts,
+    )
     let synastryScore = 0
     for (const lock of synastryLocks.slice(0, 3)) {
       const base = lock.kind === 'planet' ? (lock.bothPersonal ? 2.4 : 1.5) : 1.9
@@ -309,14 +321,16 @@ export function matchHistoricalResonances({
     }
 
     // 4. Shared Dominant Starline Architecture (top-2 court-weighted lineages)
-    const sharedLineages = userTopLineages.filter(l => histTopLineages.includes(l))
+    const sharedLineages = userTopLineages.filter((l) => histTopLineages.includes(l))
     let lineageScore = 0
     if (sharedLineages.length) {
       const samePrimary = userTopLineages[0] && userTopLineages[0] === histTopLineages[0]
       lineageScore = samePrimary ? 1.8 : sharedLineages.length * 0.85
     }
 
-    const totalScore = Number((courtScore + invariantScore + synastryScore + lineageScore).toFixed(2))
+    const totalScore = Number(
+      (courtScore + invariantScore + synastryScore + lineageScore).toFixed(2),
+    )
     if (totalScore <= 0) continue
 
     scored.push({
@@ -332,7 +346,12 @@ export function matchHistoricalResonances({
       sharedInvariants: sharedInvariants.slice(0, 4),
       synastryLocks,
       sharedLineages,
-      summaryLine: buildSummaryLine({ sharedCourts, sharedInvariants, synastryLocks, sharedLineages }),
+      summaryLine: buildSummaryLine({
+        sharedCourts,
+        sharedInvariants,
+        synastryLocks,
+        sharedLineages,
+      }),
     })
   }
 

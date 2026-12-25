@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { BookOpen, Sparkles, ArrowRight, X, ShieldCheck } from 'lucide-react'
 
@@ -12,13 +12,8 @@ const FEATURED_FIGURES = [
 ]
 
 export default function FeaturedArchiveBar() {
-  const {
-    historicalCohort,
-    activeHistoricalId,
-    loadHistoricalChart,
-    setActiveTab,
-    setSkyMode,
-  } = useCodex()
+  const { historicalCohort, activeHistoricalId, loadHistoricalChart, setActiveTab, setSkyMode } =
+    useCodex()
 
   const [dismissed, setDismissed] = useState(false)
   if (dismissed) return null
@@ -89,7 +84,7 @@ export default function FeaturedArchiveBar() {
       </div>
 
       <div className="mt-2.5 flex items-center gap-1.5 flex-wrap">
-        {FEATURED_FIGURES.map(fig => {
+        {FEATURED_FIGURES.map((fig) => {
           const isActive = activeHistoricalId === fig.id
           return (
             <button

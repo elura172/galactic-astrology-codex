@@ -25,11 +25,11 @@ export const ATLAS_DOMAIN_FILTERS = [
 export function classifyDomainBucket(domain = '') {
   if (domain.includes('Music')) return 'music'
   if (
-    domain.includes('Science')
-    || domain.includes('Innovation')
-    || domain.includes('Mathematics')
-    || domain.includes('Cosmology')
-    || domain.includes('Healing')
+    domain.includes('Science') ||
+    domain.includes('Innovation') ||
+    domain.includes('Mathematics') ||
+    domain.includes('Cosmology') ||
+    domain.includes('Healing')
   ) {
     return 'science'
   }
@@ -118,14 +118,14 @@ function flattenUniqueCourtContacts(populated) {
   return list
 }
 
-const round2 = v => Number(v.toFixed(2))
+const round2 = (v) => Number(v.toFixed(2))
 
 /**
  * Computes the complete live Empirical Corpus Atlas model from canonical glyphs
  * and bundled NASA/JPL Horizons historical skies.
  */
 export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
-  const studyEventById = new Map(CORPUS_TRANSIT_STUDY.events.map(ev => [ev.id, ev]))
+  const studyEventById = new Map(CORPUS_TRANSIT_STUDY.events.map((ev) => [ev.id, ev]))
   const eventsBySubject = new Map()
   for (const tp of ALL_TURNING_POINTS) {
     const studyEv = studyEventById.get(tp.id)
@@ -156,16 +156,21 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
     if (!geoSky || !helioSky) continue
 
     const geoPopulated = populatedCourts(
-      planetaryCourts(glyphs, geoSky.glyphPlacements, geoSky.majorPlacements, MAJOR_BODIES)
+      planetaryCourts(glyphs, geoSky.glyphPlacements, geoSky.majorPlacements, MAJOR_BODIES),
     )
     const helioPopulated = populatedCourts(
-      planetaryCourts(glyphs, helioSky.glyphPlacements, helioSky.majorPlacements, HELIOCENTRIC_MAJOR_BODIES)
+      planetaryCourts(
+        glyphs,
+        helioSky.glyphPlacements,
+        helioSky.majorPlacements,
+        HELIOCENTRIC_MAJOR_BODIES,
+      ),
     )
 
     const geoContacts = flattenUniqueCourtContacts(geoPopulated)
     const helioContacts = flattenUniqueCourtContacts(helioPopulated)
-    const geoExact = geoContacts.filter(c => c.rawOrb <= 1.0 && c.tier === 'exact')
-    const helioExact = helioContacts.filter(c => c.rawOrb <= 1.0 && c.tier === 'exact')
+    const geoExact = geoContacts.filter((c) => c.rawOrb <= 1.0 && c.tier === 'exact')
+    const helioExact = helioContacts.filter((c) => c.rawOrb <= 1.0 && c.tier === 'exact')
 
     // Cross-frame invariants: same unique (planet, body) active in BOTH Earth and Solar courts (<=3°)
     const geoKeyMap = new Map()
@@ -204,8 +209,12 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
     crossFrameInvariants.sort((a, b) => a.rawAvgOrb - b.rawAvgOrb)
 
     // Frame-specific exact gifts (exact <=1° in one frame, absent from opposite frame's same court)
-    const earthOnlyExact = geoExact.filter(c => !invariantKeys.has(`${c.planet}|${c.bodyKey}`)).slice(0, 3)
-    const solarOnlyExact = helioExact.filter(c => !invariantKeys.has(`${c.planet}|${c.bodyKey}`)).slice(0, 3)
+    const earthOnlyExact = geoExact
+      .filter((c) => !invariantKeys.has(`${c.planet}|${c.bodyKey}`))
+      .slice(0, 3)
+    const solarOnlyExact = helioExact
+      .filter((c) => !invariantKeys.has(`${c.planet}|${c.bodyKey}`))
+      .slice(0, 3)
 
     // Accumulate corpus-wide unique body resonance stats (exact <=1° hits + invariants)
     const ensureBody = (c) => {
@@ -234,7 +243,13 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
       st.geoExactCount += 1
       st.figures.add(subject.id)
       if (st.highlights.length < 4) {
-        st.highlights.push({ subjectId: subject.id, subjectName: subject.name, frame: 'Earth', planet: c.planet, orb: c.orb })
+        st.highlights.push({
+          subjectId: subject.id,
+          subjectName: subject.name,
+          frame: 'Earth',
+          planet: c.planet,
+          orb: c.orb,
+        })
       }
     }
     for (const c of helioExact) {
@@ -242,7 +257,13 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
       st.helioExactCount += 1
       st.figures.add(subject.id)
       if (st.highlights.length < 4) {
-        st.highlights.push({ subjectId: subject.id, subjectName: subject.name, frame: 'Solar', planet: c.planet, orb: c.orb })
+        st.highlights.push({
+          subjectId: subject.id,
+          subjectName: subject.name,
+          frame: 'Solar',
+          planet: c.planet,
+          orb: c.orb,
+        })
       }
     }
     for (const inv of crossFrameInvariants) {
@@ -274,7 +295,7 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
     const turningPoints = eventsBySubject.get(subject.id) || []
     const turningPointInvariantsCount = turningPoints.reduce(
       (sum, ev) => sum + (ev.crossFrameOuterHits?.length || 0),
-      0
+      0,
     )
 
     const birthYear = Number(String(subject.timestamp || '').slice(0, 4))
@@ -282,7 +303,7 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
       geoExact[0]?.orb ?? Infinity,
       helioExact[0]?.orb ?? Infinity,
       geoContacts[0]?.orb ?? Infinity,
-      helioContacts[0]?.orb ?? Infinity
+      helioContacts[0]?.orb ?? Infinity,
     )
 
     subjects.push({
@@ -319,23 +340,33 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
   subjects.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
 
   const n = Math.max(1, subjects.length)
-  const years = subjects.map(s => s.birthYear).filter(y => y > 0)
-  const aaCount = subjects.filter(s => s.roddenRating === 'AA').length
-  const aCount = subjects.filter(s => s.roddenRating === 'A').length
-  const bcCount = subjects.filter(s => s.roddenRating === 'B' || s.roddenRating === 'C').length
-  const ddxCount = subjects.filter(s => s.roddenRating === 'DD' || s.roddenRating === 'X').length
+  const years = subjects.map((s) => s.birthYear).filter((y) => y > 0)
+  const aaCount = subjects.filter((s) => s.roddenRating === 'AA').length
+  const aCount = subjects.filter((s) => s.roddenRating === 'A').length
+  const bcCount = subjects.filter((s) => s.roddenRating === 'B' || s.roddenRating === 'C').length
+  const ddxCount = subjects.filter((s) => s.roddenRating === 'DD' || s.roddenRating === 'X').length
 
-  const totalCrossFrameInvariants = subjects.reduce((sum, s) => sum + s.crossFrameInvariants.length, 0)
-  const subjectsWithInvariants = subjects.filter(s => s.crossFrameInvariants.length > 0).length
-  const pureDivergenceSubjects = subjects.filter(s => s.crossFrameInvariants.length === 0)
+  const totalCrossFrameInvariants = subjects.reduce(
+    (sum, s) => sum + s.crossFrameInvariants.length,
+    0,
+  )
+  const subjectsWithInvariants = subjects.filter((s) => s.crossFrameInvariants.length > 0).length
+  const pureDivergenceSubjects = subjects.filter((s) => s.crossFrameInvariants.length === 0)
 
-  const domainCounts = { all: subjects.length, music: 0, science: 0, literature: 0, artfilm: 0, mind: 0 }
+  const domainCounts = {
+    all: subjects.length,
+    music: 0,
+    science: 0,
+    literature: 0,
+    artfilm: 0,
+    mind: 0,
+  }
   for (const s of subjects) {
     domainCounts[s.domainBucket] = (domainCounts[s.domainBucket] || 0) + 1
   }
 
   const strongestInvariants = [...subjects]
-    .filter(s => s.crossFrameInvariants.length > 0)
+    .filter((s) => s.crossFrameInvariants.length > 0)
     .sort((a, b) => {
       if (b.crossFrameInvariants.length !== a.crossFrameInvariants.length) {
         return b.crossFrameInvariants.length - a.crossFrameInvariants.length
@@ -345,22 +376,23 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
     .slice(0, 12)
 
   const topRecurringSeats = [...bodyStats.values()]
-    .map(st => ({
+    .map((st) => ({
       ...st,
       uniqueFigureCount: st.figures.size,
       totalExactCount: st.geoExactCount + st.helioExactCount,
       figures: [...st.figures],
     }))
     .sort((a, b) => {
-      if (b.uniqueFigureCount !== a.uniqueFigureCount) return b.uniqueFigureCount - a.uniqueFigureCount
+      if (b.uniqueFigureCount !== a.uniqueFigureCount)
+        return b.uniqueFigureCount - a.uniqueFigureCount
       if (b.invariantCount !== a.invariantCount) return b.invariantCount - a.invariantCount
       return b.totalExactCount - a.totalExactCount
     })
     .slice(0, 12)
 
   const topRecurringInvariants = [...invariantPairCounts.values()]
-    .filter(item => item.subjects.length >= 2)
-    .map(item => ({
+    .filter((item) => item.subjects.length >= 2)
+    .map((item) => ({
       ...item,
       subjects: [...item.subjects].sort((a, b) => a.avgOrb - b.avgOrb),
     }))

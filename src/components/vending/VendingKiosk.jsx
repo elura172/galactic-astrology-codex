@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
@@ -24,7 +24,6 @@ import {
   Check,
   RotateCcw,
   Radio,
-  Disc,
   FileText,
   Maximize2,
   Minimize2,
@@ -142,8 +141,18 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
   }
 
   const signGlyphs = [
-    '♈\uFE0E', '♉\uFE0E', '♊\uFE0E', '♋\uFE0E', '♌\uFE0E', '♍\uFE0E',
-    '♎\uFE0E', '♏\uFE0E', '♐\uFE0E', '♑\uFE0E', '♒\uFE0E', '♓\uFE0E',
+    '♈\uFE0E',
+    '♉\uFE0E',
+    '♊\uFE0E',
+    '♋\uFE0E',
+    '♌\uFE0E',
+    '♍\uFE0E',
+    '♎\uFE0E',
+    '♏\uFE0E',
+    '♐\uFE0E',
+    '♑\uFE0E',
+    '♒\uFE0E',
+    '♓\uFE0E',
   ]
   const glyphPoints = useMemo(() => {
     if (!skyPlacements) return []
@@ -159,7 +168,15 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
       {/* Outer double ring */}
       <circle cx={cx} cy={cy} r={outerR} fill="none" stroke={strokeColor} strokeWidth="1.5" />
       <circle cx={cx} cy={cy} r={zodiacR} fill="none" stroke={strokeColor} strokeWidth="1" />
-      <circle cx={cx} cy={cy} r={glyphR} fill="none" stroke={strokeColor} strokeWidth="0.6" strokeDasharray="2 2" />
+      <circle
+        cx={cx}
+        cy={cy}
+        r={glyphR}
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth="0.6"
+        strokeDasharray="2 2"
+      />
       <circle cx={cx} cy={cy} r={innerR} fill="none" stroke={strokeColor} strokeWidth="1" />
 
       {/* 12 Zodiac Sign Spokes & Symbols */}
@@ -227,7 +244,16 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
           {(() => {
             const a1 = polar(innerR, chartAngles.ascendant)
             const a2 = polar(outerR + 4, chartAngles.ascendant)
-            return <line x1={a1.x} y1={a1.y} x2={a2.x} y2={a2.y} stroke={strokeColor} strokeWidth="1.5" />
+            return (
+              <line
+                x1={a1.x}
+                y1={a1.y}
+                x2={a2.x}
+                y2={a2.y}
+                stroke={strokeColor}
+                strokeWidth="1.5"
+              />
+            )
           })()}
         </g>
       )}
@@ -239,7 +265,14 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
         const tick2 = polar(zodiacR - 5, planet.longitude)
         return (
           <g key={`pl-${planet.command}`}>
-            <line x1={tick1.x} y1={tick1.y} x2={tick2.x} y2={tick2.y} stroke={strokeColor} strokeWidth="1.1" />
+            <line
+              x1={tick1.x}
+              y1={tick1.y}
+              x2={tick2.x}
+              y2={tick2.y}
+              stroke={strokeColor}
+              strokeWidth="1.1"
+            />
             <circle cx={p.x} cy={p.y} r="7.5" fill="none" stroke={strokeColor} strokeWidth="0.9" />
             <text
               x={p.x}
@@ -304,8 +337,12 @@ export default function VendingKiosk() {
 
   // Form state
   const [seekerName, setSeekerName] = useState(birthParams.name || 'GREENWICH J2000')
-  const [momentDate, setMomentDate] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(0, 10))
-  const [momentTime, setMomentTime] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(11, 16) || '12:00')
+  const [momentDate, setMomentDate] = useState(() =>
+    (birthParams.moment || '2000-01-01T12:00').slice(0, 10),
+  )
+  const [momentTime, setMomentTime] = useState(
+    () => (birthParams.moment || '2000-01-01T12:00').slice(11, 16) || '12:00',
+  )
   const [cityQuery, setCityQuery] = useState(birthParams.city || 'Greenwich, United Kingdom')
   const [citySuggestions, setCitySuggestions] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
@@ -335,7 +372,7 @@ export default function VendingKiosk() {
   const animFrameRef = useRef(null)
   const dropdownRef = useRef(null)
 
-  const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
+  const paperStock = PAPER_STOCKS.find((s) => s.id === paperStockId) || PAPER_STOCKS[0]
 
   // Assemble structured receipt
   const receipt = useMemo(() => {
@@ -433,7 +470,7 @@ export default function VendingKiosk() {
     setMomentTime(qMoment.slice(11, 16) || '12:00')
     setCityQuery(qCity)
     setPerspective(qPersp)
-    setBirthParams(prev => ({
+    setBirthParams((prev) => ({
       ...prev,
       name: qName,
       moment: qMoment,
@@ -557,7 +594,7 @@ export default function VendingKiosk() {
     if (e) e.preventDefault()
 
     const dtIso = `${momentDate}T${momentTime || '12:00'}`
-    setBirthParams(prev => ({
+    setBirthParams((prev) => ({
       ...prev,
       name: seekerName,
       moment: dtIso,
@@ -569,9 +606,10 @@ export default function VendingKiosk() {
       mode: 'birth',
       momentIso: dtIso,
       ianaTimezone: birthParams.timezone || 'America/Toronto',
-      coords: birthParams.latitude !== ''
-        ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-        : { latitude: 43.6479, longitude: -79.4001 },
+      coords:
+        birthParams.latitude !== ''
+          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+          : { latitude: 43.6479, longitude: -79.4001 },
       confidence: birthParams.confidence || 'exact',
       persp: perspective,
       engine: 'horizons',
@@ -600,7 +638,7 @@ export default function VendingKiosk() {
     setCityQuery(preset.city)
     setSkyMode(preset.isNow ? 'live' : 'birth')
     setPerspective(targetPersp)
-    setBirthParams(prev => ({
+    setBirthParams((prev) => ({
       ...prev,
       name: preset.name,
       moment: `${d}T${t}`,
@@ -627,7 +665,7 @@ export default function VendingKiosk() {
   const handleSelectCity = (city) => {
     const label = city.displayName || city.name
     setCityQuery(label)
-    setBirthParams(prev => ({
+    setBirthParams((prev) => ({
       ...prev,
       city: label,
       latitude: city.latitude,
@@ -743,14 +781,16 @@ export default function VendingKiosk() {
     const isOpening = !activeThreadIds.includes(threadId)
     if (isOpening) {
       playThermalPrinterSound({ durationMs: 750, muted: soundEffectsMuted })
-      setActiveThreadIds(prev => [...prev, threadId])
+      setActiveThreadIds((prev) => [...prev, threadId])
     } else {
-      setActiveThreadIds(prev => prev.filter(id => id !== threadId))
+      setActiveThreadIds((prev) => prev.filter((id) => id !== threadId))
     }
   }
 
   return (
-    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}>
+    <div
+      className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}
+    >
       {/* Top Kiosk Marquee Banner */}
       <div className="mb-6 rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3.5">
@@ -775,21 +815,31 @@ export default function VendingKiosk() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => setSoundEffectsMuted(m => !m)}
+            onClick={() => setSoundEffectsMuted((m) => !m)}
             className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Toggle mechanical printer stepper sound"
           >
-            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[#b51d04]" /> : <Volume2 className="w-4 h-4 text-[#0037b0]" />}
-            <span className="hidden sm:inline">{soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}</span>
+            {soundEffectsMuted ? (
+              <VolumeX className="w-4 h-4 text-[#b51d04]" />
+            ) : (
+              <Volume2 className="w-4 h-4 text-[#0037b0]" />
+            )}
+            <span className="hidden sm:inline">
+              {soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}
+            </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setKioskFullscreen(f => !f)}
+            onClick={() => setKioskFullscreen((f) => !f)}
             className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
             title="Toggle dedicated Kiosk installation screen"
           >
-            {kioskFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            {kioskFullscreen ? (
+              <Minimize2 className="w-4 h-4" />
+            ) : (
+              <Maximize2 className="w-4 h-4" />
+            )}
             <span>{kioskFullscreen ? 'Exit Kiosk Frame' : 'Full Kiosk Mode'}</span>
           </button>
         </div>
@@ -811,7 +861,7 @@ export default function VendingKiosk() {
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              {PRESET_TOKENS.map(token => (
+              {PRESET_TOKENS.map((token) => (
                 <button
                   key={token.id}
                   type="button"
@@ -918,7 +968,9 @@ export default function VendingKiosk() {
                       onClick={() => handleSelectCity(city)}
                       className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
                     >
-                      <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
+                      <span className="text-[#141413] font-medium truncate">
+                        {city.displayName || city.name}
+                      </span>
                       <span className="text-[10.5px] text-[#5e606e] shrink-0">{city.timezone}</span>
                     </button>
                   ))}
@@ -946,9 +998,13 @@ export default function VendingKiosk() {
                         mode: skyMode,
                         momentIso: `${momentDate}T${momentTime || '12:00'}`,
                         ianaTimezone: birthParams.timezone || 'America/Toronto',
-                        coords: birthParams.latitude !== ''
-                          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-                          : { latitude: 43.6479, longitude: -79.4001 },
+                        coords:
+                          birthParams.latitude !== ''
+                            ? {
+                                latitude: Number(birthParams.latitude),
+                                longitude: Number(birthParams.longitude),
+                              }
+                            : { latitude: 43.6479, longitude: -79.4001 },
                         confidence: birthParams.confidence || 'exact',
                         persp: 'geocentric',
                         engine: 'horizons',
@@ -970,9 +1026,13 @@ export default function VendingKiosk() {
                         mode: skyMode,
                         momentIso: `${momentDate}T${momentTime || '12:00'}`,
                         ianaTimezone: birthParams.timezone || 'America/Toronto',
-                        coords: birthParams.latitude !== ''
-                          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-                          : { latitude: 43.6479, longitude: -79.4001 },
+                        coords:
+                          birthParams.latitude !== ''
+                            ? {
+                                latitude: Number(birthParams.latitude),
+                                longitude: Number(birthParams.longitude),
+                              }
+                            : { latitude: 43.6479, longitude: -79.4001 },
                         confidence: birthParams.confidence || 'exact',
                         persp: 'heliocentric',
                         engine: 'horizons',
@@ -998,7 +1058,7 @@ export default function VendingKiosk() {
                   onChange={(e) => setPaperStockId(e.target.value)}
                   className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
                 >
-                  {PAPER_STOCKS.map(stock => (
+                  {PAPER_STOCKS.map((stock) => (
                     <option key={stock.id} value={stock.id}>
                       {stock.label}
                     </option>
@@ -1013,7 +1073,9 @@ export default function VendingKiosk() {
               disabled={isCalculating || isPrintingReceipt || isCalibratingHold}
               className="w-full min-h-[48px] py-3.5 px-5 rounded-md border border-[#002b8a] bg-[#0037b0] hover:bg-[#002b8a] active:translate-y-0.5 text-white font-mono text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase shadow-[0_4px_0_#001e63] active:shadow-[0_1px_0_#001e63] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
             >
-              <Printer className={`w-4 h-4 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`} />
+              <Printer
+                className={`w-4 h-4 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`}
+              />
               <span>
                 {isCalibratingHold
                   ? 'Phase 1: Sounding 108 Seats & Alchemy…'
@@ -1027,7 +1089,9 @@ export default function VendingKiosk() {
             <div className="pt-3 border-t border-[#dfdcd4] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
-                  <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'text-[#8f671e] animate-spin' : 'text-[#166534]'}`} />
+                  <Sparkles
+                    className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'text-[#8f671e] animate-spin' : 'text-[#166534]'}`}
+                  />
                   <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
                     2-Stage Hybrid Alchemist
                   </span>
@@ -1056,15 +1120,21 @@ export default function VendingKiosk() {
                   onChange={(e) => {
                     const nextEngine = e.target.value
                     setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
+                    triggerStage2Alchemy({
+                      bypassCache: false,
+                      engineOverride: nextEngine,
+                      manual: true,
+                    })
                   }}
                   className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="auto">Auto · Gemini 3 Flash</option>
                   <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
-                  {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
-                    <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
-                  )}
+                  {typeof window !== 'undefined' &&
+                    (window.location.hostname === 'localhost' ||
+                      window.location.hostname === '127.0.0.1') && (
+                      <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                    )}
                 </select>
 
                 <button
@@ -1082,7 +1152,13 @@ export default function VendingKiosk() {
                   }
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                  <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
+                  <span>
+                    {isSynthesizingAi
+                      ? 'Improvising…'
+                      : aiSynthesisEnabled
+                        ? 'Re-Improvise Alchemy'
+                        : 'AI synthesis off'}
+                  </span>
                 </button>
               </div>
 
@@ -1132,9 +1208,7 @@ export default function VendingKiosk() {
                 <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
                   {receipt.soundPrescription.overtones.length} Voices
                 </div>
-                <div className="text-[10px] font-mono text-[#5e606e]">
-                  + Planetary Bells
-                </div>
+                <div className="text-[10px] font-mono text-[#5e606e]">+ Planetary Bells</div>
               </div>
             </div>
 
@@ -1191,7 +1265,9 @@ export default function VendingKiosk() {
           <div className="w-full max-w-[430px] rounded-t-lg border border-[#2d2e33] bg-[#1c1d21] p-3.5 shadow-[0_10px_24px_rgba(20,20,19,0.22)] relative z-20 print:hidden">
             <div className="flex items-center justify-between text-[10px] font-mono text-[#c5c2b9] mb-2 px-1">
               <span className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${isPrintingReceipt || isCalibratingHold ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
+                <span
+                  className={`w-2 h-2 rounded-full ${isPrintingReceipt || isCalibratingHold ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`}
+                />
                 {isCalibratingHold
                   ? 'PHASE 1 · SOUNDING 108 SEATS…'
                   : isPrintingReceipt
@@ -1212,7 +1288,8 @@ export default function VendingKiosk() {
                 : isPrintingReceipt
                   ? `${Math.max(12, printProgress) * 34}px`
                   : '14000px',
-              transition: isPrintingReceipt || isCalibratingHold ? 'none' : 'max-height 0.4s ease-out',
+              transition:
+                isPrintingReceipt || isCalibratingHold ? 'none' : 'max-height 0.4s ease-out',
             }}
             className="w-full max-w-[424px] overflow-hidden -mt-1.5 relative z-10 shadow-[0_18px_48px_rgba(20,20,19,0.16)] border-x border-[#c9c6be]/60 print:max-w-none print:w-[80mm] print:shadow-none print:border-0 print:m-0"
           >
@@ -1250,19 +1327,36 @@ export default function VendingKiosk() {
                 />
 
                 <div className="grid grid-cols-2 text-left text-[10px] gap-y-0.5 pt-2 border-t border-dotted border-current/25">
-                  <div><span className={paperStock.muted}>RECEIPT:</span> <b>{receipt.serialNumber}</b></div>
-                  <div className="text-right"><span className={paperStock.muted}>JD:</span> <b>{receipt.julianDay}</b></div>
-                  <div className="col-span-2"><span className={paperStock.muted}>SEEKER:</span> <b>{receipt.recipientName}</b></div>
-                  <div className="col-span-2"><span className={paperStock.muted}>MOMENT:</span> {receipt.localMomentDisplay} ({receipt.timezoneDisplay})</div>
-                  <div className="col-span-2"><span className={paperStock.muted}>LOCUS:</span> {receipt.cityDisplay}</div>
-                  <div><span className={paperStock.muted}>COORDS:</span> {receipt.coordsDisplay}</div>
-                  <div className="text-right uppercase"><span className={paperStock.muted}>FRAME:</span> <b>{receipt.perspective}</b></div>
+                  <div>
+                    <span className={paperStock.muted}>RECEIPT:</span> <b>{receipt.serialNumber}</b>
+                  </div>
+                  <div className="text-right">
+                    <span className={paperStock.muted}>JD:</span> <b>{receipt.julianDay}</b>
+                  </div>
+                  <div className="col-span-2">
+                    <span className={paperStock.muted}>SEEKER:</span> <b>{receipt.recipientName}</b>
+                  </div>
+                  <div className="col-span-2">
+                    <span className={paperStock.muted}>MOMENT:</span> {receipt.localMomentDisplay} (
+                    {receipt.timezoneDisplay})
+                  </div>
+                  <div className="col-span-2">
+                    <span className={paperStock.muted}>LOCUS:</span> {receipt.cityDisplay}
+                  </div>
+                  <div>
+                    <span className={paperStock.muted}>COORDS:</span> {receipt.coordsDisplay}
+                  </div>
+                  <div className="text-right uppercase">
+                    <span className={paperStock.muted}>FRAME:</span> <b>{receipt.perspective}</b>
+                  </div>
                   <div className="col-span-2 flex items-center justify-between pt-0.5 border-t border-dotted border-current/20">
                     <span className={paperStock.muted}>SYNTHESIS ENGINE:</span>
                     <b>
                       {isSynthesizingAi
                         ? '⚡ STAGE 2 AI IMPROVISING…'
-                        : (receipt.deepSynthesis?.engineLabel || 'STAGE 1 CODEX SEED').toUpperCase()}
+                        : (
+                            receipt.deepSynthesis?.engineLabel || 'STAGE 1 CODEX SEED'
+                          ).toUpperCase()}
                     </b>
                   </div>
                 </div>
@@ -1270,28 +1364,35 @@ export default function VendingKiosk() {
 
               {/* SECTION I: THE POPULATED PLANETARY COURTS */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
+                <div
+                  className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}
+                >
                   🏛️ I. THE POPULATED PLANETARY COURTS
                 </div>
                 <p className={`text-[9.5px] ${paperStock.muted} mb-2 leading-tight`}>
-                  The Courts group your asteroids by the major planet they answer to via proximity, showing which archetypal King or Queen directs their specialized labor.
+                  The Courts group your asteroids by the major planet they answer to via proximity,
+                  showing which archetypal King or Queen directs their specialized labor.
                 </p>
 
                 {/* Compact Ecliptic Coordinate Ledger */}
                 <div className={`p-2 mb-2.5 border border-dotted ${paperStock.border} space-y-0.5`}>
-                  <div className={`flex justify-between text-[9px] font-bold uppercase ${paperStock.muted} pb-0.5 border-b border-dotted ${paperStock.border}`}>
+                  <div
+                    className={`flex justify-between text-[9px] font-bold uppercase ${paperStock.muted} pb-0.5 border-b border-dotted ${paperStock.border}`}
+                  >
                     <span>PLANETARY LONGITUDE</span>
                     <span>LEADING COURTIER (ORB)</span>
                   </div>
                   {receipt.planetaryRows.map((row) => (
                     <div key={row.name} className="flex items-baseline justify-between text-[10px]">
                       <span className="font-bold">
-                        {row.symbol} {row.name.padEnd(7, '\u00A0')} <span className="font-normal">{row.degree}</span>
+                        {row.symbol} {row.name.padEnd(7, '\u00A0')}{' '}
+                        <span className="font-normal">{row.degree}</span>
                       </span>
                       <span className="text-right truncate max-w-[180px]">
                         {row.seatNumber ? (
                           <>
-                            <b>{row.seatName}</b> <span className={paperStock.muted}>({row.orb})</span>
+                            <b>{row.seatName}</b>{' '}
+                            <span className={paperStock.muted}>({row.orb})</span>
                           </>
                         ) : (
                           <span className={paperStock.muted}>· SILENT COURT ·</span>
@@ -1300,16 +1401,23 @@ export default function VendingKiosk() {
                     </div>
                   ))}
                   {receipt.angleRows.length > 0 && (
-                    <div className={`pt-1 mt-1 border-t border-dotted ${paperStock.border} space-y-0.5`}>
+                    <div
+                      className={`pt-1 mt-1 border-t border-dotted ${paperStock.border} space-y-0.5`}
+                    >
                       {receipt.angleRows.map((ang) => (
-                        <div key={ang.name} className="flex items-baseline justify-between text-[10px]">
+                        <div
+                          key={ang.name}
+                          className="flex items-baseline justify-between text-[10px]"
+                        >
                           <span className="font-bold">
-                            ⌖ {ang.name.padEnd(7, '\u00A0')} <span className="font-normal">{ang.degree}</span>
+                            ⌖ {ang.name.padEnd(7, '\u00A0')}{' '}
+                            <span className="font-normal">{ang.degree}</span>
                           </span>
                           <span className="text-right truncate max-w-[180px]">
                             {ang.seatNumber ? (
                               <>
-                                <b>{ang.seatName}</b> <span className={paperStock.muted}>({ang.orb})</span>
+                                <b>{ang.seatName}</b>{' '}
+                                <span className={paperStock.muted}>({ang.orb})</span>
                               </>
                             ) : (
                               <span className={paperStock.muted}>{ang.seatName}</span>
@@ -1328,7 +1436,9 @@ export default function VendingKiosk() {
                       key={court.planetName}
                       className={`p-2.5 border ${paperStock.border} space-y-1.5`}
                     >
-                      <div className={`flex items-baseline justify-between border-b border-dotted ${paperStock.border} pb-1`}>
+                      <div
+                        className={`flex items-baseline justify-between border-b border-dotted ${paperStock.border} pb-1`}
+                      >
                         <div>
                           <div className="font-extrabold text-[11px] uppercase tracking-wide">
                             {court.planetSymbol} {court.planetName}’s Court
@@ -1338,7 +1448,8 @@ export default function VendingKiosk() {
                           </div>
                         </div>
                         <span className="text-[9.5px] font-bold uppercase">
-                          {court.courtiers.length} {court.courtiers.length === 1 ? 'Voice' : 'Voices'}
+                          {court.courtiers.length}{' '}
+                          {court.courtiers.length === 1 ? 'Voice' : 'Voices'}
                         </span>
                       </div>
 
@@ -1352,7 +1463,8 @@ export default function VendingKiosk() {
                             title="Inspect Seat in Codex"
                           >
                             <span className="font-bold">
-                              • {ct.name} <span className={`font-normal ${paperStock.muted}`}>({ct.cat})</span>
+                              • {ct.name}{' '}
+                              <span className={`font-normal ${paperStock.muted}`}>({ct.cat})</span>
                             </span>
                             <span className={paperStock.muted}>
                               <b>{ct.orbLabel}</b> ({ct.tier})
@@ -1362,13 +1474,13 @@ export default function VendingKiosk() {
                       </div>
 
                       {/* Core Archetypal Focus & Unified Synthesis */}
-                      <div className={`pt-1 border-t border-dotted ${paperStock.border} text-[10px] leading-relaxed`}>
+                      <div
+                        className={`pt-1 border-t border-dotted ${paperStock.border} text-[10px] leading-relaxed`}
+                      >
                         <div className="font-extrabold uppercase tracking-wide mb-0.5">
                           ▸ {court.focusTitle}
                         </div>
-                        <p className="font-sans text-[10.5px] leading-snug">
-                          {court.narrative}
-                        </p>
+                        <p className="font-sans text-[10.5px] leading-snug">{court.narrative}</p>
                       </div>
                     </div>
                   ))}
@@ -1376,19 +1488,24 @@ export default function VendingKiosk() {
 
                 {/* DUAL-MIRROR BRIDGE: EARTH VESSEL <-> SOLAR SOUL ROOT */}
                 {receipt.deepSynthesis?.companionCourts?.length > 0 && (
-                  <div className={`mt-3 pt-2.5 border-t-2 border-dotted ${paperStock.border} space-y-1.5`}>
+                  <div
+                    className={`mt-3 pt-2.5 border-t-2 border-dotted ${paperStock.border} space-y-1.5`}
+                  >
                     <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
                       <span>🪞 DUAL-MIRROR: {receipt.deepSynthesis.companionFrameLabel}</span>
                       <span className={paperStock.muted}>COMPANION COURTS</span>
                     </div>
                     <div className="space-y-1 text-[9.5px]">
                       {receipt.deepSynthesis.companionCourts.map((cc) => (
-                        <div key={`comp-${cc.planetName}`} className="flex items-baseline justify-between">
+                        <div
+                          key={`comp-${cc.planetName}`}
+                          className="flex items-baseline justify-between"
+                        >
                           <span className="font-bold">
                             {cc.planetSymbol} {cc.planetName}’s Court:
                           </span>
                           <span className="text-right truncate max-w-[215px]">
-                            {cc.courtiers.map(m => `${m.name} (${m.orbLabel})`).join(' · ')}
+                            {cc.courtiers.map((m) => `${m.name} (${m.orbLabel})`).join(' · ')}
                           </span>
                         </div>
                       ))}
@@ -1405,16 +1522,22 @@ export default function VendingKiosk() {
               {/* SECTION II: THE ECLIPTIC LATTICE (STRUCTURAL IRONWORK) */}
               {receipt.deepSynthesis?.eclipticLattice?.length > 0 && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
+                  <div
+                    className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}
+                  >
                     🕸️ II. THE ECLIPTIC LATTICE (STRUCTURAL IRON)
                   </div>
                   <p className={`text-[9.5px] ${paperStock.muted} mb-2.5 leading-tight`}>
-                    The Lattice maps the tightest decagonal geometry in your chart (36° · 72° · 108° · 144° · 180°). These are not passing themes; they are structural ironwork.
+                    The Lattice maps the tightest decagonal geometry in your chart (36° · 72° · 108°
+                    · 144° · 180°). These are not passing themes; they are structural ironwork.
                   </p>
 
                   <div className="space-y-3">
                     {receipt.deepSynthesis.eclipticLattice.map((group) => (
-                      <div key={group.family} className={`pb-2.5 border-b border-dotted ${paperStock.border} last:border-0 last:pb-0`}>
+                      <div
+                        key={group.family}
+                        className={`pb-2.5 border-b border-dotted ${paperStock.border} last:border-0 last:pb-0`}
+                      >
                         <div className="font-extrabold text-[10.5px] uppercase tracking-wide">
                           {group.icon} {group.title}
                         </div>
@@ -1424,7 +1547,10 @@ export default function VendingKiosk() {
 
                         <div className="space-y-2 pl-1">
                           {group.aspects.map((asp, idx) => (
-                            <div key={`${group.family}-${idx}`} className="text-[10px] leading-snug">
+                            <div
+                              key={`${group.family}-${idx}`}
+                              className="text-[10px] leading-snug"
+                            >
                               <div>
                                 <span className="font-extrabold">
                                   • {asp.pairTitle} ({asp.orbLabel}):
@@ -1449,14 +1575,18 @@ export default function VendingKiosk() {
               {(receipt.deepSynthesis?.tightConjunctions?.length > 0 ||
                 receipt.deepSynthesis?.workingConjunctions?.length > 0) && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-2`}>
+                  <div
+                    className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-2`}
+                  >
                     🪐 III. TIGHTEST &amp; WORKING CONJUNCTIONS
                   </div>
 
                   {/* Under 1° — Highly Potent */}
                   {receipt.deepSynthesis?.tightConjunctions?.length > 0 && (
                     <div className="mb-3">
-                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
+                      <div
+                        className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}
+                      >
                         🪐 The Tightest Orbs (&lt; 1° — Highly Potent)
                       </div>
                       <div className="space-y-2.5">
@@ -1466,12 +1596,8 @@ export default function VendingKiosk() {
                             onClick={() => setSelectedSeat(Number(c.seatNumber))}
                             className="text-[10px] leading-snug cursor-pointer hover:opacity-80"
                           >
-                            <div className="font-extrabold text-[10.5px]">
-                              • {c.title}
-                            </div>
-                            <p className="font-sans text-[10px] mt-0.5 leading-snug">
-                              {c.prose}
-                            </p>
+                            <div className="font-extrabold text-[10.5px]">• {c.title}</div>
+                            <p className="font-sans text-[10px] mt-0.5 leading-snug">{c.prose}</p>
                           </div>
                         ))}
                       </div>
@@ -1481,7 +1607,9 @@ export default function VendingKiosk() {
                   {/* 1° to 2.6° — Active Themes */}
                   {receipt.deepSynthesis?.workingConjunctions?.length > 0 && (
                     <div>
-                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
+                      <div
+                        className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}
+                      >
                         ⚡ The Working Orbs (1° to 2.6° — Active Themes)
                       </div>
                       <div className="space-y-2.5">
@@ -1491,12 +1619,8 @@ export default function VendingKiosk() {
                             onClick={() => setSelectedSeat(Number(c.seatNumber))}
                             className="text-[10px] leading-snug cursor-pointer hover:opacity-80"
                           >
-                            <div className="font-extrabold text-[10.5px]">
-                              • {c.title}
-                            </div>
-                            <p className="font-sans text-[10px] mt-0.5 leading-snug">
-                              {c.prose}
-                            </p>
+                            <div className="font-extrabold text-[10.5px]">• {c.title}</div>
+                            <p className="font-sans text-[10px] mt-0.5 leading-snug">{c.prose}</p>
                           </div>
                         ))}
                       </div>
@@ -1507,7 +1631,9 @@ export default function VendingKiosk() {
 
               {/* SECTION IV: THE 10-GATE WALK & STAR LINEAGE BRAID */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}>
+                <div
+                  className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}
+                >
                   IV. 10-GATE WALK ({receipt.speakingGatesCount}/10 SPEAKING)
                 </div>
 
@@ -1517,10 +1643,10 @@ export default function VendingKiosk() {
                       <span>
                         <b>G{g.gate}</b> {g.name.slice(0, 14).padEnd(14, '\u00A0')}
                       </span>
-                      <span className="font-bold">
-                        {g.speaking ? '████' : '····'}
-                      </span>
-                      <span className={`text-right truncate w-36 ${g.speaking ? 'font-semibold' : paperStock.muted}`}>
+                      <span className="font-bold">{g.speaking ? '████' : '····'}</span>
+                      <span
+                        className={`text-right truncate w-36 ${g.speaking ? 'font-semibold' : paperStock.muted}`}
+                      >
                         {g.speaking ? g.voiceLabel : 'MEASURED SILENCE'}
                       </span>
                     </div>
@@ -1528,10 +1654,15 @@ export default function VendingKiosk() {
                 </div>
 
                 {receipt.deepSynthesis?.braidLineage && (
-                  <div className={`mt-2.5 pt-2 border-t border-dotted ${paperStock.border} space-y-1.5 text-[10px]`}>
+                  <div
+                    className={`mt-2.5 pt-2 border-t border-dotted ${paperStock.border} space-y-1.5 text-[10px]`}
+                  >
                     <div className="flex justify-between">
                       <span className={paperStock.muted}>STAR LINEAGE BRAID:</span>
-                      <b>{receipt.deepSynthesis.braidLineageName.toUpperCase()} · RING {receipt.deepSynthesis.braidLineage.ring}</b>
+                      <b>
+                        {receipt.deepSynthesis.braidLineageName.toUpperCase()} · RING{' '}
+                        {receipt.deepSynthesis.braidLineage.ring}
+                      </b>
                     </div>
                     <div className="italic text-[10px]">
                       “{receipt.deepSynthesis.braidLineage.quote}”
@@ -1545,24 +1676,34 @@ export default function VendingKiosk() {
 
               {/* SECTION V: ACOUSTIC SOUND FIELD PRESCRIPTION */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}>
+                <div
+                  className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}
+                >
                   V. DISPENSED SOUND FIELD RECIPE
                 </div>
 
                 <div className="space-y-1 text-[10px]">
                   <div className="flex justify-between">
                     <span className={paperStock.muted}>CHAMBER / LINEAGE:</span>
-                    <b>{receipt.soundPrescription.chamber.toUpperCase()} · {receipt.soundPrescription.lineage.toUpperCase()}</b>
+                    <b>
+                      {receipt.soundPrescription.chamber.toUpperCase()} ·{' '}
+                      {receipt.soundPrescription.lineage.toUpperCase()}
+                    </b>
                   </div>
                   <div className="flex justify-between">
                     <span className={paperStock.muted}>FUNDAMENTAL CARRIER:</span>
-                    <b>{receipt.soundPrescription.rootHz} Hz (BINAURAL +{receipt.soundPrescription.binauralHz} Hz)</b>
+                    <b>
+                      {receipt.soundPrescription.rootHz} Hz (BINAURAL +
+                      {receipt.soundPrescription.binauralHz} Hz)
+                    </b>
                   </div>
                   <div className={`pt-1 mt-1 border-t border-dotted ${paperStock.border}`}>
                     {receipt.soundPrescription.overtones.map((ov) => (
                       <div key={ov.name} className="flex justify-between text-[9.5px]">
                         <span>▸ {ov.name}</span>
-                        <span><b>{ov.hz} Hz</b> ({ov.ratioLabel.split('·')[0].trim()})</span>
+                        <span>
+                          <b>{ov.hz} Hz</b> ({ov.ratioLabel.split('·')[0].trim()})
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -1575,7 +1716,9 @@ export default function VendingKiosk() {
                   ✦ VI. STARLINE VOW &amp; CONSECRATION ✦
                 </div>
 
-                <blockquote className={`p-2.5 border ${paperStock.border} text-[10.5px] font-bold italic text-center leading-relaxed mb-2`}>
+                <blockquote
+                  className={`p-2.5 border ${paperStock.border} text-[10.5px] font-bold italic text-center leading-relaxed mb-2`}
+                >
                   “{receipt.sentence}”
                 </blockquote>
 
@@ -1586,8 +1729,12 @@ export default function VendingKiosk() {
                 )}
 
                 {receipt.deepSynthesis?.starlineSeedVow && (
-                  <div className={`p-2 border border-dotted ${paperStock.border} text-[10px] leading-snug mb-2`}>
-                    <div className={`text-[9px] uppercase tracking-widest font-bold ${paperStock.muted} mb-0.5`}>
+                  <div
+                    className={`p-2 border border-dotted ${paperStock.border} text-[10px] leading-snug mb-2`}
+                  >
+                    <div
+                      className={`text-[9px] uppercase tracking-widest font-bold ${paperStock.muted} mb-0.5`}
+                    >
                       THE STARLINE SEED VOW
                     </div>
                     <div className="font-serif italic font-semibold">
@@ -1597,9 +1744,12 @@ export default function VendingKiosk() {
                 )}
 
                 {receipt.primaryMirrorSeat?.mirror && (
-                  <div className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} text-center`}>
+                  <div
+                    className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} text-center`}
+                  >
                     <div className={`text-[9px] uppercase tracking-widest ${paperStock.muted}`}>
-                      SEAT #{receipt.primaryMirrorSeat.seatNumber} ({receipt.primaryMirrorSeat.name.toUpperCase()}) MIRROR CONSECRATION
+                      SEAT #{receipt.primaryMirrorSeat.seatNumber} (
+                      {receipt.primaryMirrorSeat.name.toUpperCase()}) MIRROR CONSECRATION
                     </div>
                     <div className="text-[10.5px] font-bold mt-0.5">
                       “{receipt.primaryMirrorSeat.mirror}”
@@ -1611,7 +1761,9 @@ export default function VendingKiosk() {
               {/* SECTION VII: INTERACTIVE "DEEPEN THIS THREAD" ADDENDUM DISPENSER */}
               {receipt.deepSynthesis?.followUpThreads?.length > 0 && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 text-center mb-1.5`}>
+                  <div
+                    className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 text-center mb-1.5`}
+                  >
                     ✦ VII. LOOK CLOSER · DEEPEN THIS THREAD ✦
                   </div>
                   <p className={`text-[9.5px] ${paperStock.muted} mb-2 leading-tight text-center`}>
@@ -1622,7 +1774,10 @@ export default function VendingKiosk() {
                     {receipt.deepSynthesis.followUpThreads.map((thread, idx) => {
                       const isExpanded = activeThreadIds.includes(thread.id)
                       return (
-                        <div key={thread.id} className={`border ${paperStock.border} p-2 transition-all`}>
+                        <div
+                          key={thread.id}
+                          className={`border ${paperStock.border} p-2 transition-all`}
+                        >
                           <button
                             type="button"
                             onClick={() => handleToggleFollowUpThread(thread.id)}
@@ -1632,7 +1787,9 @@ export default function VendingKiosk() {
                               <div className="font-extrabold text-[10px] uppercase tracking-wide">
                                 [{idx + 1}] {thread.label}
                               </div>
-                              <div className={`text-[9.5px] ${paperStock.muted} leading-tight mt-0.5`}>
+                              <div
+                                className={`text-[9.5px] ${paperStock.muted} leading-tight mt-0.5`}
+                              >
                                 {thread.promptQuestion}
                               </div>
                             </div>
@@ -1642,8 +1799,12 @@ export default function VendingKiosk() {
                           </button>
 
                           {isExpanded && (
-                            <div className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} font-sans text-[10px] leading-snug space-y-1 animate-in fade-in duration-200`}>
-                              <div className={`font-mono text-[9px] uppercase font-bold ${paperStock.muted}`}>
+                            <div
+                              className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} font-sans text-[10px] leading-snug space-y-1 animate-in fade-in duration-200`}
+                            >
+                              <div
+                                className={`font-mono text-[9px] uppercase font-bold ${paperStock.muted}`}
+                              >
                                 ▸ DISPENSED ADDENDUM TRANSMISSION:
                               </div>
                               <p>{thread.transmission}</p>
@@ -1673,22 +1834,20 @@ export default function VendingKiosk() {
                               height={1}
                               fill={paperStock.svgStroke}
                             />
-                          ) : null
-                        )
+                          ) : null,
+                        ),
                       )}
                     </svg>
                   </div>
 
                   <div className="text-left text-[9.5px] space-y-1 flex-1">
-                    <div className="font-bold uppercase tracking-wider">
-                      🎧 AUDIO VIAL UNSEALED
-                    </div>
+                    <div className="font-bold uppercase tracking-wider">🎧 AUDIO VIAL UNSEALED</div>
                     <p className={paperStock.muted}>
-                      Scan QR or plug headphones into the kiosk jack to hear your {receipt.soundPrescription.rootHz} Hz {receipt.soundPrescription.lineage} Sound Field.
+                      Scan QR or plug headphones into the kiosk jack to hear your{' '}
+                      {receipt.soundPrescription.rootHz} Hz {receipt.soundPrescription.lineage}{' '}
+                      Sound Field.
                     </p>
-                    <div className="font-bold pt-0.5">
-                      ID: {receipt.serialNumber}
-                    </div>
+                    <div className="font-bold pt-0.5">ID: {receipt.serialNumber}</div>
                   </div>
                 </div>
 
@@ -1711,7 +1870,9 @@ export default function VendingKiosk() {
                       ) : null
                     })}
                   </svg>
-                  <div className={`text-[9px] tracking-[0.28em] uppercase mt-1 ${paperStock.muted}`}>
+                  <div
+                    className={`text-[9px] tracking-[0.28em] uppercase mt-1 ${paperStock.muted}`}
+                  >
                     *{receipt.serialNumber}-{receipt.soundPrescription.signatureCode}*
                   </div>
                 </div>
@@ -1765,7 +1926,11 @@ export default function VendingKiosk() {
                 onClick={handleCopyTxt}
                 className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                {copiedSlip ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 text-[#0037b0]" />}
+                {copiedSlip ? (
+                  <Check className="w-3.5 h-3.5 text-[#166534]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 text-[#0037b0]" />
+                )}
                 <span>{copiedSlip ? 'Copied!' : 'Copy'}</span>
               </button>
 

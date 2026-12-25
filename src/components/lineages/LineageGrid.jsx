@@ -1,11 +1,20 @@
-import React, { useState, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { Sparkles, ArrowRight, X, Gem, Compass } from 'lucide-react'
 
 const FACE_COLORS = [
-  '#456d63', '#3f6a82', '#7a5272', '#9e4733', '#996f24',
-  '#3e5c82', '#644a75', '#3e7369', '#944a5a', '#6d6b34',
-  '#4d4069', '#8f671e',
+  '#456d63',
+  '#3f6a82',
+  '#7a5272',
+  '#9e4733',
+  '#996f24',
+  '#3e5c82',
+  '#644a75',
+  '#3e7369',
+  '#944a5a',
+  '#6d6b34',
+  '#4d4069',
+  '#8f671e',
 ]
 
 export default function LineageGrid() {
@@ -39,10 +48,10 @@ export default function LineageGrid() {
       {/* Grid of 12 Lineages — ordered canonically Face I through Face XII */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {groups.map((groupMeta, index) => {
-          const lineage =
-            lineages.find(l => l.name.toLowerCase() === (groupMeta.lineage || '').toLowerCase()) ||
-            lineages[index] ||
-            { name: groupMeta.lineage, essence: '', echoes: [] }
+          const lineage = lineages.find(
+            (l) => l.name.toLowerCase() === (groupMeta.lineage || '').toLowerCase(),
+          ) ||
+            lineages[index] || { name: groupMeta.lineage, essence: '', echoes: [] }
           const pigment = FACE_COLORS[index] || '#0037b0'
           const originShort = (lineage.starOrigin || '').split('·')[0].trim()
           return (
@@ -109,14 +118,21 @@ export default function LineageGrid() {
 
             <div className="pr-8">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: activeLineage.pigment }} />
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: activeLineage.pigment }}
+                />
                 Star Lineage Sanctuary · Face {activeLineage.groupMeta?.short}
               </span>
-              <h2 id="lineage-dialog-title" className="font-serif text-3xl sm:text-4xl font-medium text-[#141413] mt-2">
+              <h2
+                id="lineage-dialog-title"
+                className="font-serif text-3xl sm:text-4xl font-medium text-[#141413] mt-2"
+              >
                 {activeLineage.name}
               </h2>
               <p className="text-xs font-mono text-[#5e606e] mt-1">
-                Origin: <span className="text-[#141413] font-medium">{activeLineage.starOrigin}</span>
+                Origin:{' '}
+                <span className="text-[#141413] font-medium">{activeLineage.starOrigin}</span>
               </p>
             </div>
 

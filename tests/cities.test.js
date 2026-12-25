@@ -1,7 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  MAJOR_CITIES,
   defaultTimezone,
   formatCityDisplay,
   isValidTimezone,
@@ -11,9 +10,18 @@ import {
 } from '../src/cities.js'
 
 test('formats city display labels with city, admin, and country', () => {
-  assert.equal(formatCityDisplay({ name: 'Toronto', admin1: 'Ontario', country: 'Canada' }), 'Toronto, Ontario, Canada')
-  assert.equal(formatCityDisplay({ name: 'Paris', admin1: 'Île-de-France', country: 'France' }), 'Paris, Île-de-France, France')
-  assert.equal(formatCityDisplay({ name: 'Singapore', admin1: '', country: 'Singapore' }), 'Singapore, Singapore')
+  assert.equal(
+    formatCityDisplay({ name: 'Toronto', admin1: 'Ontario', country: 'Canada' }),
+    'Toronto, Ontario, Canada',
+  )
+  assert.equal(
+    formatCityDisplay({ name: 'Paris', admin1: 'Île-de-France', country: 'France' }),
+    'Paris, Île-de-France, France',
+  )
+  assert.equal(
+    formatCityDisplay({ name: 'Singapore', admin1: '', country: 'Singapore' }),
+    'Singapore, Singapore',
+  )
 })
 
 test('searches offline cities with ranking and limits', () => {
@@ -28,7 +36,9 @@ test('searches offline cities with ranking and limits', () => {
   assert.deepEqual(empty, [])
 
   const londonResults = searchOfflineCities('london')
-  assert.ok(londonResults.some(city => city.name === 'London' && city.country === 'United Kingdom'))
+  assert.ok(
+    londonResults.some((city) => city.name === 'London' && city.country === 'United Kingdom'),
+  )
 })
 
 test('validates IANA timezones accurately', () => {
@@ -70,7 +80,10 @@ test('searchCities handles offline fallback and remote merging', async () => {
     }),
   })
 
-  const results = await searchCities('kyoto', { fetcher: fakeFetcher, apiEndpoint: 'http://test/api/geocode' })
+  const results = await searchCities('kyoto', {
+    fetcher: fakeFetcher,
+    apiEndpoint: 'http://test/api/geocode',
+  })
   assert.ok(results.length >= 1)
   assert.equal(results[0].name, 'Kyoto')
   assert.equal(results[0].timezone, 'Asia/Tokyo')

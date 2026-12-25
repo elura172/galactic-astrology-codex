@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
@@ -24,7 +24,13 @@ function MainContent() {
 
   return (
     <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32">
-      <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
+      <Suspense
+        fallback={
+          <div className="astrolabe-loading" role="status">
+            Opening the instrument…
+          </div>
+        }
+      >
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
           <div>

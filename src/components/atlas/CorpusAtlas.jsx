@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { ATLAS_DOMAIN_FILTERS, buildCorpusAtlas } from '../../corpus-atlas'
 import {
@@ -62,7 +62,7 @@ export default function CorpusAtlas() {
 
   const atlas = useMemo(
     () => buildCorpusAtlas(glyphs, historicalCohort),
-    [glyphs, historicalCohort]
+    [glyphs, historicalCohort],
   )
 
   const [section, setSection] = useState('corpus')
@@ -133,16 +133,17 @@ export default function CorpusAtlas() {
 
   const filteredSubjects = useMemo(() => {
     const q = corpusQuery.trim().toLowerCase()
-    const list = atlas.subjects.filter(s => {
+    const list = atlas.subjects.filter((s) => {
       if (domainFilter !== 'all' && s.domainBucket !== domainFilter) return false
       if (highPrecisionOnly && !s.isHighPrecision) return false
       if (!q) return true
       const glyphHay = [
-        ...s.topGeoExact.map(c => `${c.glyph} ${c.planet}`),
-        ...s.topHelioExact.map(c => `${c.glyph} ${c.planet}`),
-        ...s.crossFrameInvariants.map(c => `${c.glyph} ${c.planet} ${c.lineage}`),
+        ...s.topGeoExact.map((c) => `${c.glyph} ${c.planet}`),
+        ...s.topHelioExact.map((c) => `${c.glyph} ${c.planet}`),
+        ...s.crossFrameInvariants.map((c) => `${c.glyph} ${c.planet} ${c.lineage}`),
       ].join(' ')
-      const hay = `${s.name} ${s.domain} ${s.birthPlace} ${s.lifespan} ${s.roddenRating} ${glyphHay}`.toLowerCase()
+      const hay =
+        `${s.name} ${s.domain} ${s.birthPlace} ${s.lifespan} ${s.roddenRating} ${glyphHay}`.toLowerCase()
       return hay.includes(q)
     })
 
@@ -171,15 +172,16 @@ export default function CorpusAtlas() {
 
   const filteredEvents = useMemo(() => {
     const q = timingQuery.trim().toLowerCase()
-    return atlas.transitStudy.events.filter(ev => {
+    return atlas.transitStudy.events.filter((ev) => {
       if (timingCategory !== 'all' && ev.category !== timingCategory) return false
       if (invariantsOnly && ev.crossFrameOuterHits.length === 0) return false
       if (!q) return true
       const hitHay = [
-        ...ev.crossFrameOuterHits.map(h => `${h.live} ${h.glyph} ${h.lineage}`),
-        ...ev.topGeoOuterHits.map(h => `${h.live} ${h.glyph}`),
+        ...ev.crossFrameOuterHits.map((h) => `${h.live} ${h.glyph} ${h.lineage}`),
+        ...ev.topGeoOuterHits.map((h) => `${h.live} ${h.glyph}`),
       ].join(' ')
-      const hay = `${ev.subjectName} ${ev.title} ${ev.date} ${ev.category} ${ev.notes} ${hitHay}`.toLowerCase()
+      const hay =
+        `${ev.subjectName} ${ev.title} ${ev.date} ${ev.category} ${ev.notes} ${hitHay}`.toLowerCase()
       return hay.includes(q)
     })
   }, [atlas.transitStudy.events, timingCategory, invariantsOnly, timingQuery])
@@ -201,10 +203,14 @@ export default function CorpusAtlas() {
               The {summary.totalSubjects}-Chart Verification Atlas
             </h2>
             <p className="text-sm text-[#4a4c57] leading-relaxed">
-              An open empirical casebook of <strong>{summary.totalSubjects} historical nativities</strong> ({summary.minYear}–{summary.maxYear})
-              and <strong>{transitStudy.counts.turningPoints} documented life turning points</strong> tested against{' '}
-              <strong>{transitStudy.counts.controls} matched within-life control dates</strong> via NASA/JPL Horizons
-              (0.0001° in both Earth Vessel and Solar Root frames). Every metric below reports both replicated signal and honest null parity.
+              An open empirical casebook of{' '}
+              <strong>{summary.totalSubjects} historical nativities</strong> ({summary.minYear}–
+              {summary.maxYear}) and{' '}
+              <strong>{transitStudy.counts.turningPoints} documented life turning points</strong>{' '}
+              tested against{' '}
+              <strong>{transitStudy.counts.controls} matched within-life control dates</strong> via
+              NASA/JPL Horizons (0.0001° in both Earth Vessel and Solar Root frames). Every metric
+              below reports both replicated signal and honest null parity.
             </p>
           </div>
 
@@ -215,7 +221,11 @@ export default function CorpusAtlas() {
               onClick={handleCopyAtlasLink}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
             >
-              {copiedAtlasLink ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Link2 className="w-3.5 h-3.5" />}
+              {copiedAtlasLink ? (
+                <Check className="w-3.5 h-3.5 text-[#166534]" />
+              ) : (
+                <Link2 className="w-3.5 h-3.5" />
+              )}
               <span>{copiedAtlasLink ? 'Atlas Link Copied' : 'Share Atlas'}</span>
             </button>
             <button
@@ -237,11 +247,16 @@ export default function CorpusAtlas() {
               Verified Chart Corpus
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-serif text-2xl font-medium text-[#141413]">{summary.totalSubjects}</span>
-              <span className="text-xs font-mono text-[#166534]">{summary.highPrecisionCount}/{summary.totalSubjects} Rodden AA/A</span>
+              <span className="font-serif text-2xl font-medium text-[#141413]">
+                {summary.totalSubjects}
+              </span>
+              <span className="text-xs font-mono text-[#166534]">
+                {summary.highPrecisionCount}/{summary.totalSubjects} Rodden AA/A
+              </span>
             </div>
             <p className="text-[11.5px] text-[#5e606e]">
-              {summary.aaCount} AA · {summary.aCount} A · {summary.bcCount} B/C · {summary.ddxCount} DD/X ({summary.minYear}–{summary.maxYear})
+              {summary.aaCount} AA · {summary.aCount} A · {summary.bcCount} B/C · {summary.ddxCount}{' '}
+              DD/X ({summary.minYear}–{summary.maxYear})
             </p>
           </div>
 
@@ -250,11 +265,16 @@ export default function CorpusAtlas() {
               54-vs-54 Dual-Frame Timing Lift
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-serif text-2xl font-medium text-[#166534]">+{Math.round(crossFrameOuter.liftPct)}%</span>
-              <span className="text-xs font-mono text-[#141413]">{crossFrameOuter.tpAvg} vs {crossFrameOuter.ctrlAvg}</span>
+              <span className="font-serif text-2xl font-medium text-[#166534]">
+                +{Math.round(crossFrameOuter.liftPct)}%
+              </span>
+              <span className="text-xs font-mono text-[#141413]">
+                {crossFrameOuter.tpAvg} vs {crossFrameOuter.ctrlAvg}
+              </span>
             </div>
             <p className="text-[11.5px] text-[#5e606e]">
-              Paired permutation p = {crossFrameOuter.oneSidedP.toFixed(3)} (1-sided) · {crossFrameOuter.tpTotal} vs {crossFrameOuter.ctrlTotal} hits
+              Paired permutation p = {crossFrameOuter.oneSidedP.toFixed(3)} (1-sided) ·{' '}
+              {crossFrameOuter.tpTotal} vs {crossFrameOuter.ctrlTotal} hits
             </p>
           </div>
 
@@ -264,11 +284,14 @@ export default function CorpusAtlas() {
             </div>
             <div className="flex items-baseline gap-2">
               <span className="font-serif text-2xl font-medium text-[#0037b0]">
-                {crossFrameOuter.holdout.tpAvg} <span className="text-sm font-mono text-[#5e606e]">vs</span> {crossFrameOuter.holdout.ctrlAvg}
+                {crossFrameOuter.holdout.tpAvg}{' '}
+                <span className="text-sm font-mono text-[#5e606e]">vs</span>{' '}
+                {crossFrameOuter.holdout.ctrlAvg}
               </span>
             </div>
             <p className="text-[11.5px] text-[#5e606e]">
-              Holdout n={crossFrameOuter.holdout.n} replicated Batch 1 (n={crossFrameOuter.batch1.n}: {crossFrameOuter.batch1.tpAvg} vs {crossFrameOuter.batch1.ctrlAvg})
+              Holdout n={crossFrameOuter.holdout.n} replicated Batch 1 (n={crossFrameOuter.batch1.n}
+              : {crossFrameOuter.batch1.tpAvg} vs {crossFrameOuter.batch1.ctrlAvg})
             </p>
           </div>
 
@@ -277,11 +300,14 @@ export default function CorpusAtlas() {
               Earth ↔ Solar Geometry
             </div>
             <div className="flex items-baseline gap-2">
-              <span className="font-serif text-2xl font-medium text-[#5800c0]">{summary.totalCrossFrameInvariants}</span>
+              <span className="font-serif text-2xl font-medium text-[#5800c0]">
+                {summary.totalCrossFrameInvariants}
+              </span>
               <span className="text-xs font-mono text-[#141413]">unique-body locks</span>
             </div>
             <p className="text-[11.5px] text-[#5e606e]">
-              {summary.subjectsWithInvariants}/{summary.totalSubjects} dual-frame locked · {summary.subjectsPureDivergence}/{summary.totalSubjects} pure frame split
+              {summary.subjectsWithInvariants}/{summary.totalSubjects} dual-frame locked ·{' '}
+              {summary.subjectsPureDivergence}/{summary.totalSubjects} pure frame split
             </p>
           </div>
         </div>
@@ -293,7 +319,7 @@ export default function CorpusAtlas() {
         aria-label="Verification Atlas Views"
         className="flex flex-wrap items-center gap-1.5 border-b border-[#d5d2ca] pb-3"
       >
-        {SECTION_TABS.map(tab => {
+        {SECTION_TABS.map((tab) => {
           const isActive = section === tab.id
           const label = tab.id === 'corpus' ? `${summary.totalSubjects}-Chart Corpus` : tab.label
           const badge =
@@ -333,7 +359,11 @@ export default function CorpusAtlas() {
 
       {/* 1. EMPIRICAL CHART CORPUS DIRECTORY */}
       {section === 'corpus' && (
-        <section id="atlas-corpus-panel" aria-label={`${summary.totalSubjects}-Chart Empirical Corpus Directory`} className="space-y-4">
+        <section
+          id="atlas-corpus-panel"
+          aria-label={`${summary.totalSubjects}-Chart Empirical Corpus Directory`}
+          className="space-y-4"
+        >
           <div className="rounded-md border border-[#c9c6be] bg-white p-4 space-y-3">
             <div className="flex flex-col md:flex-row gap-3">
               <div className="relative flex-1">
@@ -344,7 +374,7 @@ export default function CorpusAtlas() {
                   aria-label={`Filter ${summary.totalSubjects} historical charts`}
                   placeholder="Filter by figure, city, domain, or glyph (e.g. Van Gogh, Quaoar, Sappho, Vienna)…"
                   value={corpusQuery}
-                  onChange={e => setCorpusQuery(e.target.value)}
+                  onChange={(e) => setCorpusQuery(e.target.value)}
                   className="w-full min-h-[40px] pl-9 pr-8 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-sm text-[#141413] placeholder:text-[#7c7f8c] focus:outline-none focus:border-[#0037b0] focus:bg-white transition-colors"
                 />
                 {corpusQuery && (
@@ -365,7 +395,7 @@ export default function CorpusAtlas() {
                   <select
                     id="atlas-corpus-sort"
                     value={sortBy}
-                    onChange={e => setSortBy(e.target.value)}
+                    onChange={(e) => setSortBy(e.target.value)}
                     className="min-h-[40px] px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0]"
                   >
                     <option value="chrono">Chronological (1749→1967)</option>
@@ -378,7 +408,7 @@ export default function CorpusAtlas() {
                 <button
                   type="button"
                   id="atlas-rodden-toggle"
-                  onClick={() => setHighPrecisionOnly(v => !v)}
+                  onClick={() => setHighPrecisionOnly((v) => !v)}
                   className={`min-h-[40px] inline-flex items-center gap-1.5 px-3 py-1.5 rounded border text-xs font-mono transition-colors cursor-pointer ${
                     highPrecisionOnly
                       ? 'border-[#166534] bg-[#eef7f1] text-[#166534] font-medium'
@@ -393,7 +423,7 @@ export default function CorpusAtlas() {
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
-                {ATLAS_DOMAIN_FILTERS.map(f => {
+                {ATLAS_DOMAIN_FILTERS.map((f) => {
                   const active = domainFilter === f.key
                   return (
                     <button
@@ -423,7 +453,7 @@ export default function CorpusAtlas() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredSubjects.map(subject => {
+              {filteredSubjects.map((subject) => {
                 const isActive = activeHistoricalId === subject.id
                 return (
                   <article
@@ -441,7 +471,9 @@ export default function CorpusAtlas() {
                             <h3 className="font-serif text-lg font-medium text-[#141413] leading-snug">
                               {subject.name}
                             </h3>
-                            <span className="text-[11px] font-mono text-[#5e606e]">{subject.lifespan}</span>
+                            <span className="text-[11px] font-mono text-[#5e606e]">
+                              {subject.lifespan}
+                            </span>
                           </div>
                           <p className="text-[11.5px] text-[#5e606e] truncate">
                             {subject.birthPlace}
@@ -469,7 +501,7 @@ export default function CorpusAtlas() {
                           </div>
                           {subject.topGeoExact.length > 0 ? (
                             <div className="space-y-0.5">
-                              {subject.topGeoExact.slice(0, 2).map(hit => (
+                              {subject.topGeoExact.slice(0, 2).map((hit) => (
                                 <button
                                   key={`g-${hit.planet}-${hit.bodyKey}`}
                                   type="button"
@@ -483,7 +515,9 @@ export default function CorpusAtlas() {
                               ))}
                             </div>
                           ) : (
-                            <span className="font-mono text-[11px] text-[#7c7f8c]">No ≤1° exact contacts</span>
+                            <span className="font-mono text-[11px] text-[#7c7f8c]">
+                              No ≤1° exact contacts
+                            </span>
                           )}
                         </div>
 
@@ -493,7 +527,7 @@ export default function CorpusAtlas() {
                           </div>
                           {subject.topHelioExact.length > 0 ? (
                             <div className="space-y-0.5">
-                              {subject.topHelioExact.slice(0, 2).map(hit => (
+                              {subject.topHelioExact.slice(0, 2).map((hit) => (
                                 <button
                                   key={`h-${hit.planet}-${hit.bodyKey}`}
                                   type="button"
@@ -507,7 +541,9 @@ export default function CorpusAtlas() {
                               ))}
                             </div>
                           ) : (
-                            <span className="font-mono text-[11px] text-[#7c7f8c]">No ≤1° exact contacts</span>
+                            <span className="font-mono text-[11px] text-[#7c7f8c]">
+                              No ≤1° exact contacts
+                            </span>
                           )}
                         </div>
                       </div>
@@ -519,7 +555,7 @@ export default function CorpusAtlas() {
                             <span className="text-[10px] font-mono uppercase tracking-wider text-[#166534]">
                               Dual-Frame ({subject.crossFrameInvariants.length}):
                             </span>
-                            {subject.crossFrameInvariants.slice(0, 3).map(inv => (
+                            {subject.crossFrameInvariants.slice(0, 3).map((inv) => (
                               <button
                                 key={`inv-${inv.planet}-${inv.bodyKey}`}
                                 type="button"
@@ -546,7 +582,7 @@ export default function CorpusAtlas() {
                       {/* Documented Turning Points */}
                       {subject.turningPoints.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          {subject.turningPoints.map(tp => (
+                          {subject.turningPoints.map((tp) => (
                             <button
                               key={tp.id}
                               type="button"
@@ -555,7 +591,9 @@ export default function CorpusAtlas() {
                               title={`Inspect ${tp.title} (${tp.date}) in Transit Scrubber`}
                             >
                               <Clock className="w-2.5 h-2.5 shrink-0" />
-                              <span className="truncate max-w-[210px]">{tp.date.slice(0, 4)} · {tp.title}</span>
+                              <span className="truncate max-w-[210px]">
+                                {tp.date.slice(0, 4)} · {tp.title}
+                              </span>
                               {tp.crossFrameOuterHits.length > 0 && (
                                 <span className="text-[#166534] font-semibold">
                                   ({tp.crossFrameOuterHits.length})
@@ -595,7 +633,11 @@ export default function CorpusAtlas() {
 
       {/* 2. 54-VS-54 RETROSPECTIVE TIMING STUDY */}
       {section === 'timing' && (
-        <section id="atlas-timing-panel" aria-label="54-vs-54 Retrospective Timing Study" className="space-y-5">
+        <section
+          id="atlas-timing-panel"
+          aria-label="54-vs-54 Retrospective Timing Study"
+          className="space-y-5"
+        >
           {/* Replication & Category Summary */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div className="lg:col-span-7 rounded-md border border-[#c9c6be] bg-white p-5 space-y-3">
@@ -608,13 +650,19 @@ export default function CorpusAtlas() {
                 </span>
               </div>
               <p className="text-xs text-[#4a4c57] leading-relaxed">
-                Each of the <strong>{transitStudy.counts.turningPoints} documented turning points</strong> across the {transitStudy.counts.subjects} pre-registered study lives was paired with a
-                <strong> matched within-life control date</strong> (offset in the same lifespan, excluding documented crisis/breakthrough windows).
-                Across 2⁴⁰ exact per-subject sign flips, <strong>Cross-Frame Outer-Planet Invariants</strong> (Saturn–Pluto contacting the
-                same natal glyph in both Earth & Solar frames simultaneously) rose from <strong>{crossFrameOuter.ctrlAvg}</strong> to{' '}
-                <strong>{crossFrameOuter.tpAvg}</strong> hits/event (<strong>+{crossFrameOuter.liftPct}%</strong>,{' '}
-                {crossFrameOuter.subjectsHigher} subjects higher, {crossFrameOuter.subjectsLower} lower, {crossFrameOuter.subjectsTied} tied;
-                2-sided p = {crossFrameOuter.twoSidedP.toFixed(4)}).
+                Each of the{' '}
+                <strong>{transitStudy.counts.turningPoints} documented turning points</strong>{' '}
+                across the {transitStudy.counts.subjects} pre-registered study lives was paired with
+                a<strong> matched within-life control date</strong> (offset in the same lifespan,
+                excluding documented crisis/breakthrough windows). Across 2⁴⁰ exact per-subject sign
+                flips, <strong>Cross-Frame Outer-Planet Invariants</strong> (Saturn–Pluto contacting
+                the same natal glyph in both Earth & Solar frames simultaneously) rose from{' '}
+                <strong>{crossFrameOuter.ctrlAvg}</strong> to{' '}
+                <strong>{crossFrameOuter.tpAvg}</strong> hits/event (
+                <strong>+{crossFrameOuter.liftPct}%</strong>, {crossFrameOuter.subjectsHigher}{' '}
+                subjects higher, {crossFrameOuter.subjectsLower} lower,{' '}
+                {crossFrameOuter.subjectsTied} tied; 2-sided p ={' '}
+                {crossFrameOuter.twoSidedP.toFixed(4)}).
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -623,13 +671,19 @@ export default function CorpusAtlas() {
                     Batch 1 Discovery (n = {crossFrameOuter.batch1.n})
                   </div>
                   <div className="flex items-baseline justify-between font-mono text-xs">
-                    <span className="text-[#166534] font-semibold">Turning Pts: {crossFrameOuter.batch1.tpAvg}</span>
-                    <span className="text-[#5e606e]">Controls: {crossFrameOuter.batch1.ctrlAvg}</span>
+                    <span className="text-[#166534] font-semibold">
+                      Turning Pts: {crossFrameOuter.batch1.tpAvg}
+                    </span>
+                    <span className="text-[#5e606e]">
+                      Controls: {crossFrameOuter.batch1.ctrlAvg}
+                    </span>
                   </div>
                   <div className="h-2 rounded-full bg-[#e6e3db] overflow-hidden flex">
                     <div
                       className="bg-[#166534] h-full"
-                      style={{ width: `${Math.min(100, (crossFrameOuter.batch1.tpAvg / 1.6) * 100)}%` }}
+                      style={{
+                        width: `${Math.min(100, (crossFrameOuter.batch1.tpAvg / 1.6) * 100)}%`,
+                      }}
                     />
                   </div>
                 </div>
@@ -639,13 +693,19 @@ export default function CorpusAtlas() {
                     Batch 2+3 Holdout (n = {crossFrameOuter.holdout.n})
                   </div>
                   <div className="flex items-baseline justify-between font-mono text-xs">
-                    <span className="text-[#166534] font-semibold">Turning Pts: {crossFrameOuter.holdout.tpAvg}</span>
-                    <span className="text-[#5e606e]">Controls: {crossFrameOuter.holdout.ctrlAvg}</span>
+                    <span className="text-[#166534] font-semibold">
+                      Turning Pts: {crossFrameOuter.holdout.tpAvg}
+                    </span>
+                    <span className="text-[#5e606e]">
+                      Controls: {crossFrameOuter.holdout.ctrlAvg}
+                    </span>
                   </div>
                   <div className="h-2 rounded-full bg-[#dcebe1] overflow-hidden flex">
                     <div
                       className="bg-[#166534] h-full"
-                      style={{ width: `${Math.min(100, (crossFrameOuter.holdout.tpAvg / 1.6) * 100)}%` }}
+                      style={{
+                        width: `${Math.min(100, (crossFrameOuter.holdout.tpAvg / 1.6) * 100)}%`,
+                      }}
                     />
                   </div>
                 </div>
@@ -661,7 +721,7 @@ export default function CorpusAtlas() {
                   { key: 'rupture', label: 'Ruptures & Crises' },
                   { key: 'initiation', label: 'Initiations & Callings' },
                   { key: 'breakthrough', label: 'Breakthroughs & Works' },
-                ].map(cat => {
+                ].map((cat) => {
                   const data = transitStudy.byCategory[cat.key]
                   if (!data) return null
                   return (
@@ -671,7 +731,9 @@ export default function CorpusAtlas() {
                     >
                       <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                          <span className={`px-1.5 py-0.5 rounded-xs border text-[10px] font-mono uppercase ${categoryClasses(cat.key)}`}>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-xs border text-[10px] font-mono uppercase ${categoryClasses(cat.key)}`}
+                          >
                             {cat.key}
                           </span>
                           <span className="text-xs font-medium text-[#141413]">{cat.label}</span>
@@ -681,7 +743,9 @@ export default function CorpusAtlas() {
                         </div>
                       </div>
                       <div className="text-right font-mono">
-                        <div className="text-sm font-semibold text-[#141413]">{data.avgCrossFrameOuterHits}</div>
+                        <div className="text-sm font-semibold text-[#141413]">
+                          {data.avgCrossFrameOuterHits}
+                        </div>
                         <div className="text-[10px] text-[#5e606e]">avg locks</div>
                       </div>
                     </div>
@@ -698,7 +762,9 @@ export default function CorpusAtlas() {
                 Signal vs. Honest Null Baseline
               </h3>
               <p className="text-xs text-[#5e606e]">
-                Comparing all candidate timing metrics side by side prevents cherry-picking: fast inner planets and raw single-frame density fire on ordinary days just as often as historic dates.
+                Comparing all candidate timing metrics side by side prevents cherry-picking: fast
+                inner planets and raw single-frame density fire on ordinary days just as often as
+                historic dates.
               </p>
             </div>
 
@@ -715,14 +781,16 @@ export default function CorpusAtlas() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#efece5]">
-                  {transitStudy.metricsComparison.map(row => (
+                  {transitStudy.metricsComparison.map((row) => (
                     <tr key={row.key} className="align-top">
                       <td className="py-2.5 pr-3">
                         <div className="font-medium text-[#141413]">{row.label}</div>
                         <div className="text-[11px] text-[#5e606e] mt-0.5">{row.note}</div>
                       </td>
                       <td className="py-2.5 px-2 whitespace-nowrap">
-                        <span className={`inline-block px-1.5 py-0.5 rounded-xs border text-[10px] font-mono ${signalClasses(row.signal)}`}>
+                        <span
+                          className={`inline-block px-1.5 py-0.5 rounded-xs border text-[10px] font-mono ${signalClasses(row.signal)}`}
+                        >
                           {signalLabel(row.signal)}
                         </span>
                       </td>
@@ -756,7 +824,7 @@ export default function CorpusAtlas() {
                   aria-label="Search 54 turning points"
                   placeholder="Search 54 events by figure, event, planet, or glyph (e.g. Guernica, Starry Night, Pluto, Quaoar)…"
                   value={timingQuery}
-                  onChange={e => setTimingQuery(e.target.value)}
+                  onChange={(e) => setTimingQuery(e.target.value)}
                   className="w-full min-h-[38px] pl-9 pr-8 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-sm text-[#141413] placeholder:text-[#7c7f8c] focus:outline-none focus:border-[#0037b0] focus:bg-white"
                 />
                 {timingQuery && (
@@ -774,10 +842,13 @@ export default function CorpusAtlas() {
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
                   { key: 'all', label: `All (${transitStudy.counts.turningPoints})` },
-                  { key: 'breakthrough', label: `Breakthrough (${transitStudy.counts.breakthroughs})` },
+                  {
+                    key: 'breakthrough',
+                    label: `Breakthrough (${transitStudy.counts.breakthroughs})`,
+                  },
                   { key: 'rupture', label: `Rupture (${transitStudy.counts.ruptures})` },
                   { key: 'initiation', label: `Initiation (${transitStudy.counts.initiations})` },
-                ].map(opt => (
+                ].map((opt) => (
                   <button
                     key={opt.key}
                     type="button"
@@ -793,7 +864,7 @@ export default function CorpusAtlas() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => setInvariantsOnly(v => !v)}
+                  onClick={() => setInvariantsOnly((v) => !v)}
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     invariantsOnly
                       ? 'border-[#166534] bg-[#eef7f1] text-[#166534] font-semibold'
@@ -807,11 +878,12 @@ export default function CorpusAtlas() {
             </div>
 
             <div className="text-[11px] font-mono text-[#5e606e]">
-              Showing {filteredEvents.length} of {transitStudy.events.length} verified NASA/JPL Horizons events
+              Showing {filteredEvents.length} of {transitStudy.events.length} verified NASA/JPL
+              Horizons events
             </div>
 
             <div className="divide-y divide-[#efece5]">
-              {filteredEvents.map(ev => (
+              {filteredEvents.map((ev) => (
                 <article key={ev.id} className="py-3.5 first:pt-1 last:pb-1 space-y-2">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div className="space-y-0.5">
@@ -820,7 +892,9 @@ export default function CorpusAtlas() {
                           {ev.subjectName}
                         </span>
                         <span className="text-xs font-mono text-[#5e606e]">· {ev.date}</span>
-                        <span className={`px-1.5 py-0.5 rounded-xs border text-[10px] font-mono uppercase ${categoryClasses(ev.category)}`}>
+                        <span
+                          className={`px-1.5 py-0.5 rounded-xs border text-[10px] font-mono uppercase ${categoryClasses(ev.category)}`}
+                        >
                           {ev.category}
                         </span>
                       </div>
@@ -848,7 +922,8 @@ export default function CorpusAtlas() {
                           className="px-2 py-0.5 rounded-xs border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:border-[#166534] transition-colors cursor-pointer"
                           title={`Cross-Frame Outer-Planet Invariant · ${hit.lineage} · Earth ${hit.geoOrb.toFixed(2)}° / Solar ${hit.helioOrb.toFixed(2)}°`}
                         >
-                          ⊕+☉ {hit.live} ☌ {hit.glyph} ({hit.geoOrb.toFixed(2)}° / {hit.helioOrb.toFixed(2)}°)
+                          ⊕+☉ {hit.live} ☌ {hit.glyph} ({hit.geoOrb.toFixed(2)}° /{' '}
+                          {hit.helioOrb.toFixed(2)}°)
                         </button>
                       ))
                     ) : (
@@ -884,24 +959,31 @@ export default function CorpusAtlas() {
 
       {/* 3. EARTH VS. SOLAR SPLIT */}
       {section === 'frames' && (
-        <section id="atlas-frames-panel" aria-label="Earth vs. Solar Frame Split Findings" className="space-y-5">
+        <section
+          id="atlas-frames-panel"
+          aria-label="Earth vs. Solar Frame Split Findings"
+          className="space-y-5"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             {/* Pure Frame Divergence */}
             <div className="rounded-md border border-[#c9c6be] bg-white p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif text-lg font-medium text-[#141413]">
-                  Pure Earth / Solar Divergence ({frameSplit.pureDivergenceSubjects.length}/{summary.totalSubjects})
+                  Pure Earth / Solar Divergence ({frameSplit.pureDivergenceSubjects.length}/
+                  {summary.totalSubjects})
                 </h3>
                 <span className="px-2 py-0.5 rounded-xs border border-[#e0c389] bg-[#fdf6e7] text-[10.5px] font-mono text-[#8f671e]">
                   0 Shared Courts
                 </span>
               </div>
               <p className="text-xs text-[#5e606e] leading-relaxed">
-                In these {frameSplit.pureDivergenceSubjects.length} charts, the Earth Vessel (geocentric) and Solar Root (heliocentric) share zero common planetary courts — revealing completely distinct biographical vs. solar-root signatures.
+                In these {frameSplit.pureDivergenceSubjects.length} charts, the Earth Vessel
+                (geocentric) and Solar Root (heliocentric) share zero common planetary courts —
+                revealing completely distinct biographical vs. solar-root signatures.
               </p>
 
               <div className="divide-y divide-[#efece5]">
-                {frameSplit.pureDivergenceSubjects.map(s => (
+                {frameSplit.pureDivergenceSubjects.map((s) => (
                   <div key={s.id} className="py-2.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <button
@@ -909,7 +991,8 @@ export default function CorpusAtlas() {
                         onClick={() => handleOpenFigure(s.id, 'geocentric')}
                         className="font-serif text-base font-medium text-[#141413] hover:text-[#0037b0] transition-colors cursor-pointer"
                       >
-                        {s.name} <span className="text-[11px] font-mono text-[#5e606e]">({s.lifespan})</span>
+                        {s.name}{' '}
+                        <span className="text-[11px] font-mono text-[#5e606e]">({s.lifespan})</span>
                       </button>
                       <button
                         type="button"
@@ -946,18 +1029,20 @@ export default function CorpusAtlas() {
             <div className="rounded-md border border-[#c9c6be] bg-white p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif text-lg font-medium text-[#141413]">
-                  Strongest Cross-Frame Invariants ({summary.subjectsWithInvariants}/{summary.totalSubjects})
+                  Strongest Cross-Frame Invariants ({summary.subjectsWithInvariants}/
+                  {summary.totalSubjects})
                 </h3>
                 <span className="px-2 py-0.5 rounded-xs border border-[#b9dfc7] bg-[#eef7f1] text-[10.5px] font-mono text-[#166534]">
                   {summary.totalCrossFrameInvariants} Locks
                 </span>
               </div>
               <p className="text-xs text-[#5e606e] leading-relaxed">
-                Figures whose planetary courts hold simultaneously in both Earth and Solar frames — structural invariants immune to parallax shift.
+                Figures whose planetary courts hold simultaneously in both Earth and Solar frames —
+                structural invariants immune to parallax shift.
               </p>
 
               <div className="divide-y divide-[#efece5]">
-                {frameSplit.strongestInvariants.slice(0, 8).map(s => (
+                {frameSplit.strongestInvariants.slice(0, 8).map((s) => (
                   <div key={s.id} className="py-2.5 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <button
@@ -972,7 +1057,7 @@ export default function CorpusAtlas() {
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {s.crossFrameInvariants.slice(0, 4).map(inv => (
+                      {s.crossFrameInvariants.slice(0, 4).map((inv) => (
                         <button
                           key={`${s.id}-${inv.planet}-${inv.bodyKey}`}
                           type="button"
@@ -1000,7 +1085,7 @@ export default function CorpusAtlas() {
                 </h3>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {frameSplit.topRecurringInvariants.map(item => (
+                {frameSplit.topRecurringInvariants.map((item) => (
                   <div
                     key={`${item.planet}-${item.seat}`}
                     className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-3 space-y-1.5"
@@ -1011,14 +1096,15 @@ export default function CorpusAtlas() {
                         onClick={() => handleInspectSeat(item.seat)}
                         className="font-mono text-xs font-semibold text-[#141413] hover:text-[#0037b0] cursor-pointer"
                       >
-                        {item.planet} ☌ {item.glyph} <span className="text-[#5e606e] font-normal">({item.lineage})</span>
+                        {item.planet} ☌ {item.glyph}{' '}
+                        <span className="text-[#5e606e] font-normal">({item.lineage})</span>
                       </button>
                       <span className="text-[10.5px] font-mono text-[#166534] font-semibold">
                         {item.subjects.length} charts
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
-                      {item.subjects.map(sub => (
+                      {item.subjects.map((sub) => (
                         <button
                           key={`${item.planet}-${sub.subjectId}`}
                           type="button"
@@ -1051,7 +1137,7 @@ export default function CorpusAtlas() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {frameSplit.topRecurringSeats.map(item => (
+              {frameSplit.topRecurringSeats.map((item) => (
                 <div
                   key={item.bodyKey}
                   className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-3 space-y-1.5"
@@ -1084,7 +1170,11 @@ export default function CorpusAtlas() {
 
       {/* 4. NAMESAKE GLYPH AUDIT */}
       {section === 'namesakes' && (
-        <section id="atlas-namesakes-panel" aria-label="Namesake Historical Glyph Dogfooding Audit" className="space-y-5">
+        <section
+          id="atlas-namesakes-panel"
+          aria-label="Namesake Historical Glyph Dogfooding Audit"
+          className="space-y-5"
+        >
           {/* Self-Resonance */}
           <div className="rounded-md border border-[#c9c6be] bg-white p-5 space-y-4">
             <div className="space-y-1">
@@ -1092,13 +1182,17 @@ export default function CorpusAtlas() {
                 Self-Resonance Audit (Post-1600 Namesake Figures)
               </h3>
               <p className="text-xs text-[#5e606e] leading-relaxed">
-                Three historical figures in the {summary.totalSubjects}-chart corpus have a namesake asteroid embedded in the 108-seat Codex (<strong>Tesla</strong>, <strong>Goethe</strong>, <strong>Chopin</strong>).
-                <em> Astronomical boundary note:</em> NASA/JPL Horizons enforces a hard small-body integration floor at <code>1599-12-11 UT</code>, so pre-1600 figures like Leonardo da Vinci (1452) are transparently excluded from small-body verification.
+                Three historical figures in the {summary.totalSubjects}-chart corpus have a namesake
+                asteroid embedded in the 108-seat Codex (<strong>Tesla</strong>,{' '}
+                <strong>Goethe</strong>, <strong>Chopin</strong>).
+                <em> Astronomical boundary note:</em> NASA/JPL Horizons enforces a hard small-body
+                integration floor at <code>1599-12-11 UT</code>, so pre-1600 figures like Leonardo
+                da Vinci (1452) are transparently excluded from small-body verification.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {namesakeAudit.selfResonance.map(entry => (
+              {namesakeAudit.selfResonance.map((entry) => (
                 <div
                   key={entry.command}
                   className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-4 space-y-2.5 flex flex-col justify-between"
@@ -1113,7 +1207,9 @@ export default function CorpusAtlas() {
                         >
                           {entry.name} (#{entry.seats.join('/')})
                         </button>
-                        <div className="text-[11px] font-mono text-[#5e606e]">{entry.historicalEra}</div>
+                        <div className="text-[11px] font-mono text-[#5e606e]">
+                          {entry.historicalEra}
+                        </div>
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded-xs border text-[10.5px] font-mono font-semibold ${
@@ -1131,7 +1227,7 @@ export default function CorpusAtlas() {
                         <span className="text-[#0037b0]">⊕ Earth: </span>
                         {entry.frames.geocentric.hits.length > 0
                           ? entry.frames.geocentric.hits
-                              .map(h => `${h.aspect} ${h.target} (${h.orb.toFixed(2)}°)`)
+                              .map((h) => `${h.aspect} ${h.target} (${h.orb.toFixed(2)}°)`)
                               .join(' · ')
                           : 'No ≤3° / lattice hit'}
                       </div>
@@ -1139,7 +1235,7 @@ export default function CorpusAtlas() {
                         <span className="text-[#5800c0]">☉ Solar: </span>
                         {entry.frames.heliocentric.hits.length > 0
                           ? entry.frames.heliocentric.hits
-                              .map(h => `${h.aspect} ${h.target} (${h.orb.toFixed(2)}°)`)
+                              .map((h) => `${h.aspect} ${h.target} (${h.orb.toFixed(2)}°)`)
                               .join(' · ')
                           : 'No ≤3° / lattice hit'}
                       </div>
@@ -1163,16 +1259,22 @@ export default function CorpusAtlas() {
           <div className="rounded-md border border-[#c9c6be] bg-white p-5 space-y-4">
             <div className="space-y-1">
               <h3 className="font-serif text-lg font-medium text-[#141413]">
-                Cross-Resonance Matrix (All 7 Historical-Person Glyphs × {namesakeAudit.cohortSize} Charts)
+                Cross-Resonance Matrix (All 7 Historical-Person Glyphs × {namesakeAudit.cohortSize}{' '}
+                Charts)
               </h3>
               <p className="text-xs text-[#5e606e]">
-                Tightest exact planetary and angular conjunctions (≤2.5°) formed by the 7 historical-person asteroids across the full {namesakeAudit.cohortSize}-figure corpus.
+                Tightest exact planetary and angular conjunctions (≤2.5°) formed by the 7
+                historical-person asteroids across the full {namesakeAudit.cohortSize}-figure
+                corpus.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {namesakeAudit.crossResonance.map(ng => (
-                <div key={ng.command} className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-4 space-y-2">
+              {namesakeAudit.crossResonance.map((ng) => (
+                <div
+                  key={ng.command}
+                  className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-4 space-y-2"
+                >
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
@@ -1184,7 +1286,9 @@ export default function CorpusAtlas() {
                         (Seat #{ng.seats.join('/')})
                       </span>
                     </button>
-                    <span className="text-[11px] font-mono text-[#5e606e]">{ng.matches.length} hits ≤2.5°</span>
+                    <span className="text-[11px] font-mono text-[#5e606e]">
+                      {ng.matches.length} hits ≤2.5°
+                    </span>
                   </div>
                   <div className="text-[11px] text-[#5e606e]">{ng.historicalEra}</div>
 
@@ -1203,7 +1307,11 @@ export default function CorpusAtlas() {
                         </button>
                         <span className="shrink-0 text-[#4a4c57]">
                           {m.perspective === 'heliocentric' ? '☉' : '⊕'} ☌ {m.target}{' '}
-                          <span className={m.orb <= 0.35 ? 'text-[#166534] font-semibold' : 'text-[#5e606e]'}>
+                          <span
+                            className={
+                              m.orb <= 0.35 ? 'text-[#166534] font-semibold' : 'text-[#5e606e]'
+                            }
+                          >
                             {m.orb.toFixed(2)}°
                           </span>
                         </span>

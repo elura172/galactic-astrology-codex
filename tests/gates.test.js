@@ -1,6 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { GATES, GALACTIC_CENTER, gateByName, gateOccupancy, initiatoryWalk, loudestGates, officeBraid, silentGates } from '../src/gates.js'
+import {
+  GATES,
+  GALACTIC_CENTER,
+  gateByName,
+  gateOccupancy,
+  initiatoryWalk,
+  loudestGates,
+  officeBraid,
+  silentGates,
+} from '../src/gates.js'
 import { angularSeparation } from '../src/astrology.js'
 
 test('the decagon holds ten gates a Step apart and closes on the Galactic Center', () => {
@@ -18,11 +27,17 @@ test('derived degrees reproduce the anchors canon recorded independently', () =>
   assert.equal(gateByName('Vow Crown').longitude, 267)
   assert.equal(gateByName('Signal Path').longitude, 303)
   assert.equal(gateByName('Earth Grid').longitude, 51)
-  assert.deepEqual(GATES.filter(gate => gate.anchor === 'derived').map(gate => gate.gate), [3, 4, 6, 7, 8, 9, 10])
+  assert.deepEqual(
+    GATES.filter((gate) => gate.anchor === 'derived').map((gate) => gate.gate),
+    [3, 4, 6, 7, 8, 9, 10],
+  )
 })
 
 test('the Gate-Braid walks the rings in the order canon records', () => {
-  assert.deepEqual(GATES.map(gate => gate.ring), ['I', 'II', 'III', 'IV', 'X', 'VI', 'IX', 'VIII', 'V', 'VII'])
+  assert.deepEqual(
+    GATES.map((gate) => gate.ring),
+    ['I', 'II', 'III', 'IV', 'X', 'VI', 'IX', 'VIII', 'V', 'VII'],
+  )
   assert.equal(gateByName('Codex Mirror').ringName, 'Teachers & Patterners')
   assert.equal(gateByName('Vow Crown').lineage, 'Vega')
   assert.equal(gateByName('Threshold Warden').course, 'lower')
@@ -30,8 +45,8 @@ test('the Gate-Braid walks the rings in the order canon records', () => {
 })
 
 test('the five mirror axes face each other across the diameter', () => {
-  GATES.forEach(gate => {
-    const partner = GATES.find(candidate => candidate.gate === gate.mirror)
+  GATES.forEach((gate) => {
+    const partner = GATES.find((candidate) => candidate.gate === gate.mirror)
     assert.equal(gate.mirror - gate.gate === 5 || gate.gate - gate.mirror === 5, true)
     assert.equal(angularSeparation(gate.longitude, partner.longitude), 180)
   })
@@ -51,16 +66,22 @@ const glyphs = [
   { number: 56, groupIndex: 6, name: 'Ixion', function: 'The cycle that ends with me' },
 ]
 const placements = new Map([
-  [28, { longitude: 17.6 }], [82, { longitude: 52.1 }], [29, { longitude: 49.9 }],
-  [46, { longitude: 87 }], [47, { longitude: 87.7 }], [73, { longitude: 123.1 }],
-  [19, { longitude: 160 }], [55, { longitude: 232.4 }], [56, { longitude: 232.9 }],
+  [28, { longitude: 17.6 }],
+  [82, { longitude: 52.1 }],
+  [29, { longitude: 49.9 }],
+  [46, { longitude: 87 }],
+  [47, { longitude: 87.7 }],
+  [73, { longitude: 123.1 }],
+  [19, { longitude: 160 }],
+  [55, { longitude: 232.4 }],
+  [56, { longitude: 232.9 }],
 ])
 const mercury = { name: 'Mercury', kind: 'planet', longitude: 88.3 }
 
 test('reproduces the applied natal pass gate table', () => {
   const occupancy = gateOccupancy(glyphs, placements, [mercury])
-  const byName = name => occupancy.find(gate => gate.name === name)
-  const orbs = name => byName(name).contacts.map(contact => Number(contact.orb.toFixed(1)))
+  const byName = (name) => occupancy.find((gate) => gate.name === name)
+  const orbs = (name) => byName(name).contacts.map((contact) => Number(contact.orb.toFixed(1)))
 
   assert.deepEqual(orbs('Flame Gate'), [2.6])
   assert.deepEqual(orbs('Earth Grid'), [1.1, 1.1])
@@ -74,7 +95,7 @@ test('reproduces the applied natal pass gate table', () => {
 
 test('records silence as a finding, including the one the pass passed over', () => {
   const occupancy = gateOccupancy(glyphs, placements, [mercury])
-  const silent = silentGates(occupancy).map(gate => gate.name)
+  const silent = silentGates(occupancy).map((gate) => gate.name)
   assert.deepEqual(silent, ['Vow Crown', 'Signal Path', 'Dream Circuit', 'Mirror-Bond'])
   assert.equal(loudestGates(occupancy)[0].name, 'Codex Mirror')
 })
@@ -83,7 +104,10 @@ test('the Initiatory Walk opens where the sky first speaks and counts its crossi
   const walk = initiatoryWalk(gateOccupancy(glyphs, placements, [mercury]))
   assert.deepEqual(walk.ringOrder, ['I', 'II', 'III', 'IV', 'X', 'VI', 'IX', 'VIII', 'V', 'VII'])
   assert.equal(walk.opensAt.name, 'Flame Gate')
-  assert.equal(walk.steps.filter(step => step.crossesCourse).map(step => step.ring).length, walk.courseCrossings)
+  assert.equal(
+    walk.steps.filter((step) => step.crossesCourse).map((step) => step.ring).length,
+    walk.courseCrossings,
+  )
 })
 
 test('braids rings across populated gates, not the per-seat Function prose', () => {
@@ -103,19 +127,21 @@ test('braids rings across populated gates, not the per-seat Function prose', () 
   assert.equal(braid[1].atHomeGate, true)
 
   // A ring can be named at a gate that is not its own.
-  const dreamers = braid.find(entry => entry.ring === 'III')
+  const dreamers = braid.find((entry) => entry.ring === 'III')
   assert.deepEqual(dreamers.gates, ['Bio-Architect'])
   assert.equal(dreamers.atHomeGate, false)
 
   assert.equal(braid.length, 6)
-  assert.ok(braid.every(entry => entry.tightestOrb <= 3))
+  assert.ok(braid.every((entry) => entry.tightestOrb <= 3))
 })
 
 test('every seat Function is unique across the canon, so rings carry the braid', async () => {
   const { parseCodex } = await import('../src/codex.js')
   const { readFile } = await import('node:fs/promises')
-  const canon = parseCodex(await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'))
-  const functions = canon.map(glyph => glyph.function).filter(Boolean)
+  const canon = parseCodex(
+    await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'),
+  )
+  const functions = canon.map((glyph) => glyph.function).filter(Boolean)
   assert.equal(functions.length, 108)
   assert.equal(new Set(functions).size, 108)
 })

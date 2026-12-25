@@ -36,7 +36,8 @@ export const HISTORICAL_COHORT = [
     longitude: -0.128,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Recorded by Lord Byron / birth record; visionary of symbolic computation ("poetical science").',
+    notes:
+      'Recorded by Lord Byron / birth record; visionary of symbolic computation ("poetical science").',
   },
   {
     id: 'vangogh',
@@ -48,7 +49,7 @@ export const HISTORICAL_COHORT = [
     birthPlace: 'Zundert, Netherlands',
     timestamp: '1853-03-30T10:41:22.000Z',
     latitude: 51.471,
-    longitude: 4.660,
+    longitude: 4.66,
     roddenRating: 'AA',
     angleConfidence: 'exact',
     notes: 'Municipal birth register of Groot-Zundert, 11:00 AM.',
@@ -67,7 +68,8 @@ export const HISTORICAL_COHORT = [
     longitude: 15.318,
     roddenRating: 'B',
     angleConfidence: 'approximate',
-    notes: 'Biographical record places birth at midnight between July 9 and July 10 during a summer lightning storm.',
+    notes:
+      'Biographical record places birth at midnight between July 9 and July 10 during a summer lightning storm.',
   },
   {
     id: 'debussy',
@@ -93,11 +95,12 @@ export const HISTORICAL_COHORT = [
     birthLocal: '1867-11-07 12:00 LMT',
     birthPlace: 'Warsaw, Poland',
     timestamp: '1867-11-07T10:35:57.000Z',
-    latitude: 52.230,
+    latitude: 52.23,
     longitude: 21.012,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Birth record in Warsaw, noon local time; pioneer of radioactivity and two-time Nobel laureate.',
+    notes:
+      'Birth record in Warsaw, noon local time; pioneer of radioactivity and two-time Nobel laureate.',
   },
   {
     id: 'jung',
@@ -112,7 +115,8 @@ export const HISTORICAL_COHORT = [
     longitude: 9.318,
     roddenRating: 'C',
     angleConfidence: 'approximate',
-    notes: 'Time reported directly by Jung (~7:20–7:30 PM); founder of analytical psychology and author of the Red Book.',
+    notes:
+      'Time reported directly by Jung (~7:20–7:30 PM); founder of analytical psychology and author of the Red Book.',
   },
   {
     id: 'einstein',
@@ -138,7 +142,7 @@ export const HISTORICAL_COHORT = [
     birthLocal: '1882-01-25 12:15 GMT',
     birthPlace: 'London, England',
     timestamp: '1882-01-25T12:15:00.000Z',
-    latitude: 51.500,
+    latitude: 51.5,
     longitude: -0.188,
     roddenRating: 'A',
     angleConfidence: 'exact',
@@ -153,7 +157,7 @@ export const HISTORICAL_COHORT = [
     birthLocal: '1907-07-06 08:30 LMT',
     birthPlace: 'Coyoacán, Mexico',
     timestamp: '1907-07-06T15:06:39.000Z',
-    latitude: 19.350,
+    latitude: 19.35,
     longitude: -99.162,
     roddenRating: 'AA',
     angleConfidence: 'exact',
@@ -179,7 +183,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: 8.682,
     roddenRating: 'A',
     angleConfidence: 'exact',
-    notes: 'Recorded in autobiography Dichtung und Wahrheit ("at the stroke of twelve noon"); polymath poet, statesman, and color-theory naturalist.',
+    notes:
+      'Recorded in autobiography Dichtung und Wahrheit ("at the stroke of twelve noon"); polymath poet, statesman, and color-theory naturalist.',
   },
   {
     id: 'mozart',
@@ -190,11 +195,12 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     birthLocal: '1756-01-27 20:00 LMT',
     birthPlace: 'Salzburg, Austria',
     timestamp: '1756-01-27T19:07:49.000Z',
-    latitude: 47.800,
+    latitude: 47.8,
     longitude: 13.044,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Salzburg baptismal/birth record, 8:00 PM local mean time; child prodigy and supreme Classical composer.',
+    notes:
+      'Salzburg baptismal/birth record, 8:00 PM local mean time; child prodigy and supreme Classical composer.',
   },
   {
     id: 'nightingale',
@@ -205,11 +211,12 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     birthLocal: '1820-05-12 (no time recorded)',
     birthPlace: 'Florence, Italy',
     timestamp: '1820-05-12T11:14:59.000Z',
-    latitude: 43.770,
+    latitude: 43.77,
     longitude: 11.256,
     roddenRating: 'X',
     angleConfidence: 'unknown',
-    notes: 'UK National Archives record lists date only (angles intentionally silenced); founder of modern nursing and statistical polar-area graphics.',
+    notes:
+      'UK National Archives record lists date only (angles intentionally silenced); founder of modern nursing and statistical polar-area graphics.',
   },
   {
     id: 'ramanujan',
@@ -224,7 +231,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: 77.717,
     roddenRating: 'B',
     angleConfidence: 'approximate',
-    notes: 'Family/biographical Hindu natal horoscope (~6:00 PM local time); self-taught number theorist who credited Goddess Namagiri for visions of infinite series.',
+    notes:
+      'Family/biographical Hindu natal horoscope (~6:00 PM local time); self-taught number theorist who credited Goddess Namagiri for visions of infinite series.',
   },
   {
     id: 'borges',
@@ -239,7 +247,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: -58.382,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Buenos Aires birth certificate (Steinbrecher, Córdoba Observatory mean time UTC-4:16:48); architect of labyrinths, mirrors, and infinite libraries.',
+    notes:
+      'Buenos Aires birth certificate (Steinbrecher, Córdoba Observatory mean time UTC-4:16:48); architect of labyrinths, mirrors, and infinite libraries.',
   },
   {
     id: 'weil',
@@ -254,7 +263,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: 2.352,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Paris civil birth certificate (pre-1911 Paris Mean Time UTC+0:09:21); radical philosopher-mystic of affliction, attention, and grace.',
+    notes:
+      'Paris civil birth certificate (pre-1911 Paris Mean Time UTC+0:09:21); radical philosopher-mystic of affliction, attention, and grace.',
   },
   {
     id: 'turing',
@@ -269,7 +279,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: -0.176,
     roddenRating: 'A',
     angleConfidence: 'exact',
-    notes: 'Paddington, London (pre-1916 GMT); founder of theoretical computer science, Enigma cryptanalyst, and pioneer of biological morphogenesis.',
+    notes:
+      'Paddington, London (pre-1916 GMT); founder of theoretical computer science, Enigma cryptanalyst, and pioneer of biological morphogenesis.',
   },
   {
     id: 'sagan',
@@ -284,7 +295,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: -73.944,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Brooklyn birth certificate, 5:05 PM EST; planetary scientist, Voyager Golden Record chair, and poetic bridge to the cosmos.',
+    notes:
+      'Brooklyn birth certificate, 5:05 PM EST; planetary scientist, Voyager Golden Record chair, and poetic bridge to the cosmos.',
   },
   {
     id: 'brucelee',
@@ -299,7 +311,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: -122.419,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'San Francisco birth certificate, 7:12 AM PST (Hour and Year of the Dragon); founder of Jeet Kune Do and East-West cinematic icon.',
+    notes:
+      'San Francisco birth certificate, 7:12 AM PST (Hour and Year of the Dragon); founder of Jeet Kune Do and East-West cinematic icon.',
   },
   {
     id: 'bowie',
@@ -314,7 +327,8 @@ export const HISTORICAL_COHORT_BATCH_2 = [
     longitude: -0.115,
     roddenRating: 'A',
     angleConfidence: 'exact',
-    notes: 'Brixton, London, 9:00 AM GMT; sonic shapeshifter, cosmic persona architect, and avant-garde musical chameleon.',
+    notes:
+      'Brixton, London, 9:00 AM GMT; sonic shapeshifter, cosmic persona architect, and avant-garde musical chameleon.',
   },
 ]
 
@@ -335,7 +349,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -0.098,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Recorded in William Godwin’s diary (11:20 PM LMT, Somers Town, London); author of Frankenstein and pioneer of science fiction.',
+    notes:
+      'Recorded in William Godwin’s diary (11:20 PM LMT, Somers Town, London); author of Frankenstein and pioneer of science fiction.',
   },
   {
     id: 'wilde',
@@ -346,11 +361,12 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     birthLocal: '1854-10-16 03:00 Dublin MT',
     birthPlace: 'Dublin, Ireland',
     timestamp: '1854-10-16T03:25:21.000Z',
-    latitude: 53.350,
-    longitude: -6.260,
+    latitude: 53.35,
+    longitude: -6.26,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Dublin birth record (pre-1916 Dublin Mean Time UTC−0:25:21); playwright, epigrammatist, and author of The Picture of Dorian Gray.',
+    notes:
+      'Dublin birth record (pre-1916 Dublin Mean Time UTC−0:25:21); playwright, epigrammatist, and author of The Picture of Dorian Gray.',
   },
   {
     id: 'freud',
@@ -361,11 +377,12 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     birthLocal: '1856-05-06 18:30 LMT',
     birthPlace: 'Příbor, Czech Republic',
     timestamp: '1856-05-06T17:33:00.000Z',
-    latitude: 49.640,
+    latitude: 49.64,
     longitude: 18.144,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Freiberg (Příbor) birth record, 6:30 PM LMT; founder of psychoanalysis and author of The Interpretation of Dreams.',
+    notes:
+      'Freiberg (Příbor) birth record, 6:30 PM LMT; founder of psychoanalysis and author of The Interpretation of Dreams.',
   },
   {
     id: 'picasso',
@@ -380,7 +397,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -4.421,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Málaga civil birth register (Spain Madrid Mean Time UTC−0:14:44); co-founder of Cubism and painter of Guernica.',
+    notes:
+      'Málaga civil birth register (Spain Madrid Mean Time UTC−0:14:44); co-founder of Cubism and painter of Guernica.',
   },
   {
     id: 'yogananda',
@@ -395,7 +413,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: 83.373,
     roddenRating: 'A',
     angleConfidence: 'exact',
-    notes: 'Family record in Gorakhpur, Uttar Pradesh (pre-1906 Indian Madras Time UTC+5:21); author of Autobiography of a Yogi.',
+    notes:
+      'Family record in Gorakhpur, Uttar Pradesh (pre-1906 Indian Madras Time UTC+5:21); author of Autobiography of a Yogi.',
   },
   {
     id: 'earhart',
@@ -410,7 +429,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -95.122,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Atchison birth record, 11:30 PM CST; first woman to fly solo nonstop across the Atlantic Ocean.',
+    notes:
+      'Atchison birth record, 11:30 PM CST; first woman to fly solo nonstop across the Atlantic Ocean.',
   },
   {
     id: 'heisenberg',
@@ -425,7 +445,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: 9.953,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Würzburg civil birth record, 4:45 PM CET; architect of matrix mechanics, the uncertainty principle, and Nobel laureate.',
+    notes:
+      'Würzburg civil birth record, 4:45 PM CET; architect of matrix mechanics, the uncertainty principle, and Nobel laureate.',
   },
   {
     id: 'dali',
@@ -440,7 +461,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: 2.962,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Figueres civil birth register (Spain adopted GMT in 1901); Surrealist master of dreamscapes and The Persistence of Memory.',
+    notes:
+      'Figueres civil birth register (Spain adopted GMT in 1901); Surrealist master of dreamscapes and The Persistence of Memory.',
   },
   {
     id: 'beauvoir',
@@ -455,7 +477,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: 2.352,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Paris civil birth certificate (pre-1911 Paris Mean Time UTC+0:09:21); existentialist philosopher and author of The Second Sex.',
+    notes:
+      'Paris civil birth certificate (pre-1911 Paris Mean Time UTC+0:09:21); existentialist philosopher and author of The Second Sex.',
   },
   {
     id: 'camus',
@@ -470,7 +493,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: 7.751,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Mondovi civil birth record (Gauquelin, UTC+0); Nobel laureate author of The Stranger, The Plague, and The Myth of Sisyphus.',
+    notes:
+      'Mondovi civil birth record (Gauquelin, UTC+0); Nobel laureate author of The Stranger, The Plague, and The Myth of Sisyphus.',
   },
   {
     id: 'welles',
@@ -485,7 +509,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -87.821,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Kenosha birth certificate (Steinbrecher, 7:00 AM CST); prodigy director of Citizen Kane and The War of the Worlds broadcast.',
+    notes:
+      'Kenosha birth certificate (Steinbrecher, 7:00 AM CST); prodigy director of Citizen Kane and The War of the Worlds broadcast.',
   },
   {
     id: 'coltrane',
@@ -500,7 +525,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -79.694,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Hamlet birth certificate (Steinbrecher, 5:00 PM UTC−4); visionary jazz saxophonist behind Giant Steps and A Love Supreme.',
+    notes:
+      'Hamlet birth certificate (Steinbrecher, 5:00 PM UTC−4); visionary jazz saxophonist behind Giant Steps and A Love Supreme.',
   },
   {
     id: 'angelou',
@@ -515,7 +541,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -90.199,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'St. Louis birth certificate, 2:10 PM CST; poet, civil-rights voice, and author of I Know Why the Caged Bird Sings.',
+    notes:
+      'St. Louis birth certificate, 2:10 PM CST; poet, civil-rights voice, and author of I Know Why the Caged Bird Sings.',
   },
   {
     id: 'plath',
@@ -526,11 +553,12 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     birthLocal: '1932-10-27 14:10 EST',
     birthPlace: 'Boston, Massachusetts, USA',
     timestamp: '1932-10-27T19:10:00.000Z',
-    latitude: 42.360,
+    latitude: 42.36,
     longitude: -71.059,
     roddenRating: 'A',
     angleConfidence: 'exact',
-    notes: 'Boston record, 2:10 PM EST; Pulitzer-winning confessional poet of Ariel and novelist of The Bell Jar.',
+    notes:
+      'Boston record, 2:10 PM EST; Pulitzer-winning confessional poet of Ariel and novelist of The Bell Jar.',
   },
   {
     id: 'simone',
@@ -545,7 +573,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -82.238,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Tryon birth certificate (Gauquelin, 6:00 AM EST); classical prodigy turned High Priestess of Soul and civil-rights songwriter.',
+    notes:
+      'Tryon birth certificate (Gauquelin, 6:00 AM EST); classical prodigy turned High Priestess of Soul and civil-rights songwriter.',
   },
   {
     id: 'lennon',
@@ -560,7 +589,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -2.992,
     roddenRating: 'A',
     angleConfidence: 'exact',
-    notes: 'Liverpool wartime record (British Summer Time UTC+1 year-round in 1940); co-founder of The Beatles and author of Imagine.',
+    notes:
+      'Liverpool wartime record (British Summer Time UTC+1 year-round in 1940); co-founder of The Beatles and author of Imagine.',
   },
   {
     id: 'franklin',
@@ -571,11 +601,12 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     birthLocal: '1942-03-25 22:30 CWT',
     birthPlace: 'Memphis, Tennessee, USA',
     timestamp: '1942-03-26T03:30:00.000Z',
-    latitude: 35.150,
+    latitude: 35.15,
     longitude: -90.049,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Memphis birth certificate (Steinbrecher, 10:30 PM US Central War Time UTC−5); Queen of Soul and gospel-rooted vocal icon.',
+    notes:
+      'Memphis birth certificate (Steinbrecher, 10:30 PM US Central War Time UTC−5); Queen of Soul and gospel-rooted vocal icon.',
   },
   {
     id: 'hendrix',
@@ -590,7 +621,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -122.332,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Seattle birth certificate (10:15 AM US Pacific War Time UTC−7); electric-guitar revolutionary and sonic boundary-breaker.',
+    notes:
+      'Seattle birth certificate (10:15 AM US Pacific War Time UTC−7); electric-guitar revolutionary and sonic boundary-breaker.',
   },
   {
     id: 'lynch',
@@ -605,7 +637,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -113.994,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Missoula birth certificate, 3:00 AM MST; surrealist filmmaker, visual artist, and creator of Twin Peaks and Mulholland Drive.',
+    notes:
+      'Missoula birth certificate, 3:00 AM MST; surrealist filmmaker, visual artist, and creator of Twin Peaks and Mulholland Drive.',
   },
   {
     id: 'cobain',
@@ -620,7 +653,8 @@ export const HISTORICAL_COHORT_BATCH_3 = [
     longitude: -123.816,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Aberdeen birth certificate, 7:38 PM PST; Nirvana frontman and raw generational voice of Nevermind and In Utero.',
+    notes:
+      'Aberdeen birth certificate, 7:38 PM PST; Nirvana frontman and raw generational voice of Nevermind and In Utero.',
   },
 ]
 
@@ -641,7 +675,8 @@ export const CURATED_ARCHIVE_ADDITIONS = [
     longitude: -122.4443,
     roddenRating: 'AA',
     angleConfidence: 'exact',
-    notes: 'Contemporary American Horoscopes / AstroDatabank birth certificate, 7:30 AM PST; author of Dune, pioneering ecological world-building and political myth.',
+    notes:
+      'Contemporary American Horoscopes / AstroDatabank birth certificate, 7:30 AM PST; author of Dune, pioneering ecological world-building and political myth.',
   },
 ]
 
@@ -651,7 +686,6 @@ export const ALL_HISTORICAL_COHORTS = [
   ...HISTORICAL_COHORT_BATCH_3,
   ...CURATED_ARCHIVE_ADDITIONS,
 ]
-
 
 // Matched null-control timestamps drawn across the same century (1810–1910)
 // and latitudes to establish empirical base rates for courts, clusters,
@@ -681,7 +715,7 @@ export const NULL_CONTROL_COHORT = [
     birthPlace: 'Control Meridian B',
     timestamp: '1834-09-23T21:45:00.000Z',
     latitude: 52.52,
-    longitude: 13.40,
+    longitude: 13.4,
     roddenRating: 'CTRL',
     angleConfidence: 'exact',
   },
@@ -694,8 +728,8 @@ export const NULL_CONTROL_COHORT = [
     birthLocal: '1851-01-11 14:20 UTC',
     birthPlace: 'Control Meridian C',
     timestamp: '1851-01-11T14:20:00.000Z',
-    latitude: 41.90,
-    longitude: 12.50,
+    latitude: 41.9,
+    longitude: 12.5,
     roddenRating: 'CTRL',
     angleConfidence: 'exact',
   },

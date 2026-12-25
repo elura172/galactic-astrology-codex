@@ -2,7 +2,20 @@ import { julianDate } from './chart.js'
 import { GROUPS } from './codex.js'
 import { deriveSoundFieldPrescription } from './sound-field.js'
 
-const SIGNS_SHORT = ['ARI', 'TAU', 'GEM', 'CAN', 'LEO', 'VIR', 'LIB', 'SCO', 'SAG', 'CAP', 'AQU', 'PIS']
+const SIGNS_SHORT = [
+  'ARI',
+  'TAU',
+  'GEM',
+  'CAN',
+  'LEO',
+  'VIR',
+  'LIB',
+  'SCO',
+  'SAG',
+  'CAP',
+  'AQU',
+  'PIS',
+]
 
 export function formatDegreeShort(longitude) {
   if (!Number.isFinite(longitude)) return '---'
@@ -67,8 +80,9 @@ export function generateQrMatrix(payloadString) {
       seed ^= seed << 13
       seed ^= seed >>> 17
       seed ^= seed << 5
-      const charBit = payloadString.charCodeAt((r * size + c) % payloadString.length) & (1 << ((r + c) % 7))
-      grid[r][c] = ((seed >>> 0) % 3 === 0) || Boolean(charBit)
+      const charBit =
+        payloadString.charCodeAt((r * size + c) % payloadString.length) & (1 << ((r + c) % 7))
+      grid[r][c] = (seed >>> 0) % 3 === 0 || Boolean(charBit)
     }
   }
 
@@ -91,16 +105,14 @@ export function buildReceiptData({
   const dateObj = new Date(skyTimestamp || Date.now())
   const jd = julianDate(dateObj)
   const sigHash = hashString(`${skyTimestamp}|${birthParams.city}|${perspective}`)
-  const serialNumber = `GAC-${String(sigHash % 9000 + 1000)}-${sigHash.toString(16).slice(0, 4).toUpperCase()}`
+  const serialNumber = `GAC-${String((sigHash % 9000) + 1000)}-${sigHash.toString(16).slice(0, 4).toUpperCase()}`
 
   const soundPrescription = deriveSoundFieldPrescription(readingData, majorPlacements)
 
   // 1. Planetary & Angle Rows
-  const courtByCommand = new Map(
-    (readingData?.courts || []).map(c => [c.body.command, c])
-  )
+  const courtByCommand = new Map((readingData?.courts || []).map((c) => [c.body.command, c]))
 
-  const planetaryRows = (majorPlacements || []).map(p => {
+  const planetaryRows = (majorPlacements || []).map((p) => {
     const court = courtByCommand.get(p.command)
     const topContact = court?.contacts?.[0] || null
     const group = topContact ? GROUPS[topContact.glyph.groupIndex] : null
@@ -121,7 +133,7 @@ export function buildReceiptData({
   const angleRows = []
   if (perspective !== 'heliocentric' && chartAngles && angleConfidence !== 'unknown') {
     const angleContactsMap = new Map(
-      (readingData?.angles || []).map(a => [a.key, a.contacts?.[0] || null])
+      (readingData?.angles || []).map((a) => [a.key, a.contacts?.[0] || null]),
     )
     const addAngle = (key, code, label, lon) => {
       if (!Number.isFinite(lon)) return
@@ -173,42 +185,61 @@ export function buildReceiptData({
 
   // Gather from populated courts (sorted by tightest orb)
   const allCourtContacts = (readingData?.populatedCourts || [])
-    .flatMap(c => c.contacts.map(ct => ({ ...ct, hostName: `${c.body.symbol} ${c.body.name}` })))
+    .flatMap((c) =>
+      c.contacts.map((ct) => ({ ...ct, hostName: `${c.body.symbol} ${c.body.name}` })),
+    )
     .sort((a, b) => a.orb - b.orb)
 
-  allCourtContacts.forEach(ct => {
+  allCourtContacts.forEach((ct) => {
     pushSeatItem(ct.glyph, `CONJ ${ct.hostName.toUpperCase()}`, ct.orb, ct.tier)
   })
 
   // Gather from angles or heliocentric nodes
   if (perspective === 'heliocentric') {
-    ;(readingData?.populatedNodes || []).forEach(n => {
-      n.contacts.filter(c => c.kind === 'glyph').forEach(c => {
-        pushSeatItem(c.glyph, `NODE ${n.node.index} (${n.node.lineage.toUpperCase()})`, c.orb, c.tier)
-      })
+    ;(readingData?.populatedNodes || []).forEach((n) => {
+      n.contacts
+        .filter((c) => c.kind === 'glyph')
+        .forEach((c) => {
+          pushSeatItem(
+            c.glyph,
+            `NODE ${n.node.index} (${n.node.lineage.toUpperCase()})`,
+            c.orb,
+            c.tier,
+          )
+        })
     })
   } else {
-    ;(readingData?.angles || []).forEach(a => {
-      a.contacts.forEach(c => {
+    ;(readingData?.angles || []).forEach((a) => {
+      a.contacts.forEach((c) => {
         pushSeatItem(c.glyph, `CONJ ${a.label.toUpperCase()}`, c.orb, c.tier)
       })
     })
   }
-
   // Gather from speaking gates if we still have room
-  ;(readingData?.gatesOcc || []).filter(g => !g.silent).forEach(g => {
-    g.contacts.filter(c => c.kind === 'glyph').forEach(c => {
-      pushSeatItem(c.glyph, `GATE ${String(g.gate).padStart(2, '0')} ${g.name.toUpperCase()}`, c.orb, c.tier)
+  ;(readingData?.gatesOcc || [])
+    .filter((g) => !g.silent)
+    .forEach((g) => {
+      g.contacts
+        .filter((c) => c.kind === 'glyph')
+        .forEach((c) => {
+          pushSeatItem(
+            c.glyph,
+            `GATE ${String(g.gate).padStart(2, '0')} ${g.name.toUpperCase()}`,
+            c.orb,
+            c.tier,
+          )
+        })
     })
-  })
 
   const primaryMirrorSeat = lineageInventory[0] || null
 
   // 3. The 10 Gates Initiatory Walk
-  const gateWalkRows = (readingData?.walk?.steps || []).map(step => {
+  const gateWalkRows = (readingData?.walk?.steps || []).map((step) => {
     const topContact = step.contacts?.[0]
     const voiceLabel = topContact
-      ? (topContact.kind === 'glyph' ? `#${String(topContact.glyph.number).padStart(3, '0')} ${topContact.glyph.name}` : topContact.point?.name)
+      ? topContact.kind === 'glyph'
+        ? `#${String(topContact.glyph.number).padStart(3, '0')} ${topContact.glyph.name}`
+        : topContact.point?.name
       : 'SILENT THRESHOLD'
     return {
       gate: String(step.gate).padStart(2, '0'),
@@ -226,7 +257,7 @@ export function buildReceiptData({
   const chordFamilies = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror']
   const chordAnglesMap = { Step: '36°', Gift: '72°', Vow: '108°', Spiral: '144°', Mirror: '180°' }
   const chordRows = []
-  chordFamilies.forEach(family => {
+  chordFamilies.forEach((family) => {
     const top = readingData?.chordFamilies?.get(family)?.[0]
     if (top) {
       chordRows.push({
@@ -240,8 +271,8 @@ export function buildReceiptData({
   })
 
   const baseOrigin = (
-    explicitBaseOrigin
-    || (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '')
+    explicitBaseOrigin ||
+    (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '')
   ).replace(/\/$/, '')
   const souvenirParams = new URLSearchParams({
     souvenir: '1',
@@ -265,7 +296,9 @@ export function buildReceiptData({
     perspective,
     timestampIso: skyTimestamp,
     timestampDisplay: dateObj.toUTCString().replace('GMT', 'UT'),
-    localMomentDisplay: birthParams.moment ? birthParams.moment.replace('T', ' ') : dateObj.toISOString().slice(0, 16).replace('T', ' '),
+    localMomentDisplay: birthParams.moment
+      ? birthParams.moment.replace('T', ' ')
+      : dateObj.toISOString().slice(0, 16).replace('T', ' '),
     cityDisplay: birthParams.city || 'Toronto, Ontario, Canada',
     coordsDisplay:
       birthParams.latitude !== '' &&
@@ -282,14 +315,17 @@ export function buildReceiptData({
     lineageInventory,
     primaryMirrorSeat,
     gateWalkRows,
-    speakingGatesCount: gateWalkRows.filter(g => g.speaking).length,
+    speakingGatesCount: gateWalkRows.filter((g) => g.speaking).length,
     officeBraidTop: readingData?.braid?.[0] || null,
     cluster: readingData?.cluster
       ? {
           center: formatDegreeShort(readingData.cluster.center),
           span: `${readingData.cluster.span.toFixed(2)}°`,
           count: readingData.cluster.members.length,
-          names: readingData.cluster.members.slice(0, 4).map(m => m.name).join(' · '),
+          names: readingData.cluster.members
+            .slice(0, 4)
+            .map((m) => m.name)
+            .join(' · '),
         }
       : null,
     chordRows,
@@ -321,7 +357,7 @@ export function formatPlainTextReceipt(r) {
     const words = String(text).split(/\s+/)
     const lines = []
     let current = indent
-    words.forEach(word => {
+    words.forEach((word) => {
       if ((current + (current === indent ? '' : ' ') + word).length > W) {
         lines.push(current)
         current = indent + word
@@ -354,38 +390,38 @@ export function formatPlainTextReceipt(r) {
     center('[ I. THE POPULATED PLANETARY COURTS ]'),
     hr('-'),
     ...(ds?.synthesizedCourts?.length
-      ? ds.synthesizedCourts.flatMap(court => [
+      ? ds.synthesizedCourts.flatMap((court) => [
           lr(`${court.planetName.toUpperCase()}'S COURT`, `(${court.courtiers.length} ACTIVE)`),
           `  (${court.planetSubtitle})`,
-          ...court.courtiers.map(c =>
-            lr(`  • ${c.name} (${c.cat})`, `${c.orbLabel} [${c.tier}]`)
+          ...court.courtiers.map((c) =>
+            lr(`  • ${c.name} (${c.cat})`, `${c.orbLabel} [${c.tier}]`),
           ),
           wrap(`FOCUS: ${court.focusTitle}`, '  '),
           wrap(court.narrative, '  '),
           hr('.'),
         ])
-      : r.planetaryRows.map(p =>
+      : r.planetaryRows.map((p) =>
           lr(
             `${p.name.padEnd(8, ' ')} ${p.degree}`,
-            p.seatNumber ? `#${p.seatNumber} ${p.seatName.slice(0, 12)} (${p.orb})` : 'SILENT'
-          )
+            p.seatNumber ? `#${p.seatNumber} ${p.seatName.slice(0, 12)} (${p.orb})` : 'SILENT',
+          ),
         )),
     hr('-'),
     center('[ II. THE ECLIPTIC LATTICE (STRUCTURAL IRON) ]'),
     hr('-'),
     ...(ds?.eclipticLattice?.length
-      ? ds.eclipticLattice.flatMap(group => [
+      ? ds.eclipticLattice.flatMap((group) => [
           `${group.icon} ${group.title.toUpperCase()}`,
           wrap(group.subtitle, '  '),
-          ...group.aspects.flatMap(asp => [
+          ...group.aspects.flatMap((asp) => [
             `  • ${asp.pairTitle} (${asp.orbLabel}):`,
             wrap(asp.headline, '    '),
             wrap(asp.bodyText, '    '),
           ]),
           '',
         ])
-      : r.chordRows.map(c =>
-          lr(`${c.family} (${c.angle})`, `${c.pair.slice(0, 26)} (${c.orb})`)
+      : r.chordRows.map((c) =>
+          lr(`${c.family} (${c.angle})`, `${c.pair.slice(0, 26)} (${c.orb})`),
         )),
     hr('-'),
     center('[ III. TIGHTEST & WORKING CONJUNCTIONS ]'),
@@ -393,31 +429,23 @@ export function formatPlainTextReceipt(r) {
     ...(ds?.tightConjunctions?.length
       ? [
           '🪐 TIGHTEST ORBS (< 1° — HIGHLY POTENT):',
-          ...ds.tightConjunctions.flatMap(c => [
-            `• ${c.title}`,
-            wrap(c.prose, '  '),
-            '',
-          ]),
+          ...ds.tightConjunctions.flatMap((c) => [`• ${c.title}`, wrap(c.prose, '  '), '']),
         ]
       : []),
     ...(ds?.workingConjunctions?.length
       ? [
           '⚡ WORKING ORBS (1° TO 2.6° — ACTIVE THEMES):',
-          ...ds.workingConjunctions.flatMap(c => [
-            `• ${c.title}`,
-            wrap(c.prose, '  '),
-            '',
-          ]),
+          ...ds.workingConjunctions.flatMap((c) => [`• ${c.title}`, wrap(c.prose, '  '), '']),
         ]
       : []),
     hr('-'),
     center(`[ IV. 10-GATE WALK (${r.speakingGatesCount}/10 SPEAKING) ]`),
     hr('-'),
-    ...r.gateWalkRows.map(g =>
+    ...r.gateWalkRows.map((g) =>
       lr(
         `G${g.gate} ${g.name.slice(0, 15).padEnd(15, ' ')}`,
-        g.speaking ? `● ${g.voiceLabel.slice(0, 18)}` : '○ SILENT'
-      )
+        g.speaking ? `● ${g.voiceLabel.slice(0, 18)}` : '○ SILENT',
+      ),
     ),
     hr('-'),
     center('[ V. ACOUSTIC SOUND FIELD PRESCRIPTION ]'),
@@ -426,44 +454,41 @@ export function formatPlainTextReceipt(r) {
     lr('CARRIER ROOT:', `${r.soundPrescription.rootHz} Hz`),
     lr('BINAURAL BEAT:', `+${r.soundPrescription.binauralHz} Hz`),
     lr('SIGNATURE ID:', r.soundPrescription.signatureCode),
-    ...r.soundPrescription.overtones.map(o =>
-      lr(`  ▸ ${o.name}`, `${o.hz} Hz (${o.ratioLabel.split('·')[0].trim()})`)
+    ...r.soundPrescription.overtones.map((o) =>
+      lr(`  ▸ ${o.name}`, `${o.hz} Hz (${o.ratioLabel.split('·')[0].trim()})`),
     ),
     hr('-'),
     center('[ VI. STARLINE VOW & SYNTHESIS TRANSMISSION ]'),
     hr('-'),
     wrap(`"${r.sentence}"`),
     '',
-    ...(ds?.alchemicalCrucible ? [
-      wrap(ds.alchemicalCrucible),
-      '',
-    ] : []),
-    ...(ds?.starlineSeedVow ? [
-      center('STARLINE SEED VOW'),
-      wrap(`"${ds.starlineSeedVow}"`),
-      '',
-    ] : []),
-    ...(ds?.dualMirrorBridge ? [
-      hr('.'),
-      center(`DUAL-MIRROR: ${(ds.companionFrameLabel || 'COMPANION').toUpperCase()}`),
-      wrap(ds.dualMirrorBridge),
-      '',
-    ] : []),
-    ...(r.primaryMirrorSeat?.mirror ? [
-      hr('.'),
-      center('MIRROR CONSECRATION'),
-      wrap(`"${r.primaryMirrorSeat.mirror}"`),
-    ] : []),
-    ...(ds?.followUpThreads?.length ? [
-      hr('-'),
-      center('[ VII. DEEPEN THIS THREAD (ADDENDUMS) ]'),
-      hr('-'),
-      ...ds.followUpThreads.flatMap((t, idx) => [
-        `[${idx + 1}] ${t.label.toUpperCase()}`,
-        wrap(`Q: ${t.promptQuestion}`, '  '),
-        '',
-      ]),
-    ] : []),
+    ...(ds?.alchemicalCrucible ? [wrap(ds.alchemicalCrucible), ''] : []),
+    ...(ds?.starlineSeedVow
+      ? [center('STARLINE SEED VOW'), wrap(`"${ds.starlineSeedVow}"`), '']
+      : []),
+    ...(ds?.dualMirrorBridge
+      ? [
+          hr('.'),
+          center(`DUAL-MIRROR: ${(ds.companionFrameLabel || 'COMPANION').toUpperCase()}`),
+          wrap(ds.dualMirrorBridge),
+          '',
+        ]
+      : []),
+    ...(r.primaryMirrorSeat?.mirror
+      ? [hr('.'), center('MIRROR CONSECRATION'), wrap(`"${r.primaryMirrorSeat.mirror}"`)]
+      : []),
+    ...(ds?.followUpThreads?.length
+      ? [
+          hr('-'),
+          center('[ VII. DEEPEN THIS THREAD (ADDENDUMS) ]'),
+          hr('-'),
+          ...ds.followUpThreads.flatMap((t, idx) => [
+            `[${idx + 1}] ${t.label.toUpperCase()}`,
+            wrap(`Q: ${t.promptQuestion}`, '  '),
+            '',
+          ]),
+        ]
+      : []),
     hr('='),
     center('SCAN QR OR PLUG IN HEADPHONES FOR SOUND FIELD'),
     center(r.serialNumber),

@@ -14,26 +14,51 @@ const INSTANT = '1988-03-12T04:32:00Z'
 function pass(options = {}) {
   const frame = options.frame === 'geocentric' ? 'geocentric' : 'heliocentric'
   const longitudes = engine.fixtureLongitudes(glyphs)
-  const natal = frame === 'geocentric'
-    ? [...engine.planetLongitudes(INSTANT, 'geocentric'), { name: 'Moon', longitude: engine.moonLongitude(INSTANT) }]
-    : engine.planetLongitudes(INSTANT)
-  const live = engine.planetLongitudes(INSTANT, frame).filter(planet => ['Venus', 'Mars'].includes(planet.name))
-  return engine.computeReading(glyphs, longitudes, natal, live, { instant: INSTANT, frame, ...options })
+  const natal =
+    frame === 'geocentric'
+      ? [
+          ...engine.planetLongitudes(INSTANT, 'geocentric'),
+          { name: 'Moon', longitude: engine.moonLongitude(INSTANT) },
+        ]
+      : engine.planetLongitudes(INSTANT)
+  const live = engine
+    .planetLongitudes(INSTANT, frame)
+    .filter((planet) => ['Venus', 'Mars'].includes(planet.name))
+  return engine.computeReading(glyphs, longitudes, natal, live, {
+    instant: INSTANT,
+    frame,
+    ...options,
+  })
 }
 
 // The interface calls these by name. Losing one breaks the phone build at
 // runtime, in a canvas artifact that cannot be rebuilt from source.
 const INTERFACE_EXPORTS = [
-  'GROUPS', 'chordDestinations', 'chordSigilDataUri', 'computeReading',
-  'dodecaFaceDataUri', 'dodecaFaces', 'fetchGlyphLongitudes',
-  'fetchGlyphLongitudesDirect', 'fixtureLongitudes', 'latticeDataUri',
-  'lineageSigilDataUri', 'moonLongitude', 'parseCodex', 'parseLineages',
-  'planetLongitudes', 'seamCounterpart', 'sigilDataUri',
+  'GROUPS',
+  'chordDestinations',
+  'chordSigilDataUri',
+  'computeReading',
+  'dodecaFaceDataUri',
+  'dodecaFaces',
+  'fetchGlyphLongitudes',
+  'fetchGlyphLongitudesDirect',
+  'fixtureLongitudes',
+  'latticeDataUri',
+  'lineageSigilDataUri',
+  'moonLongitude',
+  'parseCodex',
+  'parseLineages',
+  'planetLongitudes',
+  'seamCounterpart',
+  'sigilDataUri',
 ]
 
 test('the generated module keeps every export the interface calls', () => {
   for (const name of INTERFACE_EXPORTS) {
-    assert.ok(name in engine, `the phone interface calls mod.${name}, which the build no longer exports`)
+    assert.ok(
+      name in engine,
+      `the phone interface calls mod.${name}, which the build no longer exports`,
+    )
   }
 })
 
@@ -47,9 +72,11 @@ test('seam seats survive placement, where a name-keyed map loses one of each pai
   const longitudes = engine.fixtureLongitudes(glyphs)
   const seated = engine.placementsBySeat(longitudes.placements, glyphs)
   const seamPairs = new Map()
-  glyphs.filter(glyph => glyph.seam).forEach(glyph => {
-    seamPairs.set(glyph.name, [...(seamPairs.get(glyph.name) || []), glyph.number])
-  })
+  glyphs
+    .filter((glyph) => glyph.seam)
+    .forEach((glyph) => {
+      seamPairs.set(glyph.name, [...(seamPairs.get(glyph.name) || []), glyph.number])
+    })
 
   assert.ok(seamPairs.size > 0, 'the codex should contain seam names')
   for (const [name, seats] of seamPairs) {
@@ -58,8 +85,11 @@ test('seam seats survive placement, where a name-keyed map loses one of each pai
     }
   }
 
-  const distinctNames = new Set([...seated.values()].map(placement => placement.name)).size
-  assert.ok(seated.size > distinctNames, 'keying by seat must recover seats that name-keying collapses')
+  const distinctNames = new Set([...seated.values()].map((placement) => placement.name)).size
+  assert.ok(
+    seated.size > distinctNames,
+    'keying by seat must recover seats that name-keying collapses',
+  )
 })
 
 test('every named reading layer computes rather than being described', () => {
@@ -70,7 +100,8 @@ test('every named reading layer computes rather than being described', () => {
   assert.ok(reading.cluster && reading.cluster.members.length > 1, 'iii · densest cluster')
   assert.equal(reading.gates.occupancy.length, 10, 'v · all ten gates reported')
   assert.equal(
-    reading.gates.loudest.length + reading.gates.silent.length, 10,
+    reading.gates.loudest.length + reading.gates.silent.length,
+    10,
     'v · every gate is either occupied or recorded as silent',
   )
   assert.ok(reading.lattice.chords.length > 0, 'vi · chord lattice')
@@ -89,33 +120,52 @@ test('silence in the gates is reported, never omitted', () => {
 })
 
 test('the four angles stay silent without a birthplace, and are flagged with one', () => {
-  assert.equal(pass({ frame: 'geocentric' }).angles, null, 'no place means no angles — never inferred')
+  assert.equal(
+    pass({ frame: 'geocentric' }).angles,
+    null,
+    'no place means no angles — never inferred',
+  )
   assert.equal(pass({ frame: 'geocentric' }).angleConfidence, null)
 
   const located = pass({ frame: 'geocentric', birthplace: 'Kyoto, Japan' })
   assert.ok(Array.isArray(located.angles), 'a known city yields angles')
   assert.equal(located.angles.length, 4)
-  assert.deepEqual(located.angles.map(angle => angle.label), ['Ascendant', 'Midheaven', 'Descendant', 'Imum Coeli'])
+  assert.deepEqual(
+    located.angles.map((angle) => angle.label),
+    ['Ascendant', 'Midheaven', 'Descendant', 'Imum Coeli'],
+  )
   assert.equal(located.angleConfidence, 'exact', 'a city carries an IANA zone')
 
   const coordinates = pass({ frame: 'geocentric', birthplace: '35.0116, 135.7681' })
-  assert.equal(coordinates.angleConfidence, 'approximate', 'bare coordinates cannot fix the instant to a zone')
+  assert.equal(
+    coordinates.angleConfidence,
+    'approximate',
+    'bare coordinates cannot fix the instant to a zone',
+  )
 
-  assert.equal(pass({ frame: 'geocentric', birthplace: 'Rivendell' }).angles, null, 'an unresolved place stays silent')
+  assert.equal(
+    pass({ frame: 'geocentric', birthplace: 'Rivendell' }).angles,
+    null,
+    'an unresolved place stays silent',
+  )
 })
 
 test('chords keep the field names the lattice renderer joins on', () => {
   const reading = pass()
   for (const chord of reading.chords) {
     assert.equal(typeof chord.name, 'string', 'the interface prints chord.name')
-    assert.equal(typeof chord.first, 'string', 'latticeDataUri matches chord.first against point names')
+    assert.equal(
+      typeof chord.first,
+      'string',
+      'latticeDataUri matches chord.first against point names',
+    )
     assert.equal(typeof chord.second, 'string')
     assert.ok(Number.isFinite(chord.angle))
     assert.ok(Number.isFinite(chord.orb))
   }
   // The renderer joins chord ends to `points` by name; an end with no matching
   // point silently draws nothing, so the two sides must agree.
-  const names = new Set(reading.lattice.chords.flatMap(chord => [chord.first, chord.second]))
+  const names = new Set(reading.lattice.chords.flatMap((chord) => [chord.first, chord.second]))
   assert.ok(names.size > 0, 'chord ends are named')
 })
 
@@ -149,7 +199,9 @@ test('seam seats do not duplicate the chords they form', () => {
   // same geometric chord to any third point. The seats are real; the second row
   // is not \u2014 it renders as the same chord written backwards.
   const reading = pass({ frame: 'geocentric', birthplace: 'Kyoto, Japan' })
-  const keys = reading.lattice.chords.map(chord => [chord.first, chord.second].sort().join(' ') + chord.name)
+  const keys = reading.lattice.chords.map(
+    (chord) => [chord.first, chord.second].sort().join(' ') + chord.name,
+  )
   assert.equal(new Set(keys).size, keys.length, 'the lattice lists each chord once')
 
   for (const chord of reading.lattice.chords) {
@@ -164,7 +216,9 @@ test('synthesis prose names a seam body once, not twice', () => {
   for (const passage of reading.synthesis.passages) {
     const listed = passage.match(/court of \\d+: ([^.]+)\\./)
     if (!listed) continue
-    const names = listed[1].split(',').map(part => part.replace(/\\(at both its seats\\)/, '').trim())
+    const names = listed[1]
+      .split(',')
+      .map((part) => part.replace(/\\(at both its seats\\)/, '').trim())
     assert.equal(new Set(names).size, names.length, `a name repeats in: ${passage}`)
   }
 })
@@ -184,7 +238,7 @@ test('functions handed an ISO timestamp survive the canonical julianDate signatu
   assert.ok(julian > 2447000 && julian < 2447500, `Julian date ${julian} is not near 1988`)
 
   // The same trap, in the two Keplerian entry points.
-  assert.ok(engine.planetLongitudes(instant).every(p => Number.isFinite(p.longitude)))
+  assert.ok(engine.planetLongitudes(instant).every((p) => Number.isFinite(p.longitude)))
   assert.ok(Number.isFinite(engine.moonLongitude(instant)))
 })
 
@@ -203,7 +257,12 @@ test('a flaky batch is retried rather than costing the whole reading', async () 
       status: 200,
       json: async () => ({
         timestamp,
-        placements: bodies.map((b, i) => ({ command: b.command, name: b.name, longitude: (i * 7) % 360, latitude: 0 })),
+        placements: bodies.map((b, i) => ({
+          command: b.command,
+          name: b.name,
+          longitude: (i * 7) % 360,
+          latitude: 0,
+        })),
       }),
     }
   }
@@ -222,7 +281,11 @@ test('a refused request is not retried forever', async () => {
   let calls = 0
   globalThis.fetch = async () => {
     calls += 1
-    return { ok: false, status: 400, json: async () => ({ error: 'Every body requires a numeric Horizons command.' }) }
+    return {
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'Every body requires a numeric Horizons command.' }),
+    }
   }
   try {
     await assert.rejects(
@@ -245,18 +308,35 @@ test('the service path reports progress while it works', async () => {
     return {
       ok: true,
       status: 200,
-      json: async () => ({ timestamp, placements: bodies.map((b, i) => ({ command: b.command, name: b.name, longitude: i, latitude: 0 })) }),
+      json: async () => ({
+        timestamp,
+        placements: bodies.map((b, i) => ({
+          command: b.command,
+          name: b.name,
+          longitude: i,
+          latitude: 0,
+        })),
+      }),
     }
   }
   try {
     const seen = []
-    const longitudes = await engine.fetchGlyphLongitudes(glyphs, INSTANT, '/api/ephemeris', p => seen.push(p))
+    const longitudes = await engine.fetchGlyphLongitudes(glyphs, INSTANT, '/api/ephemeris', (p) =>
+      seen.push(p),
+    )
     const total = engine.uniqueBodies(glyphs).length
 
     assert.ok(seen.length > 2, 'progress is reported per batch, not only at the end')
     assert.deepEqual(seen[0], { completed: 0, total }, 'the first report lands before any waiting')
-    assert.deepEqual(seen.at(-1), { completed: total, total }, 'the last report accounts for every body')
-    assert.ok(seen.every(p => p.total === total), 'the total never moves')
+    assert.deepEqual(
+      seen.at(-1),
+      { completed: total, total },
+      'the last report accounts for every body',
+    )
+    assert.ok(
+      seen.every((p) => p.total === total),
+      'the total never moves',
+    )
     for (let i = 1; i < seen.length; i += 1) {
       assert.ok(seen[i].completed >= seen[i - 1].completed, 'progress never goes backwards')
     }
@@ -273,7 +353,7 @@ test('a city name shared by two countries is a question, not a guess', () => {
   const bare = engine.resolveBirthplace('Portland')
   assert.ok(bare.ambiguous, 'a shared name resolves to nothing on its own')
   assert.equal(bare.ambiguous.length, 2)
-  assert.ok(bare.ambiguous.every(place => place.country && place.label.includes(place.country)))
+  assert.ok(bare.ambiguous.every((place) => place.country && place.label.includes(place.country)))
 
   const maine = engine.resolveBirthplace('Portland, Maine')
   assert.equal(maine.admin, 'Maine')
@@ -305,7 +385,10 @@ test('an ambiguous birthplace leaves the angles silent and says why', () => {
   const reading = pass({ frame: 'geocentric', birthplace: 'Portland' })
   assert.equal(reading.angles, null, 'no angles are computed from a question')
   assert.equal(reading.birthplace, null)
-  assert.ok(Array.isArray(reading.ambiguousPlaces), 'the candidates are carried for the interface to ask with')
+  assert.ok(
+    Array.isArray(reading.ambiguousPlaces),
+    'the candidates are carried for the interface to ask with',
+  )
   assert.equal(reading.ambiguousPlaces.length, 2)
 
   const settled = pass({ frame: 'geocentric', birthplace: 'Portland, Oregon' })
@@ -320,8 +403,14 @@ test('every place in the table is well formed', () => {
   for (const label of labels) {
     const place = engine.resolveBirthplace(label)
     assert.ok(place && !place.ambiguous, `a full label must resolve on its own: ${label}`)
-    assert.ok(Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 180, `coordinates out of range: ${label}`)
-    assert.doesNotThrow(() => new Intl.DateTimeFormat('en', { timeZone: place.timeZone }), `invalid zone: ${label}`)
+    assert.ok(
+      Math.abs(place.latitude) <= 90 && Math.abs(place.longitude) <= 180,
+      `coordinates out of range: ${label}`,
+    )
+    assert.doesNotThrow(
+      () => new Intl.DateTimeFormat('en', { timeZone: place.timeZone }),
+      `invalid zone: ${label}`,
+    )
   }
 })
 
@@ -338,17 +427,26 @@ test('the two frames hold different bodies, not the same bodies at other angles'
   const helio = engine.planetLongitudes(INSTANT)
   const geo = engine.planetLongitudes(INSTANT, 'geocentric')
 
-  assert.ok(!helio.some(p => p.name === 'Sun'), 'from the Sun there is no Sun to plot')
-  assert.ok(geo.some(p => p.name === 'Sun'), 'seen from Earth the Sun is a body')
-  assert.ok(!helio.some(p => p.name === 'Earth'), 'Earth is where the reader stands, not a body in the field')
+  assert.ok(!helio.some((p) => p.name === 'Sun'), 'from the Sun there is no Sun to plot')
+  assert.ok(
+    geo.some((p) => p.name === 'Sun'),
+    'seen from Earth the Sun is a body',
+  )
+  assert.ok(
+    !helio.some((p) => p.name === 'Earth'),
+    'Earth is where the reader stands, not a body in the field',
+  )
   assert.equal(helio.length, geo.length - 1)
 
   // An inner planet swings hugely between frames; a distant one barely moves,
   // because the Earth-Sun baseline is negligible at that range. If Mercury came
   // back unchanged the centre never took effect.
-  const at = (list, name) => list.find(p => p.name === name).longitude
-  const swing = (name) => Math.abs(((at(helio, name) - at(geo, name)) % 360 + 540) % 360 - 180)
-  assert.ok(swing('Mercury') > 30, `Mercury should move sharply between frames, moved ${swing('Mercury')}`)
+  const at = (list, name) => list.find((p) => p.name === name).longitude
+  const swing = (name) => Math.abs(((((at(helio, name) - at(geo, name)) % 360) + 540) % 360) - 180)
+  assert.ok(
+    swing('Mercury') > 30,
+    `Mercury should move sharply between frames, moved ${swing('Mercury')}`,
+  )
   assert.ok(swing('Pluto') < 5, `Pluto should barely move between frames, moved ${swing('Pluto')}`)
 })
 
@@ -359,18 +457,24 @@ test('the reading changes when the centre does', () => {
   const helio = pass()
   const geo = pass({ frame: 'geocentric' })
 
-  const contacts = reading => reading.conjunctions.map(c => `${c.glyph.number}~${c.planet}~${c.orb.toFixed(4)}`).join('|')
+  const contacts = (reading) =>
+    reading.conjunctions.map((c) => `${c.glyph.number}~${c.planet}~${c.orb.toFixed(4)}`).join('|')
   assert.notEqual(contacts(helio), contacts(geo), 'moving the centre must move the contacts')
 
-  const courts = reading => reading.courts.map(c => c.planet).join()
+  const courts = (reading) => reading.courts.map((c) => c.planet).join()
   assert.notEqual(courts(helio), courts(geo))
 
   for (const contact of helio.conjunctions) {
-    assert.ok(contact.planet !== 'Sun' && contact.planet !== 'Moon', `${contact.planet} has no place in a Sun-centred chart`)
+    assert.ok(
+      contact.planet !== 'Sun' && contact.planet !== 'Moon',
+      `${contact.planet} has no place in a Sun-centred chart`,
+    )
   }
-  assert.ok(geo.conjunctions.some(c => c.planet === 'Sun' || c.planet === 'Moon')
-    || geo.courts.some(c => c.planet === 'Sun' || c.planet === 'Moon'),
-    'the Earth frame still knows the Sun and Moon')
+  assert.ok(
+    geo.conjunctions.some((c) => c.planet === 'Sun' || c.planet === 'Moon') ||
+      geo.courts.some((c) => c.planet === 'Sun' || c.planet === 'Moon'),
+    'the Earth frame still knows the Sun and Moon',
+  )
 })
 
 test('the two seats naming planets are finally placed, and the presence is not', () => {
@@ -378,14 +482,18 @@ test('the two seats naming planets are finally placed, and the presence is not',
   // numbered bodies, so both sat unplaced while the planets were measured
   // elsewhere in the same reading — the seat and the body were unrelated.
   const reading = pass()
-  const seats = new Set(reading.points.filter(p => p.seat).map(p => p.seat))
+  const seats = new Set(reading.points.filter((p) => p.seat).map((p) => p.seat))
   assert.ok(seats.has(39), 'Venus takes her seat')
   assert.ok(seats.has(64), 'Uranus takes his')
   assert.ok(!seats.has(108), 'Mirai is an invoked presence and has no body in any frame')
 
-  const venus = reading.points.find(p => p.seat === 39)
-  const measured = engine.planetLongitudes(INSTANT).find(p => p.name === 'Venus')
-  assert.equal(venus.longitude, measured.longitude, 'the seat carries the measured planet, not a second opinion')
+  const venus = reading.points.find((p) => p.seat === 39)
+  const measured = engine.planetLongitudes(INSTANT).find((p) => p.name === 'Venus')
+  assert.equal(
+    venus.longitude,
+    measured.longitude,
+    'the seat carries the measured planet, not a second opinion',
+  )
 })
 
 test('a planet is not conjunct itself, and does not attend its own court', () => {
@@ -394,21 +502,28 @@ test('a planet is not conjunct itself, and does not attend its own court', () =>
   // the tightest contact in the chart, twice displacing a real finding.
   const reading = pass()
   for (const contact of reading.conjunctions) {
-    assert.notEqual(contact.glyph.name, contact.planet, `${contact.glyph.name} cannot be conjunct itself`)
+    assert.notEqual(
+      contact.glyph.name,
+      contact.planet,
+      `${contact.glyph.name} cannot be conjunct itself`,
+    )
     assert.ok(contact.orb > 0, 'a zero orb here means a body met its own seat')
   }
   for (const court of reading.courts) {
-    assert.ok(!court.contacts.some(c => c.glyph.name === court.planet), `${court.planet} attends its own court`)
+    assert.ok(
+      !court.contacts.some((c) => c.glyph.name === court.planet),
+      `${court.planet} attends its own court`,
+    )
     assert.ok(court.contacts.length, 'an emptied court is dropped rather than shown bare')
   }
 })
 
 test('a seam body meets a planet once, not twice', () => {
   const reading = pass()
-  const seen = reading.conjunctions.map(c => `${c.glyph.name}|${c.planet}`)
+  const seen = reading.conjunctions.map((c) => `${c.glyph.name}|${c.planet}`)
   assert.equal(new Set(seen).size, seen.length, 'the same body and planet are reported once')
   for (const court of reading.courts) {
-    const names = court.contacts.map(c => c.glyph.name)
+    const names = court.contacts.map((c) => c.glyph.name)
     assert.equal(new Set(names).size, names.length, `${court.planet}'s court lists a body twice`)
   }
 })
@@ -426,7 +541,7 @@ test('the reading computes 10 decagonal lineage nodes and ranks node evidence', 
   }
 
   // Check that node evidence can participate in synthesis evidence
-  const nodeEvidenceItems = reading.synthesis.evidence.filter(e => e.kind === 'node')
+  const nodeEvidenceItems = reading.synthesis.evidence.filter((e) => e.kind === 'node')
   for (const item of nodeEvidenceItems) {
     assert.ok(item.measurement.includes('Decagonal Node'), 'measurement mentions decagonal node')
     assert.ok(item.themes.length > 0, 'node evidence carries themes')
@@ -447,9 +562,19 @@ test('resolveBirthplaceAsync resolves both known offline cities and async fallba
 test('keplerianGlyphLongitudes and planetLongitudes match NASA/JPL Horizons ground truth offline', async () => {
   const { HISTORICAL_SKIES } = await import('../src/historical-skies.js')
   const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
-  const angDiff = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180)
+  const angDiff = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180)
   const sampleIds = ['kahlo', 'sagan', 'bowie']
-  const planetCmds = { Mercury: '199', Venus: '299', Mars: '499', Jupiter: '599', Saturn: '699', Uranus: '799', Neptune: '899', Pluto: '999', Sun: '10' }
+  const planetCmds = {
+    Mercury: '199',
+    Venus: '299',
+    Mars: '499',
+    Jupiter: '599',
+    Saturn: '699',
+    Uranus: '799',
+    Neptune: '899',
+    Pluto: '999',
+    Sun: '10',
+  }
 
   for (const frame of ['heliocentric', 'geocentric']) {
     const key = frame === 'heliocentric' ? 'helio' : 'geo'
@@ -457,7 +582,7 @@ test('keplerianGlyphLongitudes and planetLongitudes match NASA/JPL Horizons grou
     const planetErrs = []
 
     for (const id of sampleIds) {
-      const fig = ALL_HISTORICAL_COHORTS.find(f => f.id === id)
+      const fig = ALL_HISTORICAL_COHORTS.find((f) => f.id === id)
       const truth = HISTORICAL_SKIES[id][key]
       const glyphsMap = engine.keplerianGlyphLongitudes(glyphs, fig.timestamp, frame)
       assert.equal(glyphsMap.placements.length, 96)
@@ -480,4 +605,3 @@ test('keplerianGlyphLongitudes and planetLongitudes match NASA/JPL Horizons grou
     assert.ok(maxPlanet < 0.25, `phone ${frame} planet max ${maxPlanet.toFixed(4)}° exceeded 0.25°`)
   }
 })
-

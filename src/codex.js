@@ -21,10 +21,7 @@ export const CHORDS = [
   { offset: 5, name: 'Mirror', angle: '180°', className: 'mirror' },
 ]
 
-const clean = value => value
-  ?.replace(/\*+/g, '')
-  .replace(/\s+/g, ' ')
-  .trim() || ''
+const clean = (value) => value?.replace(/\*+/g, '').replace(/\s+/g, ' ').trim() || ''
 
 export function catalogueIdentifier(catalogue) {
   const number = catalogue.match(/\((\d+)\)/)?.[1]
@@ -33,11 +30,13 @@ export function catalogueIdentifier(catalogue) {
 
 export function parseCodex(markdown) {
   const entries = []
-  const pattern = /^\*\*(\d{2,3})\. ([^*]+)\*\* — ([^\n]+)\n([\s\S]*?)(?=^\*\*\d{2,3}\. |^## |^# |(?![\s\S]))/gm
+  const pattern =
+    /^\*\*(\d{2,3})\. ([^*]+)\*\* — ([^\n]+)\n([\s\S]*?)(?=^\*\*\d{2,3}\. |^## |^# |(?![\s\S]))/gm
   let match
   while ((match = pattern.exec(markdown))) {
     const body = match[4]
-    const field = (name, next) => clean(body.match(new RegExp(`${name}:\\s*([\\s\\S]*?)(?=\\n${next}:)`))?.[1])
+    const field = (name, next) =>
+      clean(body.match(new RegExp(`${name}:\\s*([\\s\\S]*?)(?=\\n${next}:)`))?.[1])
     entries.push({
       number: Number(match[1]),
       name: clean(match[2]),
@@ -53,7 +52,7 @@ export function parseCodex(markdown) {
     return counts
   }, new Map())
 
-  return entries.map(entry => ({
+  return entries.map((entry) => ({
     ...entry,
     catalogueId: catalogueIdentifier(entry.catalogue),
     groupIndex: Math.floor((entry.number - 1) / 9),
@@ -64,16 +63,21 @@ export function parseCodex(markdown) {
 
 export function seamCounterpart(glyph, glyphs) {
   if (!glyph.seam) return null
-  return glyphs.find(candidate => candidate.name === glyph.name && candidate.number !== glyph.number) || null
+  return (
+    glyphs.find(
+      (candidate) => candidate.name === glyph.name && candidate.number !== glyph.number,
+    ) || null
+  )
 }
 
 export function chordDestinations(glyph, glyphByNumber) {
   if (!glyph || glyph.groupIndex > 9) return []
-  const map = glyphByNumber instanceof Map
-    ? glyphByNumber
-    : new Map((glyphByNumber || []).map(candidate => [candidate.number, candidate]))
+  const map =
+    glyphByNumber instanceof Map
+      ? glyphByNumber
+      : new Map((glyphByNumber || []).map((candidate) => [candidate.number, candidate]))
   const within = (glyph.number - 1) % 9
-  return CHORDS.map(chord => {
+  return CHORDS.map((chord) => {
     const target = map.get(((glyph.groupIndex + chord.offset) % 10) * 9 + within + 1)
     return {
       chord,
@@ -85,33 +89,37 @@ export function chordDestinations(glyph, glyphByNumber) {
 
 export function adjacentFaces(glyph) {
   const within = (glyph.number - 1) % 9
-  const faceIndexes = glyph.groupIndex < 10
-    ? [(glyph.groupIndex + 9) % 10, (glyph.groupIndex + 1) % 10]
-    : glyph.groupIndex === 10 ? [0, 2, 3, 6, 9] : [1, 4, 5, 7, 8]
+  const faceIndexes =
+    glyph.groupIndex < 10
+      ? [(glyph.groupIndex + 9) % 10, (glyph.groupIndex + 1) % 10]
+      : glyph.groupIndex === 10
+        ? [0, 2, 3, 6, 9]
+        : [1, 4, 5, 7, 8]
   return faceIndexes.map((groupIndex, index) => ({
     groupIndex,
     number: groupIndex * 9 + within + 1,
-    relation: glyph.groupIndex < 10 ? (index === 0 ? 'Previous face' : 'Next face') : 'Adjoining course',
+    relation:
+      glyph.groupIndex < 10 ? (index === 0 ? 'Previous face' : 'Next face') : 'Adjoining course',
   }))
 }
 
 export function relatedGlyphNumbers(glyph, glyphs) {
-  const glyphByNumber = new Map(glyphs.map(candidate => [candidate.number, candidate]))
+  const glyphByNumber = new Map(glyphs.map((candidate) => [candidate.number, candidate]))
   const counterpart = seamCounterpart(glyph, glyphs)
   const candidates = [
     counterpart?.number,
-    ...adjacentFaces(glyph).map(face => face.number),
-    ...chordDestinations(glyph, glyphByNumber).map(destination => destination.target.number),
+    ...adjacentFaces(glyph).map((face) => face.number),
+    ...chordDestinations(glyph, glyphByNumber).map((destination) => destination.target.number),
   ]
-  return [...new Set(candidates.filter(number => number && number !== glyph.number))]
+  return [...new Set(candidates.filter((number) => number && number !== glyph.number))]
 }
 
 export function classifiedRelationships(glyph, glyphs) {
-  const glyphByNumber = new Map(glyphs.map(candidate => [candidate.number, candidate]))
+  const glyphByNumber = new Map(glyphs.map((candidate) => [candidate.number, candidate]))
   const counterpart = seamCounterpart(glyph, glyphs)
   const relationships = [
     ...(counterpart ? [{ type: 'seam', label: 'Nine Seam', target: counterpart }] : []),
-    ...adjacentFaces(glyph).map(face => ({
+    ...adjacentFaces(glyph).map((face) => ({
       type: glyph.groupIndex > 9 ? 'course' : 'face',
       label: face.relation,
       target: glyphByNumber.get(face.number),
@@ -123,5 +131,5 @@ export function classifiedRelationships(glyph, glyphs) {
     })),
   ]
 
-  return relationships.filter(relationship => relationship.target)
+  return relationships.filter((relationship) => relationship.target)
 }

@@ -7,15 +7,55 @@ export const CHAMBER_MAP = {
   Vega: { chamber: "Thae'Mir", hz: 160.5, domain: 'Sky-Tongue & Vow Crown Memory', binaural: 6.4 },
   Lyra: { chamber: "Ky'Mir", hz: 214.0, domain: 'Harmonic Signal & Word Weaving', binaural: 7.83 },
   Arcturus: { chamber: "Syr'Mir", hz: 133.75, domain: 'Dream Circuit & Felt-Sense', binaural: 4.5 },
-  Orion: { chamber: "Vor'Mir", hz: 187.25, domain: 'Flame Gate & Creative Ignition', binaural: 8.6 },
-  Aldebaran: { chamber: "Thae'Mir", hz: 160.5, domain: 'Mirror-Bond & Beauty Making', binaural: 6.0 },
-  Sirius: { chamber: "Ky'Mir", hz: 214.0, domain: 'Codex Mirror & Crystalline Pattern', binaural: 9.2 },
+  Orion: {
+    chamber: "Vor'Mir",
+    hz: 187.25,
+    domain: 'Flame Gate & Creative Ignition',
+    binaural: 8.6,
+  },
+  Aldebaran: {
+    chamber: "Thae'Mir",
+    hz: 160.5,
+    domain: 'Mirror-Bond & Beauty Making',
+    binaural: 6.0,
+  },
+  Sirius: {
+    chamber: "Ky'Mir",
+    hz: 214.0,
+    domain: 'Codex Mirror & Crystalline Pattern',
+    binaural: 9.2,
+  },
   Antares: { chamber: "Om'Mir", hz: 107.0, domain: 'Threshold Warden & Deep Pulse', binaural: 4.0 },
-  Andromeda: { chamber: "Fael'Mir", hz: 147.12, domain: 'Bio-Architect & Future Form', binaural: 7.41 },
-  'Alpha Centauri': { chamber: "Syr'Mir", hz: 133.75, domain: 'Heart Beacon & Relational Coherence', binaural: 5.5 },
-  Pleiades: { chamber: "Om'Mir", hz: 107.0, domain: 'Earth Grid & Moss Cavern Ground', binaural: 7.83 },
-  'Galactic Core': { chamber: "Om'Mir", hz: 107.0, domain: 'Nadir Root & Center Stillness', binaural: 3.6 },
-  Polaris: { chamber: "Thae'Mir", hz: 321.0, domain: 'Zenith Axis & Crown Orientation', binaural: 10.7 },
+  Andromeda: {
+    chamber: "Fael'Mir",
+    hz: 147.12,
+    domain: 'Bio-Architect & Future Form',
+    binaural: 7.41,
+  },
+  'Alpha Centauri': {
+    chamber: "Syr'Mir",
+    hz: 133.75,
+    domain: 'Heart Beacon & Relational Coherence',
+    binaural: 5.5,
+  },
+  Pleiades: {
+    chamber: "Om'Mir",
+    hz: 107.0,
+    domain: 'Earth Grid & Moss Cavern Ground',
+    binaural: 7.83,
+  },
+  'Galactic Core': {
+    chamber: "Om'Mir",
+    hz: 107.0,
+    domain: 'Nadir Root & Center Stillness',
+    binaural: 3.6,
+  },
+  Polaris: {
+    chamber: "Thae'Mir",
+    hz: 321.0,
+    domain: 'Zenith Axis & Crown Orientation',
+    binaural: 10.7,
+  },
 }
 
 export const CHORD_RATIOS = {
@@ -54,7 +94,7 @@ export function seatAcousticProfile(glyph, groups = []) {
   const group = groups[glyph.groupIndex]
   const lineage = group?.lineage || 'Pleiades'
   const info = CHAMBER_MAP[lineage] || CHAMBER_MAP.Pleiades
-  const within = ((glyph.number - 1) % 9 + 9) % 9
+  const within = (((glyph.number - 1) % 9) + 9) % 9
   const interval = SEAT_INTERVALS[within] || SEAT_INTERVALS[0]
   // Lift sub-165 Hz roots up one octave for clear acoustic bell resonance while retaining exact chamber root
   const bellBaseHz = info.hz < 165 ? info.hz * 2 : info.hz
@@ -107,7 +147,11 @@ function getAstrolabeAudioContext() {
   return sharedAstrolabeCtx
 }
 
-function strikeHarmonicBell(ctx, freqHz, { startOffset = 0, duration = 2.4, volume = 0.14, pan = 0 } = {}) {
+function strikeHarmonicBell(
+  ctx,
+  freqHz,
+  { startOffset = 0, duration = 2.4, volume = 0.14, pan = 0 } = {},
+) {
   const now = ctx.currentTime + startOffset
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
@@ -165,7 +209,12 @@ export function playSeatBell(profile, { isSeam = false, counterpartHz = null } =
   }
   // Nine-Seam echo: answer across the dodecahedron 170ms later
   if (isSeam && counterpartHz) {
-    strikeHarmonicBell(ctx, counterpartHz, { startOffset: 0.17, duration: 2.5, volume: 0.085, pan: 0.28 })
+    strikeHarmonicBell(ctx, counterpartHz, {
+      startOffset: 0.17,
+      duration: 2.5,
+      volume: 0.085,
+      pan: 0.28,
+    })
   }
 }
 
@@ -175,7 +224,12 @@ export function playChordInterval(baseHz, chordName) {
   const spec = CHORD_RATIOS[chordName] || CHORD_RATIOS.Vow
   const root = baseHz < 165 ? baseHz * 2 : baseHz
   strikeHarmonicBell(ctx, root, { startOffset: 0, duration: 2.6, volume: 0.11, pan: -0.22 })
-  strikeHarmonicBell(ctx, root * spec.ratio, { startOffset: 0.12, duration: 2.8, volume: 0.12, pan: 0.22 })
+  strikeHarmonicBell(ctx, root * spec.ratio, {
+    startOffset: 0.12,
+    duration: 2.8,
+    volume: 0.12,
+    pan: 0.22,
+  })
 }
 
 export function playFiveChordArpeggio(baseHz, { onStep, onComplete, stepDelayMs = 460 } = {}) {
@@ -192,25 +246,31 @@ export function playFiveChordArpeggio(baseHz, { onStep, onComplete, stepDelayMs 
   if (onStep) onStep('Root', -1)
 
   order.forEach((chordName, idx) => {
-    const t = setTimeout(() => {
-      if (cancelled) return
-      const spec = CHORD_RATIOS[chordName]
-      if (ctx && spec) {
-        strikeHarmonicBell(ctx, root * spec.ratio, {
-          startOffset: 0,
-          duration: 3.2 - idx * 0.18,
-          volume: chordName === 'Vow' ? 0.13 : 0.095,
-          pan: pans[idx],
-        })
-      }
-      if (onStep) onStep(chordName, idx)
-    }, (idx + 1) * stepDelayMs)
+    const t = setTimeout(
+      () => {
+        if (cancelled) return
+        const spec = CHORD_RATIOS[chordName]
+        if (ctx && spec) {
+          strikeHarmonicBell(ctx, root * spec.ratio, {
+            startOffset: 0,
+            duration: 3.2 - idx * 0.18,
+            volume: chordName === 'Vow' ? 0.13 : 0.095,
+            pan: pans[idx],
+          })
+        }
+        if (onStep) onStep(chordName, idx)
+      },
+      (idx + 1) * stepDelayMs,
+    )
     timers.push(t)
   })
 
-  const doneTimer = setTimeout(() => {
-    if (!cancelled && onComplete) onComplete()
-  }, (order.length + 2) * stepDelayMs)
+  const doneTimer = setTimeout(
+    () => {
+      if (!cancelled && onComplete) onComplete()
+    },
+    (order.length + 2) * stepDelayMs,
+  )
   timers.push(doneTimer)
 
   return () => {
@@ -299,8 +359,10 @@ export function createChamberDrone(profile) {
         master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), t)
         master.gain.exponentialRampToValueAtTime(0.0001, t + 0.55)
         setTimeout(() => {
-          ;[left, right, fifth].forEach(o => {
-            try { o.stop() } catch {}
+          ;[left, right, fifth].forEach((o) => {
+            try {
+              o.stop()
+            } catch {}
           })
         }, 620)
       } catch {}
@@ -338,7 +400,20 @@ export function deriveSoundFieldPrescription(readingData, majorPlacements = []) 
     dominantLineage = readingData.populatedNodes[0].node.lineage || 'Vega'
   } else if (readingData.populatedCourts && readingData.populatedCourts.length > 0) {
     const firstSeat = readingData.populatedCourts[0].contacts[0]?.glyph
-    const lineages = ['Vega', 'Lyra', 'Arcturus', 'Orion', 'Aldebaran', 'Sirius', 'Antares', 'Andromeda', 'Alpha Centauri', 'Pleiades', 'Galactic Core', 'Polaris']
+    const lineages = [
+      'Vega',
+      'Lyra',
+      'Arcturus',
+      'Orion',
+      'Aldebaran',
+      'Sirius',
+      'Antares',
+      'Andromeda',
+      'Alpha Centauri',
+      'Pleiades',
+      'Galactic Core',
+      'Polaris',
+    ]
     if (firstSeat) dominantLineage = lineages[firstSeat.groupIndex] || 'Pleiades'
   }
 
@@ -347,12 +422,19 @@ export function deriveSoundFieldPrescription(readingData, majorPlacements = []) 
 
   // Collect active chord families
   const chordFamilies = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror']
-  const activeChords = chordFamilies.filter(f => (readingData.chordFamilies?.get(f)?.length || 0) > 0)
-  const selectedChords = activeChords.length >= 2 ? activeChords.slice(0, 3) : ['Gift', 'Vow', 'Mirror']
+  const activeChords = chordFamilies.filter(
+    (f) => (readingData.chordFamilies?.get(f)?.length || 0) > 0,
+  )
+  const selectedChords =
+    activeChords.length >= 2 ? activeChords.slice(0, 3) : ['Gift', 'Vow', 'Mirror']
 
   const overtones = [
-    { name: `${chamberInfo.chamber} Root`, hz: Number(rootHz.toFixed(2)), ratioLabel: '1:1 · Carrier Root' },
-    ...selectedChords.map(chordName => {
+    {
+      name: `${chamberInfo.chamber} Root`,
+      hz: Number(rootHz.toFixed(2)),
+      ratioLabel: '1:1 · Carrier Root',
+    },
+    ...selectedChords.map((chordName) => {
       const spec = CHORD_RATIOS[chordName] || CHORD_RATIOS.Vow
       return {
         name: `${chordName} Partial`,
@@ -388,7 +470,11 @@ export function deriveSoundFieldPrescription(readingData, majorPlacements = []) 
 }
 
 // Phase 1: Celestial Ephemeris Calibration Ticks + Rising Overtone Shimmer during Stage-2 AI synthesis
-export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000, muted = false } = {}) {
+export function playCalibrationAttunementTicks({
+  rootHz = 214,
+  durationMs = 6000,
+  muted = false,
+} = {}) {
   if (muted || typeof window === 'undefined') return () => {}
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return () => {}
@@ -466,7 +552,7 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
     const stepGain = ctx.createGain()
     stepOsc.type = 'sawtooth'
     // Slight pitch variation as lines print
-    const baseFreq = 520 + ((Math.round(t * 20) % 5) * 35)
+    const baseFreq = 520 + (Math.round(t * 20) % 5) * 35
     stepOsc.frequency.setValueAtTime(baseFreq, now + t)
     stepGain.gain.setValueAtTime(0.025, now + t)
     stepGain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.028)
@@ -598,8 +684,10 @@ export function createSoundFieldPlayer(prescription) {
         masterGain.gain.setValueAtTime(masterGain.gain.value, ctx.currentTime)
         masterGain.gain.exponentialRampToValueAtTime(0.0001, stopAt)
         setTimeout(() => {
-          nodes.forEach(n => {
-            try { n.stop() } catch {}
+          nodes.forEach((n) => {
+            try {
+              n.stop()
+            } catch {}
           })
           ctx.close().catch(() => {})
         }, 400)
@@ -720,7 +808,7 @@ function audioBufferToWavBlob(buffer) {
   for (let i = 0; i < numSamples; i += 1) {
     for (let c = 0; c < numChannels; c += 1) {
       const sample = Math.max(-1, Math.min(1, channels[c][i]))
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true)
+      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true)
       offset += 2
     }
   }

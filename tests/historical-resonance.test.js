@@ -6,11 +6,21 @@ import { resolveHistoricalSky } from '../src/historical-skies.js'
 import { computeInstantSky } from '../src/instant-ephemeris.js'
 import { matchHistoricalResonances } from '../src/historical-resonance.js'
 
-const glyphs = parseCodex(await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'))
+const glyphs = parseCodex(
+  await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'),
+)
 
 test('matchHistoricalResonances evaluates all 41 verified figures for a custom sky and ranks Top 3 cleanly', () => {
-  const geo = computeInstantSky({ glyphs, instant: '2000-01-01T12:00:00.000Z', perspective: 'geocentric' })
-  const helio = computeInstantSky({ glyphs, instant: '2000-01-01T12:00:00.000Z', perspective: 'heliocentric' })
+  const geo = computeInstantSky({
+    glyphs,
+    instant: '2000-01-01T12:00:00.000Z',
+    perspective: 'geocentric',
+  })
+  const helio = computeInstantSky({
+    glyphs,
+    instant: '2000-01-01T12:00:00.000Z',
+    perspective: 'heliocentric',
+  })
 
   const res = matchHistoricalResonances({
     glyphs,
@@ -30,7 +40,10 @@ test('matchHistoricalResonances evaluates all 41 verified figures for a custom s
     assert.ok(match.subject?.id)
     assert.ok(match.summaryLine.length > 0)
     assert.ok(
-      match.sharedCourts.length > 0 || match.synastryLocks.length > 0 || match.sharedInvariants.length > 0 || match.sharedLineages.length > 0
+      match.sharedCourts.length > 0 ||
+        match.synastryLocks.length > 0 ||
+        match.sharedInvariants.length > 0 ||
+        match.sharedLineages.length > 0,
     )
   }
 })
@@ -51,7 +64,10 @@ test('matchHistoricalResonances excludes the active historical figure itself and
 
     assert.equal(res.evaluatedCount, 40)
     assert.equal(res.matches.length, 3)
-    assert.ok(res.matches.every(m => m.subject.id !== 'lennon'), 'Must exclude active historical subject itself')
+    assert.ok(
+      res.matches.every((m) => m.subject.id !== 'lennon'),
+      'Must exclude active historical subject itself',
+    )
   }
 })
 

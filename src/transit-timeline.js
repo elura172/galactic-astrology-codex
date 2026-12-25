@@ -24,23 +24,25 @@ function deriveNatalCourtSeats(glyphs, natalPlacements, natalPlanets, perspectiv
 }
 
 function scoreActivations(activations) {
-  const outerGlyphHits = activations.glyphContacts.filter(c => OUTER_PLANETS.has(c.live.name))
-  const slowGlyphHits = activations.glyphContacts.filter(c => SLOW_PLANETS.has(c.live.name))
-  const latticeChords = activations.planetaryChords.filter(c => c.tier === 'lattice')
+  const outerGlyphHits = activations.glyphContacts.filter((c) => OUTER_PLANETS.has(c.live.name))
+  const slowGlyphHits = activations.glyphContacts.filter((c) => SLOW_PLANETS.has(c.live.name))
+  const latticeChords = activations.planetaryChords.filter((c) => c.tier === 'lattice')
   const outerLatticeChords = latticeChords.filter(
-    c => OUTER_PLANETS.has(c.live.name) || OUTER_PLANETS.has(c.natal.name)
+    (c) => OUTER_PLANETS.has(c.live.name) || OUTER_PLANETS.has(c.natal.name),
   )
-  const exactOuterGlyphHits = outerGlyphHits.filter(c => c.tier === 'exact')
+  const exactOuterGlyphHits = outerGlyphHits.filter((c) => c.tier === 'exact')
 
   // Calibrated signal score reflecting our turning-point transit backtest findings:
   // outer-planet lattice chords + outer-planet exact glyph hits carry strongest turning-point signal.
-  const intensity = Number((
-    outerLatticeChords.length * 3.0
-    + (latticeChords.length - outerLatticeChords.length) * 1.4
-    + exactOuterGlyphHits.length * 2.5
-    + (outerGlyphHits.length - exactOuterGlyphHits.length) * 0.9
-    + Math.min(3, slowGlyphHits.length - outerGlyphHits.length) * 0.4
-  ).toFixed(2))
+  const intensity = Number(
+    (
+      outerLatticeChords.length * 3.0 +
+      (latticeChords.length - outerLatticeChords.length) * 1.4 +
+      exactOuterGlyphHits.length * 2.5 +
+      (outerGlyphHits.length - exactOuterGlyphHits.length) * 0.9 +
+      Math.min(3, slowGlyphHits.length - outerGlyphHits.length) * 0.4
+    ).toFixed(2),
+  )
 
   let headline = 'Quiet weather'
   if (outerLatticeChords.length) {
@@ -87,7 +89,7 @@ export function evaluateTransitMoment({
   const transmission = composeActivationTransmission(activations, 5, { natalCourtSeats })
   const summary = scoreActivations(activations)
 
-  const decoratedGlyphHits = activations.glyphContacts.slice(0, 14).map(hit => {
+  const decoratedGlyphHits = activations.glyphContacts.slice(0, 14).map((hit) => {
     const grp = GROUPS[hit.natal.glyph.groupIndex]
     return {
       ...hit,
@@ -105,7 +107,7 @@ export function evaluateTransitMoment({
     transmission,
     summary,
     topGlyphHits: decoratedGlyphHits,
-    topChords: activations.planetaryChords.slice(0, 10).map(chord => ({
+    topChords: activations.planetaryChords.slice(0, 10).map((chord) => ({
       ...chord,
       isOuter: OUTER_PLANETS.has(chord.live.name) || OUTER_PLANETS.has(chord.natal.name),
     })),
@@ -160,12 +162,12 @@ export function scanLifeYearTimeline({
 
   // Pick top 6 non-adjacent adult peak years (age >= 12) for one-click jumping
   const sortedPeaks = [...years]
-    .filter(y => y.age >= 12 && y.intensity > 0)
+    .filter((y) => y.age >= 12 && y.intensity > 0)
     .sort((a, b) => b.intensity - a.intensity || a.age - b.age)
 
   const peakYears = []
   for (const candidate of sortedPeaks) {
-    if (peakYears.every(p => Math.abs(p.age - candidate.age) >= 3)) {
+    if (peakYears.every((p) => Math.abs(p.age - candidate.age) >= 3)) {
       peakYears.push(candidate)
     }
     if (peakYears.length >= 6) break
@@ -180,5 +182,5 @@ export function scanLifeYearTimeline({
  */
 export function turningPointsForSubject(subjectId) {
   if (!subjectId) return []
-  return ALL_TURNING_POINTS.filter(tp => tp.subjectId === subjectId)
+  return ALL_TURNING_POINTS.filter((tp) => tp.subjectId === subjectId)
 }

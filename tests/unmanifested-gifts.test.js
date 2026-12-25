@@ -8,7 +8,9 @@ import { resolveHistoricalSky } from '../src/historical-skies.js'
 import { analyzeUnmanifestedGifts } from '../src/unmanifested-gifts.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const glyphs = parseCodex(readFileSync(resolve(__dirname, '../codex_of_celestial_glyphs.md'), 'utf8'))
+const glyphs = parseCodex(
+  readFileSync(resolve(__dirname, '../codex_of_celestial_glyphs.md'), 'utf8'),
+)
 
 test('analyzeUnmanifestedGifts identifies pure Earth/Solar divergence on Van Gogh', () => {
   const geo = resolveHistoricalSky('vangogh', glyphs, 'geocentric')
@@ -28,8 +30,16 @@ test('analyzeUnmanifestedGifts identifies pure Earth/Solar divergence on Van Gog
   assert.ok(result)
   assert.equal(result.frameProfile.mode, 'pure-divergence')
   assert.equal(result.crossFrameAnchors.length, 0)
-  assert.ok(result.solarOnlyGifts.some(g => g.glyph === 'Leonardo' && g.planet === 'Neptune' && g.absentFromOppositeFrame))
-  assert.ok(result.earthOnlyGifts.some(g => g.glyph === 'Sophia' && g.planet === 'Sun' && g.absentFromOppositeFrame))
+  assert.ok(
+    result.solarOnlyGifts.some(
+      (g) => g.glyph === 'Leonardo' && g.planet === 'Neptune' && g.absentFromOppositeFrame,
+    ),
+  )
+  assert.ok(
+    result.earthOnlyGifts.some(
+      (g) => g.glyph === 'Sophia' && g.planet === 'Sun' && g.absentFromOppositeFrame,
+    ),
+  )
   assert.equal(result.quietSpaces.silentPlanets.length, 1)
   assert.equal(result.quietSpaces.quietGates.length, 1)
 
@@ -61,12 +71,18 @@ test('analyzeUnmanifestedGifts deduplicates Seam Voices and enforces unrounded <
     // No >1.0° contact may slip into exact frame-only gifts unless working fallback is explicitly flagged
     if (!result.solarOnlyFallback) {
       for (const g of result.solarOnlyGifts) {
-        assert.ok(g.rawOrb <= 1.0 && g.tier === 'exact', `Solar gift orb > 1.0 in ${id}: ${g.rawOrb}`)
+        assert.ok(
+          g.rawOrb <= 1.0 && g.tier === 'exact',
+          `Solar gift orb > 1.0 in ${id}: ${g.rawOrb}`,
+        )
       }
     }
     if (!result.earthOnlyFallback) {
       for (const g of result.earthOnlyGifts) {
-        assert.ok(g.rawOrb <= 1.0 && g.tier === 'exact', `Earth gift orb > 1.0 in ${id}: ${g.rawOrb}`)
+        assert.ok(
+          g.rawOrb <= 1.0 && g.tier === 'exact',
+          `Earth gift orb > 1.0 in ${id}: ${g.rawOrb}`,
+        )
       }
     }
   }

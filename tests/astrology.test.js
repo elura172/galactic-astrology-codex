@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { angularSeparation, conjunction, contactsBetween, decagonalChord, normalizeLongitude } from '../src/astrology.js'
+import {
+  angularSeparation,
+  conjunction,
+  contactsBetween,
+  decagonalChord,
+  normalizeLongitude,
+} from '../src/astrology.js'
 
 test('normalizes longitudes and measures across the Aries boundary', () => {
   assert.equal(normalizeLongitude(-1), 359)
@@ -10,7 +16,12 @@ test('normalizes longitudes and measures across the Aries boundary', () => {
 })
 
 test('applies the natal conjunction tiers from the reading template', () => {
-  assert.deepEqual(conjunction(359.5, 0), { aspect: 'Conjunction', angle: 0, orb: 0.5, tier: 'exact' })
+  assert.deepEqual(conjunction(359.5, 0), {
+    aspect: 'Conjunction',
+    angle: 0,
+    orb: 0.5,
+    tier: 'exact',
+  })
   assert.equal(conjunction(10, 12).tier, 'working')
   assert.equal(conjunction(10, 13).tier, 'whisper')
   assert.equal(conjunction(10, 13.01), null)
@@ -33,5 +44,12 @@ test('builds pairwise contacts without self-pairs or duplicates', () => {
   ]
   const contacts = contactsBetween(points)
   assert.equal(contacts.length, 3)
-  assert.deepEqual(contacts.map(contact => [contact.first.id, contact.second.id]), [['a', 'b'], ['a', 'c'], ['b', 'c']])
+  assert.deepEqual(
+    contacts.map((contact) => [contact.first.id, contact.second.id]),
+    [
+      ['a', 'b'],
+      ['a', 'c'],
+      ['b', 'c'],
+    ],
+  )
 })

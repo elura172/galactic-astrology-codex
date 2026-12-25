@@ -9,7 +9,9 @@ import {
   turningPointsForSubject,
 } from '../src/transit-timeline.js'
 
-const glyphs = parseCodex(await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'))
+const glyphs = parseCodex(
+  await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'),
+)
 
 test('evaluateTransitMoment computes calibrated activations and transmission offline in <10ms', () => {
   const chopin = resolveHistoricalSky('chopin', glyphs, 'geocentric')
@@ -30,8 +32,8 @@ test('evaluateTransitMoment computes calibrated activations and transmission off
   assert.ok(result.transmission.passages.length > 0)
   assert.ok(result.topChords.length > 0 || result.topGlyphHits.length > 0)
   assert.ok(
-    result.transmission.evidence.some(rec => rec.doubleActivation === true),
-    'expected natal court double-activation classification to be preserved in synthesis evidence'
+    result.transmission.evidence.some((rec) => rec.doubleActivation === true),
+    'expected natal court double-activation classification to be preserved in synthesis evidence',
   )
 })
 
@@ -54,7 +56,7 @@ test('scanLifeYearTimeline produces 85 yearly points and non-adjacent adult peak
     for (let i = 1; i < timeline.peakYears.length; i += 1) {
       assert.ok(
         timeline.peakYears[i].age - timeline.peakYears[i - 1].age >= 3,
-        'peak years must be separated by at least 3 years'
+        'peak years must be separated by at least 3 years',
       )
     }
   }
@@ -70,7 +72,10 @@ test('turningPointsForSubject returns documented turning points across all archi
     const tps = turningPointsForSubject(subject.id)
     assert.ok(tps.length >= 1, `Expected at least 1 turning point shortcut for ${subject.id}`)
     for (const tp of tps) {
-      assert.ok(Number.isFinite(new Date(tp.timestamp).getTime()), `Invalid turning point timestamp for ${tp.id}`)
+      assert.ok(
+        Number.isFinite(new Date(tp.timestamp).getTime()),
+        `Invalid turning point timestamp for ${tp.id}`,
+      )
     }
   }
   assert.deepEqual(turningPointsForSubject('unknown-subject'), [])

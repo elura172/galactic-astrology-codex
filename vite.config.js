@@ -44,11 +44,7 @@ function codexHybridApiPlugin() {
 }
 
 export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    codexHybridApiPlugin(),
-  ],
+  plugins: [react(), tailwindcss(), codexHybridApiPlugin()],
   build: {
     rolldownOptions: {
       output: {

@@ -29,7 +29,7 @@ export function angularSeparation(first, second) {
 }
 
 function tierForOrb(orb, tiers) {
-  return tiers.find(tier => orb <= tier.maxOrb + Number.EPSILON)?.name || null
+  return tiers.find((tier) => orb <= tier.maxOrb + Number.EPSILON)?.name || null
 }
 
 export function conjunction(first, second) {
@@ -40,9 +40,10 @@ export function conjunction(first, second) {
 
 export function decagonalChord(first, second) {
   const separation = angularSeparation(first, second)
-  const match = CHORD_ANGLES
-    .map(chord => ({ ...chord, orb: Math.abs(separation - chord.angle) }))
-    .sort((a, b) => a.orb - b.orb)[0]
+  const match = CHORD_ANGLES.map((chord) => ({
+    ...chord,
+    orb: Math.abs(separation - chord.angle),
+  })).sort((a, b) => a.orb - b.orb)[0]
   const tier = tierForOrb(match.orb, CHORD_TIERS)
   return tier ? { aspect: match.name, angle: match.angle, separation, orb: match.orb, tier } : null
 }

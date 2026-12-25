@@ -1,6 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { angleContacts, crossChartActivations, decagonalNodeContacts, densestCluster, planetaryCourts, populatedCourts, strongestChords } from '../src/reading.js'
+import {
+  angleContacts,
+  crossChartActivations,
+  decagonalNodeContacts,
+  densestCluster,
+  planetaryCourts,
+  populatedCourts,
+  strongestChords,
+} from '../src/reading.js'
 
 const glyphs = [
   { number: 1, name: 'Near Sun' },
@@ -12,25 +20,39 @@ const placements = new Map([
   [2, { longitude: 359 }],
   [3, { longitude: 100 }],
 ])
-const bodies = [{ command: '10', name: 'Sun' }, { command: '301', name: 'Moon' }]
+const bodies = [
+  { command: '10', name: 'Sun' },
+  { command: '301', name: 'Moon' },
+]
 
 test('builds planetary courts from measured conjunctions and preserves empty courts', () => {
   const courts = planetaryCourts(glyphs, placements, [{ command: '10', longitude: 10 }], bodies)
   assert.equal(courts.length, 2)
   assert.equal(courts[0].contacts[0].glyph.number, 1)
-  assert.ok(Math.abs(courts[0].contacts[0].orb - .4) < 1e-9)
+  assert.ok(Math.abs(courts[0].contacts[0].orb - 0.4) < 1e-9)
   assert.equal(courts[1].contacts.length, 0)
-  assert.deepEqual(populatedCourts(courts).map(court => court.body.name), ['Sun'])
+  assert.deepEqual(
+    populatedCourts(courts).map((court) => court.body.name),
+    ['Sun'],
+  )
 })
 
 test('builds all four angle records and carries approximation status', () => {
-  const records = angleContacts(glyphs, placements, {
-    ascendant: 0, midheaven: 90, descendant: 180, imumCoeli: 270,
-  }, 'approximate')
+  const records = angleContacts(
+    glyphs,
+    placements,
+    {
+      ascendant: 0,
+      midheaven: 90,
+      descendant: 180,
+      imumCoeli: 270,
+    },
+    'approximate',
+  )
   assert.equal(records.length, 4)
   assert.equal(records[0].contacts[0].glyph.number, 2)
   assert.equal(records[0].contacts[0].orb, 1)
-  assert.ok(records.every(record => record.confidence === 'approximate'))
+  assert.ok(records.every((record) => record.confidence === 'approximate'))
   assert.deepEqual(angleContacts(glyphs, placements, null), [])
 })
 
@@ -42,8 +64,10 @@ test('finds a circular cluster across the Pisces-Aries boundary and counts uniqu
     { number: 4, catalogueId: { horizonsCommand: '3;' } },
   ]
   const clusterPlacements = new Map([
-    [1, { command: '1;', longitude: 358 }], [2, { command: '1;', longitude: 358 }],
-    [3, { command: '2;', longitude: 1 }], [4, { command: '3;', longitude: 80 }],
+    [1, { command: '1;', longitude: 358 }],
+    [2, { command: '1;', longitude: 358 }],
+    [3, { command: '2;', longitude: 1 }],
+    [4, { command: '3;', longitude: 80 }],
   ])
   const cluster = densestCluster(clusterGlyphs, clusterPlacements)
   assert.equal(cluster.members.length, 2)
@@ -53,10 +77,15 @@ test('finds a circular cluster across the Pisces-Aries boundary and counts uniqu
 })
 
 test('ranks chord families by tier and orb with a per-family limit', () => {
-  const lattice = strongestChords([
-    { id: 'a', longitude: 0 }, { id: 'b', longitude: 36.1 },
-    { id: 'c', longitude: 72.8 }, { id: 'd', longitude: 180 },
-  ], 1)
+  const lattice = strongestChords(
+    [
+      { id: 'a', longitude: 0 },
+      { id: 'b', longitude: 36.1 },
+      { id: 'c', longitude: 72.8 },
+      { id: 'd', longitude: 180 },
+    ],
+    1,
+  )
   assert.equal(lattice.get('Step').length, 1)
   assert.equal(lattice.get('Step')[0].tier, 'lattice')
   assert.equal(lattice.get('Mirror')[0].orb, 0)
@@ -68,13 +97,23 @@ test('excludes inevitable angle-axis chords from interpretive ranking', () => {
     { id: 'dsc', kind: 'angle', longitude: 180 },
     { id: 'glyph', kind: 'glyph', longitude: 36 },
   ])
-  assert.ok(!(lattice.get('Mirror') || []).some(contact => contact.first.kind === 'angle' && contact.second.kind === 'angle'))
+  assert.ok(
+    !(lattice.get('Mirror') || []).some(
+      (contact) => contact.first.kind === 'angle' && contact.second.kind === 'angle',
+    ),
+  )
   assert.equal(lattice.get('Step')[0].second.kind, 'glyph')
 })
 
 test('derives explicit live-to-natal glyph contacts and planetary chords', () => {
-  const glyphs = [{ number: 1, name: 'First' }, { number: 2, name: 'Second' }]
-  const natalPlacements = new Map([[1, { longitude: 10 }], [2, { longitude: 90 }]])
+  const glyphs = [
+    { number: 1, name: 'First' },
+    { number: 2, name: 'Second' },
+  ]
+  const natalPlacements = new Map([
+    [1, { longitude: 10 }],
+    [2, { longitude: 90 }],
+  ])
   const natalPlanets = [{ command: '10', name: 'Natal Sun', longitude: 82 }]
   const livePlanets = [{ command: '499', name: 'Live Mars', longitude: 10.5 }]
   const result = crossChartActivations(glyphs, natalPlacements, natalPlanets, livePlanets)
@@ -83,7 +122,7 @@ test('derives explicit live-to-natal glyph contacts and planetary chords', () =>
   assert.equal(result.glyphContacts[0].tier, 'exact')
   assert.equal(result.planetaryChords.length, 1)
   assert.equal(result.planetaryChords[0].aspect, 'Gift')
-  assert.ok(Math.abs(result.planetaryChords[0].orb - .5) < .001)
+  assert.ok(Math.abs(result.planetaryChords[0].orb - 0.5) < 0.001)
 })
 
 test('decagonalNodeContacts maps planetary and glyph conjunctions to the 10 Golden Node gates', () => {
@@ -99,9 +138,7 @@ test('decagonalNodeContacts maps planetary and glyph conjunctions to the 10 Gold
     [1, { longitude: 0.4 }],
     [2, { longitude: 180 }],
   ])
-  const testPlanets = [
-    { command: '399', name: 'Earth', symbol: '⊕', longitude: 35.8 },
-  ]
+  const testPlanets = [{ command: '399', name: 'Earth', symbol: '⊕', longitude: 35.8 }]
 
   const records = decagonalNodeContacts(testGlyphs, testPlacements, testPlanets, testNodes)
   assert.equal(records.length, 2)
@@ -121,4 +158,3 @@ test('decagonalNodeContacts maps planetary and glyph conjunctions to the 10 Gold
   assert.equal(records[1].contacts[0].tier, 'exact')
   assert.ok(Math.abs(records[1].contacts[0].orb - 0.2) < 1e-9)
 })
-

@@ -59,7 +59,7 @@ export function angularSeparation(first, second) {
 }
 
 function tierForOrb(orb, tiers) {
-  return tiers.find(tier => orb <= tier.maxOrb + Number.EPSILON)?.name || null
+  return tiers.find((tier) => orb <= tier.maxOrb + Number.EPSILON)?.name || null
 }
 
 export function conjunction(first, second) {
@@ -70,9 +70,10 @@ export function conjunction(first, second) {
 
 export function decagonalChord(first, second) {
   const separation = angularSeparation(first, second)
-  const match = CHORD_ANGLES
-    .map(chord => ({ ...chord, orb: Math.abs(separation - chord.angle) }))
-    .sort((a, b) => a.orb - b.orb)[0]
+  const match = CHORD_ANGLES.map((chord) => ({
+    ...chord,
+    orb: Math.abs(separation - chord.angle),
+  })).sort((a, b) => a.orb - b.orb)[0]
   const tier = tierForOrb(match.orb, CHORD_TIERS)
   return tier ? { aspect: match.name, angle: match.angle, separation, orb: match.orb, tier } : null
 }
@@ -115,10 +116,7 @@ export const CHORDS = [
   { offset: 5, name: 'Mirror', angle: '180°', className: 'mirror' },
 ]
 
-const clean = value => value
-  ?.replace(/\*+/g, '')
-  .replace(/\s+/g, ' ')
-  .trim() || ''
+const clean = (value) => value?.replace(/\*+/g, '').replace(/\s+/g, ' ').trim() || ''
 
 export function catalogueIdentifier(catalogue) {
   const number = catalogue.match(/\((\d+)\)/)?.[1]
@@ -127,11 +125,13 @@ export function catalogueIdentifier(catalogue) {
 
 export function parseCodex(markdown) {
   const entries = []
-  const pattern = /^\*\*(\d{2,3})\. ([^*]+)\*\* — ([^\n]+)\n([\s\S]*?)(?=^\*\*\d{2,3}\. |^## |^# |(?![\s\S]))/gm
+  const pattern =
+    /^\*\*(\d{2,3})\. ([^*]+)\*\* — ([^\n]+)\n([\s\S]*?)(?=^\*\*\d{2,3}\. |^## |^# |(?![\s\S]))/gm
   let match
   while ((match = pattern.exec(markdown))) {
     const body = match[4]
-    const field = (name, next) => clean(body.match(new RegExp(`${name}:\\s*([\\s\\S]*?)(?=\\n${next}:)`))?.[1])
+    const field = (name, next) =>
+      clean(body.match(new RegExp(`${name}:\\s*([\\s\\S]*?)(?=\\n${next}:)`))?.[1])
     entries.push({
       number: Number(match[1]),
       name: clean(match[2]),
@@ -147,7 +147,7 @@ export function parseCodex(markdown) {
     return counts
   }, new Map())
 
-  return entries.map(entry => ({
+  return entries.map((entry) => ({
     ...entry,
     catalogueId: catalogueIdentifier(entry.catalogue),
     groupIndex: Math.floor((entry.number - 1) / 9),
@@ -158,16 +158,21 @@ export function parseCodex(markdown) {
 
 export function seamCounterpart(glyph, glyphs) {
   if (!glyph.seam) return null
-  return glyphs.find(candidate => candidate.name === glyph.name && candidate.number !== glyph.number) || null
+  return (
+    glyphs.find(
+      (candidate) => candidate.name === glyph.name && candidate.number !== glyph.number,
+    ) || null
+  )
 }
 
 export function chordDestinations(glyph, glyphByNumber) {
   if (!glyph || glyph.groupIndex > 9) return []
-  const map = glyphByNumber instanceof Map
-    ? glyphByNumber
-    : new Map((glyphByNumber || []).map(candidate => [candidate.number, candidate]))
+  const map =
+    glyphByNumber instanceof Map
+      ? glyphByNumber
+      : new Map((glyphByNumber || []).map((candidate) => [candidate.number, candidate]))
   const within = (glyph.number - 1) % 9
-  return CHORDS.map(chord => {
+  return CHORDS.map((chord) => {
     const target = map.get(((glyph.groupIndex + chord.offset) % 10) * 9 + within + 1)
     return {
       chord,
@@ -179,33 +184,37 @@ export function chordDestinations(glyph, glyphByNumber) {
 
 export function adjacentFaces(glyph) {
   const within = (glyph.number - 1) % 9
-  const faceIndexes = glyph.groupIndex < 10
-    ? [(glyph.groupIndex + 9) % 10, (glyph.groupIndex + 1) % 10]
-    : glyph.groupIndex === 10 ? [0, 2, 3, 6, 9] : [1, 4, 5, 7, 8]
+  const faceIndexes =
+    glyph.groupIndex < 10
+      ? [(glyph.groupIndex + 9) % 10, (glyph.groupIndex + 1) % 10]
+      : glyph.groupIndex === 10
+        ? [0, 2, 3, 6, 9]
+        : [1, 4, 5, 7, 8]
   return faceIndexes.map((groupIndex, index) => ({
     groupIndex,
     number: groupIndex * 9 + within + 1,
-    relation: glyph.groupIndex < 10 ? (index === 0 ? 'Previous face' : 'Next face') : 'Adjoining course',
+    relation:
+      glyph.groupIndex < 10 ? (index === 0 ? 'Previous face' : 'Next face') : 'Adjoining course',
   }))
 }
 
 export function relatedGlyphNumbers(glyph, glyphs) {
-  const glyphByNumber = new Map(glyphs.map(candidate => [candidate.number, candidate]))
+  const glyphByNumber = new Map(glyphs.map((candidate) => [candidate.number, candidate]))
   const counterpart = seamCounterpart(glyph, glyphs)
   const candidates = [
     counterpart?.number,
-    ...adjacentFaces(glyph).map(face => face.number),
-    ...chordDestinations(glyph, glyphByNumber).map(destination => destination.target.number),
+    ...adjacentFaces(glyph).map((face) => face.number),
+    ...chordDestinations(glyph, glyphByNumber).map((destination) => destination.target.number),
   ]
-  return [...new Set(candidates.filter(number => number && number !== glyph.number))]
+  return [...new Set(candidates.filter((number) => number && number !== glyph.number))]
 }
 
 export function classifiedRelationships(glyph, glyphs) {
-  const glyphByNumber = new Map(glyphs.map(candidate => [candidate.number, candidate]))
+  const glyphByNumber = new Map(glyphs.map((candidate) => [candidate.number, candidate]))
   const counterpart = seamCounterpart(glyph, glyphs)
   const relationships = [
     ...(counterpart ? [{ type: 'seam', label: 'Nine Seam', target: counterpart }] : []),
-    ...adjacentFaces(glyph).map(face => ({
+    ...adjacentFaces(glyph).map((face) => ({
       type: glyph.groupIndex > 9 ? 'course' : 'face',
       label: face.relation,
       target: glyphByNumber.get(face.number),
@@ -217,7 +226,7 @@ export function classifiedRelationships(glyph, glyphs) {
     })),
   ]
 
-  return relationships.filter(relationship => relationship.target)
+  return relationships.filter((relationship) => relationship.target)
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -251,39 +260,135 @@ export const HELIOCENTRIC_MAJOR_BODIES = [
 
 export const DECAGONAL_NODES = [
   { index: 1, angle: 0, sign: 'ARI', gate: 'Vow Crown', face: 'I', lineage: 'Vega', groupIndex: 0 },
-  { index: 2, angle: 36, sign: 'TAU', gate: 'Signal Path', face: 'II', lineage: 'Lyra', groupIndex: 1 },
-  { index: 3, angle: 72, sign: 'GEM', gate: 'Dream Circuit', face: 'III', lineage: 'Arcturus', groupIndex: 2 },
-  { index: 4, angle: 108, sign: 'CAN', gate: 'Flame Gate', face: 'IV', lineage: 'Orion', groupIndex: 3 },
-  { index: 5, angle: 144, sign: 'LEO', gate: 'Mirror-Bond', face: 'V', lineage: 'Aldebaran', groupIndex: 4 },
-  { index: 6, angle: 180, sign: 'LIB', gate: 'Codex Mirror', face: 'VI', lineage: 'Sirius', groupIndex: 5 },
-  { index: 7, angle: 216, sign: 'SCO', gate: 'Threshold Warden', face: 'VII', lineage: 'Antares', groupIndex: 6 },
-  { index: 8, angle: 252, sign: 'SAG', gate: 'Bio-Architect', face: 'VIII', lineage: 'Andromeda', groupIndex: 7 },
-  { index: 9, angle: 288, sign: 'CAP', gate: 'Heart Beacon', face: 'IX', lineage: 'Alpha Centauri', groupIndex: 8 },
-  { index: 10, angle: 324, sign: 'AQU', gate: 'Earth Grid', face: 'X', lineage: 'Pleiades', groupIndex: 9 },
+  {
+    index: 2,
+    angle: 36,
+    sign: 'TAU',
+    gate: 'Signal Path',
+    face: 'II',
+    lineage: 'Lyra',
+    groupIndex: 1,
+  },
+  {
+    index: 3,
+    angle: 72,
+    sign: 'GEM',
+    gate: 'Dream Circuit',
+    face: 'III',
+    lineage: 'Arcturus',
+    groupIndex: 2,
+  },
+  {
+    index: 4,
+    angle: 108,
+    sign: 'CAN',
+    gate: 'Flame Gate',
+    face: 'IV',
+    lineage: 'Orion',
+    groupIndex: 3,
+  },
+  {
+    index: 5,
+    angle: 144,
+    sign: 'LEO',
+    gate: 'Mirror-Bond',
+    face: 'V',
+    lineage: 'Aldebaran',
+    groupIndex: 4,
+  },
+  {
+    index: 6,
+    angle: 180,
+    sign: 'LIB',
+    gate: 'Codex Mirror',
+    face: 'VI',
+    lineage: 'Sirius',
+    groupIndex: 5,
+  },
+  {
+    index: 7,
+    angle: 216,
+    sign: 'SCO',
+    gate: 'Threshold Warden',
+    face: 'VII',
+    lineage: 'Antares',
+    groupIndex: 6,
+  },
+  {
+    index: 8,
+    angle: 252,
+    sign: 'SAG',
+    gate: 'Bio-Architect',
+    face: 'VIII',
+    lineage: 'Andromeda',
+    groupIndex: 7,
+  },
+  {
+    index: 9,
+    angle: 288,
+    sign: 'CAP',
+    gate: 'Heart Beacon',
+    face: 'IX',
+    lineage: 'Alpha Centauri',
+    groupIndex: 8,
+  },
+  {
+    index: 10,
+    angle: 324,
+    sign: 'AQU',
+    gate: 'Earth Grid',
+    face: 'X',
+    lineage: 'Pleiades',
+    groupIndex: 9,
+  },
 ]
 
 function partsAt(date, timeZone) {
   const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
   }).formatToParts(date)
-  return Object.fromEntries(parts.filter(part => part.type !== 'literal').map(part => [part.type, Number(part.value)]))
+  return Object.fromEntries(
+    parts.filter((part) => part.type !== 'literal').map((part) => [part.type, Number(part.value)]),
+  )
 }
 
 export function zonedDateTime(localDateTime, timeZone) {
   const match = localDateTime.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/)
-  if (!match) throw new TypeError('Local date and time must include year, month, day, hour, and minute.')
-  try { new Intl.DateTimeFormat('en', { timeZone }).format() } catch { throw new TypeError('Timezone must be a valid IANA name.') }
+  if (!match)
+    throw new TypeError('Local date and time must include year, month, day, hour, and minute.')
+  try {
+    new Intl.DateTimeFormat('en', { timeZone }).format()
+  } catch {
+    throw new TypeError('Timezone must be a valid IANA name.')
+  }
   const wanted = match.slice(1).map(Number)
   const wallClock = Date.UTC(wanted[0], wanted[1] - 1, wanted[2], wanted[3], wanted[4])
   let instant = wallClock
   for (let index = 0; index < 3; index += 1) {
     const parts = partsAt(new Date(instant), timeZone)
-    const represented = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second)
+    const represented = Date.UTC(
+      parts.year,
+      parts.month - 1,
+      parts.day,
+      parts.hour,
+      parts.minute,
+      parts.second,
+    )
     instant += wallClock - represented
   }
   const resolved = partsAt(new Date(instant), timeZone)
-  if ([resolved.year, resolved.month, resolved.day, resolved.hour, resolved.minute].some((value, index) => value !== wanted[index])) {
+  if (
+    [resolved.year, resolved.month, resolved.day, resolved.hour, resolved.minute].some(
+      (value, index) => value !== wanted[index],
+    )
+  ) {
     throw new RangeError('That local time does not exist in the selected timezone.')
   }
   return new Date(instant)
@@ -294,20 +399,40 @@ export function julianDate(date) {
 }
 
 export function chartAngles(date, latitude, longitude) {
-  if (![latitude, longitude].every(Number.isFinite) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) throw new RangeError('Coordinates are out of range.')
+  if (
+    ![latitude, longitude].every(Number.isFinite) ||
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  )
+    throw new RangeError('Coordinates are out of range.')
   const jd = julianDate(date)
   const centuries = (jd - 2451545) / 36525
-  const sidereal = normalizeLongitude(280.46061837 + 360.98564736629 * (jd - 2451545) + .000387933 * centuries ** 2 - centuries ** 3 / 38710000 + longitude)
-  const obliquity = 23.43929111 - .013004167 * centuries
-  const radians = value => value * Math.PI / 180
-  const degrees = value => value * 180 / Math.PI
+  const sidereal = normalizeLongitude(
+    280.46061837 +
+      360.98564736629 * (jd - 2451545) +
+      0.000387933 * centuries ** 2 -
+      centuries ** 3 / 38710000 +
+      longitude,
+  )
+  const obliquity = 23.43929111 - 0.013004167 * centuries
+  const radians = (value) => (value * Math.PI) / 180
+  const degrees = (value) => (value * 180) / Math.PI
   const theta = radians(sidereal)
   const epsilon = radians(obliquity)
   const phi = radians(latitude)
   // Meridian–ecliptic intersection: tan(RAMC) = tan(MC) * cos(epsilon) => tan(MC) = sin(theta) / (cos(theta) * cos(epsilon)).
-  const midheaven = normalizeLongitude(degrees(Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(epsilon))))
+  const midheaven = normalizeLongitude(
+    degrees(Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(epsilon))),
+  )
   // atan2 first yields the western horizon intersection; 180° selects the eastern, rising point.
-  const ascendant = normalizeLongitude(degrees(Math.atan2(-Math.cos(theta), Math.sin(epsilon) * Math.tan(phi) + Math.cos(epsilon) * Math.sin(theta))) + 180)
+  const ascendant = normalizeLongitude(
+    degrees(
+      Math.atan2(
+        -Math.cos(theta),
+        Math.sin(epsilon) * Math.tan(phi) + Math.cos(epsilon) * Math.sin(theta),
+      ),
+    ) + 180,
+  )
   return {
     ascendant,
     midheaven,
@@ -326,14 +451,15 @@ export function wholeSignHouses(ascendant) {
 }
 
 export function houseForLongitude(longitude, houses) {
-  if (!Array.isArray(houses) || houses.length !== 12) throw new TypeError('A complete twelve-house wheel is required.')
+  if (!Array.isArray(houses) || houses.length !== 12)
+    throw new TypeError('A complete twelve-house wheel is required.')
   const firstCusp = houses[0].cusp
   return Math.floor(normalizeLongitude(longitude - firstCusp) / 30) + 1
 }
 
 export function lineageHouseResonance(glyphs, placementsBySeat, houses) {
   const resonance = new Map()
-  glyphs.forEach(glyph => {
+  glyphs.forEach((glyph) => {
     const placement = placementsBySeat.get(glyph.number)
     if (!placement) return
     const house = houseForLongitude(placement.longitude, houses)
@@ -342,7 +468,9 @@ export function lineageHouseResonance(glyphs, placementsBySeat, houses) {
     existing.seats.push(glyph.number)
     resonance.set(key, existing)
   })
-  return [...resonance.values()].sort((first, second) => first.house - second.house || first.groupIndex - second.groupIndex)
+  return [...resonance.values()].sort(
+    (first, second) => first.house - second.house || first.groupIndex - second.groupIndex,
+  )
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -353,121 +481,856 @@ export function lineageHouseResonance(glyphs, placementsBySeat, houses) {
 // Ensures instant responsiveness and offline resilience for common birth locations.
 export const MAJOR_CITIES = [
   // Canada
-  { name: 'Toronto', admin1: 'Ontario', country: 'Canada', latitude: 43.7064, longitude: -79.3986, timezone: 'America/Toronto' },
-  { name: 'Montreal', admin1: 'Quebec', country: 'Canada', latitude: 45.5017, longitude: -73.5673, timezone: 'America/Toronto' },
-  { name: 'Vancouver', admin1: 'British Columbia', country: 'Canada', latitude: 49.2827, longitude: -123.1207, timezone: 'America/Vancouver' },
-  { name: 'Calgary', admin1: 'Alberta', country: 'Canada', latitude: 51.0447, longitude: -114.0719, timezone: 'America/Edmonton' },
-  { name: 'Ottawa', admin1: 'Ontario', country: 'Canada', latitude: 45.4215, longitude: -75.6972, timezone: 'America/Toronto' },
-  { name: 'Edmonton', admin1: 'Alberta', country: 'Canada', latitude: 53.5461, longitude: -113.4938, timezone: 'America/Edmonton' },
-  { name: 'Quebec City', admin1: 'Quebec', country: 'Canada', latitude: 46.8139, longitude: -71.2080, timezone: 'America/Toronto' },
-  { name: 'Winnipeg', admin1: 'Manitoba', country: 'Canada', latitude: 49.8951, longitude: -97.1384, timezone: 'America/Winnipeg' },
-  { name: 'Halifax', admin1: 'Nova Scotia', country: 'Canada', latitude: 44.6488, longitude: -63.5752, timezone: 'America/Halifax' },
-  { name: 'Victoria', admin1: 'British Columbia', country: 'Canada', latitude: 48.4284, longitude: -123.3656, timezone: 'America/Vancouver' },
+  {
+    name: 'Toronto',
+    admin1: 'Ontario',
+    country: 'Canada',
+    latitude: 43.7064,
+    longitude: -79.3986,
+    timezone: 'America/Toronto',
+  },
+  {
+    name: 'Montreal',
+    admin1: 'Quebec',
+    country: 'Canada',
+    latitude: 45.5017,
+    longitude: -73.5673,
+    timezone: 'America/Toronto',
+  },
+  {
+    name: 'Vancouver',
+    admin1: 'British Columbia',
+    country: 'Canada',
+    latitude: 49.2827,
+    longitude: -123.1207,
+    timezone: 'America/Vancouver',
+  },
+  {
+    name: 'Calgary',
+    admin1: 'Alberta',
+    country: 'Canada',
+    latitude: 51.0447,
+    longitude: -114.0719,
+    timezone: 'America/Edmonton',
+  },
+  {
+    name: 'Ottawa',
+    admin1: 'Ontario',
+    country: 'Canada',
+    latitude: 45.4215,
+    longitude: -75.6972,
+    timezone: 'America/Toronto',
+  },
+  {
+    name: 'Edmonton',
+    admin1: 'Alberta',
+    country: 'Canada',
+    latitude: 53.5461,
+    longitude: -113.4938,
+    timezone: 'America/Edmonton',
+  },
+  {
+    name: 'Quebec City',
+    admin1: 'Quebec',
+    country: 'Canada',
+    latitude: 46.8139,
+    longitude: -71.208,
+    timezone: 'America/Toronto',
+  },
+  {
+    name: 'Winnipeg',
+    admin1: 'Manitoba',
+    country: 'Canada',
+    latitude: 49.8951,
+    longitude: -97.1384,
+    timezone: 'America/Winnipeg',
+  },
+  {
+    name: 'Halifax',
+    admin1: 'Nova Scotia',
+    country: 'Canada',
+    latitude: 44.6488,
+    longitude: -63.5752,
+    timezone: 'America/Halifax',
+  },
+  {
+    name: 'Victoria',
+    admin1: 'British Columbia',
+    country: 'Canada',
+    latitude: 48.4284,
+    longitude: -123.3656,
+    timezone: 'America/Vancouver',
+  },
 
   // United States
-  { name: 'New York', admin1: 'New York', country: 'United States', latitude: 40.7128, longitude: -74.0060, timezone: 'America/New_York' },
-  { name: 'Los Angeles', admin1: 'California', country: 'United States', latitude: 34.0522, longitude: -118.2437, timezone: 'America/Los_Angeles' },
-  { name: 'Chicago', admin1: 'Illinois', country: 'United States', latitude: 41.8781, longitude: -87.6298, timezone: 'America/Chicago' },
-  { name: 'Houston', admin1: 'Texas', country: 'United States', latitude: 29.7604, longitude: -95.3698, timezone: 'America/Chicago' },
-  { name: 'Phoenix', admin1: 'Arizona', country: 'United States', latitude: 33.4484, longitude: -112.0740, timezone: 'America/Phoenix' },
-  { name: 'Philadelphia', admin1: 'Pennsylvania', country: 'United States', latitude: 39.9526, longitude: -75.1652, timezone: 'America/New_York' },
-  { name: 'San Antonio', admin1: 'Texas', country: 'United States', latitude: 29.4241, longitude: -98.4936, timezone: 'America/Chicago' },
-  { name: 'San Diego', admin1: 'California', country: 'United States', latitude: 32.7157, longitude: -117.1611, timezone: 'America/Los_Angeles' },
-  { name: 'Dallas', admin1: 'Texas', country: 'United States', latitude: 32.7767, longitude: -96.7970, timezone: 'America/Chicago' },
-  { name: 'Austin', admin1: 'Texas', country: 'United States', latitude: 30.2672, longitude: -97.7431, timezone: 'America/Chicago' },
-  { name: 'San Francisco', admin1: 'California', country: 'United States', latitude: 37.7749, longitude: -122.4194, timezone: 'America/Los_Angeles' },
-  { name: 'Seattle', admin1: 'Washington', country: 'United States', latitude: 47.6062, longitude: -122.3321, timezone: 'America/Los_Angeles' },
-  { name: 'Denver', admin1: 'Colorado', country: 'United States', latitude: 39.7392, longitude: -104.9903, timezone: 'America/Denver' },
-  { name: 'Boston', admin1: 'Massachusetts', country: 'United States', latitude: 42.3601, longitude: -71.0589, timezone: 'America/New_York' },
-  { name: 'Miami', admin1: 'Florida', country: 'United States', latitude: 25.7617, longitude: -80.1918, timezone: 'America/New_York' },
-  { name: 'Atlanta', admin1: 'Georgia', country: 'United States', latitude: 33.7490, longitude: -84.3880, timezone: 'America/New_York' },
-  { name: 'Washington', admin1: 'District of Columbia', country: 'United States', latitude: 38.9072, longitude: -77.0369, timezone: 'America/New_York' },
-  { name: 'Minneapolis', admin1: 'Minnesota', country: 'United States', latitude: 44.9778, longitude: -93.2650, timezone: 'America/Chicago' },
-  { name: 'Detroit', admin1: 'Michigan', country: 'United States', latitude: 42.3314, longitude: -83.0458, timezone: 'America/Detroit' },
-  { name: 'Portland', admin1: 'Oregon', country: 'United States', latitude: 45.5152, longitude: -122.6784, timezone: 'America/Los_Angeles' },
-  { name: 'Las Vegas', admin1: 'Nevada', country: 'United States', latitude: 36.1699, longitude: -115.1398, timezone: 'America/Los_Angeles' },
-  { name: 'Honolulu', admin1: 'Hawaii', country: 'United States', latitude: 21.3069, longitude: -157.8583, timezone: 'Pacific/Honolulu' },
-  { name: 'Anchorage', admin1: 'Alaska', country: 'United States', latitude: 61.2181, longitude: -149.9003, timezone: 'America/Anchorage' },
+  {
+    name: 'New York',
+    admin1: 'New York',
+    country: 'United States',
+    latitude: 40.7128,
+    longitude: -74.006,
+    timezone: 'America/New_York',
+  },
+  {
+    name: 'Los Angeles',
+    admin1: 'California',
+    country: 'United States',
+    latitude: 34.0522,
+    longitude: -118.2437,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Chicago',
+    admin1: 'Illinois',
+    country: 'United States',
+    latitude: 41.8781,
+    longitude: -87.6298,
+    timezone: 'America/Chicago',
+  },
+  {
+    name: 'Houston',
+    admin1: 'Texas',
+    country: 'United States',
+    latitude: 29.7604,
+    longitude: -95.3698,
+    timezone: 'America/Chicago',
+  },
+  {
+    name: 'Phoenix',
+    admin1: 'Arizona',
+    country: 'United States',
+    latitude: 33.4484,
+    longitude: -112.074,
+    timezone: 'America/Phoenix',
+  },
+  {
+    name: 'Philadelphia',
+    admin1: 'Pennsylvania',
+    country: 'United States',
+    latitude: 39.9526,
+    longitude: -75.1652,
+    timezone: 'America/New_York',
+  },
+  {
+    name: 'San Antonio',
+    admin1: 'Texas',
+    country: 'United States',
+    latitude: 29.4241,
+    longitude: -98.4936,
+    timezone: 'America/Chicago',
+  },
+  {
+    name: 'San Diego',
+    admin1: 'California',
+    country: 'United States',
+    latitude: 32.7157,
+    longitude: -117.1611,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Dallas',
+    admin1: 'Texas',
+    country: 'United States',
+    latitude: 32.7767,
+    longitude: -96.797,
+    timezone: 'America/Chicago',
+  },
+  {
+    name: 'Austin',
+    admin1: 'Texas',
+    country: 'United States',
+    latitude: 30.2672,
+    longitude: -97.7431,
+    timezone: 'America/Chicago',
+  },
+  {
+    name: 'San Francisco',
+    admin1: 'California',
+    country: 'United States',
+    latitude: 37.7749,
+    longitude: -122.4194,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Seattle',
+    admin1: 'Washington',
+    country: 'United States',
+    latitude: 47.6062,
+    longitude: -122.3321,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Denver',
+    admin1: 'Colorado',
+    country: 'United States',
+    latitude: 39.7392,
+    longitude: -104.9903,
+    timezone: 'America/Denver',
+  },
+  {
+    name: 'Boston',
+    admin1: 'Massachusetts',
+    country: 'United States',
+    latitude: 42.3601,
+    longitude: -71.0589,
+    timezone: 'America/New_York',
+  },
+  {
+    name: 'Miami',
+    admin1: 'Florida',
+    country: 'United States',
+    latitude: 25.7617,
+    longitude: -80.1918,
+    timezone: 'America/New_York',
+  },
+  {
+    name: 'Atlanta',
+    admin1: 'Georgia',
+    country: 'United States',
+    latitude: 33.749,
+    longitude: -84.388,
+    timezone: 'America/New_York',
+  },
+  {
+    name: 'Washington',
+    admin1: 'District of Columbia',
+    country: 'United States',
+    latitude: 38.9072,
+    longitude: -77.0369,
+    timezone: 'America/New_York',
+  },
+  {
+    name: 'Minneapolis',
+    admin1: 'Minnesota',
+    country: 'United States',
+    latitude: 44.9778,
+    longitude: -93.265,
+    timezone: 'America/Chicago',
+  },
+  {
+    name: 'Detroit',
+    admin1: 'Michigan',
+    country: 'United States',
+    latitude: 42.3314,
+    longitude: -83.0458,
+    timezone: 'America/Detroit',
+  },
+  {
+    name: 'Portland',
+    admin1: 'Oregon',
+    country: 'United States',
+    latitude: 45.5152,
+    longitude: -122.6784,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Las Vegas',
+    admin1: 'Nevada',
+    country: 'United States',
+    latitude: 36.1699,
+    longitude: -115.1398,
+    timezone: 'America/Los_Angeles',
+  },
+  {
+    name: 'Honolulu',
+    admin1: 'Hawaii',
+    country: 'United States',
+    latitude: 21.3069,
+    longitude: -157.8583,
+    timezone: 'Pacific/Honolulu',
+  },
+  {
+    name: 'Anchorage',
+    admin1: 'Alaska',
+    country: 'United States',
+    latitude: 61.2181,
+    longitude: -149.9003,
+    timezone: 'America/Anchorage',
+  },
 
   // Europe
-  { name: 'London', admin1: 'England', country: 'United Kingdom', latitude: 51.5074, longitude: -0.1278, timezone: 'Europe/London' },
-  { name: 'Edinburgh', admin1: 'Scotland', country: 'United Kingdom', latitude: 55.9533, longitude: -3.1883, timezone: 'Europe/London' },
-  { name: 'Manchester', admin1: 'England', country: 'United Kingdom', latitude: 53.4808, longitude: -2.2426, timezone: 'Europe/London' },
-  { name: 'Dublin', admin1: 'Leinster', country: 'Ireland', latitude: 53.3498, longitude: -6.2603, timezone: 'Europe/Dublin' },
-  { name: 'Paris', admin1: 'Île-de-France', country: 'France', latitude: 48.8566, longitude: 2.3522, timezone: 'Europe/Paris' },
-  { name: 'Lyon', admin1: 'Auvergne-Rhône-Alpes', country: 'France', latitude: 45.7640, longitude: 4.8357, timezone: 'Europe/Paris' },
-  { name: 'Marseille', admin1: "Provence-Alpes-Côte d'Azur", country: 'France', latitude: 43.2965, longitude: 5.3698, timezone: 'Europe/Paris' },
-  { name: 'Berlin', admin1: 'Berlin', country: 'Germany', latitude: 52.5200, longitude: 13.4050, timezone: 'Europe/Berlin' },
-  { name: 'Munich', admin1: 'Bavaria', country: 'Germany', latitude: 48.1351, longitude: 11.5820, timezone: 'Europe/Berlin' },
-  { name: 'Frankfurt', admin1: 'Hesse', country: 'Germany', latitude: 50.1109, longitude: 8.6821, timezone: 'Europe/Berlin' },
-  { name: 'Hamburg', admin1: 'Hamburg', country: 'Germany', latitude: 53.5511, longitude: 9.9937, timezone: 'Europe/Berlin' },
-  { name: 'Amsterdam', admin1: 'North Holland', country: 'Netherlands', latitude: 52.3676, longitude: 4.9041, timezone: 'Europe/Amsterdam' },
-  { name: 'Brussels', admin1: 'Brussels', country: 'Belgium', latitude: 50.8503, longitude: 4.3517, timezone: 'Europe/Brussels' },
-  { name: 'Vienna', admin1: 'Vienna', country: 'Austria', latitude: 48.2082, longitude: 16.3738, timezone: 'Europe/Vienna' },
-  { name: 'Zurich', admin1: 'Zurich', country: 'Switzerland', latitude: 47.3769, longitude: 8.5417, timezone: 'Europe/Zurich' },
-  { name: 'Geneva', admin1: 'Geneva', country: 'Switzerland', latitude: 46.2044, longitude: 6.1432, timezone: 'Europe/Zurich' },
-  { name: 'Rome', admin1: 'Lazio', country: 'Italy', latitude: 41.9028, longitude: 12.4964, timezone: 'Europe/Rome' },
-  { name: 'Milan', admin1: 'Lombardy', country: 'Italy', latitude: 45.4642, longitude: 9.1900, timezone: 'Europe/Rome' },
-  { name: 'Madrid', admin1: 'Madrid', country: 'Spain', latitude: 40.4168, longitude: -3.7038, timezone: 'Europe/Madrid' },
-  { name: 'Barcelona', admin1: 'Catalonia', country: 'Spain', latitude: 41.3879, longitude: 2.1699, timezone: 'Europe/Madrid' },
-  { name: 'Lisbon', admin1: 'Lisbon', country: 'Portugal', latitude: 38.7223, longitude: -9.1393, timezone: 'Europe/Lisbon' },
-  { name: 'Athens', admin1: 'Attica', country: 'Greece', latitude: 37.9838, longitude: 23.7275, timezone: 'Europe/Athens' },
-  { name: 'Prague', admin1: 'Prague', country: 'Czechia', latitude: 50.0755, longitude: 14.4378, timezone: 'Europe/Prague' },
-  { name: 'Warsaw', admin1: 'Masovia', country: 'Poland', latitude: 52.2297, longitude: 21.0122, timezone: 'Europe/Warsaw' },
-  { name: 'Budapest', admin1: 'Budapest', country: 'Hungary', latitude: 47.4979, longitude: 19.0402, timezone: 'Europe/Budapest' },
-  { name: 'Stockholm', admin1: 'Stockholm', country: 'Sweden', latitude: 59.3293, longitude: 18.0686, timezone: 'Europe/Stockholm' },
-  { name: 'Oslo', admin1: 'Oslo', country: 'Norway', latitude: 59.9139, longitude: 10.7522, timezone: 'Europe/Oslo' },
-  { name: 'Copenhagen', admin1: 'Capital Region', country: 'Denmark', latitude: 55.6761, longitude: 12.5683, timezone: 'Europe/Copenhagen' },
-  { name: 'Helsinki', admin1: 'Uusimaa', country: 'Finland', latitude: 60.1699, longitude: 24.9384, timezone: 'Europe/Helsinki' },
-  { name: 'Reykjavik', admin1: 'Capital Region', country: 'Iceland', latitude: 64.1466, longitude: -21.9426, timezone: 'Atlantic/Reykjavik' },
+  {
+    name: 'London',
+    admin1: 'England',
+    country: 'United Kingdom',
+    latitude: 51.5074,
+    longitude: -0.1278,
+    timezone: 'Europe/London',
+  },
+  {
+    name: 'Edinburgh',
+    admin1: 'Scotland',
+    country: 'United Kingdom',
+    latitude: 55.9533,
+    longitude: -3.1883,
+    timezone: 'Europe/London',
+  },
+  {
+    name: 'Manchester',
+    admin1: 'England',
+    country: 'United Kingdom',
+    latitude: 53.4808,
+    longitude: -2.2426,
+    timezone: 'Europe/London',
+  },
+  {
+    name: 'Dublin',
+    admin1: 'Leinster',
+    country: 'Ireland',
+    latitude: 53.3498,
+    longitude: -6.2603,
+    timezone: 'Europe/Dublin',
+  },
+  {
+    name: 'Paris',
+    admin1: 'Île-de-France',
+    country: 'France',
+    latitude: 48.8566,
+    longitude: 2.3522,
+    timezone: 'Europe/Paris',
+  },
+  {
+    name: 'Lyon',
+    admin1: 'Auvergne-Rhône-Alpes',
+    country: 'France',
+    latitude: 45.764,
+    longitude: 4.8357,
+    timezone: 'Europe/Paris',
+  },
+  {
+    name: 'Marseille',
+    admin1: "Provence-Alpes-Côte d'Azur",
+    country: 'France',
+    latitude: 43.2965,
+    longitude: 5.3698,
+    timezone: 'Europe/Paris',
+  },
+  {
+    name: 'Berlin',
+    admin1: 'Berlin',
+    country: 'Germany',
+    latitude: 52.52,
+    longitude: 13.405,
+    timezone: 'Europe/Berlin',
+  },
+  {
+    name: 'Munich',
+    admin1: 'Bavaria',
+    country: 'Germany',
+    latitude: 48.1351,
+    longitude: 11.582,
+    timezone: 'Europe/Berlin',
+  },
+  {
+    name: 'Frankfurt',
+    admin1: 'Hesse',
+    country: 'Germany',
+    latitude: 50.1109,
+    longitude: 8.6821,
+    timezone: 'Europe/Berlin',
+  },
+  {
+    name: 'Hamburg',
+    admin1: 'Hamburg',
+    country: 'Germany',
+    latitude: 53.5511,
+    longitude: 9.9937,
+    timezone: 'Europe/Berlin',
+  },
+  {
+    name: 'Amsterdam',
+    admin1: 'North Holland',
+    country: 'Netherlands',
+    latitude: 52.3676,
+    longitude: 4.9041,
+    timezone: 'Europe/Amsterdam',
+  },
+  {
+    name: 'Brussels',
+    admin1: 'Brussels',
+    country: 'Belgium',
+    latitude: 50.8503,
+    longitude: 4.3517,
+    timezone: 'Europe/Brussels',
+  },
+  {
+    name: 'Vienna',
+    admin1: 'Vienna',
+    country: 'Austria',
+    latitude: 48.2082,
+    longitude: 16.3738,
+    timezone: 'Europe/Vienna',
+  },
+  {
+    name: 'Zurich',
+    admin1: 'Zurich',
+    country: 'Switzerland',
+    latitude: 47.3769,
+    longitude: 8.5417,
+    timezone: 'Europe/Zurich',
+  },
+  {
+    name: 'Geneva',
+    admin1: 'Geneva',
+    country: 'Switzerland',
+    latitude: 46.2044,
+    longitude: 6.1432,
+    timezone: 'Europe/Zurich',
+  },
+  {
+    name: 'Rome',
+    admin1: 'Lazio',
+    country: 'Italy',
+    latitude: 41.9028,
+    longitude: 12.4964,
+    timezone: 'Europe/Rome',
+  },
+  {
+    name: 'Milan',
+    admin1: 'Lombardy',
+    country: 'Italy',
+    latitude: 45.4642,
+    longitude: 9.19,
+    timezone: 'Europe/Rome',
+  },
+  {
+    name: 'Madrid',
+    admin1: 'Madrid',
+    country: 'Spain',
+    latitude: 40.4168,
+    longitude: -3.7038,
+    timezone: 'Europe/Madrid',
+  },
+  {
+    name: 'Barcelona',
+    admin1: 'Catalonia',
+    country: 'Spain',
+    latitude: 41.3879,
+    longitude: 2.1699,
+    timezone: 'Europe/Madrid',
+  },
+  {
+    name: 'Lisbon',
+    admin1: 'Lisbon',
+    country: 'Portugal',
+    latitude: 38.7223,
+    longitude: -9.1393,
+    timezone: 'Europe/Lisbon',
+  },
+  {
+    name: 'Athens',
+    admin1: 'Attica',
+    country: 'Greece',
+    latitude: 37.9838,
+    longitude: 23.7275,
+    timezone: 'Europe/Athens',
+  },
+  {
+    name: 'Prague',
+    admin1: 'Prague',
+    country: 'Czechia',
+    latitude: 50.0755,
+    longitude: 14.4378,
+    timezone: 'Europe/Prague',
+  },
+  {
+    name: 'Warsaw',
+    admin1: 'Masovia',
+    country: 'Poland',
+    latitude: 52.2297,
+    longitude: 21.0122,
+    timezone: 'Europe/Warsaw',
+  },
+  {
+    name: 'Budapest',
+    admin1: 'Budapest',
+    country: 'Hungary',
+    latitude: 47.4979,
+    longitude: 19.0402,
+    timezone: 'Europe/Budapest',
+  },
+  {
+    name: 'Stockholm',
+    admin1: 'Stockholm',
+    country: 'Sweden',
+    latitude: 59.3293,
+    longitude: 18.0686,
+    timezone: 'Europe/Stockholm',
+  },
+  {
+    name: 'Oslo',
+    admin1: 'Oslo',
+    country: 'Norway',
+    latitude: 59.9139,
+    longitude: 10.7522,
+    timezone: 'Europe/Oslo',
+  },
+  {
+    name: 'Copenhagen',
+    admin1: 'Capital Region',
+    country: 'Denmark',
+    latitude: 55.6761,
+    longitude: 12.5683,
+    timezone: 'Europe/Copenhagen',
+  },
+  {
+    name: 'Helsinki',
+    admin1: 'Uusimaa',
+    country: 'Finland',
+    latitude: 60.1699,
+    longitude: 24.9384,
+    timezone: 'Europe/Helsinki',
+  },
+  {
+    name: 'Reykjavik',
+    admin1: 'Capital Region',
+    country: 'Iceland',
+    latitude: 64.1466,
+    longitude: -21.9426,
+    timezone: 'Atlantic/Reykjavik',
+  },
 
   // Asia & Pacific
-  { name: 'Tokyo', admin1: 'Tokyo', country: 'Japan', latitude: 35.6762, longitude: 139.6503, timezone: 'Asia/Tokyo' },
-  { name: 'Kyoto', admin1: 'Kyoto', country: 'Japan', latitude: 35.0116, longitude: 135.7681, timezone: 'Asia/Tokyo' },
-  { name: 'Osaka', admin1: 'Osaka', country: 'Japan', latitude: 34.6937, longitude: 135.5023, timezone: 'Asia/Tokyo' },
-  { name: 'Seoul', admin1: 'Seoul', country: 'South Korea', latitude: 37.5665, longitude: 126.9780, timezone: 'Asia/Seoul' },
-  { name: 'Beijing', admin1: 'Beijing', country: 'China', latitude: 39.9042, longitude: 116.4074, timezone: 'Asia/Shanghai' },
-  { name: 'Shanghai', admin1: 'Shanghai', country: 'China', latitude: 31.2304, longitude: 121.4737, timezone: 'Asia/Shanghai' },
-  { name: 'Hong Kong', admin1: '', country: 'Hong Kong', latitude: 22.3193, longitude: 114.1694, timezone: 'Asia/Hong_Kong' },
-  { name: 'Taipei', admin1: '', country: 'Taiwan', latitude: 25.0330, longitude: 121.5654, timezone: 'Asia/Taipei' },
-  { name: 'Singapore', admin1: '', country: 'Singapore', latitude: 1.3521, longitude: 103.8198, timezone: 'Asia/Singapore' },
-  { name: 'Bangkok', admin1: 'Bangkok', country: 'Thailand', latitude: 13.7563, longitude: 100.5018, timezone: 'Asia/Bangkok' },
-  { name: 'Kuala Lumpur', admin1: 'Federal Territory', country: 'Malaysia', latitude: 3.1390, longitude: 101.6869, timezone: 'Asia/Kuala_Lumpur' },
-  { name: 'Jakarta', admin1: 'Jakarta', country: 'Indonesia', latitude: -6.2088, longitude: 106.8456, timezone: 'Asia/Jakarta' },
-  { name: 'Manila', admin1: 'Metro Manila', country: 'Philippines', latitude: 14.5995, longitude: 120.9842, timezone: 'Asia/Manila' },
-  { name: 'Mumbai', admin1: 'Maharashtra', country: 'India', latitude: 19.0760, longitude: 72.8777, timezone: 'Asia/Kolkata' },
-  { name: 'Delhi', admin1: 'Delhi', country: 'India', latitude: 28.7041, longitude: 77.1025, timezone: 'Asia/Kolkata' },
-  { name: 'Bengaluru', admin1: 'Karnataka', country: 'India', latitude: 12.9716, longitude: 77.5946, timezone: 'Asia/Kolkata' },
-  { name: 'Kolkata', admin1: 'West Bengal', country: 'India', latitude: 22.5726, longitude: 88.3639, timezone: 'Asia/Kolkata' },
-  { name: 'Sydney', admin1: 'New South Wales', country: 'Australia', latitude: -33.8688, longitude: 151.2093, timezone: 'Australia/Sydney' },
-  { name: 'Melbourne', admin1: 'Victoria', country: 'Australia', latitude: -37.8136, longitude: 144.9631, timezone: 'Australia/Melbourne' },
-  { name: 'Brisbane', admin1: 'Queensland', country: 'Australia', latitude: -27.4698, longitude: 153.0251, timezone: 'Australia/Brisbane' },
-  { name: 'Perth', admin1: 'Western Australia', country: 'Australia', latitude: -31.9505, longitude: 115.8605, timezone: 'Australia/Perth' },
-  { name: 'Auckland', admin1: 'Auckland', country: 'New Zealand', latitude: -36.8485, longitude: 174.7633, timezone: 'Pacific/Auckland' },
-  { name: 'Wellington', admin1: 'Wellington', country: 'New Zealand', latitude: -41.2865, longitude: 174.7762, timezone: 'Pacific/Auckland' },
+  {
+    name: 'Tokyo',
+    admin1: 'Tokyo',
+    country: 'Japan',
+    latitude: 35.6762,
+    longitude: 139.6503,
+    timezone: 'Asia/Tokyo',
+  },
+  {
+    name: 'Kyoto',
+    admin1: 'Kyoto',
+    country: 'Japan',
+    latitude: 35.0116,
+    longitude: 135.7681,
+    timezone: 'Asia/Tokyo',
+  },
+  {
+    name: 'Osaka',
+    admin1: 'Osaka',
+    country: 'Japan',
+    latitude: 34.6937,
+    longitude: 135.5023,
+    timezone: 'Asia/Tokyo',
+  },
+  {
+    name: 'Seoul',
+    admin1: 'Seoul',
+    country: 'South Korea',
+    latitude: 37.5665,
+    longitude: 126.978,
+    timezone: 'Asia/Seoul',
+  },
+  {
+    name: 'Beijing',
+    admin1: 'Beijing',
+    country: 'China',
+    latitude: 39.9042,
+    longitude: 116.4074,
+    timezone: 'Asia/Shanghai',
+  },
+  {
+    name: 'Shanghai',
+    admin1: 'Shanghai',
+    country: 'China',
+    latitude: 31.2304,
+    longitude: 121.4737,
+    timezone: 'Asia/Shanghai',
+  },
+  {
+    name: 'Hong Kong',
+    admin1: '',
+    country: 'Hong Kong',
+    latitude: 22.3193,
+    longitude: 114.1694,
+    timezone: 'Asia/Hong_Kong',
+  },
+  {
+    name: 'Taipei',
+    admin1: '',
+    country: 'Taiwan',
+    latitude: 25.033,
+    longitude: 121.5654,
+    timezone: 'Asia/Taipei',
+  },
+  {
+    name: 'Singapore',
+    admin1: '',
+    country: 'Singapore',
+    latitude: 1.3521,
+    longitude: 103.8198,
+    timezone: 'Asia/Singapore',
+  },
+  {
+    name: 'Bangkok',
+    admin1: 'Bangkok',
+    country: 'Thailand',
+    latitude: 13.7563,
+    longitude: 100.5018,
+    timezone: 'Asia/Bangkok',
+  },
+  {
+    name: 'Kuala Lumpur',
+    admin1: 'Federal Territory',
+    country: 'Malaysia',
+    latitude: 3.139,
+    longitude: 101.6869,
+    timezone: 'Asia/Kuala_Lumpur',
+  },
+  {
+    name: 'Jakarta',
+    admin1: 'Jakarta',
+    country: 'Indonesia',
+    latitude: -6.2088,
+    longitude: 106.8456,
+    timezone: 'Asia/Jakarta',
+  },
+  {
+    name: 'Manila',
+    admin1: 'Metro Manila',
+    country: 'Philippines',
+    latitude: 14.5995,
+    longitude: 120.9842,
+    timezone: 'Asia/Manila',
+  },
+  {
+    name: 'Mumbai',
+    admin1: 'Maharashtra',
+    country: 'India',
+    latitude: 19.076,
+    longitude: 72.8777,
+    timezone: 'Asia/Kolkata',
+  },
+  {
+    name: 'Delhi',
+    admin1: 'Delhi',
+    country: 'India',
+    latitude: 28.7041,
+    longitude: 77.1025,
+    timezone: 'Asia/Kolkata',
+  },
+  {
+    name: 'Bengaluru',
+    admin1: 'Karnataka',
+    country: 'India',
+    latitude: 12.9716,
+    longitude: 77.5946,
+    timezone: 'Asia/Kolkata',
+  },
+  {
+    name: 'Kolkata',
+    admin1: 'West Bengal',
+    country: 'India',
+    latitude: 22.5726,
+    longitude: 88.3639,
+    timezone: 'Asia/Kolkata',
+  },
+  {
+    name: 'Sydney',
+    admin1: 'New South Wales',
+    country: 'Australia',
+    latitude: -33.8688,
+    longitude: 151.2093,
+    timezone: 'Australia/Sydney',
+  },
+  {
+    name: 'Melbourne',
+    admin1: 'Victoria',
+    country: 'Australia',
+    latitude: -37.8136,
+    longitude: 144.9631,
+    timezone: 'Australia/Melbourne',
+  },
+  {
+    name: 'Brisbane',
+    admin1: 'Queensland',
+    country: 'Australia',
+    latitude: -27.4698,
+    longitude: 153.0251,
+    timezone: 'Australia/Brisbane',
+  },
+  {
+    name: 'Perth',
+    admin1: 'Western Australia',
+    country: 'Australia',
+    latitude: -31.9505,
+    longitude: 115.8605,
+    timezone: 'Australia/Perth',
+  },
+  {
+    name: 'Auckland',
+    admin1: 'Auckland',
+    country: 'New Zealand',
+    latitude: -36.8485,
+    longitude: 174.7633,
+    timezone: 'Pacific/Auckland',
+  },
+  {
+    name: 'Wellington',
+    admin1: 'Wellington',
+    country: 'New Zealand',
+    latitude: -41.2865,
+    longitude: 174.7762,
+    timezone: 'Pacific/Auckland',
+  },
 
   // Middle East & Africa
-  { name: 'Cairo', admin1: 'Cairo', country: 'Egypt', latitude: 30.0444, longitude: 31.2357, timezone: 'Africa/Cairo' },
-  { name: 'Johannesburg', admin1: 'Gauteng', country: 'South Africa', latitude: -26.2041, longitude: 28.0473, timezone: 'Africa/Johannesburg' },
-  { name: 'Cape Town', admin1: 'Western Cape', country: 'South Africa', latitude: -33.9249, longitude: 18.4241, timezone: 'Africa/Johannesburg' },
-  { name: 'Nairobi', admin1: 'Nairobi', country: 'Kenya', latitude: -1.2921, longitude: 36.8219, timezone: 'Africa/Nairobi' },
-  { name: 'Lagos', admin1: 'Lagos', country: 'Nigeria', latitude: 6.5244, longitude: 3.3792, timezone: 'Africa/Lagos' },
-  { name: 'Casablanca', admin1: 'Casablanca-Settat', country: 'Morocco', latitude: 33.5731, longitude: -7.5898, timezone: 'Africa/Casablanca' },
-  { name: 'Dubai', admin1: 'Dubai', country: 'United Arab Emirates', latitude: 25.2048, longitude: 55.2708, timezone: 'Asia/Dubai' },
-  { name: 'Riyadh', admin1: 'Riyadh', country: 'Saudi Arabia', latitude: 24.7136, longitude: 46.6753, timezone: 'Asia/Riyadh' },
-  { name: 'Tel Aviv', admin1: 'Tel Aviv', country: 'Israel', latitude: 32.0853, longitude: 34.7818, timezone: 'Asia/Jerusalem' },
-  { name: 'Istanbul', admin1: 'Istanbul', country: 'Turkey', latitude: 41.0082, longitude: 28.9784, timezone: 'Europe/Istanbul' },
+  {
+    name: 'Cairo',
+    admin1: 'Cairo',
+    country: 'Egypt',
+    latitude: 30.0444,
+    longitude: 31.2357,
+    timezone: 'Africa/Cairo',
+  },
+  {
+    name: 'Johannesburg',
+    admin1: 'Gauteng',
+    country: 'South Africa',
+    latitude: -26.2041,
+    longitude: 28.0473,
+    timezone: 'Africa/Johannesburg',
+  },
+  {
+    name: 'Cape Town',
+    admin1: 'Western Cape',
+    country: 'South Africa',
+    latitude: -33.9249,
+    longitude: 18.4241,
+    timezone: 'Africa/Johannesburg',
+  },
+  {
+    name: 'Nairobi',
+    admin1: 'Nairobi',
+    country: 'Kenya',
+    latitude: -1.2921,
+    longitude: 36.8219,
+    timezone: 'Africa/Nairobi',
+  },
+  {
+    name: 'Lagos',
+    admin1: 'Lagos',
+    country: 'Nigeria',
+    latitude: 6.5244,
+    longitude: 3.3792,
+    timezone: 'Africa/Lagos',
+  },
+  {
+    name: 'Casablanca',
+    admin1: 'Casablanca-Settat',
+    country: 'Morocco',
+    latitude: 33.5731,
+    longitude: -7.5898,
+    timezone: 'Africa/Casablanca',
+  },
+  {
+    name: 'Dubai',
+    admin1: 'Dubai',
+    country: 'United Arab Emirates',
+    latitude: 25.2048,
+    longitude: 55.2708,
+    timezone: 'Asia/Dubai',
+  },
+  {
+    name: 'Riyadh',
+    admin1: 'Riyadh',
+    country: 'Saudi Arabia',
+    latitude: 24.7136,
+    longitude: 46.6753,
+    timezone: 'Asia/Riyadh',
+  },
+  {
+    name: 'Tel Aviv',
+    admin1: 'Tel Aviv',
+    country: 'Israel',
+    latitude: 32.0853,
+    longitude: 34.7818,
+    timezone: 'Asia/Jerusalem',
+  },
+  {
+    name: 'Istanbul',
+    admin1: 'Istanbul',
+    country: 'Turkey',
+    latitude: 41.0082,
+    longitude: 28.9784,
+    timezone: 'Europe/Istanbul',
+  },
 
   // Latin America
-  { name: 'Mexico City', admin1: 'Mexico City', country: 'Mexico', latitude: 19.4326, longitude: -99.1332, timezone: 'America/Mexico_City' },
-  { name: 'Guadalajara', admin1: 'Jalisco', country: 'Mexico', latitude: 20.6597, longitude: -103.3496, timezone: 'America/Mexico_City' },
-  { name: 'Monterrey', admin1: 'Nuevo León', country: 'Mexico', latitude: 25.6866, longitude: -100.3161, timezone: 'America/Monterrey' },
-  { name: 'Bogota', admin1: 'Bogota', country: 'Colombia', latitude: 4.7110, longitude: -74.0721, timezone: 'America/Bogota' },
-  { name: 'Lima', admin1: 'Lima', country: 'Peru', latitude: -12.0464, longitude: -77.0428, timezone: 'America/Lima' },
-  { name: 'Santiago', admin1: 'Santiago Metropolitan', country: 'Chile', latitude: -33.4489, longitude: -70.6693, timezone: 'America/Santiago' },
-  { name: 'Buenos Aires', admin1: 'Buenos Aires', country: 'Argentina', latitude: -34.6037, longitude: -58.3816, timezone: 'America/Argentina/Buenos_Aires' },
-  { name: 'Sao Paulo', admin1: 'São Paulo', country: 'Brazil', latitude: -23.5505, longitude: -46.6333, timezone: 'America/Sao_Paulo' },
-  { name: 'Rio de Janeiro', admin1: 'Rio de Janeiro', country: 'Brazil', latitude: -22.9068, longitude: -43.1729, timezone: 'America/Sao_Paulo' },
+  {
+    name: 'Mexico City',
+    admin1: 'Mexico City',
+    country: 'Mexico',
+    latitude: 19.4326,
+    longitude: -99.1332,
+    timezone: 'America/Mexico_City',
+  },
+  {
+    name: 'Guadalajara',
+    admin1: 'Jalisco',
+    country: 'Mexico',
+    latitude: 20.6597,
+    longitude: -103.3496,
+    timezone: 'America/Mexico_City',
+  },
+  {
+    name: 'Monterrey',
+    admin1: 'Nuevo León',
+    country: 'Mexico',
+    latitude: 25.6866,
+    longitude: -100.3161,
+    timezone: 'America/Monterrey',
+  },
+  {
+    name: 'Bogota',
+    admin1: 'Bogota',
+    country: 'Colombia',
+    latitude: 4.711,
+    longitude: -74.0721,
+    timezone: 'America/Bogota',
+  },
+  {
+    name: 'Lima',
+    admin1: 'Lima',
+    country: 'Peru',
+    latitude: -12.0464,
+    longitude: -77.0428,
+    timezone: 'America/Lima',
+  },
+  {
+    name: 'Santiago',
+    admin1: 'Santiago Metropolitan',
+    country: 'Chile',
+    latitude: -33.4489,
+    longitude: -70.6693,
+    timezone: 'America/Santiago',
+  },
+  {
+    name: 'Buenos Aires',
+    admin1: 'Buenos Aires',
+    country: 'Argentina',
+    latitude: -34.6037,
+    longitude: -58.3816,
+    timezone: 'America/Argentina/Buenos_Aires',
+  },
+  {
+    name: 'Sao Paulo',
+    admin1: 'São Paulo',
+    country: 'Brazil',
+    latitude: -23.5505,
+    longitude: -46.6333,
+    timezone: 'America/Sao_Paulo',
+  },
+  {
+    name: 'Rio de Janeiro',
+    admin1: 'Rio de Janeiro',
+    country: 'Brazil',
+    latitude: -22.9068,
+    longitude: -43.1729,
+    timezone: 'America/Sao_Paulo',
+  },
 ]
 
 export function formatCityDisplay(city) {
@@ -503,10 +1366,15 @@ export function searchOfflineCities(rawQuery, limit = 8) {
     }
   }
 
-  return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, limit)
+  return matches
+    .sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName))
+    .slice(0, limit)
 }
 
-export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
+export async function searchCities(
+  rawQuery,
+  { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {},
+) {
   const query = rawQuery.trim()
   if (query.length < 2) return []
 
@@ -518,7 +1386,7 @@ export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geoco
     if (response.ok) {
       const data = await response.json()
       if (Array.isArray(data.results) && data.results.length) {
-        const remote = data.results.map(item => ({
+        const remote = data.results.map((item) => ({
           name: item.name,
           admin1: item.admin1 || '',
           country: item.country || '',
@@ -559,11 +1427,30 @@ export function supportedTimezones() {
     }
   }
   return [
-    'UTC', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles',
-    'America/Toronto', 'America/Vancouver', 'America/Halifax', 'America/Sao_Paulo',
-    'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Europe/Rome', 'Europe/Madrid',
-    'Europe/Athens', 'Asia/Dubai', 'Asia/Kolkata', 'Asia/Bangkok', 'Asia/Singapore',
-    'Asia/Hong_Kong', 'Asia/Tokyo', 'Asia/Seoul', 'Australia/Sydney', 'Pacific/Auckland',
+    'UTC',
+    'America/New_York',
+    'America/Chicago',
+    'America/Denver',
+    'America/Los_Angeles',
+    'America/Toronto',
+    'America/Vancouver',
+    'America/Halifax',
+    'America/Sao_Paulo',
+    'Europe/London',
+    'Europe/Paris',
+    'Europe/Berlin',
+    'Europe/Rome',
+    'Europe/Madrid',
+    'Europe/Athens',
+    'Asia/Dubai',
+    'Asia/Kolkata',
+    'Asia/Bangkok',
+    'Asia/Singapore',
+    'Asia/Hong_Kong',
+    'Asia/Tokyo',
+    'Asia/Seoul',
+    'Australia/Sydney',
+    'Pacific/Auckland',
   ]
 }
 
@@ -591,35 +1478,66 @@ export function defaultTimezone() {
 
 export function uniqueMeasuredBodies(glyphs) {
   const byCommand = new Map()
-  glyphs.filter(glyph => glyph.catalogueId).forEach(glyph => {
-    const command = glyph.catalogueId.horizonsCommand
-    if (!byCommand.has(command)) byCommand.set(command, { command, name: glyph.name })
-  })
+  glyphs
+    .filter((glyph) => glyph.catalogueId)
+    .forEach((glyph) => {
+      const command = glyph.catalogueId.horizonsCommand
+      if (!byCommand.has(command)) byCommand.set(command, { command, name: glyph.name })
+    })
   return [...byCommand.values()]
 }
 
 export function placementsBySeat(placements, glyphs) {
-  const byCommand = new Map(placements.map(placement => [placement.command, placement]))
-  return new Map(glyphs.flatMap(glyph => {
-    const placement = glyph.catalogueId && byCommand.get(glyph.catalogueId.horizonsCommand)
-    return placement ? [[glyph.number, { ...placement, seat: glyph.number, name: glyph.name }]] : []
-  }))
+  const byCommand = new Map(placements.map((placement) => [placement.command, placement]))
+  return new Map(
+    glyphs.flatMap((glyph) => {
+      const placement = glyph.catalogueId && byCommand.get(glyph.catalogueId.horizonsCommand)
+      return placement
+        ? [[glyph.number, { ...placement, seat: glyph.number, name: glyph.name }]]
+        : []
+    }),
+  )
 }
 
 export function zodiacLabel(longitude) {
-  const signs = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces']
+  const signs = [
+    'Aries',
+    'Taurus',
+    'Gemini',
+    'Cancer',
+    'Leo',
+    'Virgo',
+    'Libra',
+    'Scorpio',
+    'Sagittarius',
+    'Capricorn',
+    'Aquarius',
+    'Pisces',
+  ]
   const normalized = ((longitude % 360) + 360) % 360
   const sign = Math.floor(normalized / 30)
   return `${(normalized % 30).toFixed(2)}° ${signs[sign]}`
 }
 
-export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {} }) {
+export async function fetchEphemerisInBatches({
+  timestamp,
+  bodies,
+  center = 'geocentric',
+  batchSize = 8,
+  signal,
+  fetcher = fetch,
+  endpoint = '/api/ephemeris',
+  onProgress = () => {},
+}) {
   const placements = []
   for (let start = 0; start < bodies.length; start += batchSize) {
-    if (signal?.aborted) throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
+    if (signal?.aborted)
+      throw new DOMException('The ephemeris calculation was cancelled.', 'AbortError')
     const batch = bodies.slice(start, start + batchSize)
     const response = await fetcher(endpoint, {
-      method: 'POST', headers: { 'content-type': 'application/json' }, signal,
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      signal,
       body: JSON.stringify({ timestamp, bodies: batch, center }),
     })
     const result = await response.json()
@@ -630,14 +1548,46 @@ export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geo
   return { timestamp, center, placements, source: 'NASA/JPL Horizons' }
 }
 
-export function technicalRecord({ timestamp, mode, center = 'geocentric', placements, planets, angles, houses, angleConfidence }) {
+export function technicalRecord({
+  timestamp,
+  mode,
+  center = 'geocentric',
+  placements,
+  planets,
+  angles,
+  houses,
+  angleConfidence,
+}) {
   return {
     schema: 'celestial-glyphs/technical-record/v1',
     generatedAt: new Date().toISOString(),
-    chart: { timestamp, mode, center, frame: center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons' },
-    countingRules: { glyphClusters: 'unique catalogue bodies', canonicalDisplay: 'all 108 seats including seams and invoked presences' },
-    glyphPlacements: [...placements.values()].map(({ command, seat, name, longitude, latitude }) => ({ command, seat, name, longitude, latitude })),
-    planetaryPlacements: planets.map(({ command, name, longitude, latitude }) => ({ command, name, longitude, latitude })),
+    chart: {
+      timestamp,
+      mode,
+      center,
+      frame:
+        center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date',
+      source: 'NASA/JPL Horizons',
+    },
+    countingRules: {
+      glyphClusters: 'unique catalogue bodies',
+      canonicalDisplay: 'all 108 seats including seams and invoked presences',
+    },
+    glyphPlacements: [...placements.values()].map(
+      ({ command, seat, name, longitude, latitude }) => ({
+        command,
+        seat,
+        name,
+        longitude,
+        latitude,
+      }),
+    ),
+    planetaryPlacements: planets.map(({ command, name, longitude, latitude }) => ({
+      command,
+      name,
+      longitude,
+      latitude,
+    })),
     angles: angles ? { confidence: angleConfidence, ...angles } : null,
     houses: houses ? { system: 'Whole Sign', cusps: houses } : null,
   }
@@ -674,8 +1624,8 @@ const UPPER_COURSE = new Set(['II', 'V', 'VI', 'VIII', 'IX'])
 // derived step, which is what licenses the derivation.
 const RECORDED_ANCHORS = { 1: 'canonical', 2: 'provisional', 5: 'provisional' }
 
-export const GATES = GATE_BRAID.map(entry => {
-  const group = GROUPS.find(candidate => candidate.gate === entry.name)
+export const GATES = GATE_BRAID.map((entry) => {
+  const group = GROUPS.find((candidate) => candidate.gate === entry.name)
   return {
     ...entry,
     longitude: normalizeLongitude(GALACTIC_CENTER + GATE_STEP * (entry.gate - 1)),
@@ -688,7 +1638,7 @@ export const GATES = GATE_BRAID.map(entry => {
 })
 
 export function gateByName(name) {
-  return GATES.find(gate => gate.name === name) ?? null
+  return GATES.find((gate) => gate.name === name) ?? null
 }
 
 function contactLabel(contact) {
@@ -702,31 +1652,37 @@ function contactLabel(contact) {
  * that this sky does not speak from.
  */
 export function gateOccupancy(glyphs, placementsBySeat, points = []) {
-  return GATES.map(gate => {
-    const glyphContacts = glyphs.flatMap(glyph => {
+  return GATES.map((gate) => {
+    const glyphContacts = glyphs.flatMap((glyph) => {
       const placement = placementsBySeat.get(glyph.number)
       if (!placement) return []
       const contact = conjunction(placement.longitude, gate.longitude)
       return contact ? [{ kind: 'glyph', glyph, placement, ...contact }] : []
     })
-    const pointContacts = points.flatMap(point => {
+    const pointContacts = points.flatMap((point) => {
       const contact = conjunction(point.longitude, gate.longitude)
       return contact ? [{ kind: point.kind ?? 'point', point, ...contact }] : []
     })
-    const contacts = [...glyphContacts, ...pointContacts]
-      .sort((first, second) => first.orb - second.orb || contactLabel(first).localeCompare(contactLabel(second)))
+    const contacts = [...glyphContacts, ...pointContacts].sort(
+      (first, second) =>
+        first.orb - second.orb || contactLabel(first).localeCompare(contactLabel(second)),
+    )
     return { ...gate, contacts, silent: contacts.length === 0 }
   })
 }
 
 export function silentGates(occupancy) {
-  return occupancy.filter(gate => gate.silent)
+  return occupancy.filter((gate) => gate.silent)
 }
 
 export function loudestGates(occupancy) {
   return occupancy
-    .filter(gate => !gate.silent)
-    .sort((first, second) => first.contacts[0].orb - second.contacts[0].orb || second.contacts.length - first.contacts.length)
+    .filter((gate) => !gate.silent)
+    .sort(
+      (first, second) =>
+        first.contacts[0].orb - second.contacts[0].orb ||
+        second.contacts.length - first.contacts.length,
+    )
 }
 
 /**
@@ -741,9 +1697,9 @@ export function initiatoryWalk(occupancy) {
   }))
   return {
     steps,
-    ringOrder: steps.map(step => step.ring),
-    courseCrossings: steps.filter(step => step.crossesCourse).length,
-    opensAt: steps.find(step => !step.silent) ?? null,
+    ringOrder: steps.map((step) => step.ring),
+    courseCrossings: steps.filter((step) => step.crossesCourse).length,
+    opensAt: steps.find((step) => !step.silent) ?? null,
   }
 }
 
@@ -757,33 +1713,43 @@ export function initiatoryWalk(occupancy) {
  */
 export function officeBraid(occupancy) {
   const tally = new Map()
-  occupancy.filter(gate => !gate.silent).forEach(gate => {
-    gate.contacts.filter(contact => contact.kind === 'glyph').forEach(contact => {
-      const group = GROUPS[contact.glyph.groupIndex]
-      if (!group) return
-      const entry = tally.get(group.short) ?? {
-        ring: group.short,
-        office: group.name,
-        lineage: group.lineage,
-        homeGate: group.gate,
-        seats: [],
-        gates: new Set(),
-        functions: [],
-        tightestOrb: Infinity,
-      }
-      entry.seats.push(contact.glyph.number)
-      entry.gates.add(gate.name)
-      if (contact.glyph.function) entry.functions.push(contact.glyph.function)
-      entry.tightestOrb = Math.min(entry.tightestOrb, contact.orb)
-      tally.set(group.short, entry)
+  occupancy
+    .filter((gate) => !gate.silent)
+    .forEach((gate) => {
+      gate.contacts
+        .filter((contact) => contact.kind === 'glyph')
+        .forEach((contact) => {
+          const group = GROUPS[contact.glyph.groupIndex]
+          if (!group) return
+          const entry = tally.get(group.short) ?? {
+            ring: group.short,
+            office: group.name,
+            lineage: group.lineage,
+            homeGate: group.gate,
+            seats: [],
+            gates: new Set(),
+            functions: [],
+            tightestOrb: Infinity,
+          }
+          entry.seats.push(contact.glyph.number)
+          entry.gates.add(gate.name)
+          if (contact.glyph.function) entry.functions.push(contact.glyph.function)
+          entry.tightestOrb = Math.min(entry.tightestOrb, contact.orb)
+          tally.set(group.short, entry)
+        })
     })
-  })
   return [...tally.values()]
-    .map(entry => ({ ...entry, gates: [...entry.gates], atHomeGate: entry.gates.has(entry.homeGate) }))
-    .sort((first, second) =>
-      second.gates.length - first.gates.length
-      || second.seats.length - first.seats.length
-      || first.tightestOrb - second.tightestOrb)
+    .map((entry) => ({
+      ...entry,
+      gates: [...entry.gates],
+      atHomeGate: entry.gates.has(entry.homeGate),
+    }))
+    .sort(
+      (first, second) =>
+        second.gates.length - first.gates.length ||
+        second.seats.length - first.seats.length ||
+        first.tightestOrb - second.tightestOrb,
+    )
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -791,15 +1757,17 @@ export function officeBraid(occupancy) {
 // ─────────────────────────────────────────────────────────────
 
 export function planetaryCourts(glyphs, placementsBySeat, majorPlacements, majorBodies) {
-  return majorBodies.map(body => {
-    const planet = majorPlacements.find(placement => placement.command === body.command)
+  return majorBodies.map((body) => {
+    const planet = majorPlacements.find((placement) => placement.command === body.command)
     if (!planet) return { body, planet: null, contacts: [] }
-    const contacts = glyphs.flatMap(glyph => {
-      const placement = placementsBySeat.get(glyph.number)
-      if (!placement) return []
-      const contact = conjunction(placement.longitude, planet.longitude)
-      return contact ? [{ glyph, placement, ...contact }] : []
-    }).sort((first, second) => first.orb - second.orb || first.glyph.number - second.glyph.number)
+    const contacts = glyphs
+      .flatMap((glyph) => {
+        const placement = placementsBySeat.get(glyph.number)
+        if (!placement) return []
+        const contact = conjunction(placement.longitude, planet.longitude)
+        return contact ? [{ glyph, placement, ...contact }] : []
+      })
+      .sort((first, second) => first.orb - second.orb || first.glyph.number - second.glyph.number)
     return { body, planet, contacts }
   })
 }
@@ -812,42 +1780,61 @@ export function angleContacts(glyphs, placementsBySeat, angles, confidence = 'ex
     { key: 'descendant', label: 'Descendant', longitude: angles.descendant },
     { key: 'imumCoeli', label: 'Imum Coeli', longitude: angles.imumCoeli },
   ]
-  return angleDefinitions.map(angle => ({
+  return angleDefinitions.map((angle) => ({
     ...angle,
     confidence,
-    contacts: glyphs.flatMap(glyph => {
-      const placement = placementsBySeat.get(glyph.number)
-      if (!placement) return []
-      const contact = conjunction(placement.longitude, angle.longitude)
-      return contact ? [{ glyph, placement, ...contact }] : []
-    }).sort((first, second) => first.orb - second.orb || first.glyph.number - second.glyph.number),
+    contacts: glyphs
+      .flatMap((glyph) => {
+        const placement = placementsBySeat.get(glyph.number)
+        if (!placement) return []
+        const contact = conjunction(placement.longitude, angle.longitude)
+        return contact ? [{ glyph, placement, ...contact }] : []
+      })
+      .sort((first, second) => first.orb - second.orb || first.glyph.number - second.glyph.number),
   }))
 }
 
 export function populatedCourts(courts) {
-  return courts.filter(court => court.contacts.length)
+  return courts.filter((court) => court.contacts.length)
 }
 
 export function densestCluster(glyphs, placementsBySeat, maxSpan = 6) {
   const unique = new Map()
-  placementsBySeat.forEach(placement => {
+  placementsBySeat.forEach((placement) => {
     if (!unique.has(placement.command)) unique.set(placement.command, placement)
   })
   const points = [...unique.values()].sort((first, second) => first.longitude - second.longitude)
   if (!points.length) return null
-  const extended = [...points, ...points.map(point => ({ ...point, longitude: point.longitude + 360 }))]
+  const extended = [
+    ...points,
+    ...points.map((point) => ({ ...point, longitude: point.longitude + 360 })),
+  ]
   let best = null
   for (let start = 0; start < points.length; start += 1) {
     let end = start
-    while (end + 1 < start + points.length && extended[end + 1].longitude - extended[start].longitude <= maxSpan) end += 1
+    while (
+      end + 1 < start + points.length &&
+      extended[end + 1].longitude - extended[start].longitude <= maxSpan
+    )
+      end += 1
     const members = extended.slice(start, end + 1)
     const span = members.at(-1).longitude - members[0].longitude
-    if (!best || members.length > best.members.length || (members.length === best.members.length && span < best.span)) best = { members, span }
+    if (
+      !best ||
+      members.length > best.members.length ||
+      (members.length === best.members.length && span < best.span)
+    )
+      best = { members, span }
   }
-  const commands = new Set(best.members.map(member => member.command))
-  const seats = glyphs.filter(glyph => glyph.catalogueId && commands.has(glyph.catalogueId.horizonsCommand)).map(glyph => glyph.number)
+  const commands = new Set(best.members.map((member) => member.command))
+  const seats = glyphs
+    .filter((glyph) => glyph.catalogueId && commands.has(glyph.catalogueId.horizonsCommand))
+    .map((glyph) => glyph.number)
   return {
-    members: best.members.map(member => ({ ...member, longitude: normalizeLongitude(member.longitude) })),
+    members: best.members.map((member) => ({
+      ...member,
+      longitude: normalizeLongitude(member.longitude),
+    })),
     seats,
     span: best.span,
     center: normalizeLongitude(best.members[0].longitude + best.span / 2),
@@ -858,10 +1845,10 @@ export function densestCluster(glyphs, placementsBySeat, maxSpan = 6) {
 export function strongestChords(points, perFamily = 5) {
   const tierRank = { lattice: 0, working: 1, whisper: 2 }
   const contacts = contactsBetween(points, decagonalChord)
-    .filter(contact => !(contact.first.kind === 'angle' && contact.second.kind === 'angle'))
+    .filter((contact) => !(contact.first.kind === 'angle' && contact.second.kind === 'angle'))
     .sort((first, second) => tierRank[first.tier] - tierRank[second.tier] || first.orb - second.orb)
   const byFamily = new Map()
-  contacts.forEach(contact => {
+  contacts.forEach((contact) => {
     const family = byFamily.get(contact.aspect) || []
     if (family.length < perFamily) family.push(contact)
     byFamily.set(contact.aspect, family)
@@ -872,35 +1859,62 @@ export function strongestChords(points, perFamily = 5) {
 export function crossChartActivations(glyphs, natalPlacements, natalPlanets, livePlanets) {
   const conjunctionRank = { exact: 0, working: 1, whisper: 2 }
   const chordRank = { lattice: 0, working: 1, whisper: 2 }
-  const glyphContacts = livePlanets.flatMap(live => glyphs.flatMap(glyph => {
-    const natal = natalPlacements.get(glyph.number)
-    if (!natal) return []
-    const contact = conjunction(live.longitude, natal.longitude)
-    return contact ? [{ live, natal: { ...natal, glyph }, ...contact }] : []
-  })).sort((first, second) => conjunctionRank[first.tier] - conjunctionRank[second.tier] || first.orb - second.orb || first.natal.glyph.number - second.natal.glyph.number)
+  const glyphContacts = livePlanets
+    .flatMap((live) =>
+      glyphs.flatMap((glyph) => {
+        const natal = natalPlacements.get(glyph.number)
+        if (!natal) return []
+        const contact = conjunction(live.longitude, natal.longitude)
+        return contact ? [{ live, natal: { ...natal, glyph }, ...contact }] : []
+      }),
+    )
+    .sort(
+      (first, second) =>
+        conjunctionRank[first.tier] - conjunctionRank[second.tier] ||
+        first.orb - second.orb ||
+        first.natal.glyph.number - second.natal.glyph.number,
+    )
 
-  const planetaryChords = livePlanets.flatMap(live => natalPlanets.flatMap(natal => {
-    const contact = decagonalChord(live.longitude, natal.longitude)
-    return contact ? [{ live, natal, ...contact }] : []
-  })).sort((first, second) => chordRank[first.tier] - chordRank[second.tier] || first.orb - second.orb)
+  const planetaryChords = livePlanets
+    .flatMap((live) =>
+      natalPlanets.flatMap((natal) => {
+        const contact = decagonalChord(live.longitude, natal.longitude)
+        return contact ? [{ live, natal, ...contact }] : []
+      }),
+    )
+    .sort(
+      (first, second) => chordRank[first.tier] - chordRank[second.tier] || first.orb - second.orb,
+    )
 
   return { glyphContacts, planetaryChords }
 }
 
 export function decagonalNodeContacts(glyphs, placementsBySeat, planets = [], nodes = []) {
   const tierRank = { exact: 0, working: 1, whisper: 2 }
-  return nodes.map(node => {
-    const planetContacts = planets.flatMap(planet => {
+  return nodes.map((node) => {
+    const planetContacts = planets.flatMap((planet) => {
       const contact = conjunction(planet.longitude, node.angle)
-      return contact ? [{ kind: 'planet', name: planet.name, symbol: planet.symbol, placement: planet, ...contact }] : []
+      return contact
+        ? [
+            {
+              kind: 'planet',
+              name: planet.name,
+              symbol: planet.symbol,
+              placement: planet,
+              ...contact,
+            },
+          ]
+        : []
     })
-    const glyphContacts = glyphs.flatMap(glyph => {
+    const glyphContacts = glyphs.flatMap((glyph) => {
       const placement = placementsBySeat.get(glyph.number)
       if (!placement) return []
       const contact = conjunction(placement.longitude, node.angle)
       return contact ? [{ kind: 'glyph', glyph, placement, ...contact }] : []
     })
-    const contacts = [...planetContacts, ...glyphContacts].sort((a, b) => tierRank[a.tier] - tierRank[b.tier] || a.orb - b.orb)
+    const contacts = [...planetContacts, ...glyphContacts].sort(
+      (a, b) => tierRank[a.tier] - tierRank[b.tier] || a.orb - b.orb,
+    )
     return { node, contacts }
   })
 }
@@ -912,7 +1926,15 @@ export function decagonalNodeContacts(glyphs, placementsBySeat, planets = [], no
 const TIER_WEIGHT = { exact: 34, lattice: 34, working: 22, whisper: 10 }
 // Gates sit between the clusters and the chords, as the canon orders the layers:
 // planets, then company, then the phase of the walk, then the chord lattice.
-const KIND_WEIGHT = { cluster: 46, angle: 42, node: 42, court: 40, gate: 38, chord: 34, resonance: 24 }
+const KIND_WEIGHT = {
+  cluster: 46,
+  angle: 42,
+  node: 42,
+  court: 40,
+  gate: 38,
+  chord: 34,
+  resonance: 24,
+}
 
 export function evidenceScore(evidence) {
   const kind = KIND_WEIGHT[evidence.kind] || 0
@@ -924,30 +1946,36 @@ export function evidenceScore(evidence) {
 }
 
 export function rankEvidence(records) {
-  return records.map((record, index) => ({ ...record, score: evidenceScore(record), sourceIndex: index }))
+  return records
+    .map((record, index) => ({ ...record, score: evidenceScore(record), sourceIndex: index }))
     .sort((first, second) => second.score - first.score || first.sourceIndex - second.sourceIndex)
 }
 
 export function composeTransmission(records, limit = 4) {
-  const ranked = rankEvidence(records).filter(record => record.transmission)
+  const ranked = rankEvidence(records).filter((record) => record.transmission)
   const selected = []
   const representedKinds = new Set()
-  ranked.forEach(record => {
+  ranked.forEach((record) => {
     if (selected.length < limit && !representedKinds.has(record.kind)) {
       selected.push(record)
       representedKinds.add(record.kind)
     }
   })
-  ranked.forEach(record => {
+  ranked.forEach((record) => {
     if (selected.length < limit && !selected.includes(record)) selected.push(record)
   })
-  selected.sort((first, second) => second.score - first.score || first.sourceIndex - second.sourceIndex)
-  if (!selected.length) return {
-    passages: ['The measured field is quiet. No synthesis should be made larger than that silence.'],
-    evidence: [],
-  }
+  selected.sort(
+    (first, second) => second.score - first.score || first.sourceIndex - second.sourceIndex,
+  )
+  if (!selected.length)
+    return {
+      passages: [
+        'The measured field is quiet. No synthesis should be made larger than that silence.',
+      ],
+      evidence: [],
+    }
   return {
-    passages: selected.map(record => record.transmission),
+    passages: selected.map((record) => record.transmission),
     evidence: selected,
   }
 }
@@ -966,7 +1994,8 @@ export function chordTransmission(aspect, first, second) {
 const OUTER_TRANSIT_PLANETS = new Set(['Saturn', 'Uranus', 'Neptune', 'Pluto'])
 
 function activationPriority(record) {
-  const tierBase = record.tier === 'exact' || record.tier === 'lattice' ? 30 : record.tier === 'working' ? 18 : 6
+  const tierBase =
+    record.tier === 'exact' || record.tier === 'lattice' ? 30 : record.tier === 'working' ? 18 : 6
   const precision = Number.isFinite(record.orb) ? Math.max(0, 6 - record.orb * 3) : 0
   // Empirical turning-point calibration:
   // - ≤0.25° planetary lattice chords are rare (~1/date) and edge above within-life controls.
@@ -978,16 +2007,19 @@ function activationPriority(record) {
 }
 
 export function composeActivationTransmission(activations, limit = 3, options = {}) {
-  const courtSeatSet = options.natalCourtSeats instanceof Set
-    ? options.natalCourtSeats
-    : new Set(options.natalCourtSeats || [])
+  const courtSeatSet =
+    options.natalCourtSeats instanceof Set
+      ? options.natalCourtSeats
+      : new Set(options.natalCourtSeats || [])
 
-  const glyphRecords = (activations.glyphContacts || []).map(contact => {
+  const glyphRecords = (activations.glyphContacts || []).map((contact) => {
     const outer = OUTER_TRANSIT_PLANETS.has(contact.live?.name)
     const seatNum = contact.natal?.glyph?.number
     const glyphName = contact.natal?.glyph?.name
     const doubleActivation = Boolean(
-      courtSeatSet.size && ((Number.isInteger(seatNum) && courtSeatSet.has(seatNum)) || (glyphName && courtSeatSet.has(glyphName)))
+      courtSeatSet.size &&
+        ((Number.isInteger(seatNum) && courtSeatSet.has(seatNum)) ||
+          (glyphName && courtSeatSet.has(glyphName))),
     )
     const baseProse = `${contact.live.name} now meets the natal seat of ${contact.natal.glyph.name}. Its office of ${contact.natal.glyph.function.toLowerCase()} comes into the present field: notice where recognition is already occurring, without requiring an outcome.`
     const record = {
@@ -1004,7 +2036,7 @@ export function composeActivationTransmission(activations, limit = 3, options = 
     return { ...record, priority: activationPriority(record) }
   })
 
-  const chordRecords = (activations.planetaryChords || []).map(contact => {
+  const chordRecords = (activations.planetaryChords || []).map((contact) => {
     const outer = OUTER_TRANSIT_PLANETS.has(contact.live?.name)
     const record = {
       kind: 'planetary chord',
@@ -1013,7 +2045,11 @@ export function composeActivationTransmission(activations, limit = 3, options = 
       outer,
       doubleActivation: false,
       measurement: `${contact.live.name} ${contact.aspect} natal ${contact.natal.name} · orb ${contact.orb.toFixed(3)}°`,
-      transmission: chordTransmission(contact.aspect, `live ${contact.live.name}`, `natal ${contact.natal.name}`),
+      transmission: chordTransmission(
+        contact.aspect,
+        `live ${contact.live.name}`,
+        `natal ${contact.natal.name}`,
+      ),
     }
     return { ...record, priority: activationPriority(record) }
   })
@@ -1024,33 +2060,48 @@ export function composeActivationTransmission(activations, limit = 3, options = 
 
   const ranked = [...glyphRecords, ...chordRecords].sort(byPriority)
   const selected = []
-  ;[glyphRecords, chordRecords].forEach(group => {
+  ;[glyphRecords, chordRecords].forEach((group) => {
     const strongest = group[0]
     if (strongest && selected.length < limit) selected.push(strongest)
   })
-  ranked.forEach(record => {
+  ranked.forEach((record) => {
     if (selected.length < limit && !selected.includes(record)) selected.push(record)
   })
   selected.sort(byPriority)
 
-  return selected.length ? {
-    passages: selected.map(record => record.transmission), evidence: selected,
-    closing: 'This is present weather around the natal field: a condition to meet, not a verdict about what follows.',
-  } : {
-    passages: ['The comparison field is quiet within the declared orbs. Nothing needs to be made louder than that silence.'], evidence: [],
-    closing: 'A measured silence is also part of the weather.',
-  }
+  return selected.length
+    ? {
+        passages: selected.map((record) => record.transmission),
+        evidence: selected,
+        closing:
+          'This is present weather around the natal field: a condition to meet, not a verdict about what follows.',
+      }
+    : {
+        passages: [
+          'The comparison field is quiet within the declared orbs. Nothing needs to be made louder than that silence.',
+        ],
+        evidence: [],
+        closing: 'A measured silence is also part of the weather.',
+      }
 }
 
 function conciseTheme(theme) {
-  return theme?.split(/[;,—]/)[0].trim().replace(/[.!?]+$/, '')
+  return theme
+    ?.split(/[;,—]/)[0]
+    .trim()
+    .replace(/[.!?]+$/, '')
 }
 
 export function finalSentence(records) {
-  const themes = rankEvidence(records).flatMap(record => record.themes || []).map(conciseTheme).filter(Boolean)
-  const unique = [...new Set(themes.map(theme => theme.toLowerCase()))]
-  if (!unique.length) return 'The chart remains quiet enough that no final sentence should be forced.'
-  if (unique.length === 1) return `This chart returns to ${unique[0]}, asking that it be recognized before it is interpreted.`
+  const themes = rankEvidence(records)
+    .flatMap((record) => record.themes || [])
+    .map(conciseTheme)
+    .filter(Boolean)
+  const unique = [...new Set(themes.map((theme) => theme.toLowerCase()))]
+  if (!unique.length)
+    return 'The chart remains quiet enough that no final sentence should be forced.'
+  if (unique.length === 1)
+    return `This chart returns to ${unique[0]}, asking that it be recognized before it is interpreted.`
   return `This chart gathers ${unique[0]} with ${unique[1]}, asking that neither be carried without the other.`
 }
 
@@ -1058,11 +2109,21 @@ export function finalSentence(records) {
 // src/synthesis-packet.js
 // ─────────────────────────────────────────────────────────────
 
-export function buildSynthesisPacket({ chartKind, angleConfidence, evidence, glyphs, groups, chords }) {
-  if (!['birth', 'live'].includes(chartKind)) throw new TypeError('Synthesis packet requires a birth or live chart kind.')
-  const seats = [...new Set(evidence.flatMap(item => item.canonicalSeats || []).filter(Number.isInteger))]
-  const canonicalSources = seats.map(seat => {
-    const glyph = glyphs.find(candidate => candidate.number === seat)
+export function buildSynthesisPacket({
+  chartKind,
+  angleConfidence,
+  evidence,
+  glyphs,
+  groups,
+  chords,
+}) {
+  if (!['birth', 'live'].includes(chartKind))
+    throw new TypeError('Synthesis packet requires a birth or live chart kind.')
+  const seats = [
+    ...new Set(evidence.flatMap((item) => item.canonicalSeats || []).filter(Number.isInteger)),
+  ]
+  const canonicalSources = seats.map((seat) => {
+    const glyph = glyphs.find((candidate) => candidate.number === seat)
     if (!glyph) throw new RangeError(`Canonical seat ${seat} is not present in the codex.`)
     const face = groups[glyph.groupIndex]
     return {
@@ -1074,11 +2135,14 @@ export function buildSynthesisPacket({ chartKind, angleConfidence, evidence, gly
       lineageFace: { short: face.short, name: face.name, lineage: face.lineage, gate: face.gate },
     }
   })
-  const chordNames = new Set(evidence.map(item => item.chordFamily).filter(Boolean))
+  const chordNames = new Set(evidence.map((item) => item.chordFamily).filter(Boolean))
   return {
     schema: 'celestial-glyphs/synthesis-packet/v1',
-    chart: { kind: chartKind, angleConfidence: chartKind === 'birth' ? angleConfidence || 'unknown' : null },
-    evidence: evidence.map(item => ({
+    chart: {
+      kind: chartKind,
+      angleConfidence: chartKind === 'birth' ? angleConfidence || 'unknown' : null,
+    },
+    evidence: evidence.map((item) => ({
       id: item.id,
       kind: item.kind,
       measurement: item.measurement,
@@ -1089,7 +2153,9 @@ export function buildSynthesisPacket({ chartKind, angleConfidence, evidence, gly
       chordFamily: item.chordFamily || null,
     })),
     canonicalSources,
-    chordSources: chords.filter(chord => chordNames.has(chord.name)).map(chord => ({ name: chord.name, angle: chord.angle })),
+    chordSources: chords
+      .filter((chord) => chordNames.has(chord.name))
+      .map((chord) => ({ name: chord.name, angle: chord.angle })),
     generationContract: {
       evidenceOnly: true,
       noPrediction: true,
@@ -1135,7 +2201,11 @@ const GROUP_DISPLAY = {
   'Flame Gate': { short: 'IV', name: 'The Chaos Catalysts', course: 'lower' },
   'Mirror-Bond': { short: 'V', name: 'The Beauty Makers', course: 'upper' },
   'Codex Mirror': { short: 'VI', name: 'The Teachers & Patterners', course: 'upper' },
-  'Threshold Warden': { short: 'VII', name: 'The Deathwalkers & Threshold Guides', course: 'lower' },
+  'Threshold Warden': {
+    short: 'VII',
+    name: 'The Deathwalkers & Threshold Guides',
+    course: 'lower',
+  },
   'Bio-Architect': { short: 'VIII', name: 'The Innovators & Futurists', course: 'upper' },
   'Heart Beacon': { short: 'IX', name: 'The Lovers & Relationals', course: 'upper' },
   'Earth Grid': { short: 'X', name: 'The Incarnates & Earth Stewards', course: 'lower' },
@@ -1144,14 +2214,17 @@ const GROUP_DISPLAY = {
 }
 
 export function applyPhoneDisplay(groups, chords) {
-  groups.forEach(group => {
+  groups.forEach((group) => {
     const display = GROUP_DISPLAY[group.gate]
-    if (!display) throw new RangeError(`No phone display row for gate "${group.gate}" — the canon and the overlay have drifted.`)
+    if (!display)
+      throw new RangeError(
+        `No phone display row for gate "${group.gate}" — the canon and the overlay have drifted.`,
+      )
     Object.assign(group, display)
   })
   // The interface prints the chord angle with its degree sign; the canon already
   // stores it that way, so only the CSS class name needs to survive.
-  chords.forEach(chord => {
+  chords.forEach((chord) => {
     if (!chord.className) chord.className = chord.name.toLowerCase()
   })
   return { groups, chords }
@@ -1189,7 +2262,7 @@ const CITIES = [
   ['Newcastle', '', 'United Kingdom', 54.9783, -1.6178, 'Europe/London'],
   ['Newcastle', 'New South Wales', 'Australia', -32.9283, 151.7817, 'Australia/Sydney'],
   ['Bristol', '', 'United Kingdom', 51.4545, -2.5879, 'Europe/London'],
-  ['Perth', '', 'United Kingdom', 56.3950, -3.4308, 'Europe/London'],
+  ['Perth', '', 'United Kingdom', 56.395, -3.4308, 'Europe/London'],
   ['Perth', 'Western Australia', 'Australia', -31.9505, 115.8605, 'Australia/Perth'],
   ['Edinburgh', '', 'United Kingdom', 55.9533, -3.1883, 'Europe/London'],
   ['Glasgow', '', 'United Kingdom', 55.8642, -4.2518, 'Europe/London'],
@@ -1197,10 +2270,10 @@ const CITIES = [
   ['Dublin', 'Ohio', 'United States', 40.0992, -83.1141, 'America/New_York'],
   ['Cork', '', 'Ireland', 51.8985, -8.4756, 'Europe/Dublin'],
   ['Paris', '', 'France', 48.8566, 2.3522, 'Europe/Paris'],
-  ['Lyon', '', 'France', 45.7640, 4.8357, 'Europe/Paris'],
+  ['Lyon', '', 'France', 45.764, 4.8357, 'Europe/Paris'],
   ['Marseille', '', 'France', 43.2965, 5.3698, 'Europe/Paris'],
-  ['Berlin', '', 'Germany', 52.5200, 13.4050, 'Europe/Berlin'],
-  ['Munich', '', 'Germany', 48.1351, 11.5820, 'Europe/Berlin'],
+  ['Berlin', '', 'Germany', 52.52, 13.405, 'Europe/Berlin'],
+  ['Munich', '', 'Germany', 48.1351, 11.582, 'Europe/Berlin'],
   ['Hamburg', '', 'Germany', 53.5511, 9.9937, 'Europe/Berlin'],
   ['Cologne', '', 'Germany', 50.9375, 6.9603, 'Europe/Berlin'],
   ['Frankfurt', '', 'Germany', 50.1109, 8.6821, 'Europe/Berlin'],
@@ -1212,16 +2285,16 @@ const CITIES = [
   ['Vienna', '', 'Austria', 48.2082, 16.3738, 'Europe/Vienna'],
   ['Prague', '', 'Czechia', 50.0755, 14.4378, 'Europe/Prague'],
   ['Warsaw', '', 'Poland', 52.2297, 21.0122, 'Europe/Warsaw'],
-  ['Krakow', '', 'Poland', 50.0647, 19.9450, 'Europe/Warsaw'],
+  ['Krakow', '', 'Poland', 50.0647, 19.945, 'Europe/Warsaw'],
   ['Budapest', '', 'Hungary', 47.4979, 19.0402, 'Europe/Budapest'],
   ['Bucharest', '', 'Romania', 44.4268, 26.1025, 'Europe/Bucharest'],
   ['Sofia', '', 'Bulgaria', 42.6977, 23.3219, 'Europe/Sofia'],
   ['Belgrade', '', 'Serbia', 44.7866, 20.4489, 'Europe/Belgrade'],
-  ['Zagreb', '', 'Croatia', 45.8150, 15.9819, 'Europe/Zagreb'],
+  ['Zagreb', '', 'Croatia', 45.815, 15.9819, 'Europe/Zagreb'],
   ['Madrid', '', 'Spain', 40.4168, -3.7038, 'Europe/Madrid'],
   ['Barcelona', '', 'Spain', 41.3874, 2.1686, 'Europe/Madrid'],
   ['Valencia', '', 'Spain', 39.4699, -0.3763, 'Europe/Madrid'],
-  ['Valencia', '', 'Venezuela', 10.1620, -68.0077, 'America/Caracas'],
+  ['Valencia', '', 'Venezuela', 10.162, -68.0077, 'America/Caracas'],
   ['Seville', '', 'Spain', 37.3891, -5.9845, 'Europe/Madrid'],
   ['Cordoba', '', 'Spain', 37.8882, -4.7794, 'Europe/Madrid'],
   ['Cordoba', '', 'Argentina', -31.4201, -64.1888, 'America/Argentina/Cordoba'],
@@ -1230,10 +2303,10 @@ const CITIES = [
   ['Lisbon', '', 'Portugal', 38.7223, -9.1393, 'Europe/Lisbon'],
   ['Porto', '', 'Portugal', 41.1579, -8.6291, 'Europe/Lisbon'],
   ['Rome', '', 'Italy', 41.9028, 12.4964, 'Europe/Rome'],
-  ['Rome', 'Georgia', 'United States', 34.2570, -85.1647, 'America/New_York'],
-  ['Milan', '', 'Italy', 45.4642, 9.1900, 'Europe/Rome'],
+  ['Rome', 'Georgia', 'United States', 34.257, -85.1647, 'America/New_York'],
+  ['Milan', '', 'Italy', 45.4642, 9.19, 'Europe/Rome'],
   ['Naples', '', 'Italy', 40.8518, 14.2681, 'Europe/Rome'],
-  ['Naples', 'Florida', 'United States', 26.1420, -81.7948, 'America/New_York'],
+  ['Naples', 'Florida', 'United States', 26.142, -81.7948, 'America/New_York'],
   ['Florence', '', 'Italy', 43.7696, 11.2558, 'Europe/Rome'],
   ['Venice', '', 'Italy', 45.4408, 12.3155, 'Europe/Rome'],
   ['Turin', '', 'Italy', 45.0703, 7.6869, 'Europe/Rome'],
@@ -1242,13 +2315,13 @@ const CITIES = [
   ['Thessaloniki', '', 'Greece', 40.6401, 22.9444, 'Europe/Athens'],
   ['Stockholm', '', 'Sweden', 59.3293, 18.0686, 'Europe/Stockholm'],
   ['Gothenburg', '', 'Sweden', 57.7089, 11.9746, 'Europe/Stockholm'],
-  ['Malmo', '', 'Sweden', 55.6050, 13.0038, 'Europe/Stockholm'],
+  ['Malmo', '', 'Sweden', 55.605, 13.0038, 'Europe/Stockholm'],
   ['Oslo', '', 'Norway', 59.9139, 10.7522, 'Europe/Oslo'],
   ['Bergen', '', 'Norway', 60.3913, 5.3221, 'Europe/Oslo'],
   ['Copenhagen', '', 'Denmark', 55.6761, 12.5683, 'Europe/Copenhagen'],
   ['Helsinki', '', 'Finland', 60.1699, 24.9384, 'Europe/Helsinki'],
   ['Reykjavik', '', 'Iceland', 64.1466, -21.9426, 'Atlantic/Reykjavik'],
-  ['Tallinn', '', 'Estonia', 59.4370, 24.7536, 'Europe/Tallinn'],
+  ['Tallinn', '', 'Estonia', 59.437, 24.7536, 'Europe/Tallinn'],
   ['Riga', '', 'Latvia', 56.9496, 24.1052, 'Europe/Riga'],
   ['Vilnius', '', 'Lithuania', 54.6872, 25.2797, 'Europe/Vilnius'],
   ['Moscow', '', 'Russia', 55.7558, 37.6173, 'Europe/Moscow'],
@@ -1261,20 +2334,20 @@ const CITIES = [
   ['Kyiv', '', 'Ukraine', 50.4501, 30.5234, 'Europe/Kyiv'],
   ['Odesa', '', 'Ukraine', 46.4825, 30.7233, 'Europe/Kyiv'],
   ['Odessa', 'Texas', 'United States', 31.8457, -102.3676, 'America/Chicago'],
-  ['Minsk', '', 'Belarus', 53.9006, 27.5590, 'Europe/Minsk'],
+  ['Minsk', '', 'Belarus', 53.9006, 27.559, 'Europe/Minsk'],
   ['Istanbul', '', 'Turkey', 41.0082, 28.9784, 'Europe/Istanbul'],
   ['Ankara', '', 'Turkey', 39.9334, 32.8597, 'Europe/Istanbul'],
-  ['New York', 'New York', 'United States', 40.7128, -74.0060, 'America/New_York'],
+  ['New York', 'New York', 'United States', 40.7128, -74.006, 'America/New_York'],
   ['Brooklyn', 'New York', 'United States', 40.6782, -73.9442, 'America/New_York'],
   ['Boston', 'Massachusetts', 'United States', 42.3601, -71.0589, 'America/New_York'],
   ['Philadelphia', 'Pennsylvania', 'United States', 39.9526, -75.1652, 'America/New_York'],
   ['Pittsburgh', 'Pennsylvania', 'United States', 40.4406, -79.9959, 'America/New_York'],
   ['Washington', 'District of Columbia', 'United States', 38.9072, -77.0369, 'America/New_York'],
   ['Baltimore', 'Maryland', 'United States', 39.2904, -76.6122, 'America/New_York'],
-  ['Richmond', 'Virginia', 'United States', 37.5407, -77.4360, 'America/New_York'],
+  ['Richmond', 'Virginia', 'United States', 37.5407, -77.436, 'America/New_York'],
   ['Alexandria', 'Virginia', 'United States', 38.8048, -77.0469, 'America/New_York'],
   ['Alexandria', '', 'Egypt', 31.2001, 29.9187, 'Africa/Cairo'],
-  ['Atlanta', 'Georgia', 'United States', 33.7490, -84.3880, 'America/New_York'],
+  ['Atlanta', 'Georgia', 'United States', 33.749, -84.388, 'America/New_York'],
   ['Charlotte', 'North Carolina', 'United States', 35.2271, -80.8431, 'America/New_York'],
   ['Miami', 'Florida', 'United States', 25.7617, -80.1918, 'America/New_York'],
   ['Orlando', 'Florida', 'United States', 28.5383, -81.3792, 'America/New_York'],
@@ -1285,22 +2358,22 @@ const CITIES = [
   ['Springfield', 'Illinois', 'United States', 39.7817, -89.6501, 'America/Chicago'],
   ['Springfield', 'Massachusetts', 'United States', 42.1015, -72.5898, 'America/New_York'],
   ['Milwaukee', 'Wisconsin', 'United States', 43.0389, -87.9065, 'America/Chicago'],
-  ['Minneapolis', 'Minnesota', 'United States', 44.9778, -93.2650, 'America/Chicago'],
-  ['Saint Louis', 'Missouri', 'United States', 38.6270, -90.1994, 'America/Chicago'],
+  ['Minneapolis', 'Minnesota', 'United States', 44.9778, -93.265, 'America/Chicago'],
+  ['Saint Louis', 'Missouri', 'United States', 38.627, -90.1994, 'America/Chicago'],
   ['Kansas City', 'Missouri', 'United States', 39.0997, -94.5786, 'America/Chicago'],
   ['Nashville', 'Tennessee', 'United States', 36.1627, -86.7816, 'America/Chicago'],
-  ['Memphis', 'Tennessee', 'United States', 35.1495, -90.0490, 'America/Chicago'],
+  ['Memphis', 'Tennessee', 'United States', 35.1495, -90.049, 'America/Chicago'],
   ['New Orleans', 'Louisiana', 'United States', 29.9511, -90.0715, 'America/Chicago'],
   ['Houston', 'Texas', 'United States', 29.7604, -95.3698, 'America/Chicago'],
-  ['Dallas', 'Texas', 'United States', 32.7767, -96.7970, 'America/Chicago'],
+  ['Dallas', 'Texas', 'United States', 32.7767, -96.797, 'America/Chicago'],
   ['Austin', 'Texas', 'United States', 30.2672, -97.7431, 'America/Chicago'],
   ['San Antonio', 'Texas', 'United States', 29.4241, -98.4936, 'America/Chicago'],
   ['Denver', 'Colorado', 'United States', 39.7392, -104.9903, 'America/Denver'],
-  ['Boulder', 'Colorado', 'United States', 40.0150, -105.2705, 'America/Denver'],
-  ['Santa Fe', 'New Mexico', 'United States', 35.6870, -105.9378, 'America/Denver'],
+  ['Boulder', 'Colorado', 'United States', 40.015, -105.2705, 'America/Denver'],
+  ['Santa Fe', 'New Mexico', 'United States', 35.687, -105.9378, 'America/Denver'],
   ['Albuquerque', 'New Mexico', 'United States', 35.0844, -106.6504, 'America/Denver'],
-  ['Salt Lake City', 'Utah', 'United States', 40.7608, -111.8910, 'America/Denver'],
-  ['Phoenix', 'Arizona', 'United States', 33.4484, -112.0740, 'America/Phoenix'],
+  ['Salt Lake City', 'Utah', 'United States', 40.7608, -111.891, 'America/Denver'],
+  ['Phoenix', 'Arizona', 'United States', 33.4484, -112.074, 'America/Phoenix'],
   ['Tucson', 'Arizona', 'United States', 32.2226, -110.9747, 'America/Phoenix'],
   ['Las Vegas', 'Nevada', 'United States', 36.1699, -115.1398, 'America/Los_Angeles'],
   ['Los Angeles', 'California', 'United States', 34.0522, -118.2437, 'America/Los_Angeles'],
@@ -1320,11 +2393,11 @@ const CITIES = [
   ['Toronto', 'Ontario', 'Canada', 43.6532, -79.3832, 'America/Toronto'],
   ['Ottawa', 'Ontario', 'Canada', 45.4215, -75.6972, 'America/Toronto'],
   ['Hamilton', 'Ontario', 'Canada', 43.2557, -79.8711, 'America/Toronto'],
-  ['Hamilton', '', 'New Zealand', -37.7870, 175.2793, 'Pacific/Auckland'],
-  ['Kingston', 'Ontario', 'Canada', 44.2312, -76.4860, 'America/Toronto'],
+  ['Hamilton', '', 'New Zealand', -37.787, 175.2793, 'Pacific/Auckland'],
+  ['Kingston', 'Ontario', 'Canada', 44.2312, -76.486, 'America/Toronto'],
   ['Kingston', '', 'Jamaica', 17.9714, -76.7931, 'America/Jamaica'],
   ['Montreal', 'Quebec', 'Canada', 45.5017, -73.5673, 'America/Toronto'],
-  ['Quebec City', 'Quebec', 'Canada', 46.8139, -71.2080, 'America/Toronto'],
+  ['Quebec City', 'Quebec', 'Canada', 46.8139, -71.208, 'America/Toronto'],
   ['Vancouver', 'British Columbia', 'Canada', 49.2827, -123.1207, 'America/Vancouver'],
   ['Victoria', 'British Columbia', 'Canada', 48.4284, -123.3656, 'America/Vancouver'],
   ['Calgary', 'Alberta', 'Canada', 51.0447, -114.0719, 'America/Edmonton'],
@@ -1337,8 +2410,8 @@ const CITIES = [
   ['Havana', '', 'Cuba', 23.1136, -82.3666, 'America/Havana'],
   ['Santo Domingo', '', 'Dominican Republic', 18.4861, -69.9312, 'America/Santo_Domingo'],
   ['Santiago', '', 'Chile', -33.4489, -70.6693, 'America/Santiago'],
-  ['Santiago', '', 'Dominican Republic', 19.4517, -70.6970, 'America/Santo_Domingo'],
-  ['Bogota', '', 'Colombia', 4.7110, -74.0721, 'America/Bogota'],
+  ['Santiago', '', 'Dominican Republic', 19.4517, -70.697, 'America/Santo_Domingo'],
+  ['Bogota', '', 'Colombia', 4.711, -74.0721, 'America/Bogota'],
   ['Medellin', '', 'Colombia', 6.2442, -75.5812, 'America/Bogota'],
   ['Caracas', '', 'Venezuela', 10.4806, -66.9036, 'America/Caracas'],
   ['Quito', '', 'Ecuador', -0.1807, -78.4678, 'America/Guayaquil'],
@@ -1353,7 +2426,7 @@ const CITIES = [
   ['Salvador', '', 'Brazil', -12.9777, -38.5016, 'America/Bahia'],
   ['Lagos', '', 'Nigeria', 6.5244, 3.3792, 'Africa/Lagos'],
   ['Abuja', '', 'Nigeria', 9.0765, 7.3986, 'Africa/Lagos'],
-  ['Accra', '', 'Ghana', 5.6037, -0.1870, 'Africa/Accra'],
+  ['Accra', '', 'Ghana', 5.6037, -0.187, 'Africa/Accra'],
   ['Dakar', '', 'Senegal', 14.7167, -17.4677, 'Africa/Dakar'],
   ['Casablanca', '', 'Morocco', 33.5731, -7.5898, 'Africa/Casablanca'],
   ['Marrakesh', '', 'Morocco', 31.6295, -7.9811, 'Africa/Casablanca'],
@@ -1362,11 +2435,11 @@ const CITIES = [
   ['Tripoli', '', 'Lebanon', 34.4367, 35.8497, 'Asia/Beirut'],
   ['Cairo', '', 'Egypt', 30.0444, 31.2357, 'Africa/Cairo'],
   ['Khartoum', '', 'Sudan', 15.5007, 32.5599, 'Africa/Khartoum'],
-  ['Addis Ababa', '', 'Ethiopia', 9.0300, 38.7400, 'Africa/Addis_Ababa'],
+  ['Addis Ababa', '', 'Ethiopia', 9.03, 38.74, 'Africa/Addis_Ababa'],
   ['Nairobi', '', 'Kenya', -1.2921, 36.8219, 'Africa/Nairobi'],
   ['Kampala', '', 'Uganda', 0.3476, 32.5825, 'Africa/Kampala'],
   ['Dar es Salaam', '', 'Tanzania', -6.7924, 39.2083, 'Africa/Dar_es_Salaam'],
-  ['Luanda', '', 'Angola', -8.8390, 13.2894, 'Africa/Luanda'],
+  ['Luanda', '', 'Angola', -8.839, 13.2894, 'Africa/Luanda'],
   ['Harare', '', 'Zimbabwe', -17.8252, 31.0335, 'Africa/Harare'],
   ['Johannesburg', '', 'South Africa', -26.2041, 28.0473, 'Africa/Johannesburg'],
   ['Cape Town', '', 'South Africa', -33.9249, 18.4241, 'Africa/Johannesburg'],
@@ -1381,23 +2454,23 @@ const CITIES = [
   ['Jeddah', '', 'Saudi Arabia', 21.4858, 39.1925, 'Asia/Riyadh'],
   ['Dubai', '', 'United Arab Emirates', 25.2048, 55.2708, 'Asia/Dubai'],
   ['Abu Dhabi', '', 'United Arab Emirates', 24.4539, 54.3773, 'Asia/Dubai'],
-  ['Doha', '', 'Qatar', 25.2854, 51.5310, 'Asia/Qatar'],
+  ['Doha', '', 'Qatar', 25.2854, 51.531, 'Asia/Qatar'],
   ['Kuwait City', '', 'Kuwait', 29.3759, 47.9774, 'Asia/Kuwait'],
-  ['Tehran', '', 'Iran', 35.6892, 51.3890, 'Asia/Tehran'],
+  ['Tehran', '', 'Iran', 35.6892, 51.389, 'Asia/Tehran'],
   ['Kabul', '', 'Afghanistan', 34.5553, 69.2075, 'Asia/Kabul'],
   ['Karachi', '', 'Pakistan', 24.8607, 67.0011, 'Asia/Karachi'],
   ['Lahore', '', 'Pakistan', 31.5204, 74.3587, 'Asia/Karachi'],
   ['Islamabad', '', 'Pakistan', 33.6844, 73.0479, 'Asia/Karachi'],
-  ['Delhi', '', 'India', 28.6139, 77.2090, 'Asia/Kolkata'],
-  ['Mumbai', '', 'India', 19.0760, 72.8777, 'Asia/Kolkata'],
+  ['Delhi', '', 'India', 28.6139, 77.209, 'Asia/Kolkata'],
+  ['Mumbai', '', 'India', 19.076, 72.8777, 'Asia/Kolkata'],
   ['Bangalore', '', 'India', 12.9716, 77.5946, 'Asia/Kolkata'],
   ['Chennai', '', 'India', 13.0827, 80.2707, 'Asia/Kolkata'],
   ['Kolkata', '', 'India', 22.5726, 88.3639, 'Asia/Kolkata'],
-  ['Hyderabad', '', 'India', 17.3850, 78.4867, 'Asia/Kolkata'],
+  ['Hyderabad', '', 'India', 17.385, 78.4867, 'Asia/Kolkata'],
   ['Pune', '', 'India', 18.5204, 73.8567, 'Asia/Kolkata'],
   ['Jaipur', '', 'India', 26.9124, 75.7873, 'Asia/Kolkata'],
   ['Varanasi', '', 'India', 25.3176, 82.9739, 'Asia/Kolkata'],
-  ['Kathmandu', '', 'Nepal', 27.7172, 85.3240, 'Asia/Kathmandu'],
+  ['Kathmandu', '', 'Nepal', 27.7172, 85.324, 'Asia/Kathmandu'],
   ['Dhaka', '', 'Bangladesh', 23.8103, 90.4125, 'Asia/Dhaka'],
   ['Colombo', '', 'Sri Lanka', 6.9271, 79.8612, 'Asia/Colombo'],
   ['Bangkok', '', 'Thailand', 13.7563, 100.5018, 'Asia/Bangkok'],
@@ -1407,32 +2480,32 @@ const CITIES = [
   ['Phnom Penh', '', 'Cambodia', 11.5564, 104.9282, 'Asia/Phnom_Penh'],
   ['Yangon', '', 'Myanmar', 16.8661, 96.1951, 'Asia/Yangon'],
   ['Singapore', '', 'Singapore', 1.3521, 103.8198, 'Asia/Singapore'],
-  ['Kuala Lumpur', '', 'Malaysia', 3.1390, 101.6869, 'Asia/Kuala_Lumpur'],
+  ['Kuala Lumpur', '', 'Malaysia', 3.139, 101.6869, 'Asia/Kuala_Lumpur'],
   ['Jakarta', '', 'Indonesia', -6.2088, 106.8456, 'Asia/Jakarta'],
-  ['Denpasar', 'Bali', 'Indonesia', -8.6500, 115.2167, 'Asia/Makassar'],
+  ['Denpasar', 'Bali', 'Indonesia', -8.65, 115.2167, 'Asia/Makassar'],
   ['Manila', '', 'Philippines', 14.5995, 120.9842, 'Asia/Manila'],
   ['Hong Kong', '', 'China', 22.3193, 114.1694, 'Asia/Hong_Kong'],
-  ['Taipei', '', 'Taiwan', 25.0330, 121.5654, 'Asia/Taipei'],
+  ['Taipei', '', 'Taiwan', 25.033, 121.5654, 'Asia/Taipei'],
   ['Shanghai', '', 'China', 31.2304, 121.4737, 'Asia/Shanghai'],
   ['Beijing', '', 'China', 39.9042, 116.4074, 'Asia/Shanghai'],
   ['Guangzhou', '', 'China', 23.1291, 113.2644, 'Asia/Shanghai'],
   ['Chengdu', '', 'China', 30.5728, 104.0668, 'Asia/Shanghai'],
-  ['Lhasa', '', 'China', 29.6520, 91.1721, 'Asia/Shanghai'],
-  ['Seoul', '', 'South Korea', 37.5665, 126.9780, 'Asia/Seoul'],
+  ['Lhasa', '', 'China', 29.652, 91.1721, 'Asia/Shanghai'],
+  ['Seoul', '', 'South Korea', 37.5665, 126.978, 'Asia/Seoul'],
   ['Busan', '', 'South Korea', 35.1796, 129.0756, 'Asia/Seoul'],
   ['Tokyo', '', 'Japan', 35.6762, 139.6503, 'Asia/Tokyo'],
   ['Kyoto', '', 'Japan', 35.0116, 135.7681, 'Asia/Tokyo'],
   ['Osaka', '', 'Japan', 34.6937, 135.5023, 'Asia/Tokyo'],
   ['Sapporo', '', 'Japan', 43.0618, 141.3545, 'Asia/Tokyo'],
   ['Ulaanbaatar', '', 'Mongolia', 47.8864, 106.9057, 'Asia/Ulaanbaatar'],
-  ['Almaty', '', 'Kazakhstan', 43.2220, 76.8512, 'Asia/Almaty'],
+  ['Almaty', '', 'Kazakhstan', 43.222, 76.8512, 'Asia/Almaty'],
   ['Tashkent', '', 'Uzbekistan', 41.2995, 69.2401, 'Asia/Tashkent'],
   ['Sydney', 'New South Wales', 'Australia', -33.8688, 151.2093, 'Australia/Sydney'],
   ['Melbourne', 'Victoria', 'Australia', -37.8136, 144.9631, 'Australia/Melbourne'],
   ['Brisbane', 'Queensland', 'Australia', -27.4698, 153.0251, 'Australia/Brisbane'],
   ['Adelaide', 'South Australia', 'Australia', -34.9285, 138.6007, 'Australia/Adelaide'],
   ['Hobart', 'Tasmania', 'Australia', -42.8821, 147.3272, 'Australia/Hobart'],
-  ['Canberra', '', 'Australia', -35.2809, 149.1300, 'Australia/Sydney'],
+  ['Canberra', '', 'Australia', -35.2809, 149.13, 'Australia/Sydney'],
   ['Darwin', 'Northern Territory', 'Australia', -12.4634, 130.8456, 'Australia/Darwin'],
   ['Auckland', '', 'New Zealand', -36.8485, 174.7633, 'Pacific/Auckland'],
   ['Wellington', '', 'New Zealand', -41.2865, 174.7762, 'Pacific/Auckland'],
@@ -1474,7 +2547,7 @@ function index(key, place) {
   if (existing) existing.push(place)
   else INDEX.set(folded, [place])
 }
-PLACES.forEach(place => {
+PLACES.forEach((place) => {
   index(place.city, place)
   index(`${place.city} ${place.country}`, place)
   index(`${place.city}, ${place.country}`, place)
@@ -1487,9 +2560,9 @@ PLACES.forEach(place => {
 
 // Integrate the expanded offline world cities register if available
 if (typeof MAJOR_CITIES !== 'undefined' && Array.isArray(MAJOR_CITIES)) {
-  MAJOR_CITIES.forEach(city => {
+  MAJOR_CITIES.forEach((city) => {
     const existing = INDEX.get(fold(city.name))
-    const alreadyKnown = existing && existing.some(p => fold(p.country) === fold(city.country))
+    const alreadyKnown = existing && existing.some((p) => fold(p.country) === fold(city.country))
     if (!alreadyKnown) {
       const place = {
         city: city.name,
@@ -1532,7 +2605,13 @@ export function resolveBirthplace(input) {
     const latitude = Number(pair[1])
     const longitude = Number(pair[2])
     if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null
-    return { latitude, longitude, timeZone: null, source: 'coordinates', label: `${latitude}, ${longitude}` }
+    return {
+      latitude,
+      longitude,
+      timeZone: null,
+      source: 'coordinates',
+      label: `${latitude}, ${longitude}`,
+    }
   }
 
   // Try the fullest reading of what was typed first, then fall back to looser
@@ -1545,7 +2624,7 @@ export function resolveBirthplace(input) {
       const place = matches[0]
       return { ...place, source: 'city' }
     }
-    return { ambiguous: matches.map(place => ({ ...place })) }
+    return { ambiguous: matches.map((place) => ({ ...place })) }
   }
   return null
 }
@@ -1581,7 +2660,7 @@ export async function resolveBirthplaceAsync(input, options = {}) {
 
 /** Every label the interface can offer, for a datalist. */
 export function placeLabels() {
-  return PLACES.map(place => place.label)
+  return PLACES.map((place) => place.label)
 }
 
 export function knownPlaceCount() {
@@ -1594,15 +2673,141 @@ export function knownPlaceCount() {
 
 // --- Real planetary positions: JPL approximate Keplerian elements (1800-2050), geocentric ecliptic of date ---
 const PLANET_ELEMENTS = [
-  ['Mercury', 0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
-  ['Venus', 0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
-  ['Earth', 1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
-  ['Mars', 1.52371034, 0.00001847, 0.09339410, 0.00007882, 1.84969142, -0.00813131, -4.55343205, 19140.30268499, -23.94362959, 0.44441088, 49.55953891, -0.29257343],
-  ['Jupiter', 5.20288700, -0.00011607, 0.04838624, -0.00013253, 1.30439695, -0.00183714, 34.39644051, 3034.74612775, 14.72847983, 0.21252668, 100.47390909, 0.20469106],
-  ['Saturn', 9.53667594, -0.00125060, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
-  ['Uranus', 19.18916464, -0.00196176, 0.04725744, -0.00004397, 0.77263783, -0.00242939, 313.23810451, 428.48202785, 170.95427630, 0.40805281, 74.01692503, 0.04240589],
-  ['Neptune', 30.06992276, 0.00026291, 0.00859048, 0.00005105, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664],
-  ['Pluto', 39.48211675, -0.00031596, 0.24882730, 0.00005170, 17.14001206, 0.00004818, 238.92903833, 145.20780515, 224.06891629, -0.04062942, 110.30393684, -0.01183482],
+  [
+    'Mercury',
+    0.38709927,
+    0.00000037,
+    0.20563593,
+    0.00001906,
+    7.00497902,
+    -0.00594749,
+    252.2503235,
+    149472.67411175,
+    77.45779628,
+    0.16047689,
+    48.33076593,
+    -0.12534081,
+  ],
+  [
+    'Venus',
+    0.72333566,
+    0.0000039,
+    0.00677672,
+    -0.00004107,
+    3.39467605,
+    -0.0007889,
+    181.9790995,
+    58517.81538729,
+    131.60246718,
+    0.00268329,
+    76.67984255,
+    -0.27769418,
+  ],
+  [
+    'Earth',
+    1.00000261,
+    0.00000562,
+    0.01671123,
+    -0.00004392,
+    -0.00001531,
+    -0.01294668,
+    100.46457166,
+    35999.37244981,
+    102.93768193,
+    0.32327364,
+    0,
+    0,
+  ],
+  [
+    'Mars',
+    1.52371034,
+    0.00001847,
+    0.0933941,
+    0.00007882,
+    1.84969142,
+    -0.00813131,
+    -4.55343205,
+    19140.30268499,
+    -23.94362959,
+    0.44441088,
+    49.55953891,
+    -0.29257343,
+  ],
+  [
+    'Jupiter',
+    5.202887,
+    -0.00011607,
+    0.04838624,
+    -0.00013253,
+    1.30439695,
+    -0.00183714,
+    34.39644051,
+    3034.74612775,
+    14.72847983,
+    0.21252668,
+    100.47390909,
+    0.20469106,
+  ],
+  [
+    'Saturn',
+    9.53667594,
+    -0.0012506,
+    0.05386179,
+    -0.00050991,
+    2.48599187,
+    0.00193609,
+    49.95424423,
+    1222.49362201,
+    92.59887831,
+    -0.41897216,
+    113.66242448,
+    -0.28867794,
+  ],
+  [
+    'Uranus',
+    19.18916464,
+    -0.00196176,
+    0.04725744,
+    -0.00004397,
+    0.77263783,
+    -0.00242939,
+    313.23810451,
+    428.48202785,
+    170.9542763,
+    0.40805281,
+    74.01692503,
+    0.04240589,
+  ],
+  [
+    'Neptune',
+    30.06992276,
+    0.00026291,
+    0.00859048,
+    0.00005105,
+    1.77004347,
+    0.00035372,
+    -55.12002969,
+    218.45945325,
+    44.96476227,
+    -0.32241464,
+    131.78422574,
+    -0.00508664,
+  ],
+  [
+    'Pluto',
+    39.48211675,
+    -0.00031596,
+    0.2488273,
+    0.0000517,
+    17.14001206,
+    0.00004818,
+    238.92903833,
+    145.20780515,
+    224.06891629,
+    -0.04062942,
+    110.30393684,
+    -0.01183482,
+  ],
 ]
 // Repo `julianDate` (src/chart.js) is canonical and takes a Date; these
 // callers hold ISO strings, so convert at the boundary rather than shadowing it.
@@ -1613,18 +2818,28 @@ function julianDayFromIso(iso) {
 }
 function helioXYZ(el, T) {
   const D = Math.PI / 180
-  const a = el[1] + el[2] * T, e = el[3] + el[4] * T, I = (el[5] + el[6] * T) * D
-  const L = el[7] + el[8] * T, w = el[9] + el[10] * T, O = (el[11] + el[12] * T) * D
+  const a = el[1] + el[2] * T,
+    e = el[3] + el[4] * T,
+    I = (el[5] + el[6] * T) * D
+  const L = el[7] + el[8] * T,
+    w = el[9] + el[10] * T,
+    O = (el[11] + el[12] * T) * D
   const om = (w - el[11] - el[12] * T) * D
   let M = ((L - w) % 360) * D
   let E = M + e * Math.sin(M)
   for (let i = 0; i < 8; i++) E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E))
-  const xp = a * (Math.cos(E) - e), yp = a * Math.sqrt(1 - e * e) * Math.sin(E)
-  const cw = Math.cos(om), sw = Math.sin(om), cO = Math.cos(O), sO = Math.sin(O), cI = Math.cos(I), sI = Math.sin(I)
+  const xp = a * (Math.cos(E) - e),
+    yp = a * Math.sqrt(1 - e * e) * Math.sin(E)
+  const cw = Math.cos(om),
+    sw = Math.sin(om),
+    cO = Math.cos(O),
+    sO = Math.sin(O),
+    cI = Math.cos(I),
+    sI = Math.sin(I)
   return [
     (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
     (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
-    (sw * sI) * xp + (cw * sI) * yp,
+    sw * sI * xp + cw * sI * yp,
   ]
 }
 // Heliocentric by default: `helioXYZ` already returns Sun-centred vectors, so a
@@ -1644,16 +2859,14 @@ export function planetLongitudes(iso, frame = 'heliocentric') {
   // Horizons QUANTITIES='31' returns True Ecliptic of Date for geocentric (500@399)
   // and J2000 Ecliptic for heliocentric (500@10).
   const prec = geocentric ? 1.39775 * T : 0
-  const lon = v => (((Math.atan2(v[1], v[0]) * 180 / Math.PI) + prec) % 360 + 360) % 360
+  const lon = (v) => ((((Math.atan2(v[1], v[0]) * 180) / Math.PI + prec) % 360) + 360) % 360
   const out = geocentric ? [{ name: 'Sun', longitude: lon([-earth[0], -earth[1], -earth[2]]) }] : []
-  PLANET_ELEMENTS.forEach(el => {
+  PLANET_ELEMENTS.forEach((el) => {
     if (el[0] === 'Earth') return
     const p = helioXYZ(el, T)
     out.push({
       name: el[0],
-      longitude: geocentric
-        ? lon([p[0] - earth[0], p[1] - earth[1], p[2] - earth[2]])
-        : lon(p),
+      longitude: geocentric ? lon([p[0] - earth[0], p[1] - earth[1], p[2] - earth[2]]) : lon(p),
     })
   })
   return out
@@ -1673,18 +2886,21 @@ function solveSmallBodyXYZ(a, e, incDeg, omDeg, wDeg, maDeg) {
   const w = wDeg * D
   const O = omDeg * D
   const I = incDeg * D
-  const cw = Math.cos(w), sw = Math.sin(w)
-  const cO = Math.cos(O), sO = Math.sin(O)
-  const cI = Math.cos(I), sI = Math.sin(I)
+  const cw = Math.cos(w),
+    sw = Math.sin(w)
+  const cO = Math.cos(O),
+    sO = Math.sin(O)
+  const cI = Math.cos(I),
+    sI = Math.sin(I)
   return [
     (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp,
     (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp,
-    (sw * sI) * xp + (cw * sI) * yp,
+    sw * sI * xp + cw * sI * yp,
   ]
 }
 
 function lerpAngleDeg(a0, a1, t) {
-  return a0 + ((((a1 - a0 + 540) % 360) - 180) * t)
+  return a0 + (((a1 - a0 + 540) % 360) - 180) * t
 }
 
 export function keplerianAsteroidXYZ(command, jd) {
@@ -1720,7 +2936,11 @@ export function keplerianAsteroidXYZ(command, jd) {
   if (a0 < 1.8 || e0 > 0.25) {
     const t2 = t * t
     const t3 = t2 * t
-    ma = ma0 + (-2 * t3 + 3 * t2) * totalAdvance + (t3 - 2 * t2 + t) * (n0 * span) + (t3 - t2) * (n1 * span)
+    ma =
+      ma0 +
+      (-2 * t3 + 3 * t2) * totalAdvance +
+      (t3 - 2 * t2 + t) * (n0 * span) +
+      (t3 - t2) * (n1 * span)
   } else {
     ma = ma0 + totalAdvance * t
   }
@@ -1731,7 +2951,7 @@ export function keplerianAsteroidXYZ(command, jd) {
     inc0 + (inc1 - inc0) * t,
     lerpAngleDeg(om0, om1, t),
     lerpAngleDeg(w0, w1, t),
-    ma
+    ma,
   )
 }
 
@@ -1747,9 +2967,9 @@ export function keplerianAsteroidPosition(command, jd, frame = 'heliocentric', e
       })()
     : vec
   const prec = geocentric ? 1.39775 * T : 0
-  const lon = normalizeLongitude((Math.atan2(target[1], target[0]) * 180 / Math.PI) + prec)
+  const lon = normalizeLongitude((Math.atan2(target[1], target[0]) * 180) / Math.PI + prec)
   const rXY = Math.hypot(target[0], target[1])
-  const lat = rXY > 0 ? Math.atan2(target[2], rXY) * 180 / Math.PI : 0
+  const lat = rXY > 0 ? (Math.atan2(target[2], rXY) * 180) / Math.PI : 0
   return { longitude: Number(lon.toFixed(4)), latitude: Number(lat.toFixed(4)) }
 }
 
@@ -1761,25 +2981,26 @@ export function moonLongitude(iso) {
   const D = (297.8501921 + 445267.1114034 * T - 0.0018819 * T * T) * D2R
   const M = (357.5291092 + 35999.0502909 * T - 0.0001536 * T * T) * D2R
   const Mp = (134.9633964 + 477198.8675055 * T + 0.0087414 * T * T) * D2R
-  const F = (93.2720950 + 483202.0175233 * T - 0.0036539 * T * T) * D2R
+  const F = (93.272095 + 483202.0175233 * T - 0.0036539 * T * T) * D2R
   const E = 1 - 0.002516 * T
-  const lon = Lp
-    + 6.288774 * Math.sin(Mp)
-    + 1.274027 * Math.sin(2 * D - Mp)
-    + 0.658314 * Math.sin(2 * D)
-    + 0.213618 * Math.sin(2 * Mp)
-    - 0.185116 * E * Math.sin(M)
-    - 0.114332 * Math.sin(2 * F)
-    + 0.058793 * Math.sin(2 * D - 2 * Mp)
-    + 0.057066 * E * Math.sin(2 * D - M - Mp)
-    + 0.053322 * Math.sin(2 * D + Mp)
-    + 0.045758 * E * Math.sin(2 * D - M)
-    - 0.040923 * E * Math.sin(M - Mp)
-    - 0.034720 * Math.sin(D)
-    - 0.030383 * E * Math.sin(M + Mp)
-    + 0.015327 * Math.sin(2 * D - 2 * F)
-    - 0.012528 * Math.sin(Mp + 2 * F)
-    + 0.010980 * Math.sin(Mp - 2 * F)
+  const lon =
+    Lp +
+    6.288774 * Math.sin(Mp) +
+    1.274027 * Math.sin(2 * D - Mp) +
+    0.658314 * Math.sin(2 * D) +
+    0.213618 * Math.sin(2 * Mp) -
+    0.185116 * E * Math.sin(M) -
+    0.114332 * Math.sin(2 * F) +
+    0.058793 * Math.sin(2 * D - 2 * Mp) +
+    0.057066 * E * Math.sin(2 * D - M - Mp) +
+    0.053322 * Math.sin(2 * D + Mp) +
+    0.045758 * E * Math.sin(2 * D - M) -
+    0.040923 * E * Math.sin(M - Mp) -
+    0.03472 * Math.sin(D) -
+    0.030383 * E * Math.sin(M + Mp) +
+    0.015327 * Math.sin(2 * D - 2 * F) -
+    0.012528 * Math.sin(Mp + 2 * F) +
+    0.01098 * Math.sin(Mp - 2 * F)
   return ((lon % 360) + 360) % 360
 }
 
@@ -1795,39 +3016,61 @@ export function parseLineages(markdown) {
   while ((em = essRe.exec(markdown))) essences.set(em[2].trim(), em[3].trim())
 
   const sections = markdown.split(/^## \u2727 LINEAGE /m).slice(1)
-  return sections.map((sec, i) => {
-    const titleCase = s => s.trim().toLowerCase().replace(/(^|[ -])([a-z])/g, (m, p, c) => p + c.toUpperCase())
-    const name = titleCase(sec.match(/^[A-Z]+:\s*([A-Z ]+)/)?.[1] || '')
-    const subtitle = clean(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
-    const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)].map(m => m[1]).filter(Boolean)
-    const starIdx = sec.indexOf('**Star Origin:**')
-    const quote = quoteLines.filter((q, qi) => {
-      const pos = sec.indexOf(q)
-      return starIdx < 0 || pos < starIdx
-    }).join(' ').replace(/"/g, '').trim()
-    const grab = label => clean(sec.match(new RegExp(`\\*\\*${label}:\\*\\*\\s*([\\s\\S]*?)\\n\\n`))?.[1])
-    const echoes = []
-    const echoBlock = sec.split(/### \u2726 Glyph Echoes/)[1] || ''
-    const rowRe = /^\| ([^|\n]+) \| \(?([\d,]+)\)? \| ([^|\n]+) \| ([^|\n]+) \|/gm
-    let rm
-    while ((rm = rowRe.exec(echoBlock))) {
-      const body = clean(rm[1]); if (body === 'Body' || /^-+$/.test(body)) continue
-      const station = clean(rm[3])
-      const seatMatch = station.match(/\.(\d{1,3})/)
-      echoes.push({ body, cat: rm[2].trim(), station, office: clean(rm[4]), seat: seatMatch ? Number(seatMatch[1]) : null })
-    }
-    return {
-      index: i, name,
-      essence: essences.get(name) || '',
-      subtitle, quote,
-      starOrigin: grab('Star Origin'),
-      functions: grab('Functions'),
-      mantra: grab('Ritual Mantra').replace(/"/g, ''),
-      crystals: grab('Crystal Allies'),
-      closing: grab('Closing Thought'),
-      echoes,
-    }
-  }).filter(l => l.name)
+  return sections
+    .map((sec, i) => {
+      const titleCase = (s) =>
+        s
+          .trim()
+          .toLowerCase()
+          .replace(/(^|[ -])([a-z])/g, (m, p, c) => p + c.toUpperCase())
+      const name = titleCase(sec.match(/^[A-Z]+:\s*([A-Z ]+)/)?.[1] || '')
+      const subtitle = clean(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
+      const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)]
+        .map((m) => m[1])
+        .filter(Boolean)
+      const starIdx = sec.indexOf('**Star Origin:**')
+      const quote = quoteLines
+        .filter((q, qi) => {
+          const pos = sec.indexOf(q)
+          return starIdx < 0 || pos < starIdx
+        })
+        .join(' ')
+        .replace(/"/g, '')
+        .trim()
+      const grab = (label) =>
+        clean(sec.match(new RegExp(`\\*\\*${label}:\\*\\*\\s*([\\s\\S]*?)\\n\\n`))?.[1])
+      const echoes = []
+      const echoBlock = sec.split(/### \u2726 Glyph Echoes/)[1] || ''
+      const rowRe = /^\| ([^|\n]+) \| \(?([\d,]+)\)? \| ([^|\n]+) \| ([^|\n]+) \|/gm
+      let rm
+      while ((rm = rowRe.exec(echoBlock))) {
+        const body = clean(rm[1])
+        if (body === 'Body' || /^-+$/.test(body)) continue
+        const station = clean(rm[3])
+        const seatMatch = station.match(/\.(\d{1,3})/)
+        echoes.push({
+          body,
+          cat: rm[2].trim(),
+          station,
+          office: clean(rm[4]),
+          seat: seatMatch ? Number(seatMatch[1]) : null,
+        })
+      }
+      return {
+        index: i,
+        name,
+        essence: essences.get(name) || '',
+        subtitle,
+        quote,
+        starOrigin: grab('Star Origin'),
+        functions: grab('Functions'),
+        mantra: grab('Ritual Mantra').replace(/"/g, ''),
+        crystals: grab('Crystal Allies'),
+        closing: grab('Closing Thought'),
+        echoes,
+      }
+    })
+    .filter((l) => l.name)
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1840,18 +3083,22 @@ export function sigilDataUri(glyph, opts = {}) {
   const gold = opts.gold || '#B98438'
   const within = (glyph.number - 1) % 9
   const gi = glyph.groupIndex
-  const P = a => {
-    const r = a * Math.PI / 180
+  const P = (a) => {
+    const r = (a * Math.PI) / 180
     return [50 + 40 * Math.cos(r), 50 + 40 * Math.sin(r)]
   }
   const arcAt = (r, a0, a1, w = 0.7, op = 0.55, stroke = ink) => {
-    const p = a => [50 + r * Math.cos(a * Math.PI / 180), 50 + r * Math.sin(a * Math.PI / 180)]
-    const [x0, y0] = p(a0), [x1, y1] = p(a1)
-    const large = ((a1 - a0) % 360 + 360) % 360 > 180 ? 1 : 0
+    const p = (a) => [
+      50 + r * Math.cos((a * Math.PI) / 180),
+      50 + r * Math.sin((a * Math.PI) / 180),
+    ]
+    const [x0, y0] = p(a0),
+      [x1, y1] = p(a1)
+    const large = (((a1 - a0) % 360) + 360) % 360 > 180 ? 1 : 0
     return `<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity="${op}"/>`
   }
   let s = ''
-  const gateA = (gi <= 9 ? gi * 36 : (gi === 10 ? 90 : -90)) - (gi <= 9 ? 90 : 0)
+  const gateA = (gi <= 9 ? gi * 36 : gi === 10 ? 90 : -90) - (gi <= 9 ? 90 : 0)
   // the frame dissolved: the inner ring stays, broken open toward the gate
   const innerR = 12 + within * 2.2
   s += arcAt(innerR, gateA + 24, gateA + 336, 0.7, 0.5)
@@ -1873,7 +3120,10 @@ export function sigilDataUri(glyph, opts = {}) {
   }
   if (glyph.invoked) s += `<circle cx="50" cy="50" r="2" fill="${gold}"/>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s}</svg>`
-  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  )
 }
 
 // Lineage sigils: dodecagonal marks — one vertex per lineage, braid position encoded
@@ -1881,94 +3131,191 @@ export function sigilDataUri(glyph, opts = {}) {
 // rings, nodes, threads), varied per lineage theme
 function lineageMotif(name, ink, gold) {
   const arc = (cx, cy, r, a0, a1, stroke, w = 0.8, op = 1) => {
-    const p = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)]
-    const [x0, y0] = p(a0), [x1, y1] = p(a1)
-    const large = ((a1 - a0) % 360 + 360) % 360 > 180 ? 1 : 0
+    const p = (a) => [
+      cx + r * Math.cos((a * Math.PI) / 180),
+      cy + r * Math.sin((a * Math.PI) / 180),
+    ]
+    const [x0, y0] = p(a0),
+      [x1, y1] = p(a1)
+    const large = (((a1 - a0) % 360) + 360) % 360 > 180 ? 1 : 0
     return `<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity="${op}"/>`
   }
-  const node = (x, y, r, fill) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`
-  const at = (r, a) => [50 + r * Math.cos(a * Math.PI / 180), 50 + r * Math.sin(a * Math.PI / 180)]
+  const node = (x, y, r, fill) =>
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`
+  const at = (r, a) => [
+    50 + r * Math.cos((a * Math.PI) / 180),
+    50 + r * Math.sin((a * Math.PI) / 180),
+  ]
   const m = {
     // Vega — Memory Keepers: rings broken where memory slips; one gold moment kept, threaded to centre
-    'Vega': (() => {
-      let s = [[6, -60, 205], [10, 40, 275], [14, -140, 75], [18, 115, 330]]
-        .map(([r, a0, a1]) => arc(50, 50, r, a0, a1, ink, 0.8, 0.95 - r * 0.02)).join('')
+    Vega: (() => {
+      let s = [
+        [6, -60, 205],
+        [10, 40, 275],
+        [14, -140, 75],
+        [18, 115, 330],
+      ]
+        .map(([r, a0, a1]) => arc(50, 50, r, a0, a1, ink, 0.8, 0.95 - r * 0.02))
+        .join('')
       const [kx, ky] = at(14, 75)
-      return s + `<line x1="50" y1="50" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="${gold}" stroke-width="0.7" opacity="0.7"/>` + node(kx, ky, 1.7, gold) + node(50, 50, 1, ink)
+      return (
+        s +
+        `<line x1="50" y1="50" x2="${kx.toFixed(1)}" y2="${ky.toFixed(1)}" stroke="${gold}" stroke-width="0.7" opacity="0.7"/>` +
+        node(kx, ky, 1.7, gold) +
+        node(50, 50, 1, ink)
+      )
     })(),
     // Lyra — Sound & Word Weavers: every ring opens eastward, wider as it travels — a broadcast leaving the field
-    'Lyra': (() => {
-      const s = [[6, 18], [10, 26], [14, 34], [18, 42]]
-        .map(([r, g]) => arc(50, 50, r, g, 360 - g, ink, 0.8, 1.02 - r * 0.02)).join('')
+    Lyra: (() => {
+      const s = [
+        [6, 18],
+        [10, 26],
+        [14, 34],
+        [18, 42],
+      ]
+        .map(([r, g]) => arc(50, 50, r, g, 360 - g, ink, 0.8, 1.02 - r * 0.02))
+        .join('')
       const [tx, ty] = at(22, 0)
       return s + node(50, 50, 1.2, ink) + node(tx, ty, 1.7, gold)
     })(),
     // Arcturus — Sacred Devotionals: rings parted at the crown; a gold thread rises through the opening
-    'Arcturus': (() => {
-      const s = [[7, 22], [12, 16], [17, 11]]
-        .map(([r, g]) => arc(50, 50, r, -90 + g, 270 - g, ink, 0.8, 1.04 - r * 0.02)).join('')
-      return s + `<line x1="50" y1="52" x2="50" y2="30" stroke="${gold}" stroke-width="0.8"/>` + node(50, 29, 1.6, gold) + node(50, 54, 1, ink)
+    Arcturus: (() => {
+      const s = [
+        [7, 22],
+        [12, 16],
+        [17, 11],
+      ]
+        .map(([r, g]) => arc(50, 50, r, -90 + g, 270 - g, ink, 0.8, 1.04 - r * 0.02))
+        .join('')
+      return (
+        s +
+        `<line x1="50" y1="52" x2="50" y2="30" stroke="${gold}" stroke-width="0.8"/>` +
+        node(50, 29, 1.6, gold) +
+        node(50, 54, 1, ink)
+      )
     })(),
     // Orion — Chaos Catalysts: two ring-fields interfering; gold spark where they cross
-    'Orion': (() => {
-      let s = [[5, 60, 350], [9, 130, 55]].map(([r, a0, a1]) => arc(43.5, 50, r, a0, a1, ink, 0.8)).join('')
-      s += [[5, 240, 170], [9, -50, 235]].map(([r, a0, a1]) => arc(56.5, 50, r, a0, a1, ink, 0.8)).join('')
+    Orion: (() => {
+      let s = [
+        [5, 60, 350],
+        [9, 130, 55],
+      ]
+        .map(([r, a0, a1]) => arc(43.5, 50, r, a0, a1, ink, 0.8))
+        .join('')
+      s += [
+        [5, 240, 170],
+        [9, -50, 235],
+      ]
+        .map(([r, a0, a1]) => arc(56.5, 50, r, a0, a1, ink, 0.8))
+        .join('')
       return s + node(50, 50, 1.6, gold)
     })(),
     // Aldebaran — Beauty Makers: arcs unfurling by the golden ratio — a spiral told in rings
-    'Aldebaran': (() => {
-      let s = '', r = 4, a0 = -90
-      for (let i = 0; i < 4; i++) { s += arc(50, 50, r, a0, a0 + 205 - i * 18, ink, 0.8, 1 - i * 0.08); a0 += 137.5; r *= 1.618 }
+    Aldebaran: (() => {
+      let s = '',
+        r = 4,
+        a0 = -90
+      for (let i = 0; i < 4; i++) {
+        s += arc(50, 50, r, a0, a0 + 205 - i * 18, ink, 0.8, 1 - i * 0.08)
+        a0 += 137.5
+        r *= 1.618
+      }
       const [gx2, gy2] = at(4, -90)
       return s + node(gx2, gy2, 1.5, gold)
     })(),
     // Sirius — Teachers & Patterners: gaps in strict cadence — a calibrated field
-    'Sirius': (() => {
+    Sirius: (() => {
       let s = ''
-      ;[7, 12, 17].forEach((r, i) => { for (let k = 0; k < 4; k++) s += arc(50, 50, r, k * 90 + 8 + i * 30, (k + 1) * 90 - 8 + i * 30, ink, 0.8, 1 - i * 0.1) })
+      ;[7, 12, 17].forEach((r, i) => {
+        for (let k = 0; k < 4; k++)
+          s += arc(50, 50, r, k * 90 + 8 + i * 30, (k + 1) * 90 - 8 + i * 30, ink, 0.8, 1 - i * 0.1)
+      })
       const [sx, sy] = at(17, 30 * 2 - 90)
       return s + node(50, 50, 1.1, ink) + node(sx, sy, 1.6, gold)
     })(),
     // Antares — Deathwalkers: every ring opens on the same downward corridor — the passage through
-    'Antares': (() => {
-      const s = [[6, 14], [10, 11], [14, 9], [18, 7]]
-        .map(([r, g]) => arc(50, 50, r, 90 + g, 90 - g + 360, ink, 0.8, 1.04 - r * 0.018)).join('')
+    Antares: (() => {
+      const s = [
+        [6, 14],
+        [10, 11],
+        [14, 9],
+        [18, 7],
+      ]
+        .map(([r, g]) => arc(50, 50, r, 90 + g, 90 - g + 360, ink, 0.8, 1.04 - r * 0.018))
+        .join('')
       const [ox, oy] = at(21, 90)
       return s + node(ox, oy, 1.6, gold)
     })(),
     // Andromeda — Innovators & Futurists: each ring's opening advances — the field mid-turn
-    'Andromeda': (() => {
-      const s = [[6, 0], [10, 50], [14, 100], [18, 150]]
-        .map(([r, lead]) => arc(50, 50, r, -90 + lead + 30, -90 + lead + 360 - 30, ink, 0.8, 1.04 - r * 0.018)).join('')
+    Andromeda: (() => {
+      const s = [
+        [6, 0],
+        [10, 50],
+        [14, 100],
+        [18, 150],
+      ]
+        .map(([r, lead]) =>
+          arc(50, 50, r, -90 + lead + 30, -90 + lead + 360 - 30, ink, 0.8, 1.04 - r * 0.018),
+        )
+        .join('')
       const [lx, ly] = at(18, -90 + 150)
       return s + node(lx, ly, 1.6, gold)
     })(),
     // Alpha Centauri — Lovers & Relationals: two ring-fields, each broken toward the other; gold at the shared point
     'Alpha Centauri': (() => {
-      let s = [[4.5, 40], [8, 55]].map(([r, g]) => arc(44, 50, r, g, 360 - g, ink, 0.8)).join('')
-      s += [[4.5, 40], [8, 55]].map(([r, g]) => arc(56, 50, r, 180 + g, 180 - g + 360, ink, 0.8)).join('')
+      let s = [
+        [4.5, 40],
+        [8, 55],
+      ]
+        .map(([r, g]) => arc(44, 50, r, g, 360 - g, ink, 0.8))
+        .join('')
+      s += [
+        [4.5, 40],
+        [8, 55],
+      ]
+        .map(([r, g]) => arc(56, 50, r, 180 + g, 180 - g + 360, ink, 0.8))
+        .join('')
       return s + node(50, 50, 1.6, gold)
     })(),
     // Pleiades — Incarnates & Earth Stewards: seven seeds held inside one parted ring
-    'Pleiades': (() => {
+    Pleiades: (() => {
       let s = arc(50, 50, 17, -78, 258, ink, 0.8)
-      ;[[50, 50], [50, 43], [56, 46.5], [56, 53.5], [50, 57], [44, 53.5], [44, 46.5]].forEach(([x, y], i) => { s += node(x, y, 1.4, i === 0 ? gold : ink) })
+      ;[
+        [50, 50],
+        [50, 43],
+        [56, 46.5],
+        [56, 53.5],
+        [50, 57],
+        [44, 53.5],
+        [44, 46.5],
+      ].forEach(([x, y], i) => {
+        s += node(x, y, 1.4, i === 0 ? gold : ink)
+      })
       return s
     })(),
     // Galactic Core — the Deep Court: the field nearly closed; one gold veil arc
     'Galactic Core': (() => {
       let s = node(50, 50, 6.5, ink).replace('/>', ` opacity="0.85"/>`)
-      s += [[11, 100, 80], [16, 275, 262]].map(([r, a0, a1]) => arc(50, 50, r, a0, a1 + 360, ink, 0.8, 0.8)).join('')
+      s += [
+        [11, 100, 80],
+        [16, 275, 262],
+      ]
+        .map(([r, a0, a1]) => arc(50, 50, r, a0, a1 + 360, ink, 0.8, 0.8))
+        .join('')
       return s + arc(50, 50, 11, 115, 155, gold, 0.9)
     })(),
     // Polaris — the Crown Court: the one unbroken ring; the field that holds
-    'Polaris': (() => {
+    Polaris: (() => {
       let s = arc(50, 50, 13, 0, 359.99, ink, 0.9)
-      ;[0, 90, 180, 270].forEach(a => { const [x0, y0] = at(15, a - 90), [x1, y1] = at(18.5, a - 90); s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${ink}" stroke-width="0.8"/>` })
+      ;[0, 90, 180, 270].forEach((a) => {
+        const [x0, y0] = at(15, a - 90),
+          [x1, y1] = at(18.5, a - 90)
+        s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${ink}" stroke-width="0.8"/>`
+      })
       return s + node(50, 50, 1.8, gold)
     })(),
   }
-  const key = Object.keys(m).find(k => name && name.toLowerCase().includes(k.toLowerCase()))
+  const key = Object.keys(m).find((k) => name && name.toLowerCase().includes(k.toLowerCase()))
   return key ? m[key] : ''
 }
 
@@ -1978,7 +3325,10 @@ export function lineageSigilDataUri(index, opts = {}) {
   // the field-glyph alone — the old dodecagon frame is dissolved
   const s = `<g transform="translate(50 50) scale(1.85) translate(-50 -50)">${lineageMotif(opts.name, ink, gold)}</g>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s}</svg>`
-  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  )
 }
 
 // The Wheel of 108 — full chart-wheel background (structure only; tap dots are DOM)
@@ -1986,7 +3336,7 @@ export function wheelDataUri(opts = {}) {
   const ink = opts.ink || 'rgba(10,14,21,0.55)'
   const gold = opts.gold || '#B98438'
   const P = (a, r) => {
-    const rad = a * Math.PI / 180
+    const rad = (a * Math.PI) / 180
     return [50 + r * Math.cos(rad), 50 + r * Math.sin(rad)]
   }
   let s = `<circle cx="50" cy="50" r="46" fill="none" stroke="${ink}" stroke-width="0.5"/>`
@@ -2002,7 +3352,10 @@ export function wheelDataUri(opts = {}) {
   s += `<line x1="50" y1="33" x2="50" y2="67" stroke="${ink}" stroke-width="0.3" opacity="0.5"/>`
   s += `<circle cx="50" cy="50" r="0.8" fill="${gold}"/>`
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s}</svg>`
-  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  )
 }
 
 // Seat position on the Wheel of 108, in percent of the square
@@ -2018,7 +3371,7 @@ export function wheelSeatPosition(glyph) {
     angle = base - 12.8 + within * 3.2
     r = 24.5
   }
-  const rad = angle * Math.PI / 180
+  const rad = (angle * Math.PI) / 180
   return { left: 50 + r * Math.cos(rad), top: 50 + r * Math.sin(rad) }
 }
 
@@ -2027,8 +3380,17 @@ export function dodecaFaceDataUri(seats, opts = {}) {
   const ink = 'rgba(10,14,21,0.55)'
   const gold = '#B98438'
   const off = opts.pointDown ? 36 : 0 // point-down faces share their flat top edge with the face above
-  const P = (a, r) => [55 + r * Math.cos((a + off - 90) * Math.PI / 180), 55 + r * Math.sin((a + off - 90) * Math.PI / 180)]
-  const pts = [0, 72, 144, 216, 288].map(a => P(a, 46).map(v => v.toFixed(2)).join(',')).join(' ')
+  const P = (a, r) => [
+    55 + r * Math.cos(((a + off - 90) * Math.PI) / 180),
+    55 + r * Math.sin(((a + off - 90) * Math.PI) / 180),
+  ]
+  const pts = [0, 72, 144, 216, 288]
+    .map((a) =>
+      P(a, 46)
+        .map((v) => v.toFixed(2))
+        .join(','),
+    )
+    .join(' ')
   let s = `<polygon points="${pts}" fill="rgba(241,232,214,0.8)" stroke="${ink}" stroke-width="0.9"/>`
   const [gx, gy] = P(0, 46)
   s += `<circle cx="${gx.toFixed(2)}" cy="${gy.toFixed(2)}" r="2.2" fill="${gold}"/>`
@@ -2037,7 +3399,10 @@ export function dodecaFaceDataUri(seats, opts = {}) {
     s += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.7" fill="${seat.seam ? gold : ink}"/>`
   })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110">${s}</svg>`
-  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  )
 }
 
 // The twelve face placements of the dodecahedral mandala (CSS 3D transforms).
@@ -2046,16 +3411,37 @@ export function dodecaFaceDataUri(seats, opts = {}) {
 export function dodecaFaces(groups, edge = 54) {
   const r = 1.113516 * edge // inradius
   const tilt = 26.565 // 90 - half dihedral
-  const upper = [], lower = []
+  const upper = [],
+    lower = []
   groups.forEach((g, i) => {
     if (g.course === 'upper') upper.push(i)
     else if (g.course === 'lower') lower.push(i)
   })
   const faces = []
-  faces.push({ index: 11, transform: `rotateX(90deg) translateZ(${r.toFixed(1)}px)`, pointDown: false })
-  faces.push({ index: 10, transform: `rotateX(-90deg) translateZ(${r.toFixed(1)}px)`, pointDown: true })
-  upper.forEach((gi, k) => faces.push({ index: gi, transform: `rotateY(${k * 72}deg) rotateX(${tilt}deg) translateZ(${r.toFixed(1)}px)`, pointDown: true }))
-  lower.forEach((gi, k) => faces.push({ index: gi, transform: `rotateY(${k * 72 + 36}deg) rotateX(${-tilt}deg) translateZ(${r.toFixed(1)}px)`, pointDown: false }))
+  faces.push({
+    index: 11,
+    transform: `rotateX(90deg) translateZ(${r.toFixed(1)}px)`,
+    pointDown: false,
+  })
+  faces.push({
+    index: 10,
+    transform: `rotateX(-90deg) translateZ(${r.toFixed(1)}px)`,
+    pointDown: true,
+  })
+  upper.forEach((gi, k) =>
+    faces.push({
+      index: gi,
+      transform: `rotateY(${k * 72}deg) rotateX(${tilt}deg) translateZ(${r.toFixed(1)}px)`,
+      pointDown: true,
+    }),
+  )
+  lower.forEach((gi, k) =>
+    faces.push({
+      index: gi,
+      transform: `rotateY(${k * 72 + 36}deg) rotateX(${-tilt}deg) translateZ(${r.toFixed(1)}px)`,
+      pointDown: false,
+    }),
+  )
   return faces
 }
 
@@ -2064,14 +3450,20 @@ export function dodecaFaces(groups, edge = 54) {
 export function chordSigilDataUri(offset, opts = {}) {
   const ink = opts.ink || 'rgba(10,14,21,0.78)'
   const gold = opts.gold || '#B98438'
-  const at = (r, a) => [50 + r * Math.cos((a - 90) * Math.PI / 180), 50 + r * Math.sin((a - 90) * Math.PI / 180)]
+  const at = (r, a) => [
+    50 + r * Math.cos(((a - 90) * Math.PI) / 180),
+    50 + r * Math.sin(((a - 90) * Math.PI) / 180),
+  ]
   const arc = (r, a0, a1, stroke, w = 0.8, op = 1) => {
-    const [x0, y0] = at(r, a0), [x1, y1] = at(r, a1)
-    const large = ((a1 - a0) % 360 + 360) % 360 > 180 ? 1 : 0
+    const [x0, y0] = at(r, a0),
+      [x1, y1] = at(r, a1)
+    const large = (((a1 - a0) % 360) + 360) % 360 > 180 ? 1 : 0
     return `<path d="M ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${w}" opacity="${op}"/>`
   }
-  const node = (x, y, r, fill) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`
-  const line = (x0, y0, x1, y1, stroke, w = 0.8, op = 1) => `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${stroke}" stroke-width="${w}" opacity="${op}"/>`
+  const node = (x, y, r, fill) =>
+    `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}"/>`
+  const line = (x0, y0, x1, y1, stroke, w = 0.8, op = 1) =>
+    `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${stroke}" stroke-width="${w}" opacity="${op}"/>`
   let s = ''
   if (offset === 1) {
     // The Step 36° — succession: an inner ring opens exactly where an outer ring begins;
@@ -2089,7 +3481,8 @@ export function chordSigilDataUri(offset, opts = {}) {
       const a = k * 72
       s += arc(36, a + 12, a + 60, ink, 1, k < 2 ? 0.9 : 0.35)
     }
-    const [ax, ay] = at(36, 0), [bx, by] = at(36, 72)
+    const [ax, ay] = at(36, 0),
+      [bx, by] = at(36, 72)
     s += line(ax, ay, bx, by, gold, 1.2, 0.9)
     s += node(ax, ay, 2, ink)
     s += node(bx, by, 2.4, gold)
@@ -2097,15 +3490,28 @@ export function chordSigilDataUri(offset, opts = {}) {
     // The Vow 108° — the pentagon's corner held open: two arms meeting at a
     // true 108°, the oath a gold thread joining their far ends
     const [vx, vy] = [50, 68]
-    const a1 = -90 - 54, a2 = -90 + 54 // 108° between arms, opening upward
-    const [e1x, e1y] = [vx + 40 * Math.cos(a1 * Math.PI / 180), vy + 40 * Math.sin(a1 * Math.PI / 180)]
-    const [e2x, e2y] = [vx + 40 * Math.cos(a2 * Math.PI / 180), vy + 40 * Math.sin(a2 * Math.PI / 180)]
+    const a1 = -90 - 54,
+      a2 = -90 + 54 // 108° between arms, opening upward
+    const [e1x, e1y] = [
+      vx + 40 * Math.cos((a1 * Math.PI) / 180),
+      vy + 40 * Math.sin((a1 * Math.PI) / 180),
+    ]
+    const [e2x, e2y] = [
+      vx + 40 * Math.cos((a2 * Math.PI) / 180),
+      vy + 40 * Math.sin((a2 * Math.PI) / 180),
+    ]
     s += line(vx, vy, e1x, e1y, ink, 1.1)
     s += line(vx, vy, e2x, e2y, ink, 1.1)
     // witness arc inside the corner, centred on the vertex
     const wr = 12
-    const [w1x, w1y] = [vx + wr * Math.cos(a1 * Math.PI / 180), vy + wr * Math.sin(a1 * Math.PI / 180)]
-    const [w2x, w2y] = [vx + wr * Math.cos(a2 * Math.PI / 180), vy + wr * Math.sin(a2 * Math.PI / 180)]
+    const [w1x, w1y] = [
+      vx + wr * Math.cos((a1 * Math.PI) / 180),
+      vy + wr * Math.sin((a1 * Math.PI) / 180),
+    ]
+    const [w2x, w2y] = [
+      vx + wr * Math.cos((a2 * Math.PI) / 180),
+      vy + wr * Math.sin((a2 * Math.PI) / 180),
+    ]
     s += `<path d="M ${w1x.toFixed(1)} ${w1y.toFixed(1)} A ${wr} ${wr} 0 0 1 ${w2x.toFixed(1)} ${w2y.toFixed(1)}" fill="none" stroke="${ink}" stroke-width="0.8" opacity="0.4"/>`
     s += line(e1x, e1y, e2x, e2y, gold, 1.1, 0.85)
     s += node(vx, vy, 1.8, ink)
@@ -2114,10 +3520,12 @@ export function chordSigilDataUri(offset, opts = {}) {
   } else if (offset === 4) {
     // The Spiral 144° — long-arc weaving: arcs advancing by 144° each turn,
     // widening as the pattern completes across spans no life will see
-    let a = -90, r = 10
+    let a = -90,
+      r = 10
     for (let i = 0; i < 4; i++) {
       s += arc(r, a, a + 144, ink, 1, 0.95 - i * 0.18)
-      a += 144; r += 8
+      a += 144
+      r += 8
     }
     s += node(...at(10, -90), 1.8, ink)
     s += node(...at(34, -90 + 144 * 4), 2.4, gold)
@@ -2126,14 +3534,18 @@ export function chordSigilDataUri(offset, opts = {}) {
     // the diameter in gold passes through what refuses to be skipped
     s += arc(34, 100, 260, ink, 1.05, 0.9)
     s += arc(34, 280, 80 + 360, ink, 1.05, 0.9)
-    const [ax, ay] = at(34, -90), [bx, by] = at(34, 90)
+    const [ax, ay] = at(34, -90),
+      [bx, by] = at(34, 90)
     s += line(ax, ay, bx, by, gold, 1.2, 0.9)
     s += node(50, 50, 2.2, gold)
     s += node(ax, ay, 1.8, ink)
     s += node(bx, by, 1.8, ink)
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s}</svg>`
-  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  )
 }
 
 // The chord lattice drawn flat: computed chords as gold lines across the ecliptic wheel.
@@ -2142,30 +3554,36 @@ export function latticeDataUri(chords, points, opts = {}) {
   const ink = opts.ink || 'rgba(10,14,21,0.6)'
   const gold = opts.gold || '#B98438'
   const at = (lon, r) => {
-    const th = (180 - lon) * Math.PI / 180
+    const th = ((180 - lon) * Math.PI) / 180
     return [50 + r * Math.cos(th), 50 - r * Math.sin(th)]
   }
   let s = `<circle cx="50" cy="50" r="46" fill="none" stroke="${ink}" stroke-width="0.5"/>`
   for (let k = 0; k < 12; k++) {
-    const [x0, y0] = at(k * 30, 46), [x1, y1] = at(k * 30, 43.5)
+    const [x0, y0] = at(k * 30, 46),
+      [x1, y1] = at(k * 30, 43.5)
     s += `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${ink}" stroke-width="0.4" opacity="0.6"/>`
   }
   const tierOp = { lattice: 0.9, working: 0.6, whisper: 0.3 }
-  const lonOf = new Map(points.map(p => [p.name, p.longitude]))
-  chords.forEach(ch => {
-    const la = lonOf.get(ch.first), lb = lonOf.get(ch.second)
+  const lonOf = new Map(points.map((p) => [p.name, p.longitude]))
+  chords.forEach((ch) => {
+    const la = lonOf.get(ch.first),
+      lb = lonOf.get(ch.second)
     if (la == null || lb == null) return
-    const [ax, ay] = at(la, 42), [bx, by] = at(lb, 42)
+    const [ax, ay] = at(la, 42),
+      [bx, by] = at(lb, 42)
     s += `<line x1="${ax.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="${gold}" stroke-width="0.8" opacity="${tierOp[ch.tier] ?? 0.4}"/>`
   })
-  const used = new Set(chords.flatMap(ch => [ch.first, ch.second]))
-  points.forEach(p => {
+  const used = new Set(chords.flatMap((ch) => [ch.first, ch.second]))
+  points.forEach((p) => {
     if (!used.has(p.name)) return
     const [x, y] = at(p.longitude, 42)
     s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.planet ? 1.9 : 1.3}" fill="${p.planet ? gold : ink}"/>`
   })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${s}</svg>`
-  return 'data:image/svg+xml,' + encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  return (
+    'data:image/svg+xml,' +
+    encodeURIComponent(svg).replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/'/g, '%27')
+  )
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2178,7 +3596,7 @@ export function fixtureLongitudes(glyphs) {
   const lonByName = new Map()
   const placements = []
   const seen = new Set()
-  glyphs.forEach(g => {
+  glyphs.forEach((g) => {
     const longitude = (g.number * 137.50776405) % 360
     if (!lonByName.has(g.name)) lonByName.set(g.name, longitude)
     const command = g.catalogueId?.horizonsCommand
@@ -2207,11 +3625,16 @@ export function keplerianGlyphLongitudes(glyphs, timestamp, frame = 'heliocentri
   const bodies = uniqueBodies(glyphs)
   const lonByName = new Map()
   const placements = []
-  bodies.forEach(body => {
+  bodies.forEach((body) => {
     const pos = keplerianAsteroidPosition(body.command, jd, frame, earth)
     if (!pos) return
     if (!lonByName.has(body.name)) lonByName.set(body.name, pos.longitude)
-    placements.push({ command: body.command, name: body.name, longitude: pos.longitude, latitude: pos.latitude })
+    placements.push({
+      command: body.command,
+      name: body.name,
+      longitude: pos.longitude,
+      latitude: pos.latitude,
+    })
   })
   return withPlacements(lonByName, placements)
 }
@@ -2219,7 +3642,7 @@ export function keplerianGlyphLongitudes(glyphs, timestamp, frame = 'heliocentri
 // The repo's own service protocol (server/server.js): POST { timestamp, bodies:[{command,name,seat}] }
 export function uniqueBodies(glyphs) {
   const byCommand = new Map()
-  glyphs.forEach(g => {
+  glyphs.forEach((g) => {
     const num = g.catalogue.match(/\((\d+)\)/)?.[1]
     if (num && !byCommand.has(num)) byCommand.set(num, { command: num + ';', name: g.name })
   })
@@ -2232,10 +3655,11 @@ export function uniqueBodies(glyphs) {
 async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', attempts = 3) {
   let last
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 400 * 2 ** (attempt - 1)))
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 400 * 2 ** (attempt - 1)))
     try {
       const res = await fetch(endpoint, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ timestamp, bodies: batch, frame }),
         signal: AbortSignal.timeout(30000),
       })
@@ -2259,16 +3683,27 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
 // round trips, and on a cold service that is 10-20 seconds. Without it the
 // service path reports nothing at all while it works — the direct path had
 // progress, the one actually used did not.
-export async function fetchGlyphLongitudes(glyphs, timestamp, endpoint, onProgress = () => {}, frame = 'heliocentric') {
+export async function fetchGlyphLongitudes(
+  glyphs,
+  timestamp,
+  endpoint,
+  onProgress = () => {},
+  frame = 'heliocentric',
+) {
   const bodies = uniqueBodies(glyphs)
   const lonByName = new Map()
   const placements = []
   onProgress({ completed: 0, total: bodies.length })
   for (let i = 0; i < bodies.length; i += 8) {
     const data = await fetchBatch(endpoint, timestamp, bodies.slice(i, i + 8), frame)
-    data.placements.forEach(p => {
+    data.placements.forEach((p) => {
       if (!lonByName.has(p.name)) lonByName.set(p.name, p.longitude)
-      placements.push({ command: p.command, name: p.name, longitude: p.longitude, latitude: p.latitude })
+      placements.push({
+        command: p.command,
+        name: p.name,
+        longitude: p.longitude,
+        latitude: p.latitude,
+      })
     })
     onProgress({ completed: placements.length, total: bodies.length })
   }
@@ -2289,10 +3724,19 @@ export const CENTERS = { heliocentric: '500@10', geocentric: '500@399' }
 export function horizonsUrl(command, timestamp, frame = 'heliocentric') {
   if (!/^\d+;?$/.test(command)) throw new TypeError('Horizons command must be numeric.')
   const parameters = new URLSearchParams({
-    format: 'json', COMMAND: `'${command}'`, OBJ_DATA: 'NO', MAKE_EPHEM: 'YES',
+    format: 'json',
+    COMMAND: `'${command}'`,
+    OBJ_DATA: 'NO',
+    MAKE_EPHEM: 'YES',
     // Repo `julianDate` takes a Date; this function is handed an ISO string.
-    EPHEM_TYPE: 'OBSERVER', CENTER: `'${CENTERS[frame] || CENTERS.heliocentric}'`, TLIST: `'${julianDate(new Date(timestamp)).toFixed(8)}'`,
-    TLIST_TYPE: 'JD', TIME_TYPE: 'UT', TIME_DIGITS: 'FRACSEC', QUANTITIES: "'31'", CSV_FORMAT: 'YES',
+    EPHEM_TYPE: 'OBSERVER',
+    CENTER: `'${CENTERS[frame] || CENTERS.heliocentric}'`,
+    TLIST: `'${julianDate(new Date(timestamp)).toFixed(8)}'`,
+    TLIST_TYPE: 'JD',
+    TIME_TYPE: 'UT',
+    TIME_DIGITS: 'FRACSEC',
+    QUANTITIES: "'31'",
+    CSV_FORMAT: 'YES',
   })
   return `${HORIZONS_ENDPOINT}?${parameters}`
 }
@@ -2300,40 +3744,67 @@ export function parseHorizonsPlacement(payload) {
   if (payload.error) throw new Error(`Horizons: ${payload.error}`)
   const table = payload.result?.match(/\$\$SOE\s*\n([^\n]+)\n\$\$EOE/)?.[1]
   if (!table) throw new Error('Horizons returned no ephemeris row.')
-  const fields = table.split(',').map(f => f.trim()).filter(Boolean)
+  const fields = table
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean)
   const longitude = Number(fields.at(-2))
   const latitude = Number(fields.at(-1))
-  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) throw new Error('Invalid ecliptic position.')
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude))
+    throw new Error('Invalid ecliptic position.')
   return { longitude, latitude }
 }
 async function mapConcurrent(items, limit, operation) {
   const output = new Array(items.length)
   let cursor = 0
   async function worker() {
-    while (cursor < items.length) { const i = cursor++; output[i] = await operation(items[i], i) }
+    while (cursor < items.length) {
+      const i = cursor++
+      output[i] = await operation(items[i], i)
+    }
   }
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
   return output
 }
 // Direct fetch of all unique glyph bodies, cached per body+instant in localStorage
-export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress = () => {}, frame = 'heliocentric') {
+export async function fetchGlyphLongitudesDirect(
+  glyphs,
+  timestamp,
+  onProgress = () => {},
+  frame = 'heliocentric',
+) {
   const bodies = uniqueBodies(glyphs)
   const iso = new Date(timestamp).toISOString()
   const lonByName = new Map()
   const placements = []
   let done = 0
-  await mapConcurrent(bodies, 3, async body => {
+  await mapConcurrent(bodies, 3, async (body) => {
     const key = 'glcx_eph_' + body.command + '|' + iso + '|' + frame
     let placement
-    try { placement = JSON.parse(localStorage.getItem(key)) } catch (e) { placement = null }
+    try {
+      placement = JSON.parse(localStorage.getItem(key))
+    } catch (e) {
+      placement = null
+    }
     if (!placement) {
-      const res = await fetch(horizonsUrl(body.command, iso, frame), { signal: AbortSignal.timeout(30000) })
+      const res = await fetch(horizonsUrl(body.command, iso, frame), {
+        signal: AbortSignal.timeout(30000),
+      })
       if (!res.ok) throw new Error('Horizons HTTP ' + res.status)
       placement = parseHorizonsPlacement(await res.json())
-      try { localStorage.setItem(key, JSON.stringify(placement)) } catch (e) { /* cache full — proceed uncached */ }
+      try {
+        localStorage.setItem(key, JSON.stringify(placement))
+      } catch (e) {
+        /* cache full — proceed uncached */
+      }
     }
     if (!lonByName.has(body.name)) lonByName.set(body.name, placement.longitude)
-    placements.push({ command: body.command, name: body.name, longitude: placement.longitude, latitude: placement.latitude })
+    placements.push({
+      command: body.command,
+      name: body.name,
+      longitude: placement.longitude,
+      latitude: placement.latitude,
+    })
     onProgress({ completed: ++done, total: bodies.length })
   })
   return withPlacements(lonByName, placements)
@@ -2346,12 +3817,14 @@ export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress =
 // Deterministic sample chart (golden-angle spread). Illustrative only — never a real sky.
 export function computeSampleReading(glyphs) {
   const lonByName = new Map()
-  glyphs.forEach(g => { if (!lonByName.has(g.name)) lonByName.set(g.name, (g.number * 137.50776405) % 360) })
+  glyphs.forEach((g) => {
+    if (!lonByName.has(g.name)) lonByName.set(g.name, (g.number * 137.50776405) % 360)
+  })
   const unique = [...lonByName.entries()].map(([name, longitude]) => {
-    const g = glyphs.find(x => x.name === name)
+    const g = glyphs.find((x) => x.name === name)
     return { name, longitude, glyph: g }
   })
-  const L = name => lonByName.get(name) || 0
+  const L = (name) => lonByName.get(name) || 0
   const natal = [
     { name: 'Sun', longitude: L('Pallas Athene') + 0.31 },
     { name: 'Moon', longitude: L('Psyche') + 0.87 },
@@ -2365,23 +3838,32 @@ export function computeSampleReading(glyphs) {
     { name: 'Pluto', longitude: L('Persephone') + 0.72 },
   ]
   const conjunctions = []
-  natal.forEach(p => unique.forEach(u => {
-    const c = conjunction(u.longitude, p.longitude)
-    if (c) conjunctions.push({ glyph: u.glyph, planet: p.name, ...c })
-  }))
+  natal.forEach((p) =>
+    unique.forEach((u) => {
+      const c = conjunction(u.longitude, p.longitude)
+      if (c) conjunctions.push({ glyph: u.glyph, planet: p.name, ...c })
+    }),
+  )
   conjunctions.sort((a, b) => a.orb - b.orb)
-  const courts = natal.map(p => ({
-    planet: p.name,
-    contacts: conjunctions.filter(c => c.planet === p.name)
-  })).filter(c => c.contacts.length).sort((a, b) => b.contacts.length - a.contacts.length)
-  const points = [...unique.map(u => ({ name: u.name, longitude: u.longitude, glyph: u.glyph })), ...natal.map(p => ({ name: p.name, longitude: p.longitude }))]
+  const courts = natal
+    .map((p) => ({
+      planet: p.name,
+      contacts: conjunctions.filter((c) => c.planet === p.name),
+    }))
+    .filter((c) => c.contacts.length)
+    .sort((a, b) => b.contacts.length - a.contacts.length)
+  const points = [
+    ...unique.map((u) => ({ name: u.name, longitude: u.longitude, glyph: u.glyph })),
+    ...natal.map((p) => ({ name: p.name, longitude: p.longitude })),
+  ]
   const tierRank = { lattice: 0, working: 1, whisper: 2 }
   const chords = []
-  for (let i = 0; i < points.length; i++) for (let j = i + 1; j < points.length; j++) {
-    const c = decagonalChord(points[i].longitude, points[j].longitude)
-    // Repo `decagonalChord` names the family `aspect`; the interface binds `name`.
-    if (c) chords.push({ first: points[i].name, second: points[j].name, ...c, name: c.aspect })
-  }
+  for (let i = 0; i < points.length; i++)
+    for (let j = i + 1; j < points.length; j++) {
+      const c = decagonalChord(points[i].longitude, points[j].longitude)
+      // Repo `decagonalChord` names the family `aspect`; the interface binds `name`.
+      if (c) chords.push({ first: points[i].name, second: points[j].name, ...c, name: c.aspect })
+    }
   chords.sort((a, b) => tierRank[a.tier] - tierRank[b.tier] || a.orb - b.orb)
   const live = [
     { name: 'Sun', longitude: L('Polyhymnia') + 0.22 },
@@ -2389,12 +3871,19 @@ export function computeSampleReading(glyphs) {
     { name: 'Mars', longitude: L('Hekate') + 1.35 },
   ]
   const activations = []
-  live.forEach(p => unique.forEach(u => {
-    const c = conjunction(u.longitude, p.longitude)
-    if (c) activations.push({ glyph: u.glyph, planet: p.name, ...c })
-  }))
+  live.forEach((p) =>
+    unique.forEach((u) => {
+      const c = conjunction(u.longitude, p.longitude)
+      if (c) activations.push({ glyph: u.glyph, planet: p.name, ...c })
+    }),
+  )
   activations.sort((a, b) => a.orb - b.orb)
-  return { conjunctions: conjunctions.slice(0, 6), courts: courts.slice(0, 3), chords: chords.slice(0, 5), activations: activations.slice(0, 3) }
+  return {
+    conjunctions: conjunctions.slice(0, 6),
+    courts: courts.slice(0, 3),
+    chords: chords.slice(0, 5),
+    activations: activations.slice(0, 3),
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -2424,25 +3913,26 @@ function placementsFrom(glyphs, source) {
   if (source && Array.isArray(source.placements)) return source.placements
   const byName = source instanceof Map ? source : new Map()
   const seen = new Map()
-  glyphs.forEach(glyph => {
+  glyphs.forEach((glyph) => {
     if (!glyph.catalogueId || !byName.has(glyph.name)) return
     const command = glyph.catalogueId.horizonsCommand
-    if (!seen.has(command)) seen.set(command, { command, name: glyph.name, longitude: byName.get(glyph.name) })
+    if (!seen.has(command))
+      seen.set(command, { command, name: glyph.name, longitude: byName.get(glyph.name) })
   })
   return [...seen.values()]
 }
 
 function longitudeView(placementsMap) {
   const view = new Map()
-  placementsMap.forEach(placement => {
+  placementsMap.forEach((placement) => {
     if (!view.has(placement.name)) view.set(placement.name, placement.longitude)
   })
   return view
 }
 
 function withCommands(planets) {
-  return planets.map(planet => {
-    const body = MAJOR_BODIES.find(candidate => candidate.name === planet.name)
+  return planets.map((planet) => {
+    const body = MAJOR_BODIES.find((candidate) => candidate.name === planet.name)
     return body ? { ...planet, command: body.command } : { ...planet }
   })
 }
@@ -2456,11 +3946,13 @@ function themeOf(glyph) {
 // Anubis" reads as a fault rather than as a seam. Name it once, and say so.
 function distinctNames(glyphList) {
   const seen = new Set()
-  return glyphList.filter(glyph => {
-    if (!glyph || seen.has(glyph.name)) return false
-    seen.add(glyph.name)
-    return true
-  }).map(glyph => glyph.name + (glyph.seam ? ' (at both its seats)' : ''))
+  return glyphList
+    .filter((glyph) => {
+      if (!glyph || seen.has(glyph.name)) return false
+      seen.add(glyph.name)
+      return true
+    })
+    .map((glyph) => glyph.name + (glyph.seam ? ' (at both its seats)' : ''))
 }
 
 // --- Evidence records feeding src/synthesis.js -------------------------------
@@ -2468,7 +3960,7 @@ function distinctNames(glyphList) {
 function clusterEvidence(cluster, glyphs) {
   if (!cluster || cluster.members.length < 2) return null
   const seats = cluster.seats
-  const named = seats.map(seat => glyphs.find(glyph => glyph.number === seat)).filter(Boolean)
+  const named = seats.map((seat) => glyphs.find((glyph) => glyph.number === seat)).filter(Boolean)
   const names = distinctNames(named)
   return {
     id: 'cluster',
@@ -2485,26 +3977,29 @@ function clusterEvidence(cluster, glyphs) {
 }
 
 function courtEvidence(courts) {
-  return courts.filter(court => court.contacts.length).slice(0, 3).map((court, index) => {
-    const tightest = court.contacts[0]
-    const names = distinctNames(court.contacts.map(contact => contact.glyph))
-    return {
-      id: `court-${court.body.name.toLowerCase()}`,
-      kind: 'court',
-      tier: tightest.tier,
-      orb: tightest.orb,
-      count: court.contacts.length,
-      measurement: `${court.body.name} holds ${court.contacts.length} seat${court.contacts.length === 1 ? '' : 's'}; tightest ${tightest.glyph.name} at ${tightest.orb.toFixed(3)}°`,
-      canonicalSeats: court.contacts.map(contact => contact.glyph.number),
-      themes: court.contacts.map(contact => themeOf(contact.glyph)).filter(Boolean),
-      sourceIndex: index,
-      transmission: `${court.body.name} keeps a court of ${names.length}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? `, and ${names.length - 3} more` : ''}. These offices are not separate appointments — they answer to one another through the planet that holds them.`,
-    }
-  })
+  return courts
+    .filter((court) => court.contacts.length)
+    .slice(0, 3)
+    .map((court, index) => {
+      const tightest = court.contacts[0]
+      const names = distinctNames(court.contacts.map((contact) => contact.glyph))
+      return {
+        id: `court-${court.body.name.toLowerCase()}`,
+        kind: 'court',
+        tier: tightest.tier,
+        orb: tightest.orb,
+        count: court.contacts.length,
+        measurement: `${court.body.name} holds ${court.contacts.length} seat${court.contacts.length === 1 ? '' : 's'}; tightest ${tightest.glyph.name} at ${tightest.orb.toFixed(3)}°`,
+        canonicalSeats: court.contacts.map((contact) => contact.glyph.number),
+        themes: court.contacts.map((contact) => themeOf(contact.glyph)).filter(Boolean),
+        sourceIndex: index,
+        transmission: `${court.body.name} keeps a court of ${names.length}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? `, and ${names.length - 3} more` : ''}. These offices are not separate appointments — they answer to one another through the planet that holds them.`,
+      }
+    })
 }
 
 function gateEvidence(loudest) {
-  return loudest.slice(0, 3).map(gate => {
+  return loudest.slice(0, 3).map((gate) => {
     const tightest = gate.contacts[0]
     const label = tightest.glyph?.name ?? tightest.point?.name ?? 'a measured point'
     return {
@@ -2514,7 +4009,9 @@ function gateEvidence(loudest) {
       orb: tightest.orb,
       count: gate.contacts.length,
       measurement: `Gate ${gate.gate} ${gate.name} occupied by ${label} at ${tightest.orb.toFixed(3)}°`,
-      canonicalSeats: gate.contacts.filter(contact => contact.glyph).map(contact => contact.glyph.number),
+      canonicalSeats: gate.contacts
+        .filter((contact) => contact.glyph)
+        .map((contact) => contact.glyph.number),
       themes: [gate.phase].filter(Boolean),
       transmission: `The ${gate.name} is occupied — ${label} stands at ${tightest.orb.toFixed(2)}° from its degree. This is the phase of the walk named "${gate.phase}", and this sky speaks from it rather than passing through.`,
     }
@@ -2523,47 +4020,59 @@ function gateEvidence(loudest) {
 
 function angleEvidence(angles, confidence) {
   if (!angles) return []
-  return angles.filter(angle => angle.contacts.length).slice(0, 2).map(angle => {
-    const tightest = angle.contacts[0]
-    return {
-      id: `angle-${angle.key}`,
-      kind: 'angle',
-      tier: tightest.tier,
-      orb: tightest.orb,
-      count: angle.contacts.length,
-      confidence,
-      measurement: `${angle.label} conjunct ${tightest.glyph.name} at ${tightest.orb.toFixed(3)}°${confidence === 'approximate' ? ' (approximate angle)' : ''}`,
-      canonicalSeats: angle.contacts.map(contact => contact.glyph.number),
-      themes: angle.contacts.map(contact => themeOf(contact.glyph)).filter(Boolean),
-      transmission: `${tightest.glyph.name} sits on the ${angle.label}${confidence === 'approximate' ? ', at an angle computed from an approximate instant' : ''}. An angle is where a seat becomes visible to others rather than held privately.`,
-    }
-  })
+  return angles
+    .filter((angle) => angle.contacts.length)
+    .slice(0, 2)
+    .map((angle) => {
+      const tightest = angle.contacts[0]
+      return {
+        id: `angle-${angle.key}`,
+        kind: 'angle',
+        tier: tightest.tier,
+        orb: tightest.orb,
+        count: angle.contacts.length,
+        confidence,
+        measurement: `${angle.label} conjunct ${tightest.glyph.name} at ${tightest.orb.toFixed(3)}°${confidence === 'approximate' ? ' (approximate angle)' : ''}`,
+        canonicalSeats: angle.contacts.map((contact) => contact.glyph.number),
+        themes: angle.contacts.map((contact) => themeOf(contact.glyph)).filter(Boolean),
+        transmission: `${tightest.glyph.name} sits on the ${angle.label}${confidence === 'approximate' ? ', at an angle computed from an approximate instant' : ''}. An angle is where a seat becomes visible to others rather than held privately.`,
+      }
+    })
 }
 
 function nodeEvidence(nodeResults) {
   if (!Array.isArray(nodeResults)) return []
   return nodeResults
-    .filter(item => item.contacts && item.contacts.length)
+    .filter((item) => item.contacts && item.contacts.length)
     .slice(0, 3)
-    .flatMap(item => {
+    .flatMap((item) => {
       const tightest = item.contacts[0]
-      const contactLabel = tightest.kind === 'planet' ? `${tightest.symbol || ''} ${tightest.name}`.trim() : (tightest.glyph?.name || 'A glyph')
-      const theme = tightest.kind === 'planet' ? `${tightest.name} at Gate ${item.node.gate}` : themeOf(tightest.glyph)
-      return [{
-        id: `node-${item.node.index}`,
-        kind: 'node',
-        tier: tightest.tier,
-        orb: tightest.orb,
-        canonicalSeats: tightest.kind === 'glyph' && tightest.glyph ? [tightest.glyph.number] : [],
-        measurement: `${contactLabel} conjunct Decagonal Node ${item.node.index} (${item.node.gate} · ${item.node.lineage}) at ${tightest.orb.toFixed(3)}°`,
-        themes: [theme].filter(Boolean),
-        transmission: `At Decagonal Gate ${item.node.index} (${item.node.gate}, Face ${item.node.face} of ${item.node.lineage}), ${contactLabel} aligns with the solar decagonal axis. Receive this alignment as a lineage root on the solar wheel.`,
-      }]
+      const contactLabel =
+        tightest.kind === 'planet'
+          ? `${tightest.symbol || ''} ${tightest.name}`.trim()
+          : tightest.glyph?.name || 'A glyph'
+      const theme =
+        tightest.kind === 'planet'
+          ? `${tightest.name} at Gate ${item.node.gate}`
+          : themeOf(tightest.glyph)
+      return [
+        {
+          id: `node-${item.node.index}`,
+          kind: 'node',
+          tier: tightest.tier,
+          orb: tightest.orb,
+          canonicalSeats:
+            tightest.kind === 'glyph' && tightest.glyph ? [tightest.glyph.number] : [],
+          measurement: `${contactLabel} conjunct Decagonal Node ${item.node.index} (${item.node.gate} · ${item.node.lineage}) at ${tightest.orb.toFixed(3)}°`,
+          themes: [theme].filter(Boolean),
+          transmission: `At Decagonal Gate ${item.node.index} (${item.node.gate}, Face ${item.node.face} of ${item.node.lineage}), ${contactLabel} aligns with the solar decagonal axis. Receive this alignment as a lineage root on the solar wheel.`,
+        },
+      ]
     })
 }
 
 function chordEvidence(chords) {
-  return chords.slice(0, 3).map(chord => ({
+  return chords.slice(0, 3).map((chord) => ({
     id: `chord-${chord.name}-${chord.first}-${chord.second}`.replace(/\s+/g, '-').toLowerCase(),
     kind: 'chord',
     tier: chord.tier,
@@ -2594,9 +4103,10 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   // From the Sun there is no Sun to plot, and the Moon has no longitude of its
   // own. Filtered here as well as at the caller, so a stale caller cannot slip a
   // meaningless body into a heliocentric reading.
-  const bodies = frame === 'heliocentric'
-    ? natal.filter(body => body.name !== 'Sun' && body.name !== 'Moon')
-    : natal
+  const bodies =
+    frame === 'heliocentric'
+      ? natal.filter((body) => body.name !== 'Sun' && body.name !== 'Moon')
+      : natal
   const natalWithCommands = withCommands(bodies)
 
   // Three seats name a presence rather than a catalogue body. Two of them —
@@ -2604,37 +4114,47 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   // it only accepts numbered bodies, so those seats never received a position
   // at all. Seat them from the measured planet. The third, Mirai, has no body in
   // any frame and stays unplaced, which is what an invoked presence is.
-  glyphs.filter(glyph => !glyph.catalogueId).forEach(glyph => {
-    const body = natalWithCommands.find(candidate => candidate.name === glyph.name)
-    if (!body) return
-    seated.set(glyph.number, { command: body.command, seat: glyph.number, name: glyph.name, longitude: body.longitude })
-  })
+  glyphs
+    .filter((glyph) => !glyph.catalogueId)
+    .forEach((glyph) => {
+      const body = natalWithCommands.find((candidate) => candidate.name === glyph.name)
+      if (!body) return
+      seated.set(glyph.number, {
+        command: body.command,
+        seat: glyph.number,
+        name: glyph.name,
+        longitude: body.longitude,
+      })
+    })
 
   // A seat that holds a planet cannot be conjunct that planet: seats 39 and 64
   // ARE Venus and Uranus, so the pairing is the body against itself at 0.00°,
   // which is a tautology rather than a finding.
-  const isSelf = (placement, planet) => placement.command && planet.command && placement.command === planet.command
+  const isSelf = (placement, planet) =>
+    placement.command && planet.command && placement.command === planet.command
 
   // i. Exact conjunctions — every seat against every planet, tightest first.
   const conjunctions = []
-  natalWithCommands.forEach(planet => {
+  natalWithCommands.forEach((planet) => {
     seated.forEach((placement, seat) => {
-      const glyph = glyphs.find(candidate => candidate.number === seat)
+      const glyph = glyphs.find((candidate) => candidate.number === seat)
       if (!glyph || isSelf(placement, planet)) return
       const contact = conjunction(placement.longitude, planet.longitude)
       if (contact) conjunctions.push({ glyph, placement, planet: planet.name, ...contact })
     })
   })
-  conjunctions.sort((first, second) =>
-    CONJUNCTION_RANK[first.tier] - CONJUNCTION_RANK[second.tier]
-    || first.orb - second.orb
-    || first.glyph.number - second.glyph.number)
+  conjunctions.sort(
+    (first, second) =>
+      CONJUNCTION_RANK[first.tier] - CONJUNCTION_RANK[second.tier] ||
+      first.orb - second.orb ||
+      first.glyph.number - second.glyph.number,
+  )
 
   // A seam body holds two seats at one longitude, so it meets a planet twice at
   // an identical orb and printed twice. One contact, with the seats it was made
   // from carried alongside.
   const seenContact = new Set()
-  const distinctConjunctions = conjunctions.filter(contact => {
+  const distinctConjunctions = conjunctions.filter((contact) => {
     const key = `${contact.glyph.name}|${contact.planet}`
     if (seenContact.has(key)) return false
     seenContact.add(key)
@@ -2643,15 +4163,17 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
 
   // ii. The Planetary Courts — one court per natal planet, canon implementation.
   const courts = populatedCourts(planetaryCourts(glyphs, seated, natalWithCommands, MAJOR_BODIES))
-    .map(court => ({
+    .map((court) => ({
       ...court,
       // Same two exclusions: a planet does not attend its own court, and a seam
       // body is one member of it rather than two.
-      contacts: court.contacts.filter((contact, index, all) =>
-        !(court.planet && contact.placement.command === court.planet.command)
-        && all.findIndex(other => other.glyph.name === contact.glyph.name) === index),
+      contacts: court.contacts.filter(
+        (contact, index, all) =>
+          !(court.planet && contact.placement.command === court.planet.command) &&
+          all.findIndex((other) => other.glyph.name === contact.glyph.name) === index,
+      ),
     }))
-    .filter(court => court.contacts.length)
+    .filter((court) => court.contacts.length)
 
   // iii. The Densest Cluster — counted over unique catalogue bodies.
   const cluster = densestCluster(glyphs, seated)
@@ -2661,7 +4183,8 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   // ecliptic meets a horizon and a meridian at a place on a turning planet;
   // from the Sun's centre there is no horizon to meet, so the layer does not
   // exist in this frame rather than merely going quiet.
-  const resolved = frame === 'geocentric' && options.birthplace ? resolveBirthplace(options.birthplace) : null
+  const resolved =
+    frame === 'geocentric' && options.birthplace ? resolveBirthplace(options.birthplace) : null
   // A name answering to two places is a question, not a location. Carry the
   // candidates so the interface can ask, and leave the angles silent meanwhile —
   // picking one would put a wrong ascendant in the reading with nothing to show.
@@ -2684,15 +4207,24 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
     }
   }
 
-  const anglePoints = angleGeometry ? [
-    { name: 'Ascendant', longitude: angleGeometry.ascendant, kind: 'angle' },
-    { name: 'Midheaven', longitude: angleGeometry.midheaven, kind: 'angle' },
-    { name: 'Descendant', longitude: angleGeometry.descendant, kind: 'angle' },
-    { name: 'Imum Coeli', longitude: angleGeometry.imumCoeli, kind: 'angle' },
-  ] : []
+  const anglePoints = angleGeometry
+    ? [
+        { name: 'Ascendant', longitude: angleGeometry.ascendant, kind: 'angle' },
+        { name: 'Midheaven', longitude: angleGeometry.midheaven, kind: 'angle' },
+        { name: 'Descendant', longitude: angleGeometry.descendant, kind: 'angle' },
+        { name: 'Imum Coeli', longitude: angleGeometry.imumCoeli, kind: 'angle' },
+      ]
+    : []
 
   // v. The Ten Gates — occupancy, and silence recorded as a finding.
-  const gatePoints = [...natalWithCommands.map(planet => ({ name: planet.name, longitude: planet.longitude, kind: 'planet' })), ...anglePoints]
+  const gatePoints = [
+    ...natalWithCommands.map((planet) => ({
+      name: planet.name,
+      longitude: planet.longitude,
+      kind: 'planet',
+    })),
+    ...anglePoints,
+  ]
   const occupancy = gateOccupancy(glyphs, seated, gatePoints)
   const loudest = loudestGates(occupancy)
   const silent = silentGates(occupancy)
@@ -2701,11 +4233,18 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
 
   // vi. The Chord Lattice — every separation within orb, tiered.
   const seatPoints = [...seated.entries()].map(([seat, placement]) => ({
-    name: placement.name, longitude: placement.longitude, seat, kind: 'seat',
+    name: placement.name,
+    longitude: placement.longitude,
+    seat,
+    kind: 'seat',
   }))
   const latticePoints = [
     ...seatPoints,
-    ...natalWithCommands.map(planet => ({ name: planet.name, longitude: planet.longitude, kind: 'planet' })),
+    ...natalWithCommands.map((planet) => ({
+      name: planet.name,
+      longitude: planet.longitude,
+      kind: 'planet',
+    })),
     ...anglePoints,
   ]
   const families = strongestChords(latticePoints)
@@ -2717,14 +4256,15 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   const seenChords = new Map()
   const chords = [...families.entries()]
     .flatMap(([, contacts]) => contacts)
-    .filter(contact => {
-      const key = [contact.first.name, contact.second.name].sort().join('\u0000') + '\u0000' + contact.aspect
+    .filter((contact) => {
+      const key =
+        [contact.first.name, contact.second.name].sort().join('\u0000') + '\u0000' + contact.aspect
       const previous = seenChords.get(key)
       if (previous !== undefined && previous <= contact.orb) return false
       seenChords.set(key, contact.orb)
       return true
     })
-    .map(contact => ({
+    .map((contact) => ({
       name: contact.aspect,
       aspect: contact.aspect,
       angle: contact.angle,
@@ -2736,24 +4276,31 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
       tier: contact.tier,
       separation: contact.separation,
     }))
-    .sort((first, second) => CHORD_RANK[first.tier] - CHORD_RANK[second.tier] || first.orb - second.orb)
+    .sort(
+      (first, second) => CHORD_RANK[first.tier] - CHORD_RANK[second.tier] || first.orb - second.orb,
+    )
 
   // Today's activations — live sky against the natal field.
   const activationSet = crossChartActivations(glyphs, seated, natalWithCommands, live)
-  const activations = activationSet.glyphContacts.map(contact => ({
+  const activations = activationSet.glyphContacts.map((contact) => ({
     glyph: contact.natal.glyph,
     planet: contact.live.name,
     orb: contact.orb,
     tier: contact.tier,
   }))
-  const natalCourtSeats = new Set(courts.flatMap(court => court.contacts.map(contact => contact.glyph.number)))
-  const activationTransmission = composeActivationTransmission(activationSet, 3, { natalCourtSeats })
+  const natalCourtSeats = new Set(
+    courts.flatMap((court) => court.contacts.map((contact) => contact.glyph.number)),
+  )
+  const activationTransmission = composeActivationTransmission(activationSet, 3, {
+    natalCourtSeats,
+  })
 
   // Decagonal Lineage Nodes — 10 decagonal gates around the solar lineage wheel.
-  const nodeResults = typeof decagonalNodeContacts === 'function' && typeof DECAGONAL_NODES !== 'undefined'
-    ? decagonalNodeContacts(glyphs, seated, natalWithCommands, DECAGONAL_NODES)
-    : []
-  const populatedNodes = nodeResults.filter(item => item.contacts && item.contacts.length > 0)
+  const nodeResults =
+    typeof decagonalNodeContacts === 'function' && typeof DECAGONAL_NODES !== 'undefined'
+      ? decagonalNodeContacts(glyphs, seated, natalWithCommands, DECAGONAL_NODES)
+      : []
+  const populatedNodes = nodeResults.filter((item) => item.contacts && item.contacts.length > 0)
 
   // vii. Synthesis — ranked evidence, never exceeding what the chart supports.
   const evidence = [
@@ -2776,7 +4323,7 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
       evidence,
       glyphs,
       groups: GROUPS,
-      chords: CHORDS.map(chord => ({ name: chord.name, angle: chord.angle })),
+      chords: CHORDS.map((chord) => ({ name: chord.name, angle: chord.angle })),
     })
   } catch {
     packet = null
@@ -2787,16 +4334,26 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   // interface built this list itself from seat names plus planets; angles were
   // not in it, so an angle-ended chord would have drawn nothing.
   const points = [
-    ...seatPoints.map(point => ({ name: point.name, longitude: point.longitude, seat: point.seat })),
-    ...natalWithCommands.map(planet => ({ name: planet.name, longitude: planet.longitude, planet: true })),
-    ...anglePoints.map(point => ({ name: point.name, longitude: point.longitude, angle: true })),
+    ...seatPoints.map((point) => ({
+      name: point.name,
+      longitude: point.longitude,
+      seat: point.seat,
+    })),
+    ...natalWithCommands.map((planet) => ({
+      name: planet.name,
+      longitude: planet.longitude,
+      planet: true,
+    })),
+    ...anglePoints.map((point) => ({ name: point.name, longitude: point.longitude, angle: true })),
   ]
 
   return {
     // Shapes the shipped interface already binds to.
     points,
     conjunctions: distinctConjunctions.slice(0, 6),
-    courts: courts.slice(0, 3).map(court => ({ planet: court.body.name, contacts: court.contacts })),
+    courts: courts
+      .slice(0, 3)
+      .map((court) => ({ planet: court.body.name, contacts: court.contacts })),
     chords: chords.slice(0, 5),
     activations: activations.slice(0, 3),
 
@@ -2805,14 +4362,20 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
     angles,
     angleConfidence,
     angleGeometry,
-    anglesUnavailable: frame === 'heliocentric' ? 'The four angles are Earth\u2019s. Read from the Sun, there is no horizon for them to stand on.' : null,
+    anglesUnavailable:
+      frame === 'heliocentric'
+        ? 'The four angles are Earth\u2019s. Read from the Sun, there is no horizon for them to stand on.'
+        : null,
     birthplace: place,
     ambiguousPlaces,
     gates: { occupancy, loudest, silent, walk, braid },
     cluster,
     nodes: nodeResults,
     populatedNodes,
-    lattice: { chords, families: [...families.entries()].map(([family, contacts]) => ({ family, contacts })) },
+    lattice: {
+      chords,
+      families: [...families.entries()].map(([family, contacts]) => ({ family, contacts })),
+    },
     synthesis: { ...transmission, sentence, activation: activationTransmission },
     packet,
   }

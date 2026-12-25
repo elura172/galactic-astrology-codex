@@ -1,8 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, createChamberDrone } from '../../sound-field'
-import { ArrowLeft, ArrowRight, Bookmark, Sparkles, Volume2, Radio, Download, Link2 } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bookmark,
+  Sparkles,
+  Volume2,
+  Radio,
+  Download,
+  Link2,
+} from 'lucide-react'
 
 export default function ChamberWorkspace() {
   const {
@@ -22,12 +31,12 @@ export default function ChamberWorkspace() {
 
   const acoustic = useMemo(
     () => seatAcousticProfile(selectedGlyph, groups),
-    [selectedGlyph, groups]
+    [selectedGlyph, groups],
   )
 
   const seamSeat = useMemo(
     () => (selectedGlyph?.seam ? seamCounterpart(selectedGlyph, glyphs) : null),
-    [selectedGlyph, glyphs]
+    [selectedGlyph, glyphs],
   )
 
   useEffect(() => {
@@ -53,7 +62,9 @@ export default function ChamberWorkspace() {
   const previous = glyphs[(selectedGlyph.number + glyphs.length - 2) % glyphs.length]
   const next = glyphs[selectedGlyph.number % glyphs.length]
   const seat = String(selectedGlyph.number).padStart(3, '0')
-  const sealedCount = Object.values(chamberNotes || {}).filter(v => String(v || '').trim().length > 0).length
+  const sealedCount = Object.values(chamberNotes || {}).filter(
+    (v) => String(v || '').trim().length > 0,
+  ).length
 
   const handleStrikeBell = () => {
     const counterpartHz = seamSeat ? seatAcousticProfile(seamSeat, groups).seatHz : null
@@ -75,7 +86,7 @@ export default function ChamberWorkspace() {
 
   const handleSealNote = () => {
     const trimmed = note.trim()
-    setChamberNotes(prev => {
+    setChamberNotes((prev) => {
       const nextMap = { ...prev }
       if (trimmed) nextMap[selectedGlyph.number] = trimmed
       else delete nextMap[selectedGlyph.number]
@@ -96,7 +107,7 @@ export default function ChamberWorkspace() {
       '',
     ]
     for (const [seatNum, text] of entries) {
-      const g = glyphs.find(item => item.number === Number(seatNum))
+      const g = glyphs.find((item) => item.number === Number(seatNum))
       const gFace = g ? groups[g.groupIndex] : null
       lines.push(`## Seat ${String(seatNum).padStart(3, '0')} · ${g?.name || 'Glyph'}`)
       if (gFace) lines.push(`*Face ${gFace.short} · ${gFace.name} (${gFace.lineage})*`)
@@ -115,13 +126,18 @@ export default function ChamberWorkspace() {
   return (
     <article className="chamber-workspace" aria-labelledby="chamber-title">
       <div className="chamber-meta">
-        <span>Chamber {seat} <i /> {face?.name || 'Axial court'}</span>
+        <span>
+          Chamber {seat} <i /> {face?.name || 'Axial court'}
+        </span>
         <span>{selectedGlyph.seam ? 'Nine Seam' : face?.lineage || 'Celestial voice'}</span>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-5">
         <div>
-          <h2 id="chamber-title" className="m-0 font-serif text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05] text-[#141413]">
+          <h2
+            id="chamber-title"
+            className="m-0 font-serif text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05] text-[#141413]"
+          >
             {selectedGlyph.name}
           </h2>
           <p className="chamber-subtitle mt-1.5">{selectedGlyph.catalogue}</p>
@@ -136,7 +152,9 @@ export default function ChamberWorkspace() {
             title={`Strike ${acoustic.chamber} bell (${acoustic.seatHz} Hz)`}
           >
             <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
-            <span>{acoustic.chamber} · {acoustic.rootHz} Hz</span>
+            <span>
+              {acoustic.chamber} · {acoustic.rootHz} Hz
+            </span>
           </button>
 
           <button
@@ -167,7 +185,8 @@ export default function ChamberWorkspace() {
             <span>
               Nine Seam voice · mirrored at{' '}
               <strong className="text-[#141413]">
-                Seat {String(seamSeat.number).padStart(3, '0')} ({groups[seamSeat.groupIndex]?.name})
+                Seat {String(seamSeat.number).padStart(3, '0')} ({groups[seamSeat.groupIndex]?.name}
+                )
               </strong>
             </span>
           </div>
@@ -184,7 +203,9 @@ export default function ChamberWorkspace() {
       <section className="chamber-reading" aria-labelledby="chamber-reading-title">
         <header>
           <h3 id="chamber-reading-title">Chamber reading</h3>
-          <span>Seat {seat} / 108 · {acoustic.domain}</span>
+          <span>
+            Seat {seat} / 108 · {acoustic.domain}
+          </span>
         </header>
         <p>{selectedGlyph.function}</p>
         {selectedGlyph.craft && <p className="chamber-secondary">{selectedGlyph.craft}</p>}
@@ -203,16 +224,20 @@ export default function ChamberWorkspace() {
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#5e606e] transition-colors cursor-pointer"
             >
               <Download className="w-3 h-3" />
-              <span>Export {sealedCount} {sealedCount === 1 ? 'Note' : 'Notes'} (.md)</span>
+              <span>
+                Export {sealedCount} {sealedCount === 1 ? 'Note' : 'Notes'} (.md)
+              </span>
             </button>
           )}
         </div>
-        <label className="sr-only" htmlFor="chamber-note">A private note for this visit</label>
+        <label className="sr-only" htmlFor="chamber-note">
+          A private note for this visit
+        </label>
         <textarea
           id="chamber-note"
           rows="4"
           value={note}
-          onChange={event => {
+          onChange={(event) => {
             setNote(event.target.value)
             setSaved(false)
           }}
@@ -225,7 +250,8 @@ export default function ChamberWorkspace() {
               : 'Held in session memory only; clears when the tab closes.'}
           </span>
           <button type="button" onClick={handleSealNote}>
-            <Sparkles size={14} />Seal note
+            <Sparkles size={14} />
+            Seal note
           </button>
         </div>
       </section>
@@ -233,11 +259,15 @@ export default function ChamberWorkspace() {
       <footer className="chamber-paging">
         <button type="button" onClick={() => setSelectedSeat(previous.number)}>
           <ArrowLeft size={14} />
-          <span>Seat {String(previous.number).padStart(3, '0')} · {previous.name}</span>
+          <span>
+            Seat {String(previous.number).padStart(3, '0')} · {previous.name}
+          </span>
         </button>
         <span>Seat {seat} of 108</span>
         <button type="button" onClick={() => setSelectedSeat(next.number)}>
-          <span>Seat {String(next.number).padStart(3, '0')} · {next.name}</span>
+          <span>
+            Seat {String(next.number).padStart(3, '0')} · {next.name}
+          </span>
           <ArrowRight size={14} />
         </button>
       </footer>

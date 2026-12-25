@@ -12,23 +12,28 @@ import {
   formatMarkdownReport,
 } from '../src/backtest.js'
 
-const codexMarkdown = await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8')
+const codexMarkdown = await readFile(
+  new URL('../codex_of_celestial_glyphs.md', import.meta.url),
+  'utf8',
+)
 const glyphs = parseCodex(codexMarkdown)
-const glyphByNumber = new Map(glyphs.map(g => [g.number, g]))
+const glyphByNumber = new Map(glyphs.map((g) => [g.number, g]))
 
 function syntheticSky(offset = 0) {
   const uniqueByCommand = new Map()
-  glyphs.filter(g => g.catalogueId).forEach((g, idx) => {
-    const command = g.catalogueId.horizonsCommand
-    if (!uniqueByCommand.has(command)) {
-      uniqueByCommand.set(command, {
-        command,
-        name: g.name,
-        longitude: (idx * 3.7 + offset) % 360,
-        latitude: 0,
-      })
-    }
-  })
+  glyphs
+    .filter((g) => g.catalogueId)
+    .forEach((g, idx) => {
+      const command = g.catalogueId.horizonsCommand
+      if (!uniqueByCommand.has(command)) {
+        uniqueByCommand.set(command, {
+          command,
+          name: g.name,
+          longitude: (idx * 3.7 + offset) % 360,
+          latitude: 0,
+        })
+      }
+    })
   const geoPlanets = [
     { command: '10', name: 'Sun', symbol: '☉', longitude: (10 + offset) % 360 },
     { command: '301', name: 'Moon', symbol: '☽', longitude: (82 + offset) % 360 },
@@ -54,11 +59,11 @@ function syntheticSky(offset = 0) {
 
 test('historical cohort and null controls have valid ISO timestamps and unique IDs', () => {
   const all = [...HISTORICAL_COHORT, ...NULL_CONTROL_COHORT]
-  const ids = new Set(all.map(s => s.id))
+  const ids = new Set(all.map((s) => s.id))
   assert.equal(ids.size, all.length)
   assert.ok(HISTORICAL_COHORT.length >= 10)
   assert.ok(NULL_CONTROL_COHORT.length >= 6)
-  all.forEach(s => {
+  all.forEach((s) => {
     assert.ok(Number.isFinite(new Date(s.timestamp).getTime()), `Invalid timestamp for ${s.id}`)
     assert.ok(Number.isFinite(s.latitude) && Math.abs(s.latitude) <= 90)
     assert.ok(Number.isFinite(s.longitude) && Math.abs(s.longitude) <= 180)
@@ -83,11 +88,14 @@ test('auditLatticeChords separates planet-anchored chords from asteroid-only cho
 })
 
 test('computeMultiLayerLineages aggregates courts, angles, gates, and cluster weights', () => {
-  const seatLyra = glyphs.find(g => g.groupIndex === 1)
-  const seatSirius = glyphs.find(g => g.groupIndex === 5)
+  const seatLyra = glyphs.find((g) => g.groupIndex === 1)
+  const seatSirius = glyphs.find((g) => g.groupIndex === 5)
   const ranked = computeMultiLayerLineages({
     populatedCourtsList: [
-      { body: { command: '10', name: 'Sun' }, contacts: [{ glyph: seatLyra, tier: 'exact', orb: 0.2 }] },
+      {
+        body: { command: '10', name: 'Sun' },
+        contacts: [{ glyph: seatLyra, tier: 'exact', orb: 0.2 }],
+      },
     ],
     angles: [{ confidence: 'exact', contacts: [{ glyph: seatLyra, tier: 'working', orb: 1.5 }] }],
     populatedNodes: [],
@@ -105,8 +113,18 @@ test('evaluateSubject and summarizeBacktest produce full metrics, invariants, bl
   const histSky = syntheticSky(0)
   const ctrlSky = syntheticSky(17)
 
-  const histResult = evaluateSubject({ subject: histSubject, geo: histSky.geo, helio: histSky.helio, glyphs })
-  const ctrlResult = evaluateSubject({ subject: ctrlSubject, geo: ctrlSky.geo, helio: ctrlSky.helio, glyphs })
+  const histResult = evaluateSubject({
+    subject: histSubject,
+    geo: histSky.geo,
+    helio: histSky.helio,
+    glyphs,
+  })
+  const ctrlResult = evaluateSubject({
+    subject: ctrlSubject,
+    geo: ctrlSky.geo,
+    helio: ctrlSky.helio,
+    glyphs,
+  })
 
   assert.equal(histResult.geocentric.frame, 'geocentric')
   assert.equal(histResult.heliocentric.frame, 'heliocentric')
@@ -141,13 +159,37 @@ test('evaluateFrame works cleanly without coordinates (no angles)', () => {
 
 test('buildDeepSynthesis prioritizes planet-anchored lattice chords, prominence courts, cazimi, and cross-frame invariants', async () => {
   const { buildDeepSynthesis } = await import('../src/deep-synthesis.js')
-  const sophia = glyphs.find(g => g.name === 'Sophia')
-  const chopin = glyphs.find(g => g.name === 'Chopin')
-  const euterpe = glyphs.find(g => g.name === 'Euterpe')
+  const sophia = glyphs.find((g) => g.name === 'Sophia')
+  const chopin = glyphs.find((g) => g.name === 'Chopin')
+  const euterpe = glyphs.find((g) => g.name === 'Euterpe')
   const skyPlacements = new Map([
-    [sophia.number, { command: sophia.catalogueId.horizonsCommand, seat: sophia.number, name: sophia.name, longitude: 10.05 }],
-    [chopin.number, { command: chopin.catalogueId.horizonsCommand, seat: chopin.number, name: chopin.name, longitude: 118.12 }],
-    [euterpe.number, { command: euterpe.catalogueId.horizonsCommand, seat: euterpe.number, name: euterpe.name, longitude: 200.4 }],
+    [
+      sophia.number,
+      {
+        command: sophia.catalogueId.horizonsCommand,
+        seat: sophia.number,
+        name: sophia.name,
+        longitude: 10.05,
+      },
+    ],
+    [
+      chopin.number,
+      {
+        command: chopin.catalogueId.horizonsCommand,
+        seat: chopin.number,
+        name: chopin.name,
+        longitude: 118.12,
+      },
+    ],
+    [
+      euterpe.number,
+      {
+        command: euterpe.catalogueId.horizonsCommand,
+        seat: euterpe.number,
+        name: euterpe.name,
+        longitude: 200.4,
+      },
+    ],
   ])
   const majorPlacements = [
     { command: '10', name: 'Sun', symbol: '☉', longitude: 10.0 },
@@ -157,25 +199,46 @@ test('buildDeepSynthesis prioritizes planet-anchored lattice chords, prominence 
   const readingData = {
     populatedCourts: [
       // Moon has a loose whisper contact; Sun has a Cazimi exact contact; Pluto has an exact contact
-      { body: majorPlacements[1], planet: majorPlacements[1], contacts: [{ glyph: chopin, orb: 2.5, tier: 'whisper' }] },
-      { body: majorPlacements[0], planet: majorPlacements[0], contacts: [{ glyph: sophia, orb: 0.05, tier: 'exact' }] },
-      { body: majorPlacements[2], planet: majorPlacements[2], contacts: [{ glyph: euterpe, orb: 0.4, tier: 'exact' }] },
+      {
+        body: majorPlacements[1],
+        planet: majorPlacements[1],
+        contacts: [{ glyph: chopin, orb: 2.5, tier: 'whisper' }],
+      },
+      {
+        body: majorPlacements[0],
+        planet: majorPlacements[0],
+        contacts: [{ glyph: sophia, orb: 0.05, tier: 'exact' }],
+      },
+      {
+        body: majorPlacements[2],
+        planet: majorPlacements[2],
+        contacts: [{ glyph: euterpe, orb: 0.4, tier: 'exact' }],
+      },
     ],
     // Deliberately pass ONLY an asteroid-only Vow in chordFamilies to verify direct planet-anchored discovery beats it
     chordFamilies: new Map([
-      ['Vow', [{
-        first: { kind: 'glyph', label: 'Sophia' },
-        second: { kind: 'glyph', label: 'Chopin' },
-        aspect: 'Vow',
-        angle: 108,
-        orb: 0.01,
-        tier: 'lattice',
-      }]],
+      [
+        'Vow',
+        [
+          {
+            first: { kind: 'glyph', label: 'Sophia' },
+            second: { kind: 'glyph', label: 'Chopin' },
+            aspect: 'Vow',
+            angle: 108,
+            orb: 0.01,
+            tier: 'lattice',
+          },
+        ],
+      ],
     ]),
     braid: [{ lineage: 'Lyra' }, { lineage: 'Vega' }],
   }
   const companionPopulatedCourts = [
-    { body: majorPlacements[2], planet: majorPlacements[2], contacts: [{ glyph: euterpe, orb: 0.55, tier: 'exact' }] },
+    {
+      body: majorPlacements[2],
+      planet: majorPlacements[2],
+      contacts: [{ glyph: euterpe, orb: 0.55, tier: 'exact' }],
+    },
   ]
 
   const deep = buildDeepSynthesis({
@@ -227,31 +290,39 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   assert.equal(ARCHIVE_TURNING_POINT_ADDITIONS.length, 2)
   assert.equal(ALL_TURNING_POINTS.length, 56)
 
-  const allSubjectIds = new Set(ALL_HISTORICAL_COHORTS.map(s => s.id))
+  const allSubjectIds = new Set(ALL_HISTORICAL_COHORTS.map((s) => s.id))
   const preRegTpBySubject = new Map()
   const allTpBySubject = new Map()
   const ctrlBySubject = new Map()
-  ALL_TURNING_POINTS.forEach(ev => {
+  ALL_TURNING_POINTS.forEach((ev) => {
     assert.ok(allSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
     assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
     allTpBySubject.set(ev.subjectId, (allTpBySubject.get(ev.subjectId) || 0) + 1)
   })
-  PRE_REGISTERED_TURNING_POINTS.forEach(ev => {
+  PRE_REGISTERED_TURNING_POINTS.forEach((ev) => {
     preRegTpBySubject.set(ev.subjectId, (preRegTpBySubject.get(ev.subjectId) || 0) + 1)
   })
-  ALL_WITHIN_LIFE_CONTROLS.forEach(ev => {
+  ALL_WITHIN_LIFE_CONTROLS.forEach((ev) => {
     assert.ok(allSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
     assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
     ctrlBySubject.set(ev.subjectId, (ctrlBySubject.get(ev.subjectId) || 0) + 1)
   })
-  assert.equal(allTpBySubject.size, ALL_HISTORICAL_COHORTS.length, 'Every archived figure must have >=1 turning point')
-  assert.equal(preRegTpBySubject.size, 40, 'Pre-registered 54-vs-54 timing cohort must remain 40 subjects')
+  assert.equal(
+    allTpBySubject.size,
+    ALL_HISTORICAL_COHORTS.length,
+    'Every archived figure must have >=1 turning point',
+  )
+  assert.equal(
+    preRegTpBySubject.size,
+    40,
+    'Pre-registered 54-vs-54 timing cohort must remain 40 subjects',
+  )
   for (const [id, count] of preRegTpBySubject.entries()) {
     assert.equal(ctrlBySubject.get(id), count, `Control count mismatch for ${id}`)
   }
 
-  const validSubjectIds = new Set(HISTORICAL_COHORT.map(s => s.id))
-  ;[...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS].forEach(ev => {
+  const validSubjectIds = new Set(HISTORICAL_COHORT.map((s) => s.id))
+  ;[...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS].forEach((ev) => {
     assert.ok(validSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
     assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
   })
@@ -288,12 +359,8 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
 
 test('historical-skies archive resolves all 41 figures with exact geo/helio + companion frames and matches timestamps', async () => {
   const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
-  const {
-    HISTORICAL_SKIES,
-    findHistoricalById,
-    findHistoricalByTimestamp,
-    resolveHistoricalSky,
-  } = await import('../src/historical-skies.js')
+  const { HISTORICAL_SKIES, findHistoricalById, findHistoricalByTimestamp, resolveHistoricalSky } =
+    await import('../src/historical-skies.js')
   const { buildDeepSynthesis } = await import('../src/deep-synthesis.js')
   const { planetaryCourts, populatedCourts } = await import('../src/reading.js')
   const { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } = await import('../src/chart.js')
@@ -305,20 +372,27 @@ test('historical-skies archive resolves all 41 figures with exact geo/helio + co
     assert.equal(findHistoricalById(subject.id)?.id, subject.id)
     assert.equal(findHistoricalByTimestamp(subject.timestamp)?.id, subject.id)
     // Minute-truncated UTC timestamp (as round-tripped by CastingForm) must also match
-    assert.equal(findHistoricalByTimestamp(`${subject.timestamp.slice(0, 16)}:00.000Z`)?.id, subject.id)
+    assert.equal(
+      findHistoricalByTimestamp(`${subject.timestamp.slice(0, 16)}:00.000Z`)?.id,
+      subject.id,
+    )
 
     const geo = resolveHistoricalSky(subject.id, glyphs, 'geocentric')
     assert.ok(geo, `Missing geo archive for ${subject.id}`)
     assert.equal(geo.majorPlacements.length, 10, `Expected all 10 Geo planets for ${subject.id}`)
     assert.equal(geo.companionPerspective, 'heliocentric')
-    assert.equal(geo.companionMajorPlacements.length, 9, `Expected all 9 Helio planets for ${subject.id}`)
+    assert.equal(
+      geo.companionMajorPlacements.length,
+      9,
+      `Expected all 9 Helio planets for ${subject.id}`,
+    )
     assert.ok(geo.glyphPlacements.size >= 96, `Expected >=96 measured seats for ${subject.id}`)
     assert.equal(geo.companionGlyphPlacements.size, geo.glyphPlacements.size)
 
     const helio = resolveHistoricalSky(subject.id, glyphs, 'heliocentric')
     assert.ok(helio, `Missing helio archive for ${subject.id}`)
     assert.equal(helio.majorPlacements.length, 9)
-    assert.ok(helio.majorPlacements.some(p => p.command === '399' && p.name === 'Earth'))
+    assert.ok(helio.majorPlacements.some((p) => p.command === '399' && p.name === 'Earth'))
     assert.equal(helio.companionPerspective, 'geocentric')
     assert.equal(helio.companionMajorPlacements.length, 10)
   }
@@ -328,10 +402,25 @@ test('historical-skies archive resolves all 41 figures with exact geo/helio + co
 
   // End-to-end smoke check 1: Van Gogh Geo surfaces #1 Sun court with Sophia + Chopin Cazimi
   const vg = resolveHistoricalSky('vangogh', glyphs, 'geocentric')
-  const vgGeoCourts = populatedCourts(planetaryCourts(glyphs, vg.glyphPlacements, vg.majorPlacements, MAJOR_BODIES))
-  const vgHelioCourts = populatedCourts(planetaryCourts(glyphs, vg.companionGlyphPlacements, vg.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const vgGeoCourts = populatedCourts(
+    planetaryCourts(glyphs, vg.glyphPlacements, vg.majorPlacements, MAJOR_BODIES),
+  )
+  const vgHelioCourts = populatedCourts(
+    planetaryCourts(
+      glyphs,
+      vg.companionGlyphPlacements,
+      vg.companionMajorPlacements,
+      HELIOCENTRIC_MAJOR_BODIES,
+    ),
+  )
   const vgDeep = buildDeepSynthesis({
-    readingData: { populatedCourts: vgGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    readingData: {
+      populatedCourts: vgGeoCourts,
+      populatedNodes: [],
+      gatesOcc: [],
+      silent: [],
+      angles: [],
+    },
     glyphs,
     majorPlacements: vg.majorPlacements,
     skyPlacements: vg.glyphPlacements,
@@ -340,30 +429,71 @@ test('historical-skies archive resolves all 41 figures with exact geo/helio + co
   })
   assert.equal(vgDeep.synthesizedCourts[0]?.planetName, 'Sun')
   assert.equal(vgDeep.synthesizedCourts[0]?.hasCazimi, true)
-  assert.ok(vgDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Sophia' && c.cazimi), 'Van Gogh Sophia ☌ Sun Cazimi must be detected')
-  assert.ok(vgDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Chopin' && c.cazimi), 'Van Gogh Chopin ☌ Sun Cazimi must be detected')
+  assert.ok(
+    vgDeep.synthesizedCourts[0].courtiers.some((c) => c.name === 'Sophia' && c.cazimi),
+    'Van Gogh Sophia ☌ Sun Cazimi must be detected',
+  )
+  assert.ok(
+    vgDeep.synthesizedCourts[0].courtiers.some((c) => c.name === 'Chopin' && c.cazimi),
+    'Van Gogh Chopin ☌ Sun Cazimi must be detected',
+  )
 
   // End-to-end smoke check 2: Chopin Geo + companion Helio surfaces live Cross-Frame Invariants
   const chopin = resolveHistoricalSky('chopin', glyphs, 'geocentric')
-  const chGeoCourts = populatedCourts(planetaryCourts(glyphs, chopin.glyphPlacements, chopin.majorPlacements, MAJOR_BODIES))
-  const chHelioCourts = populatedCourts(planetaryCourts(glyphs, chopin.companionGlyphPlacements, chopin.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const chGeoCourts = populatedCourts(
+    planetaryCourts(glyphs, chopin.glyphPlacements, chopin.majorPlacements, MAJOR_BODIES),
+  )
+  const chHelioCourts = populatedCourts(
+    planetaryCourts(
+      glyphs,
+      chopin.companionGlyphPlacements,
+      chopin.companionMajorPlacements,
+      HELIOCENTRIC_MAJOR_BODIES,
+    ),
+  )
   const chDeep = buildDeepSynthesis({
-    readingData: { populatedCourts: chGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    readingData: {
+      populatedCourts: chGeoCourts,
+      populatedNodes: [],
+      gatesOcc: [],
+      silent: [],
+      angles: [],
+    },
     glyphs,
     majorPlacements: chopin.majorPlacements,
     skyPlacements: chopin.glyphPlacements,
     perspective: 'geocentric',
     companionPopulatedCourts: chHelioCourts,
   })
-  assert.ok(chDeep.crossFrameInvariants.length >= 4, 'Chopin should surface multiple live cross-frame invariants')
-  assert.ok(chDeep.crossFrameInvariants.some(i => i.glyphName === 'Euterpe' && i.planetName === 'Pluto'))
+  assert.ok(
+    chDeep.crossFrameInvariants.length >= 4,
+    'Chopin should surface multiple live cross-frame invariants',
+  )
+  assert.ok(
+    chDeep.crossFrameInvariants.some((i) => i.glyphName === 'Euterpe' && i.planetName === 'Pluto'),
+  )
 
   // End-to-end smoke check 3: Batch 2 David Bowie surfaces #1 Sun court with Helena Cazimi + Logos ☌ Uranus invariant
   const bowie = resolveHistoricalSky('bowie', glyphs, 'geocentric')
-  const bwGeoCourts = populatedCourts(planetaryCourts(glyphs, bowie.glyphPlacements, bowie.majorPlacements, MAJOR_BODIES))
-  const bwHelioCourts = populatedCourts(planetaryCourts(glyphs, bowie.companionGlyphPlacements, bowie.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const bwGeoCourts = populatedCourts(
+    planetaryCourts(glyphs, bowie.glyphPlacements, bowie.majorPlacements, MAJOR_BODIES),
+  )
+  const bwHelioCourts = populatedCourts(
+    planetaryCourts(
+      glyphs,
+      bowie.companionGlyphPlacements,
+      bowie.companionMajorPlacements,
+      HELIOCENTRIC_MAJOR_BODIES,
+    ),
+  )
   const bwDeep = buildDeepSynthesis({
-    readingData: { populatedCourts: bwGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    readingData: {
+      populatedCourts: bwGeoCourts,
+      populatedNodes: [],
+      gatesOcc: [],
+      silent: [],
+      angles: [],
+    },
     glyphs,
     majorPlacements: bowie.majorPlacements,
     skyPlacements: bowie.glyphPlacements,
@@ -371,44 +501,87 @@ test('historical-skies archive resolves all 41 figures with exact geo/helio + co
     companionPopulatedCourts: bwHelioCourts,
   })
   assert.equal(bwDeep.synthesizedCourts[0]?.planetName, 'Sun')
-  assert.ok(bwDeep.synthesizedCourts[0].courtiers.some(c => c.name === 'Helena' && c.cazimi))
-  assert.ok(bwDeep.crossFrameInvariants.some(i => i.glyphName === 'Logos' && i.planetName === 'Uranus'))
+  assert.ok(bwDeep.synthesizedCourts[0].courtiers.some((c) => c.name === 'Helena' && c.cazimi))
+  assert.ok(
+    bwDeep.crossFrameInvariants.some((i) => i.glyphName === 'Logos' && i.planetName === 'Uranus'),
+  )
 
   // End-to-end smoke check 4: Batch 3 John Lennon surfaces Quaoar ☌ Neptune cross-frame invariant
   const lennon = resolveHistoricalSky('lennon', glyphs, 'geocentric')
-  const jlGeoCourts = populatedCourts(planetaryCourts(glyphs, lennon.glyphPlacements, lennon.majorPlacements, MAJOR_BODIES))
-  const jlHelioCourts = populatedCourts(planetaryCourts(glyphs, lennon.companionGlyphPlacements, lennon.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const jlGeoCourts = populatedCourts(
+    planetaryCourts(glyphs, lennon.glyphPlacements, lennon.majorPlacements, MAJOR_BODIES),
+  )
+  const jlHelioCourts = populatedCourts(
+    planetaryCourts(
+      glyphs,
+      lennon.companionGlyphPlacements,
+      lennon.companionMajorPlacements,
+      HELIOCENTRIC_MAJOR_BODIES,
+    ),
+  )
   const jlDeep = buildDeepSynthesis({
-    readingData: { populatedCourts: jlGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    readingData: {
+      populatedCourts: jlGeoCourts,
+      populatedNodes: [],
+      gatesOcc: [],
+      silent: [],
+      angles: [],
+    },
     glyphs,
     majorPlacements: lennon.majorPlacements,
     skyPlacements: lennon.glyphPlacements,
     perspective: 'geocentric',
     companionPopulatedCourts: jlHelioCourts,
   })
-  assert.ok(jlDeep.crossFrameInvariants.some(i => i.glyphName === 'Quaoar' && i.planetName === 'Neptune'))
+  assert.ok(
+    jlDeep.crossFrameInvariants.some((i) => i.glyphName === 'Quaoar' && i.planetName === 'Neptune'),
+  )
 
   // End-to-end smoke check 5: Curated archive addition Frank Herbert surfaces Quaoar ☌ Moon,
   // Osiris + Polyhymnia ☌ Sun, and Ixion ☌ Saturn cross-frame invariant
   const herbert = resolveHistoricalSky('herbert', glyphs, 'geocentric')
-  const fhGeoCourts = populatedCourts(planetaryCourts(glyphs, herbert.glyphPlacements, herbert.majorPlacements, MAJOR_BODIES))
-  const fhHelioCourts = populatedCourts(planetaryCourts(glyphs, herbert.companionGlyphPlacements, herbert.companionMajorPlacements, HELIOCENTRIC_MAJOR_BODIES))
+  const fhGeoCourts = populatedCourts(
+    planetaryCourts(glyphs, herbert.glyphPlacements, herbert.majorPlacements, MAJOR_BODIES),
+  )
+  const fhHelioCourts = populatedCourts(
+    planetaryCourts(
+      glyphs,
+      herbert.companionGlyphPlacements,
+      herbert.companionMajorPlacements,
+      HELIOCENTRIC_MAJOR_BODIES,
+    ),
+  )
   const fhDeep = buildDeepSynthesis({
-    readingData: { populatedCourts: fhGeoCourts, populatedNodes: [], gatesOcc: [], silent: [], angles: [] },
+    readingData: {
+      populatedCourts: fhGeoCourts,
+      populatedNodes: [],
+      gatesOcc: [],
+      silent: [],
+      angles: [],
+    },
     glyphs,
     majorPlacements: herbert.majorPlacements,
     skyPlacements: herbert.glyphPlacements,
     perspective: 'geocentric',
     companionPopulatedCourts: fhHelioCourts,
   })
-  const fhSun = fhDeep.synthesizedCourts.find(c => c.planetName === 'Sun')
-  const fhMoon = fhDeep.synthesizedCourts.find(c => c.planetName === 'Moon')
-  assert.ok(fhSun?.courtiers.some(c => c.name === 'Osiris'), 'Frank Herbert Sun court must include Osiris')
-  assert.ok(fhSun?.courtiers.some(c => c.name === 'Polyhymnia'), 'Frank Herbert Sun court must include Polyhymnia')
-  assert.ok(fhMoon?.courtiers.some(c => c.name === 'Quaoar' && c.orb < 0.3), 'Frank Herbert Moon court must include exact Quaoar (<0.3°)')
+  const fhSun = fhDeep.synthesizedCourts.find((c) => c.planetName === 'Sun')
+  const fhMoon = fhDeep.synthesizedCourts.find((c) => c.planetName === 'Moon')
   assert.ok(
-    fhDeep.crossFrameInvariants.some(i => i.glyphName === 'Ixion' && i.planetName === 'Saturn'),
-    'Frank Herbert must surface Ixion ☌ Saturn cross-frame invariant'
+    fhSun?.courtiers.some((c) => c.name === 'Osiris'),
+    'Frank Herbert Sun court must include Osiris',
+  )
+  assert.ok(
+    fhSun?.courtiers.some((c) => c.name === 'Polyhymnia'),
+    'Frank Herbert Sun court must include Polyhymnia',
+  )
+  assert.ok(
+    fhMoon?.courtiers.some((c) => c.name === 'Quaoar' && c.orb < 0.3),
+    'Frank Herbert Moon court must include exact Quaoar (<0.3°)',
+  )
+  assert.ok(
+    fhDeep.crossFrameInvariants.some((i) => i.glyphName === 'Ixion' && i.planetName === 'Saturn'),
+    'Frank Herbert must surface Ixion ☌ Saturn cross-frame invariant',
   )
 })
 
@@ -424,20 +597,20 @@ test('Batch 2, Batch 3, and curated additions have valid unique subjects, 100% A
   assert.equal(CURATED_ARCHIVE_ADDITIONS.length, 1)
   assert.equal(
     ALL_HISTORICAL_COHORTS.length,
-    HISTORICAL_COHORT.length
-      + HISTORICAL_COHORT_BATCH_2.length
-      + HISTORICAL_COHORT_BATCH_3.length
-      + CURATED_ARCHIVE_ADDITIONS.length
+    HISTORICAL_COHORT.length +
+      HISTORICAL_COHORT_BATCH_2.length +
+      HISTORICAL_COHORT_BATCH_3.length +
+      CURATED_ARCHIVE_ADDITIONS.length,
   )
   assert.ok(
-    HISTORICAL_COHORT_BATCH_3.every(s => s.roddenRating === 'AA' || s.roddenRating === 'A'),
-    'Batch 3 subjects must all be Rodden AA or A'
+    HISTORICAL_COHORT_BATCH_3.every((s) => s.roddenRating === 'AA' || s.roddenRating === 'A'),
+    'Batch 3 subjects must all be Rodden AA or A',
   )
-  const ids = new Set(ALL_HISTORICAL_COHORTS.map(s => s.id))
+  const ids = new Set(ALL_HISTORICAL_COHORTS.map((s) => s.id))
   assert.equal(ids.size, ALL_HISTORICAL_COHORTS.length)
 
   const sky = syntheticSky(11)
-  const nightingale = HISTORICAL_COHORT_BATCH_2.find(s => s.id === 'nightingale')
+  const nightingale = HISTORICAL_COHORT_BATCH_2.find((s) => s.id === 'nightingale')
   assert.equal(nightingale.angleConfidence, 'unknown')
   const frame = evaluateFrame({
     subject: nightingale,
@@ -487,7 +660,11 @@ test('PR #92 review regressions: uncapped exactConjunctions, strictly redacted b
   })
   const incompleteRec = evaluateSubject({
     subject: HISTORICAL_COHORT[1],
-    geo: { majorPlacements: [], glyphPlacementsList: [], failures: [{ command: '10', name: 'Sun', error: 'HTTP 503' }] },
+    geo: {
+      majorPlacements: [],
+      glyphPlacementsList: [],
+      failures: [{ command: '10', name: 'Sun', error: 'HTTP 503' }],
+    },
     helio: { ...skyB.helio, failures: [] },
     glyphs,
   })
@@ -506,7 +683,11 @@ test('PR #92 review regressions: uncapped exactConjunctions, strictly redacted b
   assert.equal(summary.counts.total, 3)
   assert.equal(summary.counts.complete, 2)
   assert.equal(summary.counts.incomplete, 1)
-  assert.equal(summary.counts.historical, 1, 'Incomplete historical subject must be excluded from cohort aggregates')
+  assert.equal(
+    summary.counts.historical,
+    1,
+    'Incomplete historical subject must be excluded from cohort aggregates',
+  )
   assert.equal(summary.counts.historicalExcluded, 1)
   assert.equal(summary.incompleteSubjects.length, 1)
   assert.equal(summary.incompleteSubjects[0].id, HISTORICAL_COHORT[1].id)
@@ -523,6 +704,3 @@ test('PR #92 review regressions: uncapped exactConjunctions, strictly redacted b
   assert.equal(summary.blindAnswerKey[0].code, 'SUBJECT-01')
   assert.equal(summary.blindAnswerKey[0].id, HISTORICAL_COHORT[0].id)
 })
-
-
-

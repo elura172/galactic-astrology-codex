@@ -32,13 +32,18 @@ const outPath = join(root, 'public/phone/index.html')
 // write the engine into some other resource.
 function engineUuid(shell) {
   const list = JSON.parse(section(shell, 'ext_resources'))
-  const entry = list.find(item => item.id === 'codexData')
-  if (!entry) throw new Error('The shell declares no "codexData" resource — is phone-shell/shell.html the right export?')
+  const entry = list.find((item) => item.id === 'codexData')
+  if (!entry)
+    throw new Error(
+      'The shell declares no "codexData" resource — is phone-shell/shell.html the right export?',
+    )
   return entry.uuid
 }
 
 function sectionMatch(shell, type) {
-  const match = new RegExp(`(<script type="__bundler/${type}"[^>]*>)([\\s\\S]*?)(</script>)`).exec(shell)
+  const match = new RegExp(`(<script type="__bundler/${type}"[^>]*>)([\\s\\S]*?)(</script>)`).exec(
+    shell,
+  )
   if (!match) throw new Error(`The shell has no __bundler/${type} block.`)
   return match
 }
@@ -54,14 +59,21 @@ function embed(value) {
   return JSON.stringify(value).replace(/<\//g, '<\\u002F')
 }
 
-for (const [label, path] of [['shell', shellPath], ['engine', enginePath], ['component', componentPath]]) {
+for (const [label, path] of [
+  ['shell', shellPath],
+  ['engine', enginePath],
+  ['component', componentPath],
+]) {
   if (!existsSync(path)) {
     console.error(`missing ${label}: ${path}`)
     process.exit(1)
   }
 }
 
-execFileSync('node', [join(root, 'scripts/build-phone-engine.js'), '--check'], { cwd: root, stdio: 'inherit' })
+execFileSync('node', [join(root, 'scripts/build-phone-engine.js'), '--check'], {
+  cwd: root,
+  stdio: 'inherit',
+})
 
 const shell = readFileSync(shellPath, 'utf8')
 const engine = readFileSync(enginePath)
@@ -70,19 +82,25 @@ const component = readFileSync(componentPath, 'utf8')
 const uuid = engineUuid(shell)
 const manifest = JSON.parse(section(shell, 'manifest'))
 if (!manifest[uuid]) throw new Error(`The manifest has no entry for the engine (${uuid}).`)
-manifest[uuid] = { ...manifest[uuid], compressed: true, data: gzipSync(engine, { level: 9 }).toString('base64') }
+manifest[uuid] = {
+  ...manifest[uuid],
+  compressed: true,
+  data: gzipSync(engine, { level: 9 }).toString('base64'),
+}
 
 // Replace the component first, then re-locate the manifest block in the edited
 // document — the earlier splice moves every offset after it.
 const templateSpan = sectionMatch(shell, 'template')
-let out = shell.slice(0, templateSpan.index + templateSpan[1].length)
-  + embed(component)
-  + shell.slice(templateSpan.index + templateSpan[1].length + templateSpan[2].length)
+let out =
+  shell.slice(0, templateSpan.index + templateSpan[1].length) +
+  embed(component) +
+  shell.slice(templateSpan.index + templateSpan[1].length + templateSpan[2].length)
 
 const manifestSpan = sectionMatch(out, 'manifest')
-out = out.slice(0, manifestSpan.index + manifestSpan[1].length)
-  + embed(manifest)
-  + out.slice(manifestSpan.index + manifestSpan[1].length + manifestSpan[2].length)
+out =
+  out.slice(0, manifestSpan.index + manifestSpan[1].length) +
+  embed(manifest) +
+  out.slice(manifestSpan.index + manifestSpan[1].length + manifestSpan[2].length)
 
 // Prove the document survived: both blocks must parse back to what went in.
 const check = (type, expected, decode = JSON.parse) => {
@@ -97,5 +115,7 @@ mkdirSync(dirname(outPath), { recursive: true })
 writeFileSync(outPath, out)
 
 console.log(`wrote ${outPath}`)
-console.log(`  ${(out.length / 1048576).toFixed(2)} MB · engine ${(engine.length / 1024).toFixed(1)} KB · component ${(component.length / 1024).toFixed(1)} KB`)
+console.log(
+  `  ${(out.length / 1048576).toFixed(2)} MB · engine ${(engine.length / 1024).toFixed(1)} KB · component ${(component.length / 1024).toFixed(1)} KB`,
+)
 console.log(`  engine resource: ${uuid}`)

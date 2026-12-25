@@ -75,15 +75,19 @@ function flattenUniqueFrameContacts(populated) {
   return list
 }
 
-function selectFrameOnlyGifts(frameContacts, invariantKeys, oppositeBodyKeys, oppositePlanetByBody, limit = 6) {
-  const divergent = frameContacts.filter(c => !invariantKeys.has(c.key))
-  const exactOnly = divergent.filter(c => c.rawOrb <= 1.0 && c.tier === 'exact')
+function selectFrameOnlyGifts(
+  frameContacts,
+  invariantKeys,
+  oppositeBodyKeys,
+  oppositePlanetByBody,
+  limit = 6,
+) {
+  const divergent = frameContacts.filter((c) => !invariantKeys.has(c.key))
+  const exactOnly = divergent.filter((c) => c.rawOrb <= 1.0 && c.tier === 'exact')
   const isWorkingFallback = exactOnly.length === 0
-  const pool = isWorkingFallback
-    ? divergent.filter(c => c.rawOrb <= 2.0)
-    : exactOnly
+  const pool = isWorkingFallback ? divergent.filter((c) => c.rawOrb <= 2.0) : exactOnly
 
-  const mapped = pool.map(c => {
+  const mapped = pool.map((c) => {
     const absentFromOppositeFrame = !oppositeBodyKeys.has(c.bodyKey)
     const oppositePlanets = oppositePlanetByBody.get(c.bodyKey) || []
     return {
@@ -105,7 +109,7 @@ function selectFrameOnlyGifts(frameContacts, invariantKeys, oppositeBodyKeys, op
   return {
     items: mapped.slice(0, limit),
     totalExactCount: exactOnly.length,
-    completelyAbsentCount: exactOnly.filter(c => !oppositeBodyKeys.has(c.bodyKey)).length,
+    completelyAbsentCount: exactOnly.filter((c) => !oppositeBodyKeys.has(c.bodyKey)).length,
     isWorkingFallback,
   }
 }
@@ -124,12 +128,22 @@ export function analyzeUnmanifestedGifts({
   silentGates = [],
   activePerspective = 'geocentric',
 }) {
-  if (!glyphs?.length || !earthPlacements?.size || !earthMajors?.length || !solarPlacements?.size || !solarMajors?.length) {
+  if (
+    !glyphs?.length ||
+    !earthPlacements?.size ||
+    !earthMajors?.length ||
+    !solarPlacements?.size ||
+    !solarMajors?.length
+  ) {
     return null
   }
 
-  const earthPopulated = populatedCourts(planetaryCourts(glyphs, earthPlacements, earthMajors, MAJOR_BODIES))
-  const solarPopulated = populatedCourts(planetaryCourts(glyphs, solarPlacements, solarMajors, HELIOCENTRIC_MAJOR_BODIES))
+  const earthPopulated = populatedCourts(
+    planetaryCourts(glyphs, earthPlacements, earthMajors, MAJOR_BODIES),
+  )
+  const solarPopulated = populatedCourts(
+    planetaryCourts(glyphs, solarPlacements, solarMajors, HELIOCENTRIC_MAJOR_BODIES),
+  )
 
   const earthContacts = flattenUniqueFrameContacts(earthPopulated)
   const solarContacts = flattenUniqueFrameContacts(solarPopulated)
@@ -183,25 +197,37 @@ export function analyzeUnmanifestedGifts({
   }
   crossFrameAnchors.sort((a, b) => a.rawAvgOrb - b.rawAvgOrb)
 
-  const solarOnly = selectFrameOnlyGifts(solarContacts, invariantKeys, earthActiveBodies, earthPlanetsByBody, 6)
-  const earthOnly = selectFrameOnlyGifts(earthContacts, invariantKeys, solarActiveBodies, solarPlanetsByBody, 6)
+  const solarOnly = selectFrameOnlyGifts(
+    solarContacts,
+    invariantKeys,
+    earthActiveBodies,
+    earthPlanetsByBody,
+    6,
+  )
+  const earthOnly = selectFrameOnlyGifts(
+    earthContacts,
+    invariantKeys,
+    solarActiveBodies,
+    solarPlanetsByBody,
+    6,
+  )
 
   const silentPlanets = (silentCourts || [])
-    .map(c => ({
+    .map((c) => ({
       name: c.body?.name || c.planet?.name || '',
       symbol: c.body?.symbol || c.planet?.symbol || '✦',
       command: c.body?.command || c.planet?.command || '',
     }))
-    .filter(p => p.name)
+    .filter((p) => p.name)
 
   const quietGates = (silentGates || [])
-    .map(g => ({
+    .map((g) => ({
       gate: g.gate,
       name: g.name,
       phase: g.phase || '',
       lineage: g.lineage || '',
     }))
-    .filter(g => g.name)
+    .filter((g) => g.name)
 
   const anchorCount = crossFrameAnchors.length
   let frameProfile

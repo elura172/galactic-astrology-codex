@@ -20,7 +20,9 @@ function planetWeight(name) {
 
 function summarizeFrameCourts(glyphs, glyphPlacements, majorPlacements, perspective) {
   const majorBodies = perspective === 'heliocentric' ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-  const populated = populatedCourts(planetaryCourts(glyphs, glyphPlacements, majorPlacements, majorBodies))
+  const populated = populatedCourts(
+    planetaryCourts(glyphs, glyphPlacements, majorPlacements, majorBodies),
+  )
   const byKey = new Map()
   const bySeat = new Map()
   const lineageWeight = new Map()
@@ -89,10 +91,15 @@ function findCrossFrameInvariants(geoMap, helioMap) {
   return map
 }
 
-function findDirectedCourtActivations(sourcePlanets, targetGlyphPlacements, targetCourtBySeat, maxOrb = 1.0) {
+function findDirectedCourtActivations(
+  sourcePlanets,
+  targetGlyphPlacements,
+  targetCourtBySeat,
+  maxOrb = 1.0,
+) {
   const hits = []
   const seen = new Set()
-  const fastSource = sourcePlanets.filter(p => PERSONAL_PLANETS.has(p.name))
+  const fastSource = sourcePlanets.filter((p) => PERSONAL_PLANETS.has(p.name))
 
   for (const planet of fastSource) {
     for (const [seatNumber, courtEntry] of targetCourtBySeat.entries()) {
@@ -181,18 +188,13 @@ export function resolveComparisonTarget({
  * Computes full side-by-side synastry between Chart A and Chart B in the active reference frame
  * (plus dual-frame Earth + Solar invariant overlap when companion frames are supplied).
  */
-export function compareCharts({
-  glyphs,
-  chartA,
-  chartB,
-  perspective = 'geocentric',
-}) {
+export function compareCharts({ glyphs, chartA, chartB, perspective = 'geocentric' }) {
   if (
-    !glyphs?.length
-    || !chartA?.glyphPlacements?.size
-    || !chartA?.majorPlacements?.length
-    || !chartB?.glyphPlacements?.size
-    || !chartB?.majorPlacements?.length
+    !glyphs?.length ||
+    !chartA?.glyphPlacements?.size ||
+    !chartA?.majorPlacements?.length ||
+    !chartB?.glyphPlacements?.size ||
+    !chartB?.majorPlacements?.length
   ) {
     return null
   }
@@ -200,15 +202,37 @@ export function compareCharts({
   const isHelio = perspective === 'heliocentric'
   const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
 
-  const courtsA = summarizeFrameCourts(glyphs, chartA.glyphPlacements, chartA.majorPlacements, perspective)
-  const courtsB = summarizeFrameCourts(glyphs, chartB.glyphPlacements, chartB.majorPlacements, perspective)
+  const courtsA = summarizeFrameCourts(
+    glyphs,
+    chartA.glyphPlacements,
+    chartA.majorPlacements,
+    perspective,
+  )
+  const courtsB = summarizeFrameCourts(
+    glyphs,
+    chartB.glyphPlacements,
+    chartB.majorPlacements,
+    perspective,
+  )
 
-  const compCourtsA = chartA.companionGlyphPlacements?.size && chartA.companionMajorPlacements?.length
-    ? summarizeFrameCourts(glyphs, chartA.companionGlyphPlacements, chartA.companionMajorPlacements, companionPersp)
-    : null
-  const compCourtsB = chartB.companionGlyphPlacements?.size && chartB.companionMajorPlacements?.length
-    ? summarizeFrameCourts(glyphs, chartB.companionGlyphPlacements, chartB.companionMajorPlacements, companionPersp)
-    : null
+  const compCourtsA =
+    chartA.companionGlyphPlacements?.size && chartA.companionMajorPlacements?.length
+      ? summarizeFrameCourts(
+          glyphs,
+          chartA.companionGlyphPlacements,
+          chartA.companionMajorPlacements,
+          companionPersp,
+        )
+      : null
+  const compCourtsB =
+    chartB.companionGlyphPlacements?.size && chartB.companionMajorPlacements?.length
+      ? summarizeFrameCourts(
+          glyphs,
+          chartB.companionGlyphPlacements,
+          chartB.companionMajorPlacements,
+          companionPersp,
+        )
+      : null
 
   // 1. Shared Planetary Courts (same planet + same Codex glyph seat)
   const sharedCourts = []
@@ -257,7 +281,11 @@ export function compareCharts({
         isPersonal: a.isPersonal,
       })
     }
-    sharedInvariants.sort((a, b) => Number(b.isPersonal) - Number(a.isPersonal) || (a.aGeoOrb + b.bGeoOrb) - (b.aGeoOrb + a.bGeoOrb))
+    sharedInvariants.sort(
+      (a, b) =>
+        Number(b.isPersonal) - Number(a.isPersonal) ||
+        a.aGeoOrb + b.bGeoOrb - (b.aGeoOrb + a.bGeoOrb),
+    )
   }
 
   // 3. Planet-to-Planet Conjunctions (≤3°) and Exact Decagonal Lattice Chords (≤0.25°)
@@ -293,24 +321,45 @@ export function compareCharts({
       }
     }
   }
-  planetConjunctions.sort((a, b) => Number(b.isPersonalPair) - Number(a.isPersonalPair) || a.orb - b.orb)
-  planetaryLatticeChords.sort((a, b) => Number(b.hasPersonal) - Number(a.hasPersonal) || a.orb - b.orb)
+  planetConjunctions.sort(
+    (a, b) => Number(b.isPersonalPair) - Number(a.isPersonalPair) || a.orb - b.orb,
+  )
+  planetaryLatticeChords.sort(
+    (a, b) => Number(b.hasPersonal) - Number(a.hasPersonal) || a.orb - b.orb,
+  )
 
   // 4. Directed Mutual Court Activations (fast planets activating the other chart's active court seats ≤1.0°)
-  const aIntoB = findDirectedCourtActivations(chartA.majorPlacements, chartB.glyphPlacements, courtsB.bySeat, 1.0)
-  const bIntoA = findDirectedCourtActivations(chartB.majorPlacements, chartA.glyphPlacements, courtsA.bySeat, 1.0)
+  const aIntoB = findDirectedCourtActivations(
+    chartA.majorPlacements,
+    chartB.glyphPlacements,
+    courtsB.bySeat,
+    1.0,
+  )
+  const bIntoA = findDirectedCourtActivations(
+    chartB.majorPlacements,
+    chartA.glyphPlacements,
+    courtsA.bySeat,
+    1.0,
+  )
 
   // 5. Starline Lineage Bridge
-  const lineagesA = courtsA.topLineages.map(l => l.name)
-  const lineagesB = courtsB.topLineages.map(l => l.name)
-  const sharedLineages = lineagesA.filter(name => lineagesB.includes(name))
+  const lineagesA = courtsA.topLineages.map((l) => l.name)
+  const lineagesB = courtsB.topLineages.map((l) => l.name)
+  const sharedLineages = lineagesA.filter((name) => lineagesB.includes(name))
 
   const summaryParts = []
-  if (sharedInvariants.length) summaryParts.push(`${sharedInvariants.length} dual-frame invariant${sharedInvariants.length === 1 ? '' : 's'}`)
-  if (sharedCourts.length) summaryParts.push(`${sharedCourts.length} shared court${sharedCourts.length === 1 ? '' : 's'}`)
-  if (planetaryLatticeChords.length) summaryParts.push(`${planetaryLatticeChords.length} lattice chord${planetaryLatticeChords.length === 1 ? '' : 's'} ≤0.25°`)
-  if (planetConjunctions.filter(c => c.orb <= 1.0).length) {
-    const n = planetConjunctions.filter(c => c.orb <= 1.0).length
+  if (sharedInvariants.length)
+    summaryParts.push(
+      `${sharedInvariants.length} dual-frame invariant${sharedInvariants.length === 1 ? '' : 's'}`,
+    )
+  if (sharedCourts.length)
+    summaryParts.push(`${sharedCourts.length} shared court${sharedCourts.length === 1 ? '' : 's'}`)
+  if (planetaryLatticeChords.length)
+    summaryParts.push(
+      `${planetaryLatticeChords.length} lattice chord${planetaryLatticeChords.length === 1 ? '' : 's'} ≤0.25°`,
+    )
+  if (planetConjunctions.filter((c) => c.orb <= 1.0).length) {
+    const n = planetConjunctions.filter((c) => c.orb <= 1.0).length
     summaryParts.push(`${n} exact planet lock${n === 1 ? '' : 's'} ≤1°`)
   }
   if (sharedLineages.length) summaryParts.push(`${sharedLineages.join(' & ')} bridge`)

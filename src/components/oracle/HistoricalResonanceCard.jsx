@@ -1,6 +1,14 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Users, ChevronDown, ChevronUp, Sparkles, ArrowRight, Orbit, GitCompareArrows } from 'lucide-react'
+import {
+  Users,
+  ChevronDown,
+  ChevronUp,
+  Sparkles,
+  ArrowRight,
+  Orbit,
+  GitCompareArrows,
+} from 'lucide-react'
 
 function roddenPillClasses(rating) {
   if (rating === 'AA' || rating === 'A') {
@@ -48,36 +56,41 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
     >
       <button
         type="button"
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         className="w-full flex items-center justify-between text-left cursor-pointer gap-2"
       >
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <Users className={`w-4 h-4 ${accentText} shrink-0`} />
-            <h3 className="font-serif text-xl font-medium text-[#141413]">
-              {heading}
-            </h3>
-            <span className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${accentPill}`}>
+            <h3 className="font-serif text-xl font-medium text-[#141413]">{heading}</h3>
+            <span
+              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${accentPill}`}
+            >
               Top {historicalResonances.matches.length} of {historicalResonances.evaluatedCount}
             </span>
           </div>
-          <p className="text-[11px] font-mono text-[#5e606e] mt-1">
-            {subheading}
-          </p>
+          <p className="text-[11px] font-mono text-[#5e606e] mt-1">{subheading}</p>
         </div>
-        {isOpen ? <ChevronUp className="w-4 h-4 text-[#5e606e] shrink-0" /> : <ChevronDown className="w-4 h-4 text-[#5e606e] shrink-0" />}
+        {isOpen ? (
+          <ChevronUp className="w-4 h-4 text-[#5e606e] shrink-0" />
+        ) : (
+          <ChevronDown className="w-4 h-4 text-[#5e606e] shrink-0" />
+        )}
       </button>
 
       {isOpen && (
         <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-3">
           <p className="text-[11px] font-mono text-[#5e606e] leading-relaxed">
-            Ranked by shared personal-planet courts, dual-frame Earth/Solar invariants, and exact ≤1° synastry locks — down-weighting slow generational outer planets so eras don’t artificially cluster.
+            Ranked by shared personal-planet courts, dual-frame Earth/Solar invariants, and exact
+            ≤1° synastry locks — down-weighting slow generational outer planets so eras don’t
+            artificially cluster.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {historicalResonances.matches.map((match, idx) => {
-              const { subject, sharedCourts, sharedInvariants, synastryLocks, sharedLineages } = match
+              const { subject, sharedCourts, sharedInvariants, synastryLocks, sharedLineages } =
+                match
               return (
                 <div
                   key={subject.id}
@@ -96,7 +109,8 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
                           </h4>
                         </div>
                         <div className="text-[10px] font-mono text-[#5e606e] mt-0.5">
-                          {subject.lifespan} · <span className="text-[#8f671e]">{subject.domain}</span>
+                          {subject.lifespan} ·{' '}
+                          <span className="text-[#8f671e]">{subject.domain}</span>
                         </div>
                       </div>
                       <span
@@ -115,7 +129,7 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
                           Shared Earth + Solar Invariant
                         </div>
                         <div className="flex flex-wrap gap-1">
-                          {sharedInvariants.slice(0, 2).map(inv => (
+                          {sharedInvariants.slice(0, 2).map((inv) => (
                             <button
                               key={`inv-${inv.planetName}-${inv.seatNumber}`}
                               type="button"
@@ -137,7 +151,7 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
                           Shared Planetary Courts
                         </div>
                         <div className="flex flex-wrap gap-1">
-                          {sharedCourts.slice(0, 3).map(court => (
+                          {sharedCourts.slice(0, 3).map((court) => (
                             <button
                               key={`sc-${court.planetName}-${court.seatNumber}`}
                               type="button"
@@ -145,8 +159,11 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
                               className="px-2 py-0.5 rounded border border-[#dfdcd4] bg-white text-[10px] font-mono text-[#141413] hover:border-[#0037b0] cursor-pointer"
                               title={`Your orb ${court.userOrb.toFixed(2)}° · ${subject.name} orb ${court.historicalOrb.toFixed(2)}°`}
                             >
-                              {court.planetName} ☌ <span className="font-serif font-semibold">{court.glyphName}</span>{' '}
-                              <span className="text-[#5e606e]">({court.userOrb.toFixed(1)}°/{court.historicalOrb.toFixed(1)}°)</span>
+                              {court.planetName} ☌{' '}
+                              <span className="font-serif font-semibold">{court.glyphName}</span>{' '}
+                              <span className="text-[#5e606e]">
+                                ({court.userOrb.toFixed(1)}°/{court.historicalOrb.toFixed(1)}°)
+                              </span>
                             </button>
                           ))}
                         </div>
@@ -172,7 +189,7 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
                     {/* Shared Dominant Lineages */}
                     {sharedLineages.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
-                        {sharedLineages.map(lineage => (
+                        {sharedLineages.map((lineage) => (
                           <span
                             key={lineage}
                             className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-white border border-[#dfdcd4] text-[#5e606e]"

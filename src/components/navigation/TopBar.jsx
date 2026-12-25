@@ -22,7 +22,9 @@ export default function TopBar() {
 
   const dateLabel = React.useMemo(() => {
     try {
-      return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(skyTimestamp))
+      return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
+        new Date(skyTimestamp),
+      )
     } catch {
       return skyTimestamp
     }
@@ -48,7 +50,7 @@ export default function TopBar() {
       </div>
 
       <nav className="astrolabe-lenses" aria-label="Instrument lenses">
-        {lenses.map(lens => (
+        {lenses.map((lens) => (
           <button
             key={lens.id}
             type="button"
@@ -65,7 +67,9 @@ export default function TopBar() {
       <div className="astrolabe-status">
         <div className="status-reading">
           <span className={`status-mark ${isCalculating ? 'is-busy' : ''}`} />
-          <span>{isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}</span>
+          <span>
+            {isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}
+          </span>
         </div>
         <span className="status-date">{dateLabel}</span>
         <button

@@ -14,10 +14,12 @@ import { ALL_HISTORICAL_COHORTS } from '../src/backtest-cohort.js'
 const CACHE_DIR = new URL('../.cache/ephemeris/', import.meta.url)
 const OUT_FILE = new URL('../src/historical-skies.js', import.meta.url)
 
-const glyphs = parseCodex(await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'))
+const glyphs = parseCodex(
+  await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'),
+)
 const uniqueGlyphBodies = uniqueMeasuredBodies(glyphs)
 
-const round4 = value => Number(Number(value).toFixed(4))
+const round4 = (value) => Number(Number(value).toFixed(4))
 
 async function loadFrame(timestamp, frame) {
   const majorBodies = frame === 'heliocentric' ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
@@ -43,7 +45,9 @@ for (const subject of ALL_HISTORICAL_COHORTS) {
   }
 }
 
-const years = ALL_HISTORICAL_COHORTS.map(s => Number(String(s.timestamp).slice(0, 4))).filter(Number.isFinite)
+const years = ALL_HISTORICAL_COHORTS.map((s) => Number(String(s.timestamp).slice(0, 4))).filter(
+  Number.isFinite,
+)
 const spanLabel = years.length ? `${Math.min(...years)}–${Math.max(...years)}` : ''
 const countLabel = Object.keys(skies).length
 
@@ -128,4 +132,6 @@ export function resolveHistoricalSky(id, glyphs, perspective = 'geocentric') {
 `
 
 await writeFile(OUT_FILE, source)
-console.log(`Wrote ${OUT_FILE.pathname} (${(Buffer.byteLength(source) / 1024).toFixed(1)} KB, ${Object.keys(skies).length} historical figures)`)
+console.log(
+  `Wrote ${OUT_FILE.pathname} (${(Buffer.byteLength(source) / 1024).toFixed(1)} KB, ${Object.keys(skies).length} historical figures)`,
+)

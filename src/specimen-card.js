@@ -9,7 +9,19 @@ import { findHistoricalById } from './historical-skies.js'
 import { ALL_TURNING_POINTS } from './transit-backtest.js'
 
 const VALID_FRAMES = new Set(['geocentric', 'heliocentric'])
-const VALID_TABS = new Set(['mandala', 'chords', 'chamber', 'reading', 'atlas', 'sky', 'walk', 'vending', 'lineages', 'codex', 'orrery'])
+const VALID_TABS = new Set([
+  'mandala',
+  'chords',
+  'chamber',
+  'reading',
+  'atlas',
+  'sky',
+  'walk',
+  'vending',
+  'lineages',
+  'codex',
+  'orrery',
+])
 const MINUTE_MOMENT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
 
 function parseCompareTarget(params, primaryFigureId = null) {
@@ -30,7 +42,10 @@ function parseCompareTarget(params, primaryFigureId = null) {
   return null
 }
 
-function appendCompareParams(url, { compareFigureId = null, compareMoment = null, activeHistoricalId = null } = {}) {
+function appendCompareParams(
+  url,
+  { compareFigureId = null, compareMoment = null, activeHistoricalId = null } = {},
+) {
   if (compareFigureId) {
     const compareSubject = findHistoricalById(String(compareFigureId).trim().toLowerCase())
     if (compareSubject && compareSubject.id !== activeHistoricalId) {
@@ -63,7 +78,7 @@ export function parseShareParams(search) {
     if (subject) {
       const rawTp = params.get('tp')
       const turningPoint = rawTp
-        ? ALL_TURNING_POINTS.find(tp => tp.id === rawTp && tp.subjectId === subject.id) || null
+        ? ALL_TURNING_POINTS.find((tp) => tp.id === rawTp && tp.subjectId === subject.id) || null
         : null
       const compare = parseCompareTarget(params, subject.id)
       return {
@@ -82,14 +97,14 @@ export function parseShareParams(search) {
   if (params.get('mode') === 'live') {
     const rawInstant = params.get('instant')
     const parsedInstant = rawInstant ? new Date(rawInstant) : null
-    const instant = parsedInstant && Number.isFinite(parsedInstant.getTime())
-      ? parsedInstant.toISOString()
-      : null
+    const instant =
+      parsedInstant && Number.isFinite(parsedInstant.getTime()) ? parsedInstant.toISOString() : null
     const rawLat = params.get('lat')
     const rawLon = params.get('lon')
     const lat = rawLat !== null && rawLat !== '' ? Number(rawLat) : NaN
     const lon = rawLon !== null && rawLon !== '' ? Number(rawLon) : NaN
-    const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+    const hasValidCoords =
+      Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
     return {
       kind: 'live',
       tab: tab || 'reading',
@@ -107,7 +122,8 @@ export function parseShareParams(search) {
   if (rawMoment && MINUTE_MOMENT_RE.test(rawMoment)) {
     const lat = rawLat !== null && rawLat !== '' ? Number(rawLat) : NaN
     const lon = rawLon !== null && rawLon !== '' ? Number(rawLon) : NaN
-    const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+    const hasValidCoords =
+      Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
     const rawConf = params.get('conf')
     const confidence = rawConf === 'approximate' || rawConf === 'unknown' ? rawConf : 'exact'
     const tz = params.get('tz') || 'UTC'
@@ -181,11 +197,11 @@ export function buildShareUrl({
       }
     }
     if (
-      liveCoords
-      && liveCoords.latitude !== ''
-      && liveCoords.longitude !== ''
-      && Number.isFinite(Number(liveCoords.latitude))
-      && Number.isFinite(Number(liveCoords.longitude))
+      liveCoords &&
+      liveCoords.latitude !== '' &&
+      liveCoords.longitude !== '' &&
+      Number.isFinite(Number(liveCoords.latitude)) &&
+      Number.isFinite(Number(liveCoords.longitude))
     ) {
       url.searchParams.set('lat', Number(liveCoords.latitude).toFixed(4))
       url.searchParams.set('lon', Number(liveCoords.longitude).toFixed(4))
@@ -198,10 +214,10 @@ export function buildShareUrl({
     url.searchParams.set('moment', String(birthParams.moment).slice(0, 16))
     if (birthParams.timezone) url.searchParams.set('tz', birthParams.timezone)
     if (
-      birthParams.latitude !== ''
-      && birthParams.longitude !== ''
-      && Number.isFinite(Number(birthParams.latitude))
-      && Number.isFinite(Number(birthParams.longitude))
+      birthParams.latitude !== '' &&
+      birthParams.longitude !== '' &&
+      Number.isFinite(Number(birthParams.latitude)) &&
+      Number.isFinite(Number(birthParams.longitude))
     ) {
       url.searchParams.set('lat', Number(birthParams.latitude).toFixed(4))
       url.searchParams.set('lon', Number(birthParams.longitude).toFixed(4))
@@ -226,7 +242,10 @@ function escapeXml(text = '') {
 }
 
 function wrapLines(text = '', maxChars = 64, maxLines = 3) {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean)
+  const words = String(text || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
   if (!words.length) return []
   const lines = []
   let current = ''
@@ -274,26 +293,37 @@ export function renderSpecimenCardSvg({
   const sentenceLines = wrapLines(sentence || 'Measured celestial geometry recorded.', 72, 3)
   const vowLines = wrapLines(seedVow || '', 72, 2)
 
-  const topCourts = (courts || []).slice(0, 4).map(c => {
-    const topCourtiers = (c.courtiers || []).slice(0, 2).map(g => `${g.name} (${Number(g.orb).toFixed(2)}°)`).join(', ')
+  const topCourts = (courts || []).slice(0, 4).map((c) => {
+    const topCourtiers = (c.courtiers || [])
+      .slice(0, 2)
+      .map((g) => `${g.name} (${Number(g.orb).toFixed(2)}°)`)
+      .join(', ')
     return `${c.planetName}: ${topCourtiers || 'Active court'}`
   })
 
-  const topInvariants = (invariants || []).slice(0, 4).map(
-    inv => `${inv.glyphName} ☌ ${inv.planetName} (${Number(inv.primaryOrb).toFixed(2)}° / ${Number(inv.companionOrb).toFixed(2)}°)`
-  )
+  const topInvariants = (invariants || [])
+    .slice(0, 4)
+    .map(
+      (inv) =>
+        `${inv.glyphName} ☌ ${inv.planetName} (${Number(inv.primaryOrb).toFixed(2)}° / ${Number(inv.companionOrb).toFixed(2)}°)`,
+    )
 
-  const topResonances = (resonances || []).slice(0, 3).map(
-    r => `${r.subject.name} (${r.subject.lifespan}) — ${r.summaryLine}`
-  )
+  const topResonances = (resonances || [])
+    .slice(0, 3)
+    .map((r) => `${r.subject.name} (${r.subject.lifespan}) — ${r.summaryLine}`)
 
   const safeTitle = escapeXml(title || 'Galactic Astrology Codex Specimen')
   const safeSubtitle = escapeXml(subtitle || '')
   const safeSource = escapeXml(ephemerisSource || 'NASA/JPL Horizons')
-  const safeUrl = escapeXml(shareUrl ? shareUrl.replace(/^https?:\/\//, '').slice(0, 74) : 'galactic-astrology-codex')
+  const safeUrl = escapeXml(
+    shareUrl ? shareUrl.replace(/^https?:\/\//, '').slice(0, 74) : 'galactic-astrology-codex',
+  )
 
   const sentenceSvg = sentenceLines
-    .map((line, i) => `<text x="78" y="${224 + i * 28}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="21" fill="#141413">${escapeXml(i === 0 ? `“${line}` : line)}${i === sentenceLines.length - 1 ? '”' : ''}</text>`)
+    .map(
+      (line, i) =>
+        `<text x="78" y="${224 + i * 28}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="21" fill="#141413">${escapeXml(i === 0 ? `“${line}` : line)}${i === sentenceLines.length - 1 ? '”' : ''}</text>`,
+    )
     .join('\n  ')
 
   const vowSvg = vowLines.length
@@ -303,18 +333,36 @@ export function renderSpecimenCardSvg({
     : ''
 
   const courtsSvg = topCourts.length
-    ? topCourts.map((line, i) => `<text x="76" y="${456 + i * 24}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`).join('\n  ')
+    ? topCourts
+        .map(
+          (line, i) =>
+            `<text x="76" y="${456 + i * 24}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`,
+        )
+        .join('\n  ')
     : '<text x="76" y="456" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="13" fill="#5e606e">Quiet court configuration</text>'
 
-  const rightPanelTitle = topInvariants.length ? '◈ CROSS-FRAME INVARIANTS (EARTH + SOLAR)' : '✦ ARCHIVE SKY RESONANCES'
+  const rightPanelTitle = topInvariants.length
+    ? '◈ CROSS-FRAME INVARIANTS (EARTH + SOLAR)'
+    : '✦ ARCHIVE SKY RESONANCES'
   const rightPanelItems = topInvariants.length ? topInvariants : topResonances
   const rightPanelSvg = rightPanelItems.length
-    ? rightPanelItems.map((line, i) => `<text x="634" y="${456 + i * 24}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 54))}</text>`).join('\n  ')
+    ? rightPanelItems
+        .map(
+          (line, i) =>
+            `<text x="634" y="${456 + i * 24}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 54))}</text>`,
+        )
+        .join('\n  ')
     : '<text x="634" y="456" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#5e606e">Distinct Earth &amp; Solar frames</text>'
 
-  const resonanceRibbon = topInvariants.length && topResonances.length
-    ? `<text x="76" y="592" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#5e606e"><tspan font-weight="600" fill="${accent}">HISTORICAL KIN:</tspan> ${escapeXml(topResonances.slice(0, 2).map(r => r.split(' — ')[0]).join('  ·  '))}</text>`
-    : ''
+  const resonanceRibbon =
+    topInvariants.length && topResonances.length
+      ? `<text x="76" y="592" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#5e606e"><tspan font-weight="600" fill="${accent}">HISTORICAL KIN:</tspan> ${escapeXml(
+          topResonances
+            .slice(0, 2)
+            .map((r) => r.split(' — ')[0])
+            .join('  ·  '),
+        )}</text>`
+      : ''
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="${safeTitle}">
@@ -332,8 +380,12 @@ export function renderSpecimenCardSvg({
   <!-- Header Badges -->
   <rect x="56" y="54" width="276" height="26" rx="5" fill="${accentSoft}" stroke="${accentBorder}" stroke-width="1"/>
   <text x="68" y="71" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" letter-spacing="1.1" fill="${accent}">${frameLabel}</text>
-  ${roddenRating ? `<rect x="344" y="54" width="108" height="26" rx="5" fill="#eef7f1" stroke="#b9dfc7" stroke-width="1"/>
-  <text x="358" y="71" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#166534">RODDEN ${escapeXml(roddenRating)}</text>` : ''}
+  ${
+    roddenRating
+      ? `<rect x="344" y="54" width="108" height="26" rx="5" fill="#eef7f1" stroke="#b9dfc7" stroke-width="1"/>
+  <text x="358" y="71" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#166534">RODDEN ${escapeXml(roddenRating)}</text>`
+      : ''
+  }
 
   <!-- Title & Provenance -->
   <text x="56" y="128" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="500" fill="#141413">${safeTitle}</text>
@@ -372,17 +424,16 @@ export function renderSpecimenCardSvg({
  */
 export function renderSynastrySpecimenCardSvg(
   comparison,
-  {
-    ephemerisSource = 'NASA/JPL Horizons + Offline Keplerian',
-    shareUrl = '',
-  } = {}
+  { ephemerisSource = 'NASA/JPL Horizons + Offline Keplerian', shareUrl = '' } = {},
 ) {
   const perspective = comparison?.perspective === 'heliocentric' ? 'heliocentric' : 'geocentric'
   const isHelio = perspective === 'heliocentric'
   const accent = isHelio ? '#5800c0' : '#0037b0'
   const accentSoft = isHelio ? '#f3ecfc' : '#e9eefb'
   const accentBorder = isHelio ? '#cdb4f3' : '#b8c8ef'
-  const frameLabel = isHelio ? '☉ HELIOCENTRIC · SOLAR ROOT SYNASTRY' : '⊕ GEOCENTRIC · EARTH VESSEL SYNASTRY'
+  const frameLabel = isHelio
+    ? '☉ HELIOCENTRIC · SOLAR ROOT SYNASTRY'
+    : '⊕ GEOCENTRIC · EARTH VESSEL SYNASTRY'
 
   const labelA = comparison?.chartA?.label || 'Chart A'
   const labelB = comparison?.chartB?.label || 'Chart B'
@@ -396,7 +447,7 @@ export function renderSynastrySpecimenCardSvg(
   const summaryLines = wrapLines(
     comparison?.summaryLine || 'Side-by-side dual-frame synastry comparison recorded.',
     78,
-    2
+    2,
   )
 
   const leftItems = []
@@ -404,12 +455,14 @@ export function renderSynastrySpecimenCardSvg(
     const aOrb = isHelio ? inv.aHelioOrb : inv.aGeoOrb
     const bOrb = isHelio ? inv.bHelioOrb : inv.bGeoOrb
     const frameTag = isHelio ? '☉' : '⊕'
-    leftItems.push(`[⊕+☉] ${inv.planetName} ☌ ${inv.glyphName} (${frameTag} ${Number(aOrb).toFixed(2)}° / ${Number(bOrb).toFixed(2)}°)`)
+    leftItems.push(
+      `[⊕+☉] ${inv.planetName} ☌ ${inv.glyphName} (${frameTag} ${Number(aOrb).toFixed(2)}° / ${Number(bOrb).toFixed(2)}°)`,
+    )
   }
   for (const sc of (comparison?.sharedCourts || []).slice(0, 6)) {
     if (leftItems.length >= 5) break
     const line = `${sc.planetName} ☌ ${sc.glyphName} · A ${Number(sc.orbA).toFixed(2)}° / B ${Number(sc.orbB).toFixed(2)}°`
-    if (!leftItems.some(l => l.includes(`${sc.planetName} ☌ ${sc.glyphName}`))) {
+    if (!leftItems.some((l) => l.includes(`${sc.planetName} ☌ ${sc.glyphName}`))) {
       leftItems.push(line)
     }
   }
@@ -420,7 +473,9 @@ export function renderSynastrySpecimenCardSvg(
   }
   for (const lc of (comparison?.planetaryLatticeChords || []).slice(0, 2)) {
     if (rightItems.length >= 5) break
-    rightItems.push(`Lattice: ${lc.planetA} ${lc.aspect} ${lc.planetB} (${Number(lc.orb).toFixed(2)}°)`)
+    rightItems.push(
+      `Lattice: ${lc.planetA} ${lc.aspect} ${lc.planetB} (${Number(lc.orb).toFixed(2)}°)`,
+    )
   }
   for (const act of (comparison?.mutualCourtActivations?.aIntoB || []).slice(0, 2)) {
     if (rightItems.length >= 5) break
@@ -432,11 +487,21 @@ export function renderSynastrySpecimenCardSvg(
   }
 
   const leftSvg = leftItems.length
-    ? leftItems.map((line, i) => `<text x="76" y="${376 + i * 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`).join('\n  ')
+    ? leftItems
+        .map(
+          (line, i) =>
+            `<text x="76" y="${376 + i * 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`,
+        )
+        .join('\n  ')
     : '<text x="76" y="376" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#5e606e">Distinct planetary courts (complementary geometry)</text>'
 
   const rightSvg = rightItems.length
-    ? rightItems.map((line, i) => `<text x="634" y="${376 + i * 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`).join('\n  ')
+    ? rightItems
+        .map(
+          (line, i) =>
+            `<text x="634" y="${376 + i * 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`,
+        )
+        .join('\n  ')
     : '<text x="634" y="376" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#5e606e">No tight inter-chart planetary locks within orb</text>'
 
   const lin = comparison?.lineageComparison || {}
@@ -446,10 +511,15 @@ export function renderSynastrySpecimenCardSvg(
   const linDetail = `${(lin.lineagesA || []).join(' / ') || '—'}   ↔   ${(lin.lineagesB || []).join(' / ') || '—'}`
 
   const safeSource = escapeXml(ephemerisSource || 'NASA/JPL Horizons')
-  const safeUrl = escapeXml(shareUrl ? shareUrl.replace(/^https?:\/\//, '').slice(0, 74) : 'galactic-astrology-codex')
+  const safeUrl = escapeXml(
+    shareUrl ? shareUrl.replace(/^https?:\/\//, '').slice(0, 74) : 'galactic-astrology-codex',
+  )
 
   const summarySvg = summaryLines
-    .map((line, i) => `<text x="78" y="${234 + i * 26}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20" fill="#141413">${escapeXml(line)}</text>`)
+    .map(
+      (line, i) =>
+        `<text x="78" y="${234 + i * 26}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20" fill="#141413">${escapeXml(line)}</text>`,
+    )
     .join('\n  ')
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -498,10 +568,11 @@ export function renderSynastrySpecimenCardSvg(
 }
 
 async function exportSvgAsPngOrSvg(svgString, filenameBase = 'galactic-codex-specimen') {
-  const slug = String(filenameBase || 'galactic-codex-specimen')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') || 'galactic-codex-specimen'
+  const slug =
+    String(filenameBase || 'galactic-codex-specimen')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'galactic-codex-specimen'
 
   const triggerDownload = (href, filename) => {
     const a = document.createElement('a')
@@ -550,6 +621,10 @@ export async function downloadSpecimenCard(options, filenameBase = 'galactic-cod
 /**
  * Triggers a browser download of the Synastry Specimen Card as high-DPI PNG (falling back to SVG).
  */
-export async function downloadSynastrySpecimenCard(comparison, filenameBase = 'galactic-codex-synastry', options = {}) {
+export async function downloadSynastrySpecimenCard(
+  comparison,
+  filenameBase = 'galactic-codex-synastry',
+  options = {},
+) {
   return exportSvgAsPngOrSvg(renderSynastrySpecimenCardSvg(comparison, options), filenameBase)
 }

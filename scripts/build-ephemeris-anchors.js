@@ -21,7 +21,7 @@ const EPOCHS = [
   { key: 'j2026h', timestamp: '2026-01-01T00:00:00.000Z', center: 'heliocentric' },
 ]
 
-const round4 = value => Number(Number(value).toFixed(4))
+const round4 = (value) => Number(Number(value).toFixed(4))
 
 async function fetchBody(body, timestamp, center) {
   const key = cacheKey(body.command, timestamp, center)
@@ -35,7 +35,7 @@ async function fetchBody(body, timestamp, center) {
 
   let lastError
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    if (attempt) await new Promise(resolve => setTimeout(resolve, 900 * 2 ** (attempt - 1)))
+    if (attempt) await new Promise((resolve) => setTimeout(resolve, 900 * 2 ** (attempt - 1)))
     try {
       const response = await fetch(horizonsUrl(body.command, timestamp, center), {
         signal: AbortSignal.timeout(30000),
@@ -54,7 +54,8 @@ async function fetchBody(body, timestamp, center) {
         ...position,
         timestamp,
         center,
-        frame: center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date',
+        frame:
+          center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date',
         source: 'NASA/JPL Horizons',
       }
       await writeFile(filePath, JSON.stringify(result), { mode: 0o600 })
@@ -66,7 +67,9 @@ async function fetchBody(body, timestamp, center) {
   throw lastError
 }
 
-const glyphs = parseCodex(await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'))
+const glyphs = parseCodex(
+  await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'),
+)
 const uniqueGlyphBodies = uniqueMeasuredBodies(glyphs)
 const anchors = {}
 
@@ -74,12 +77,16 @@ for (const epoch of EPOCHS) {
   const majors = epoch.center === 'heliocentric' ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
   const bodies = [...majors, ...uniqueGlyphBodies]
   const t0 = Date.now()
-  const results = await mapConcurrent(bodies, 3, body => fetchBody(body, epoch.timestamp, epoch.center))
-  results.forEach(item => {
+  const results = await mapConcurrent(bodies, 3, (body) =>
+    fetchBody(body, epoch.timestamp, epoch.center),
+  )
+  results.forEach((item) => {
     if (!anchors[item.command]) anchors[item.command] = {}
     anchors[item.command][epoch.key] = [round4(item.longitude), round4(item.latitude)]
   })
-  console.log(`${epoch.key.padEnd(7)} (${epoch.center.padEnd(12)} ${epoch.timestamp}) -> ${results.length} bodies in ${((Date.now() - t0) / 1000).toFixed(1)}s`)
+  console.log(
+    `${epoch.key.padEnd(7)} (${epoch.center.padEnd(12)} ${epoch.timestamp}) -> ${results.length} bodies in ${((Date.now() - t0) / 1000).toFixed(1)}s`,
+  )
 }
 
 const sorted = Object.fromEntries(Object.entries(anchors).sort(([a], [b]) => a.localeCompare(b)))
@@ -91,4 +98,6 @@ export default ${JSON.stringify(sorted, null, 2)}
 `
 
 await writeFile(OUT_FILE, source)
-console.log(`Wrote ${OUT_FILE.pathname} (${(Buffer.byteLength(source) / 1024).toFixed(1)} KB, ${Object.keys(sorted).length} bodies)`)
+console.log(
+  `Wrote ${OUT_FILE.pathname} (${(Buffer.byteLength(source) / 1024).toFixed(1)} KB, ${Object.keys(sorted).length} bodies)`,
+)

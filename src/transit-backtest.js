@@ -26,7 +26,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1831-09-08T12:00:00.000Z',
     category: 'rupture',
     title: 'Fall of Warsaw (Exile & Revolutionary Étude)',
-    notes: 'News of Warsaw falling to Russian troops reaches Chopin in Stuttgart; crystallizes permanent exile and the Stuttgart Diary.',
+    notes:
+      'News of Warsaw falling to Russian troops reaches Chopin in Stuttgart; crystallizes permanent exile and the Stuttgart Diary.',
   },
   {
     id: 'chopin-preludes',
@@ -35,7 +36,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1839-01-22T12:00:00.000Z',
     category: 'breakthrough',
     title: 'Completion of 24 Preludes Op. 28 (Majorca)',
-    notes: 'Writes to Camille Pleyel from Valldemossa Charterhouse sending the finished 24 Preludes.',
+    notes:
+      'Writes to Camille Pleyel from Valldemossa Charterhouse sending the finished 24 Preludes.',
   },
   {
     id: 'lovelace-babbage',
@@ -44,7 +46,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1833-06-05T18:00:00.000Z',
     category: 'initiation',
     title: 'First Meeting with Charles Babbage',
-    notes: 'Age 17 in London; introduced to Babbage and his Difference Engine, initiating her life’s work.',
+    notes:
+      'Age 17 in London; introduced to Babbage and his Difference Engine, initiating her life’s work.',
   },
   {
     id: 'lovelace-notes',
@@ -53,7 +56,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1843-08-01T12:00:00.000Z',
     category: 'breakthrough',
     title: 'Publication of Analytical Engine Notes (Note G)',
-    notes: 'Publishes her translation and Notes on the Analytical Engine, including the first published computer algorithm.',
+    notes:
+      'Publishes her translation and Notes on the Analytical Engine, including the first published computer algorithm.',
   },
   {
     id: 'vangogh-arles',
@@ -80,7 +84,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1888-05-16T20:00:00.000Z',
     category: 'breakthrough',
     title: 'AIEE Polyphase AC Motor Lecture',
-    notes: 'Landmark lecture at Columbia College introducing his alternating-current induction motor system to the world.',
+    notes:
+      'Landmark lecture at Columbia College introducing his alternating-current induction motor system to the world.',
   },
   {
     id: 'tesla-lab-fire',
@@ -89,7 +94,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1895-03-13T07:30:00.000Z',
     category: 'rupture',
     title: 'South Fifth Avenue Laboratory Fire',
-    notes: '2:30 AM fire in Manhattan destroys years of uninsured apparatus, notes, and early radio work.',
+    notes:
+      '2:30 AM fire in Manhattan destroys years of uninsured apparatus, notes, and early radio work.',
   },
   {
     id: 'debussy-faune',
@@ -98,7 +104,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1894-12-22T20:00:00.000Z',
     category: 'breakthrough',
     title: 'Premiere of Prélude à l’après-midi d’un faune',
-    notes: 'Paris premiere at Salle d’Harcourt; widely cited as the dawn of modern orchestral music.',
+    notes:
+      'Paris premiere at Salle d’Harcourt; widely cited as the dawn of modern orchestral music.',
   },
   {
     id: 'debussy-pelleas',
@@ -116,7 +123,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1898-12-26T14:00:00.000Z',
     category: 'breakthrough',
     title: 'Discovery of Radium Announced',
-    notes: 'Marie & Pierre Curie announce the discovery of the new radioactive element radium to the French Academy of Sciences.',
+    notes:
+      'Marie & Pierre Curie announce the discovery of the new radioactive element radium to the French Academy of Sciences.',
   },
   {
     id: 'curie-pierre-death',
@@ -125,7 +133,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1906-04-19T13:30:00.000Z',
     category: 'rupture',
     title: 'Sudden Death of Pierre Curie',
-    notes: 'Pierre Curie killed by a horse-drawn wagon in Paris; Marie assumes his Sorbonne chair as its first female professor.',
+    notes:
+      'Pierre Curie killed by a horse-drawn wagon in Paris; Marie assumes his Sorbonne chair as its first female professor.',
   },
   {
     id: 'jung-red-book',
@@ -134,7 +143,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1913-12-12T20:00:00.000Z',
     category: 'initiation',
     title: 'First Deliberate Descent (The Red Book)',
-    notes: 'Jung consciously drops into active imagination ("I let myself drop"), initiating Liber Novus.',
+    notes:
+      'Jung consciously drops into active imagination ("I let myself drop"), initiating Liber Novus.',
   },
   {
     id: 'jung-nde',
@@ -143,7 +153,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1944-02-11T12:00:00.000Z',
     category: 'rupture',
     title: 'Heart Attack & Near-Death Vision',
-    notes: 'Breaks foot and suffers severe heart attack followed by cosmic visions that shape his late alchemical opus.',
+    notes:
+      'Breaks foot and suffers severe heart attack followed by cosmic visions that shape his late alchemical opus.',
   },
   {
     id: 'einstein-sr',
@@ -161,7 +172,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1915-11-25T14:00:00.000Z',
     category: 'breakthrough',
     title: 'General Relativity Field Equations Presented',
-    notes: 'Presents the completed field equations of gravitation to the Prussian Academy of Sciences in Berlin.',
+    notes:
+      'Presents the completed field equations of gravitation to the Prussian Academy of Sciences in Berlin.',
   },
   {
     id: 'woolf-dalloway',
@@ -170,7 +182,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1925-05-14T12:00:00.000Z',
     category: 'breakthrough',
     title: 'Publication of Mrs Dalloway',
-    notes: 'Hogarth Press publishes Mrs Dalloway, cementing her modernist stream-of-consciousness voice.',
+    notes:
+      'Hogarth Press publishes Mrs Dalloway, cementing her modernist stream-of-consciousness voice.',
   },
   {
     id: 'woolf-lighthouse',
@@ -188,7 +201,8 @@ export const HISTORICAL_TURNING_POINTS = [
     timestamp: '1925-09-17T23:30:00.000Z',
     category: 'rupture',
     title: 'Mexico City Bus Accident',
-    notes: 'Impaled by an iron handrail at age 18; bedridden recovery sparks her lifelong self-portraiture.',
+    notes:
+      'Impaled by an iron handrail at age 18; bedridden recovery sparks her lifelong self-portraiture.',
   },
   {
     id: 'kahlo-diego',
@@ -230,7 +244,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1781-06-08T12:00:00.000Z',
     category: 'rupture',
     title: 'Dismissal from Salzburg & Independence in Vienna',
-    notes: 'Breaks permanently with Archbishop Colloredo to become Vienna’s first freelance composer.',
+    notes:
+      'Breaks permanently with Archbishop Colloredo to become Vienna’s first freelance composer.',
   },
   {
     id: 'mozart-don-giovanni',
@@ -248,7 +263,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1816-06-16T22:00:00.000Z',
     category: 'initiation',
     title: 'Villa Diodati Ghost-Story Night (Frankenstein Vision)',
-    notes: 'Age 18 beside Lake Geneva during the Year Without a Summer; waking nightmare births Frankenstein.',
+    notes:
+      'Age 18 beside Lake Geneva during the Year Without a Summer; waking nightmare births Frankenstein.',
   },
   {
     id: 'shelley-published',
@@ -266,7 +282,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1854-11-04T12:00:00.000Z',
     category: 'initiation',
     title: 'Arrival at Scutari Barracks Hospital (Crimean War)',
-    notes: 'Lands at Constantinople with 38 nurses, launching modern nursing sanitation and statistical graphics.',
+    notes:
+      'Lands at Constantinople with 38 nurses, launching modern nursing sanitation and statistical graphics.',
   },
   {
     id: 'wilde-dorian',
@@ -311,7 +328,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1913-01-16T12:00:00.000Z',
     category: 'initiation',
     title: 'First Letter to G. H. Hardy (Cambridge)',
-    notes: 'Posts nine pages of original infinite series and modular equations from Madras to Trinity College.',
+    notes:
+      'Posts nine pages of original infinite series and modular equations from Madras to Trinity College.',
   },
   {
     id: 'yogananda-america',
@@ -329,7 +347,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1932-05-20T23:12:00.000Z',
     category: 'breakthrough',
     title: 'Solo Nonstop Transatlantic Flight Departure',
-    notes: 'Takes off from Harbour Grace, Newfoundland in her red Vega 5B, landing in Northern Ireland 14h 56m later.',
+    notes:
+      'Takes off from Harbour Grace, Newfoundland in her red Vega 5B, landing in Northern Ireland 14h 56m later.',
   },
   {
     id: 'borges-ficciones',
@@ -338,7 +357,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1944-12-01T12:00:00.000Z',
     category: 'breakthrough',
     title: 'Publication of Ficciones',
-    notes: 'Collects Tlön, Library of Babel, and Garden of Forking Paths, reshaping world literature.',
+    notes:
+      'Collects Tlön, Library of Babel, and Garden of Forking Paths, reshaping world literature.',
   },
   {
     id: 'heisenberg-uncertainty',
@@ -374,7 +394,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1938-04-17T10:00:00.000Z',
     category: 'initiation',
     title: 'Easter at Solesmes Abbey (Mystical Turning Point)',
-    notes: 'Ten days of Gregorian chant during intense migraines catalyze her spiritual turn toward attention and grace.',
+    notes:
+      'Ten days of Gregorian chant during intense migraines catalyze her spiritual turn toward attention and grace.',
   },
   {
     id: 'turing-machine',
@@ -419,7 +440,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1969-10-01T12:00:00.000Z',
     category: 'breakthrough',
     title: 'Publication of I Know Why the Caged Bird Sings',
-    notes: 'Random House releases her landmark memoir, opening a new era of literary autobiography.',
+    notes:
+      'Random House releases her landmark memoir, opening a new era of literary autobiography.',
   },
   {
     id: 'plath-ariel',
@@ -491,7 +513,8 @@ export const EXTENDED_TURNING_POINTS = [
     timestamp: '1990-04-09T01:00:00.000Z',
     category: 'breakthrough',
     title: 'Broadcast Premiere of Twin Peaks',
-    notes: 'ABC airs the two-hour pilot, forever altering serialized television and surreal cinema.',
+    notes:
+      'ABC airs the two-hour pilot, forever altering serialized television and surreal cinema.',
   },
   {
     id: 'bowie-ziggy',
@@ -528,7 +551,8 @@ export const ARCHIVE_TURNING_POINT_ADDITIONS = [
     timestamp: '1957-11-15T12:00:00.000Z',
     category: 'initiation',
     title: 'Florence, Oregon Sand Dunes Research Trip',
-    notes: 'Surveys USDA grass-stabilization projects on Oregon’s moving dunes, sparking the ecological vision of Arrakis and Dune.',
+    notes:
+      'Surveys USDA grass-stabilization projects on Oregon’s moving dunes, sparking the ecological vision of Arrakis and Dune.',
   },
   {
     id: 'herbert-dune-published',
@@ -537,7 +561,8 @@ export const ARCHIVE_TURNING_POINT_ADDITIONS = [
     timestamp: '1965-08-01T12:00:00.000Z',
     category: 'breakthrough',
     title: 'First Publication of Dune (Chilton Books)',
-    notes: 'After more than twenty rejections, Chilton releases Dune, which goes on to win the inaugural Nebula Award and the Hugo Award.',
+    notes:
+      'After more than twenty rejections, Chilton releases Dune, which goes on to win the inaugural Nebula Award and the Hugo Award.',
   },
 ]
 
@@ -549,65 +574,497 @@ export const ALL_TURNING_POINTS = [
 // 20 matched within-life control dates (2 ordinary dates per figure inside their own adult life,
 // separated from their turning points so each figure serves as their own baseline).
 export const WITHIN_LIFE_CONTROLS = [
-  { id: 'chopin-ctrl-1', subjectId: 'chopin', date: '1834-04-17', timestamp: '1834-04-17T12:00:00.000Z', category: 'control', isControl: true, title: 'Chopin Control A' },
-  { id: 'chopin-ctrl-2', subjectId: 'chopin', date: '1843-10-04', timestamp: '1843-10-04T12:00:00.000Z', category: 'control', isControl: true, title: 'Chopin Control B' },
-  { id: 'lovelace-ctrl-1', subjectId: 'lovelace', date: '1837-02-14', timestamp: '1837-02-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Lovelace Control A' },
-  { id: 'lovelace-ctrl-2', subjectId: 'lovelace', date: '1847-11-09', timestamp: '1847-11-09T12:00:00.000Z', category: 'control', isControl: true, title: 'Lovelace Control B' },
-  { id: 'vangogh-ctrl-1', subjectId: 'vangogh', date: '1877-08-19', timestamp: '1877-08-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Van Gogh Control A' },
-  { id: 'vangogh-ctrl-2', subjectId: 'vangogh', date: '1884-03-07', timestamp: '1884-03-07T12:00:00.000Z', category: 'control', isControl: true, title: 'Van Gogh Control B' },
-  { id: 'tesla-ctrl-1', subjectId: 'tesla', date: '1882-09-24', timestamp: '1882-09-24T12:00:00.000Z', category: 'control', isControl: true, title: 'Tesla Control A' },
-  { id: 'tesla-ctrl-2', subjectId: 'tesla', date: '1911-06-11', timestamp: '1911-06-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Tesla Control B' },
-  { id: 'debussy-ctrl-1', subjectId: 'debussy', date: '1887-07-03', timestamp: '1887-07-03T12:00:00.000Z', category: 'control', isControl: true, title: 'Debussy Control A' },
-  { id: 'debussy-ctrl-2', subjectId: 'debussy', date: '1908-11-18', timestamp: '1908-11-18T12:00:00.000Z', category: 'control', isControl: true, title: 'Debussy Control B' },
-  { id: 'curie-ctrl-1', subjectId: 'curie', date: '1892-05-22', timestamp: '1892-05-22T12:00:00.000Z', category: 'control', isControl: true, title: 'Curie Control A' },
-  { id: 'curie-ctrl-2', subjectId: 'curie', date: '1918-09-14', timestamp: '1918-09-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Curie Control B' },
-  { id: 'jung-ctrl-1', subjectId: 'jung', date: '1904-03-29', timestamp: '1904-03-29T12:00:00.000Z', category: 'control', isControl: true, title: 'Jung Control A' },
-  { id: 'jung-ctrl-2', subjectId: 'jung', date: '1931-08-06', timestamp: '1931-08-06T12:00:00.000Z', category: 'control', isControl: true, title: 'Jung Control B' },
-  { id: 'einstein-ctrl-1', subjectId: 'einstein', date: '1901-10-12', timestamp: '1901-10-12T12:00:00.000Z', category: 'control', isControl: true, title: 'Einstein Control A' },
-  { id: 'einstein-ctrl-2', subjectId: 'einstein', date: '1928-04-21', timestamp: '1928-04-21T12:00:00.000Z', category: 'control', isControl: true, title: 'Einstein Control B' },
-  { id: 'woolf-ctrl-1', subjectId: 'woolf', date: '1912-03-08', timestamp: '1912-03-08T12:00:00.000Z', category: 'control', isControl: true, title: 'Woolf Control A' },
-  { id: 'woolf-ctrl-2', subjectId: 'woolf', date: '1934-10-27', timestamp: '1934-10-27T12:00:00.000Z', category: 'control', isControl: true, title: 'Woolf Control B' },
-  { id: 'kahlo-ctrl-1', subjectId: 'kahlo', date: '1935-06-15', timestamp: '1935-06-15T12:00:00.000Z', category: 'control', isControl: true, title: 'Kahlo Control A' },
-  { id: 'kahlo-ctrl-2', subjectId: 'kahlo', date: '1945-01-28', timestamp: '1945-01-28T12:00:00.000Z', category: 'control', isControl: true, title: 'Kahlo Control B' },
+  {
+    id: 'chopin-ctrl-1',
+    subjectId: 'chopin',
+    date: '1834-04-17',
+    timestamp: '1834-04-17T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Chopin Control A',
+  },
+  {
+    id: 'chopin-ctrl-2',
+    subjectId: 'chopin',
+    date: '1843-10-04',
+    timestamp: '1843-10-04T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Chopin Control B',
+  },
+  {
+    id: 'lovelace-ctrl-1',
+    subjectId: 'lovelace',
+    date: '1837-02-14',
+    timestamp: '1837-02-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Lovelace Control A',
+  },
+  {
+    id: 'lovelace-ctrl-2',
+    subjectId: 'lovelace',
+    date: '1847-11-09',
+    timestamp: '1847-11-09T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Lovelace Control B',
+  },
+  {
+    id: 'vangogh-ctrl-1',
+    subjectId: 'vangogh',
+    date: '1877-08-19',
+    timestamp: '1877-08-19T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Van Gogh Control A',
+  },
+  {
+    id: 'vangogh-ctrl-2',
+    subjectId: 'vangogh',
+    date: '1884-03-07',
+    timestamp: '1884-03-07T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Van Gogh Control B',
+  },
+  {
+    id: 'tesla-ctrl-1',
+    subjectId: 'tesla',
+    date: '1882-09-24',
+    timestamp: '1882-09-24T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Tesla Control A',
+  },
+  {
+    id: 'tesla-ctrl-2',
+    subjectId: 'tesla',
+    date: '1911-06-11',
+    timestamp: '1911-06-11T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Tesla Control B',
+  },
+  {
+    id: 'debussy-ctrl-1',
+    subjectId: 'debussy',
+    date: '1887-07-03',
+    timestamp: '1887-07-03T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Debussy Control A',
+  },
+  {
+    id: 'debussy-ctrl-2',
+    subjectId: 'debussy',
+    date: '1908-11-18',
+    timestamp: '1908-11-18T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Debussy Control B',
+  },
+  {
+    id: 'curie-ctrl-1',
+    subjectId: 'curie',
+    date: '1892-05-22',
+    timestamp: '1892-05-22T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Curie Control A',
+  },
+  {
+    id: 'curie-ctrl-2',
+    subjectId: 'curie',
+    date: '1918-09-14',
+    timestamp: '1918-09-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Curie Control B',
+  },
+  {
+    id: 'jung-ctrl-1',
+    subjectId: 'jung',
+    date: '1904-03-29',
+    timestamp: '1904-03-29T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Jung Control A',
+  },
+  {
+    id: 'jung-ctrl-2',
+    subjectId: 'jung',
+    date: '1931-08-06',
+    timestamp: '1931-08-06T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Jung Control B',
+  },
+  {
+    id: 'einstein-ctrl-1',
+    subjectId: 'einstein',
+    date: '1901-10-12',
+    timestamp: '1901-10-12T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Einstein Control A',
+  },
+  {
+    id: 'einstein-ctrl-2',
+    subjectId: 'einstein',
+    date: '1928-04-21',
+    timestamp: '1928-04-21T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Einstein Control B',
+  },
+  {
+    id: 'woolf-ctrl-1',
+    subjectId: 'woolf',
+    date: '1912-03-08',
+    timestamp: '1912-03-08T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Woolf Control A',
+  },
+  {
+    id: 'woolf-ctrl-2',
+    subjectId: 'woolf',
+    date: '1934-10-27',
+    timestamp: '1934-10-27T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Woolf Control B',
+  },
+  {
+    id: 'kahlo-ctrl-1',
+    subjectId: 'kahlo',
+    date: '1935-06-15',
+    timestamp: '1935-06-15T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Kahlo Control A',
+  },
+  {
+    id: 'kahlo-ctrl-2',
+    subjectId: 'kahlo',
+    date: '1945-01-28',
+    timestamp: '1945-01-28T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Kahlo Control B',
+  },
 ]
 
 // 34 matched within-life adult control dates paired 1-to-1 with EXTENDED_TURNING_POINTS
 // across Batch 2 & Batch 3 (each separated by ≥2.5 years from its subject's turning points).
 export const EXTENDED_WITHIN_LIFE_CONTROLS = [
-  { id: 'goethe-ctrl-1', subjectId: 'goethe', date: '1780-02-14', timestamp: '1780-02-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Goethe Control A' },
-  { id: 'goethe-ctrl-2', subjectId: 'goethe', date: '1804-11-18', timestamp: '1804-11-18T12:00:00.000Z', category: 'control', isControl: true, title: 'Goethe Control B' },
-  { id: 'mozart-ctrl-1', subjectId: 'mozart', date: '1777-03-19', timestamp: '1777-03-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Mozart Control A' },
-  { id: 'mozart-ctrl-2', subjectId: 'mozart', date: '1784-05-12', timestamp: '1784-05-12T12:00:00.000Z', category: 'control', isControl: true, title: 'Mozart Control B' },
-  { id: 'shelley-ctrl-1', subjectId: 'shelley', date: '1827-10-08', timestamp: '1827-10-08T12:00:00.000Z', category: 'control', isControl: true, title: 'Shelley Control A' },
-  { id: 'shelley-ctrl-2', subjectId: 'shelley', date: '1839-04-21', timestamp: '1839-04-21T12:00:00.000Z', category: 'control', isControl: true, title: 'Shelley Control B' },
-  { id: 'nightingale-ctrl-1', subjectId: 'nightingale', date: '1872-07-14', timestamp: '1872-07-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Nightingale Control A' },
-  { id: 'wilde-ctrl-1', subjectId: 'wilde', date: '1879-08-11', timestamp: '1879-08-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Wilde Control A' },
-  { id: 'wilde-ctrl-2', subjectId: 'wilde', date: '1885-03-27', timestamp: '1885-03-27T12:00:00.000Z', category: 'control', isControl: true, title: 'Wilde Control B' },
-  { id: 'freud-ctrl-1', subjectId: 'freud', date: '1914-05-09', timestamp: '1914-05-09T12:00:00.000Z', category: 'control', isControl: true, title: 'Freud Control A' },
-  { id: 'picasso-ctrl-1', subjectId: 'picasso', date: '1918-09-22', timestamp: '1918-09-22T12:00:00.000Z', category: 'control', isControl: true, title: 'Picasso Control A' },
-  { id: 'ramanujan-ctrl-1', subjectId: 'ramanujan', date: '1909-08-22', timestamp: '1909-08-22T12:00:00.000Z', category: 'control', isControl: true, title: 'Ramanujan Control A' },
-  { id: 'yogananda-ctrl-1', subjectId: 'yogananda', date: '1934-04-17', timestamp: '1934-04-17T12:00:00.000Z', category: 'control', isControl: true, title: 'Yogananda Control A' },
-  { id: 'earhart-ctrl-1', subjectId: 'earhart', date: '1923-11-03', timestamp: '1923-11-03T12:00:00.000Z', category: 'control', isControl: true, title: 'Earhart Control A' },
-  { id: 'borges-ctrl-1', subjectId: 'borges', date: '1929-02-18', timestamp: '1929-02-18T12:00:00.000Z', category: 'control', isControl: true, title: 'Borges Control A' },
-  { id: 'heisenberg-ctrl-1', subjectId: 'heisenberg', date: '1951-08-12', timestamp: '1951-08-12T12:00:00.000Z', category: 'control', isControl: true, title: 'Heisenberg Control A' },
-  { id: 'dali-ctrl-1', subjectId: 'dali', date: '1955-01-24', timestamp: '1955-01-24T12:00:00.000Z', category: 'control', isControl: true, title: 'Dali Control A' },
-  { id: 'beauvoir-ctrl-1', subjectId: 'beauvoir', date: '1935-09-14', timestamp: '1935-09-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Beauvoir Control A' },
-  { id: 'weil-ctrl-1', subjectId: 'weil', date: '1932-11-28', timestamp: '1932-11-28T12:00:00.000Z', category: 'control', isControl: true, title: 'Weil Control A' },
-  { id: 'turing-ctrl-1', subjectId: 'turing', date: '1947-03-06', timestamp: '1947-03-06T12:00:00.000Z', category: 'control', isControl: true, title: 'Turing Control A' },
-  { id: 'camus-ctrl-1', subjectId: 'camus', date: '1947-06-19', timestamp: '1947-06-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Camus Control A' },
-  { id: 'welles-ctrl-1', subjectId: 'welles', date: '1962-10-08', timestamp: '1962-10-08T12:00:00.000Z', category: 'control', isControl: true, title: 'Welles Control A' },
-  { id: 'coltrane-ctrl-1', subjectId: 'coltrane', date: '1953-05-14', timestamp: '1953-05-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Coltrane Control A' },
-  { id: 'angelou-ctrl-1', subjectId: 'angelou', date: '1956-07-23', timestamp: '1956-07-23T12:00:00.000Z', category: 'control', isControl: true, title: 'Angelou Control A' },
-  { id: 'plath-ctrl-1', subjectId: 'plath', date: '1957-04-11', timestamp: '1957-04-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Plath Control A' },
-  { id: 'simone-ctrl-1', subjectId: 'simone', date: '1978-09-05', timestamp: '1978-09-05T12:00:00.000Z', category: 'control', isControl: true, title: 'Simone Control A' },
-  { id: 'sagan-ctrl-1', subjectId: 'sagan', date: '1965-02-11', timestamp: '1965-02-11T12:00:00.000Z', category: 'control', isControl: true, title: 'Sagan Control A' },
-  { id: 'lennon-ctrl-1', subjectId: 'lennon', date: '1963-04-28', timestamp: '1963-04-28T12:00:00.000Z', category: 'control', isControl: true, title: 'Lennon Control A' },
-  { id: 'brucelee-ctrl-1', subjectId: 'brucelee', date: '1963-08-19', timestamp: '1963-08-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Bruce Lee Control A' },
-  { id: 'franklin-ctrl-1', subjectId: 'franklin', date: '1984-11-16', timestamp: '1984-11-16T12:00:00.000Z', category: 'control', isControl: true, title: 'Franklin Control A' },
-  { id: 'hendrix-ctrl-1', subjectId: 'hendrix', date: '1964-02-19', timestamp: '1964-02-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Hendrix Control A' },
-  { id: 'lynch-ctrl-1', subjectId: 'lynch', date: '1972-07-07', timestamp: '1972-07-07T12:00:00.000Z', category: 'control', isControl: true, title: 'Lynch Control A' },
-  { id: 'bowie-ctrl-1', subjectId: 'bowie', date: '1987-03-19', timestamp: '1987-03-19T12:00:00.000Z', category: 'control', isControl: true, title: 'Bowie Control A' },
-  { id: 'cobain-ctrl-1', subjectId: 'cobain', date: '1988-03-14', timestamp: '1988-03-14T12:00:00.000Z', category: 'control', isControl: true, title: 'Cobain Control A' },
+  {
+    id: 'goethe-ctrl-1',
+    subjectId: 'goethe',
+    date: '1780-02-14',
+    timestamp: '1780-02-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Goethe Control A',
+  },
+  {
+    id: 'goethe-ctrl-2',
+    subjectId: 'goethe',
+    date: '1804-11-18',
+    timestamp: '1804-11-18T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Goethe Control B',
+  },
+  {
+    id: 'mozart-ctrl-1',
+    subjectId: 'mozart',
+    date: '1777-03-19',
+    timestamp: '1777-03-19T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Mozart Control A',
+  },
+  {
+    id: 'mozart-ctrl-2',
+    subjectId: 'mozart',
+    date: '1784-05-12',
+    timestamp: '1784-05-12T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Mozart Control B',
+  },
+  {
+    id: 'shelley-ctrl-1',
+    subjectId: 'shelley',
+    date: '1827-10-08',
+    timestamp: '1827-10-08T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Shelley Control A',
+  },
+  {
+    id: 'shelley-ctrl-2',
+    subjectId: 'shelley',
+    date: '1839-04-21',
+    timestamp: '1839-04-21T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Shelley Control B',
+  },
+  {
+    id: 'nightingale-ctrl-1',
+    subjectId: 'nightingale',
+    date: '1872-07-14',
+    timestamp: '1872-07-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Nightingale Control A',
+  },
+  {
+    id: 'wilde-ctrl-1',
+    subjectId: 'wilde',
+    date: '1879-08-11',
+    timestamp: '1879-08-11T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Wilde Control A',
+  },
+  {
+    id: 'wilde-ctrl-2',
+    subjectId: 'wilde',
+    date: '1885-03-27',
+    timestamp: '1885-03-27T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Wilde Control B',
+  },
+  {
+    id: 'freud-ctrl-1',
+    subjectId: 'freud',
+    date: '1914-05-09',
+    timestamp: '1914-05-09T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Freud Control A',
+  },
+  {
+    id: 'picasso-ctrl-1',
+    subjectId: 'picasso',
+    date: '1918-09-22',
+    timestamp: '1918-09-22T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Picasso Control A',
+  },
+  {
+    id: 'ramanujan-ctrl-1',
+    subjectId: 'ramanujan',
+    date: '1909-08-22',
+    timestamp: '1909-08-22T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Ramanujan Control A',
+  },
+  {
+    id: 'yogananda-ctrl-1',
+    subjectId: 'yogananda',
+    date: '1934-04-17',
+    timestamp: '1934-04-17T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Yogananda Control A',
+  },
+  {
+    id: 'earhart-ctrl-1',
+    subjectId: 'earhart',
+    date: '1923-11-03',
+    timestamp: '1923-11-03T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Earhart Control A',
+  },
+  {
+    id: 'borges-ctrl-1',
+    subjectId: 'borges',
+    date: '1929-02-18',
+    timestamp: '1929-02-18T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Borges Control A',
+  },
+  {
+    id: 'heisenberg-ctrl-1',
+    subjectId: 'heisenberg',
+    date: '1951-08-12',
+    timestamp: '1951-08-12T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Heisenberg Control A',
+  },
+  {
+    id: 'dali-ctrl-1',
+    subjectId: 'dali',
+    date: '1955-01-24',
+    timestamp: '1955-01-24T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Dali Control A',
+  },
+  {
+    id: 'beauvoir-ctrl-1',
+    subjectId: 'beauvoir',
+    date: '1935-09-14',
+    timestamp: '1935-09-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Beauvoir Control A',
+  },
+  {
+    id: 'weil-ctrl-1',
+    subjectId: 'weil',
+    date: '1932-11-28',
+    timestamp: '1932-11-28T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Weil Control A',
+  },
+  {
+    id: 'turing-ctrl-1',
+    subjectId: 'turing',
+    date: '1947-03-06',
+    timestamp: '1947-03-06T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Turing Control A',
+  },
+  {
+    id: 'camus-ctrl-1',
+    subjectId: 'camus',
+    date: '1947-06-19',
+    timestamp: '1947-06-19T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Camus Control A',
+  },
+  {
+    id: 'welles-ctrl-1',
+    subjectId: 'welles',
+    date: '1962-10-08',
+    timestamp: '1962-10-08T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Welles Control A',
+  },
+  {
+    id: 'coltrane-ctrl-1',
+    subjectId: 'coltrane',
+    date: '1953-05-14',
+    timestamp: '1953-05-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Coltrane Control A',
+  },
+  {
+    id: 'angelou-ctrl-1',
+    subjectId: 'angelou',
+    date: '1956-07-23',
+    timestamp: '1956-07-23T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Angelou Control A',
+  },
+  {
+    id: 'plath-ctrl-1',
+    subjectId: 'plath',
+    date: '1957-04-11',
+    timestamp: '1957-04-11T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Plath Control A',
+  },
+  {
+    id: 'simone-ctrl-1',
+    subjectId: 'simone',
+    date: '1978-09-05',
+    timestamp: '1978-09-05T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Simone Control A',
+  },
+  {
+    id: 'sagan-ctrl-1',
+    subjectId: 'sagan',
+    date: '1965-02-11',
+    timestamp: '1965-02-11T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Sagan Control A',
+  },
+  {
+    id: 'lennon-ctrl-1',
+    subjectId: 'lennon',
+    date: '1963-04-28',
+    timestamp: '1963-04-28T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Lennon Control A',
+  },
+  {
+    id: 'brucelee-ctrl-1',
+    subjectId: 'brucelee',
+    date: '1963-08-19',
+    timestamp: '1963-08-19T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Bruce Lee Control A',
+  },
+  {
+    id: 'franklin-ctrl-1',
+    subjectId: 'franklin',
+    date: '1984-11-16',
+    timestamp: '1984-11-16T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Franklin Control A',
+  },
+  {
+    id: 'hendrix-ctrl-1',
+    subjectId: 'hendrix',
+    date: '1964-02-19',
+    timestamp: '1964-02-19T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Hendrix Control A',
+  },
+  {
+    id: 'lynch-ctrl-1',
+    subjectId: 'lynch',
+    date: '1972-07-07',
+    timestamp: '1972-07-07T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Lynch Control A',
+  },
+  {
+    id: 'bowie-ctrl-1',
+    subjectId: 'bowie',
+    date: '1987-03-19',
+    timestamp: '1987-03-19T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Bowie Control A',
+  },
+  {
+    id: 'cobain-ctrl-1',
+    subjectId: 'cobain',
+    date: '1988-03-14',
+    timestamp: '1988-03-14T12:00:00.000Z',
+    category: 'control',
+    isControl: true,
+    title: 'Cobain Control A',
+  },
 ]
 
 export const ALL_WITHIN_LIFE_CONTROLS = [...WITHIN_LIFE_CONTROLS, ...EXTENDED_WITHIN_LIFE_CONTROLS]
@@ -623,7 +1080,7 @@ function mean(arr) {
 
 function dedupeGlyphContacts(contacts) {
   const seen = new Set()
-  return contacts.filter(c => {
+  return contacts.filter((c) => {
     const key = `${c.live.name}|${c.natal.glyph.name}`
     if (seen.has(key)) return false
     seen.add(key)
@@ -644,8 +1101,8 @@ export function evaluateTransitFrame({
 }) {
   const natalSeatMap = placementsBySeat(natalGlyphPlacementsList, glyphs)
   const natalCourtSeats = new Set()
-  natalPlanets.forEach(planet => {
-    glyphs.forEach(glyph => {
+  natalPlanets.forEach((planet) => {
+    glyphs.forEach((glyph) => {
       const placement = natalSeatMap.get(glyph.number)
       if (!placement || glyph.name === planet.name) return
       if (conjunction(placement.longitude, planet.longitude)) natalCourtSeats.add(glyph.number)
@@ -655,28 +1112,40 @@ export function evaluateTransitFrame({
   const transmission = composeActivationTransmission(activations, 3, { natalCourtSeats })
 
   const uniqueGlyphHits = dedupeGlyphContacts(activations.glyphContacts)
-  const exactGlyphHits = uniqueGlyphHits.filter(c => c.tier === 'exact')
-  const coreExactGlyphHits = uniqueGlyphHits.filter(c => c.orb <= 0.35)
-  const outerGlyphHits = uniqueGlyphHits.filter(c => OUTER_PLANETS.has(c.live.name))
-  const outerExactGlyphHits = exactGlyphHits.filter(c => OUTER_PLANETS.has(c.live.name))
-  const slowExactGlyphHits = exactGlyphHits.filter(c => SLOW_PLANETS.has(c.live.name))
+  const exactGlyphHits = uniqueGlyphHits.filter((c) => c.tier === 'exact')
+  const coreExactGlyphHits = uniqueGlyphHits.filter((c) => c.orb <= 0.35)
+  const outerGlyphHits = uniqueGlyphHits.filter((c) => OUTER_PLANETS.has(c.live.name))
+  const outerExactGlyphHits = exactGlyphHits.filter((c) => OUTER_PLANETS.has(c.live.name))
+  const slowExactGlyphHits = exactGlyphHits.filter((c) => SLOW_PLANETS.has(c.live.name))
 
-  const latticeChords = activations.planetaryChords.filter(c => c.tier === 'lattice')
-  const outerLatticeChords = latticeChords.filter(c => OUTER_PLANETS.has(c.live.name))
-  const workingChords = activations.planetaryChords.filter(c => c.tier === 'working')
-  const outerWorkingChords = workingChords.filter(c => OUTER_PLANETS.has(c.live.name))
+  const latticeChords = activations.planetaryChords.filter((c) => c.tier === 'lattice')
+  const outerLatticeChords = latticeChords.filter((c) => OUTER_PLANETS.has(c.live.name))
+  const workingChords = activations.planetaryChords.filter((c) => c.tier === 'working')
+  const outerWorkingChords = workingChords.filter((c) => OUTER_PLANETS.has(c.live.name))
 
   // Also measure direct transit-planet conjunct natal-planet hits (exact ≤1° and working ≤2°)
-  const planetConjunctions = livePlanets.flatMap(live =>
-    natalPlanets.flatMap(natal => {
-      const hit = conjunction(live.longitude, natal.longitude)
-      return hit ? [{ live: live.name, natal: natal.name, orb: round(hit.orb, 3), tier: hit.tier, outer: OUTER_PLANETS.has(live.name) }] : []
-    })
-  ).sort((a, b) => a.orb - b.orb)
+  const planetConjunctions = livePlanets
+    .flatMap((live) =>
+      natalPlanets.flatMap((natal) => {
+        const hit = conjunction(live.longitude, natal.longitude)
+        return hit
+          ? [
+              {
+                live: live.name,
+                natal: natal.name,
+                orb: round(hit.orb, 3),
+                tier: hit.tier,
+                outer: OUTER_PLANETS.has(live.name),
+              },
+            ]
+          : []
+      }),
+    )
+    .sort((a, b) => a.orb - b.orb)
 
-  const outerExactPlanetConj = planetConjunctions.filter(c => c.outer && c.tier === 'exact')
+  const outerExactPlanetConj = planetConjunctions.filter((c) => c.outer && c.tier === 'exact')
 
-  const formatGlyphHit = c => ({
+  const formatGlyphHit = (c) => ({
     live: c.live.name,
     glyph: c.natal.glyph.name,
     seat: c.natal.glyph.number,
@@ -687,7 +1156,7 @@ export function evaluateTransitFrame({
     outer: OUTER_PLANETS.has(c.live.name),
   })
 
-  const formatChordHit = c => ({
+  const formatChordHit = (c) => ({
     live: c.live.name,
     aspect: c.aspect,
     angle: c.angle,
@@ -697,11 +1166,15 @@ export function evaluateTransitFrame({
     outer: OUTER_PLANETS.has(c.live.name),
   })
 
-  const ruptureExactCount = exactGlyphHits.filter(c => RUPTURE_LINEAGES.has(GROUPS[c.natal.glyph.groupIndex]?.lineage)).length
-  const breakthroughExactCount = exactGlyphHits.filter(c => BREAKTHROUGH_LINEAGES.has(GROUPS[c.natal.glyph.groupIndex]?.lineage)).length
+  const ruptureExactCount = exactGlyphHits.filter((c) =>
+    RUPTURE_LINEAGES.has(GROUPS[c.natal.glyph.groupIndex]?.lineage),
+  ).length
+  const breakthroughExactCount = exactGlyphHits.filter((c) =>
+    BREAKTHROUGH_LINEAGES.has(GROUPS[c.natal.glyph.groupIndex]?.lineage),
+  ).length
 
   // Check whether current `composeActivationTransmission` picked an outer planet in its top 3
-  const top3HasOuter = transmission.evidence.some(ev => {
+  const top3HasOuter = transmission.evidence.some((ev) => {
     const firstWord = String(ev.measurement || '').split(/\s+/)[0]
     return OUTER_PLANETS.has(firstWord)
   })
@@ -713,8 +1186,13 @@ export function evaluateTransitFrame({
     outerGlyphHits: outerGlyphHits.slice(0, 6).map(formatGlyphHit),
     latticeChords: latticeChords.map(formatChordHit),
     outerWorkingChords: outerWorkingChords.slice(0, 5).map(formatChordHit),
-    planetConjunctions: planetConjunctions.filter(c => c.tier !== 'whisper').slice(0, 5),
-    transmissionTop: transmission.evidence.map(e => ({ kind: e.kind, tier: e.tier, orb: round(e.orb, 3), measurement: e.measurement })),
+    planetConjunctions: planetConjunctions.filter((c) => c.tier !== 'whisper').slice(0, 5),
+    transmissionTop: transmission.evidence.map((e) => ({
+      kind: e.kind,
+      tier: e.tier,
+      orb: round(e.orb, 3),
+      measurement: e.measurement,
+    })),
     metrics: {
       totalGlyphContacts: uniqueGlyphHits.length,
       exactGlyphContacts: exactGlyphHits.length,
@@ -726,7 +1204,7 @@ export function evaluateTransitFrame({
       latticeChords: latticeChords.length,
       outerLatticeChords: outerLatticeChords.length,
       outerWorkingOrTighterChords: outerLatticeChords.length + outerWorkingChords.length,
-      exactPlanetConjunctions: planetConjunctions.filter(c => c.tier === 'exact').length,
+      exactPlanetConjunctions: planetConjunctions.filter((c) => c.tier === 'exact').length,
       outerExactPlanetConjunctions: outerExactPlanetConj.length,
       ruptureExactCount,
       breakthroughExactCount,
@@ -735,7 +1213,15 @@ export function evaluateTransitFrame({
   }
 }
 
-export function evaluateTransitEvent({ event, subject, natalGeo, natalHelio, liveGeo, liveHelio, glyphs }) {
+export function evaluateTransitEvent({
+  event,
+  subject,
+  natalGeo,
+  natalHelio,
+  liveGeo,
+  liveHelio,
+  glyphs,
+}) {
   const geocentric = evaluateTransitFrame({
     event,
     frame: 'geocentric',
@@ -755,9 +1241,9 @@ export function evaluateTransitEvent({ event, subject, natalGeo, natalHelio, liv
 
   // Cross-frame transit invariants: same transiting planet hitting the same natal glyph in BOTH Geo & Helio
   const helioMap = new Map()
-  heliocentric.outerGlyphHits.forEach(h => helioMap.set(`${h.live}|${h.glyph}`, h))
+  heliocentric.outerGlyphHits.forEach((h) => helioMap.set(`${h.live}|${h.glyph}`, h))
   const crossFrameOuterHits = []
-  geocentric.outerGlyphHits.forEach(g => {
+  geocentric.outerGlyphHits.forEach((g) => {
     const match = helioMap.get(`${g.live}|${g.glyph}`)
     if (match) {
       crossFrameOuterHits.push({
@@ -783,10 +1269,10 @@ export function evaluateTransitEvent({ event, subject, natalGeo, natalHelio, liv
 }
 
 function aggregateTransitGroup(items, frameKey) {
-  const frames = items.map(i => i[frameKey])
-  const m = key => frames.map(f => f.metrics[key]).filter(Number.isFinite)
-  const boolRate = key => {
-    const vals = frames.map(f => f.metrics[key]).filter(v => typeof v === 'boolean')
+  const frames = items.map((i) => i[frameKey])
+  const m = (key) => frames.map((f) => f.metrics[key]).filter(Number.isFinite)
+  const boolRate = (key) => {
+    const vals = frames.map((f) => f.metrics[key]).filter((v) => typeof v === 'boolean')
     return vals.length ? round(vals.filter(Boolean).length / vals.length, 3) : 0
   }
   return {
@@ -807,11 +1293,11 @@ function aggregateTransitGroup(items, frameKey) {
 }
 
 export function summarizeTransitBacktest(records) {
-  const turningPoints = records.filter(r => !r.event.isControl)
-  const controls = records.filter(r => r.event.isControl)
-  const ruptures = turningPoints.filter(r => r.event.category === 'rupture')
-  const breakthroughs = turningPoints.filter(r => r.event.category === 'breakthrough')
-  const initiations = turningPoints.filter(r => r.event.category === 'initiation')
+  const turningPoints = records.filter((r) => !r.event.isControl)
+  const controls = records.filter((r) => r.event.isControl)
+  const ruptures = turningPoints.filter((r) => r.event.category === 'rupture')
+  const breakthroughs = turningPoints.filter((r) => r.event.category === 'breakthrough')
+  const initiations = turningPoints.filter((r) => r.event.category === 'initiation')
 
   return {
     generatedAt: new Date().toISOString(),
@@ -826,12 +1312,15 @@ export function summarizeTransitBacktest(records) {
     turningPoints: {
       geocentric: aggregateTransitGroup(turningPoints, 'geocentric'),
       heliocentric: aggregateTransitGroup(turningPoints, 'heliocentric'),
-      avgCrossFrameOuterHits: round(mean(turningPoints.map(r => r.crossFrameOuterHits.length)), 2),
+      avgCrossFrameOuterHits: round(
+        mean(turningPoints.map((r) => r.crossFrameOuterHits.length)),
+        2,
+      ),
     },
     controls: {
       geocentric: aggregateTransitGroup(controls, 'geocentric'),
       heliocentric: aggregateTransitGroup(controls, 'heliocentric'),
-      avgCrossFrameOuterHits: round(mean(controls.map(r => r.crossFrameOuterHits.length)), 2),
+      avgCrossFrameOuterHits: round(mean(controls.map((r) => r.crossFrameOuterHits.length)), 2),
     },
     byCategory: {
       rupture: {
@@ -856,7 +1345,7 @@ export function formatTransitMarkdownReport(summary) {
   const ctG = summary.controls.geocentric
   const tpH = summary.turningPoints.heliocentric
   const ctH = summary.controls.heliocentric
-  const pct = v => `${Math.round((v || 0) * 100)}%`
+  const pct = (v) => `${Math.round((v || 0) * 100)}%`
 
   const lines = [
     '# Galactic Astrology Codex — Turning-Point Transit Backtest Report',
@@ -882,28 +1371,48 @@ export function formatTransitMarkdownReport(summary) {
     '',
   ]
 
-  summary.records.filter(r => !r.event.isControl).forEach(r => {
-    const e = r.event
-    const g = r.geocentric
-    const h = r.heliocentric
-    lines.push(`### ${r.subjectName} — ${e.title} (${e.date} · ${e.category})`)
-    if (r.crossFrameOuterHits.length) {
-      lines.push(`- **Cross-Frame Outer-Planet Invariants:** ${r.crossFrameOuterHits.slice(0, 3).map(x => `${x.live} ☌ natal ${x.glyph} (${x.geoOrb}° / ${x.helioOrb}° · ${x.lineage})`).join(' · ')}`)
-    }
-    if (g.outerGlyphHits.length) {
-      lines.push(`- **Geo Outer-Planet Glyph Hits:** ${g.outerGlyphHits.slice(0, 4).map(x => `${x.live} ☌ ${x.glyph} (${x.orb}°)`).join(' · ')}`)
-    }
-    if (g.latticeChords.length) {
-      lines.push(`- **Geo Planetary Lattice (≤0.25°):** ${g.latticeChords.map(x => `${x.live} ${x.aspect} natal ${x.natal} (${x.orb}°)`).join(' · ')}`)
-    }
-    if (h.latticeChords.length) {
-      lines.push(`- **Helio Planetary Lattice (≤0.25°):** ${h.latticeChords.map(x => `${x.live} ${x.aspect} natal ${x.natal} (${x.orb}°)`).join(' · ')}`)
-    }
-    if (g.planetConjunctions.length) {
-      lines.push(`- **Geo Planet-to-Planet (≤2°):** ${g.planetConjunctions.map(x => `${x.live} ☌ natal ${x.natal} (${x.orb}°)`).join(' · ')}`)
-    }
-    lines.push('')
-  })
+  summary.records
+    .filter((r) => !r.event.isControl)
+    .forEach((r) => {
+      const e = r.event
+      const g = r.geocentric
+      const h = r.heliocentric
+      lines.push(`### ${r.subjectName} — ${e.title} (${e.date} · ${e.category})`)
+      if (r.crossFrameOuterHits.length) {
+        lines.push(
+          `- **Cross-Frame Outer-Planet Invariants:** ${r.crossFrameOuterHits
+            .slice(0, 3)
+            .map(
+              (x) => `${x.live} ☌ natal ${x.glyph} (${x.geoOrb}° / ${x.helioOrb}° · ${x.lineage})`,
+            )
+            .join(' · ')}`,
+        )
+      }
+      if (g.outerGlyphHits.length) {
+        lines.push(
+          `- **Geo Outer-Planet Glyph Hits:** ${g.outerGlyphHits
+            .slice(0, 4)
+            .map((x) => `${x.live} ☌ ${x.glyph} (${x.orb}°)`)
+            .join(' · ')}`,
+        )
+      }
+      if (g.latticeChords.length) {
+        lines.push(
+          `- **Geo Planetary Lattice (≤0.25°):** ${g.latticeChords.map((x) => `${x.live} ${x.aspect} natal ${x.natal} (${x.orb}°)`).join(' · ')}`,
+        )
+      }
+      if (h.latticeChords.length) {
+        lines.push(
+          `- **Helio Planetary Lattice (≤0.25°):** ${h.latticeChords.map((x) => `${x.live} ${x.aspect} natal ${x.natal} (${x.orb}°)`).join(' · ')}`,
+        )
+      }
+      if (g.planetConjunctions.length) {
+        lines.push(
+          `- **Geo Planet-to-Planet (≤2°):** ${g.planetConjunctions.map((x) => `${x.live} ☌ natal ${x.natal} (${x.orb}°)`).join(' · ')}`,
+        )
+      }
+      lines.push('')
+    })
 
   return lines.join('\n')
 }

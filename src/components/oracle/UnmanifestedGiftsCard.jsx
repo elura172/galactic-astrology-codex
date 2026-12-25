@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { analyzeUnmanifestedGifts } from '../../unmanifested-gifts'
 import { Orbit, ChevronDown, ChevronUp, Sparkles, Compass } from 'lucide-react'
@@ -10,14 +10,8 @@ function profileBadgeClasses(mode) {
 }
 
 export default function UnmanifestedGiftsCard({ onInspectSeat }) {
-  const {
-    glyphs,
-    skyPlacements,
-    majorPlacements,
-    readingData,
-    perspective,
-    switchPerspective,
-  } = useCodex()
+  const { glyphs, skyPlacements, majorPlacements, readingData, perspective, switchPerspective } =
+    useCodex()
 
   const [isOpen, setIsOpen] = useState(true)
 
@@ -55,26 +49,37 @@ export default function UnmanifestedGiftsCard({ onInspectSeat }) {
     >
       <button
         type="button"
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <Orbit className={`w-4 h-4 shrink-0 ${isHelio ? 'text-[#5800c0]' : 'text-[#0037b0]'}`} />
+            <Orbit
+              className={`w-4 h-4 shrink-0 ${isHelio ? 'text-[#5800c0]' : 'text-[#0037b0]'}`}
+            />
             <h3 className="font-serif text-xl font-medium text-[#141413]">
               Unmanifested Gifts &amp; Frame Tension
             </h3>
-            <span className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${profileBadgeClasses(frameProfile.mode)}`}>
+            <span
+              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${profileBadgeClasses(frameProfile.mode)}`}
+            >
               {frameProfile.label}
             </span>
           </div>
           <p className="text-[11px] font-mono text-[#5e606e] mt-1">
-            {counts.solarOnlyExact} ☉ Solar-only · {counts.earthOnlyExact} ⊕ Earth-only · {counts.anchors} Dual-Frame Lock{counts.anchors === 1 ? '' : 's'}
-            {counts.quietGates > 0 ? ` · ${counts.quietGates} Quiet Gate${counts.quietGates === 1 ? '' : 's'}` : ''}
+            {counts.solarOnlyExact} ☉ Solar-only · {counts.earthOnlyExact} ⊕ Earth-only ·{' '}
+            {counts.anchors} Dual-Frame Lock{counts.anchors === 1 ? '' : 's'}
+            {counts.quietGates > 0
+              ? ` · ${counts.quietGates} Quiet Gate${counts.quietGates === 1 ? '' : 's'}`
+              : ''}
           </p>
         </div>
-        {isOpen ? <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />}
+        {isOpen ? (
+          <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" />
+        ) : (
+          <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />
+        )}
       </button>
 
       {isOpen && (
@@ -82,7 +87,8 @@ export default function UnmanifestedGiftsCard({ onInspectSeat }) {
           {/* Context summary + one-click opposite-frame flip */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs text-[#4a4c57]">
             <p className="leading-relaxed">
-              {frameProfile.summary} Voices present in only one vantage point highlight latent gifts or apparent biographical incongruences between the Earth Vessel and Solar Root.
+              {frameProfile.summary} Voices present in only one vantage point highlight latent gifts
+              or apparent biographical incongruences between the Earth Vessel and Solar Root.
             </p>
             <button
               type="button"
@@ -113,8 +119,11 @@ export default function UnmanifestedGiftsCard({ onInspectSeat }) {
 
               {solarOnlyGifts.length > 0 ? (
                 <div className="divide-y divide-[#ebe3f7]">
-                  {solarOnlyGifts.slice(0, 5).map(gift => (
-                    <div key={`solar-${gift.key}`} className="py-2 first:pt-0 last:pb-0 space-y-0.5">
+                  {solarOnlyGifts.slice(0, 5).map((gift) => (
+                    <div
+                      key={`solar-${gift.key}`}
+                      className="py-2 first:pt-0 last:pb-0 space-y-0.5"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
@@ -166,8 +175,11 @@ export default function UnmanifestedGiftsCard({ onInspectSeat }) {
 
               {earthOnlyGifts.length > 0 ? (
                 <div className="divide-y divide-[#e3eaf8]">
-                  {earthOnlyGifts.slice(0, 5).map(gift => (
-                    <div key={`earth-${gift.key}`} className="py-2 first:pt-0 last:pb-0 space-y-0.5">
+                  {earthOnlyGifts.slice(0, 5).map((gift) => (
+                    <div
+                      key={`earth-${gift.key}`}
+                      className="py-2 first:pt-0 last:pb-0 space-y-0.5"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
@@ -218,18 +230,19 @@ export default function UnmanifestedGiftsCard({ onInspectSeat }) {
                 {quietSpaces.silentPlanets.length > 0 && (
                   <div>
                     <span className="text-[#5e606e]">Silent Courts: </span>
-                    {quietSpaces.silentPlanets.map(p => `${p.symbol} ${p.name}`).join(' · ')}
+                    {quietSpaces.silentPlanets.map((p) => `${p.symbol} ${p.name}`).join(' · ')}
                   </div>
                 )}
                 {quietSpaces.quietGates.length > 0 && (
                   <div>
                     <span className="text-[#5e606e]">Quiet Gates: </span>
-                    {quietSpaces.quietGates.map(g => `Gate ${g.gate} (${g.name})`).join(' · ')}
+                    {quietSpaces.quietGates.map((g) => `Gate ${g.gate} (${g.name})`).join(' · ')}
                   </div>
                 )}
               </div>
               <p className="text-[11px] text-[#5e606e]">
-                Unpopulated courts and quiet gates mark open capacity — channels awakened by life-year transits or conscious practice rather than fixed natal habit.
+                Unpopulated courts and quiet gates mark open capacity — channels awakened by
+                life-year transits or conscious practice rather than fixed natal habit.
               </p>
             </div>
           )}

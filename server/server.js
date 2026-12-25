@@ -11,12 +11,19 @@ await mkdir(cacheDirectory, { recursive: true })
 await mkdir(geocodeCacheDirectory, { recursive: true })
 
 function json(response, status, body) {
-  response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+  response.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store',
+  })
   response.end(JSON.stringify(body))
 }
 
 function geocodeCacheKey(query) {
-  return query.toLowerCase().trim().replace(/[^a-z0-9_-]/g, '_').slice(0, 60)
+  return query
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9_-]/g, '_')
+    .slice(0, 60)
 }
 
 async function geocodeCity(query) {
@@ -31,7 +38,7 @@ async function geocodeCity(query) {
   const upstream = await fetch(url, { signal: AbortSignal.timeout(6000) })
   if (!upstream.ok) throw new Error(`Geocoding failed with HTTP ${upstream.status}`)
   const data = await upstream.json()
-  const results = (data.results || []).map(item => ({
+  const results = (data.results || []).map((item) => ({
     id: item.id,
     name: item.name,
     admin1: item.admin1 || '',
@@ -41,7 +48,13 @@ async function geocodeCity(query) {
     elevation: item.elevation,
     timezone: item.timezone || 'UTC',
     countryCode: item.country_code || '',
-    displayName: [item.name, item.admin1 && item.admin1 !== item.name ? item.admin1 : null, item.country].filter(Boolean).join(', '),
+    displayName: [
+      item.name,
+      item.admin1 && item.admin1 !== item.name ? item.admin1 : null,
+      item.country,
+    ]
+      .filter(Boolean)
+      .join(', '),
   }))
   await writeFile(path, JSON.stringify(results), { mode: 0o600 })
   return results
@@ -61,9 +74,11 @@ async function requestBody(request) {
 function validate(body) {
   const timestamp = new Date(body.timestamp)
   if (!Number.isFinite(timestamp.getTime())) throw new Error('A valid ISO timestamp is required.')
-  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new Error('Supply between 1 and 110 bodies.')
-  body.bodies.forEach(item => {
-    if (!/^\d+;?$/.test(item.command)) throw new Error('Every body requires a numeric Horizons command.')
+  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110)
+    throw new Error('Supply between 1 and 110 bodies.')
+  body.bodies.forEach((item) => {
+    if (!/^\d+;?$/.test(item.command))
+      throw new Error('Every body requires a numeric Horizons command.')
   })
   const center = (body.center || body.frame) === 'heliocentric' ? 'heliocentric' : 'geocentric'
   return { timestamp: timestamp.toISOString(), bodies: body.bodies, center }
@@ -76,12 +91,21 @@ async function placement(body, timestamp, center = 'geocentric') {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  const response = await fetch(horizonsUrl(body.command, timestamp, center), { signal: AbortSignal.timeout(30000) })
+  const response = await fetch(horizonsUrl(body.command, timestamp, center), {
+    signal: AbortSignal.timeout(30000),
+  })
   if (!response.ok) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
   const position = parseHorizonsPlacement(await response.json())
   const result = {
-    command: body.command, seat: body.seat ?? null, name: body.name ?? null, ...position, timestamp,
-    center, frame: center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
+    command: body.command,
+    seat: body.seat ?? null,
+    name: body.name ?? null,
+    ...position,
+    timestamp,
+    center,
+    frame:
+      center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date',
+    source: 'NASA/JPL Horizons',
   }
   await writeFile(path, JSON.stringify(result), { mode: 0o600 })
   return result
@@ -89,9 +113,14 @@ async function placement(body, timestamp, center = 'geocentric') {
 
 createServer(async (request, response) => {
   const parsedUrl = new URL(request.url, `http://127.0.0.1:${port}`)
-  if (request.method === 'GET' && parsedUrl.pathname === '/health') return json(response, 200, { ok: true, service: 'codex-ephemeris' })
+  if (request.method === 'GET' && parsedUrl.pathname === '/health')
+    return json(response, 200, { ok: true, service: 'codex-ephemeris' })
   if (request.method === 'GET' && parsedUrl.pathname === '/api/geocode') {
-    const query = (parsedUrl.searchParams.get('q') || parsedUrl.searchParams.get('name') || '').trim()
+    const query = (
+      parsedUrl.searchParams.get('q') ||
+      parsedUrl.searchParams.get('name') ||
+      ''
+    ).trim()
     if (query.length < 2) return json(response, 200, { query, results: [] })
     if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
     try {
@@ -114,12 +143,22 @@ createServer(async (request, response) => {
       return json(response, 500, { ok: false, error: error.message })
     }
   }
-  if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
+  if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris')
+    return json(response, 404, { error: 'Not found.' })
   try {
     const input = validate(await requestBody(request))
-    const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
-    return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
+    const placements = await mapConcurrent(input.bodies, 2, (body) =>
+      placement(body, input.timestamp, input.center),
+    )
+    return json(response, 200, {
+      timestamp: input.timestamp,
+      center: input.center,
+      placements,
+      source: 'NASA/JPL Horizons',
+    })
   } catch (error) {
     return json(response, 400, { error: error.message })
   }
-}).listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
+}).listen(port, '127.0.0.1', () =>
+  console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`),
+)

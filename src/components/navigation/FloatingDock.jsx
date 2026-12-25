@@ -1,4 +1,3 @@
-import React from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { BookOpen, Printer, Sparkles, Orbit, Waypoints, Telescope } from 'lucide-react'
 

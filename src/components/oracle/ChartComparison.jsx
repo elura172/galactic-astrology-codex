@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { compareCharts, resolveComparisonTarget } from '../../synastry'
 import { downloadSynastrySpecimenCard } from '../../specimen-card'
@@ -42,25 +42,31 @@ export default function ChartComparison({
   } = useCodex()
 
   const [isOpen, setIsOpen] = useState(() => Boolean(activeCompareTarget))
-  const [targetMode, setTargetMode] = useState(() => (activeCompareTarget?.mode === 'custom' ? 'custom' : 'historical'))
+  const [targetMode, setTargetMode] = useState(() =>
+    activeCompareTarget?.mode === 'custom' ? 'custom' : 'historical',
+  )
   const [selectedHistoricalId, setSelectedHistoricalId] = useState(() => {
-    if (activeCompareTarget?.mode === 'historical' && activeCompareTarget.figureId && activeCompareTarget.figureId !== activeHistoricalId) {
+    if (
+      activeCompareTarget?.mode === 'historical' &&
+      activeCompareTarget.figureId &&
+      activeCompareTarget.figureId !== activeHistoricalId
+    ) {
       return activeCompareTarget.figureId
     }
     const firstKin = historicalResonances?.matches?.[0]?.subject?.id
     if (firstKin && firstKin !== activeHistoricalId) return firstKin
     return activeHistoricalId === 'vangogh' ? 'chopin' : 'vangogh'
   })
-  const [customDate, setCustomDate] = useState(() => (
+  const [customDate, setCustomDate] = useState(() =>
     activeCompareTarget?.mode === 'custom' && activeCompareTarget.moment
       ? activeCompareTarget.moment.slice(0, 10)
-      : '1990-06-21'
-  ))
-  const [customTime, setCustomTime] = useState(() => (
+      : '1990-06-21',
+  )
+  const [customTime, setCustomTime] = useState(() =>
     activeCompareTarget?.mode === 'custom' && activeCompareTarget.moment
       ? activeCompareTarget.moment.slice(11, 16)
-      : '12:00'
-  ))
+      : '12:00',
+  )
   const [customLabel, setCustomLabel] = useState('Partner / Second Sky')
   const [copiedCompareLink, setCopiedCompareLink] = useState(false)
   const [downloadingSynastryCard, setDownloadingSynastryCard] = useState(false)
@@ -99,38 +105,50 @@ export default function ChartComparison({
   // Keep public historical comparison state reflected in URL query params (?compare=<id>)
   useEffect(() => {
     if (!isOpen) {
-      setActiveCompareTarget(prev => (prev ? null : prev))
+      setActiveCompareTarget((prev) => (prev ? null : prev))
       return
     }
-    if (targetMode === 'historical' && selectedHistoricalId && selectedHistoricalId !== activeHistoricalId) {
-      setActiveCompareTarget(prev => (
+    if (
+      targetMode === 'historical' &&
+      selectedHistoricalId &&
+      selectedHistoricalId !== activeHistoricalId
+    ) {
+      setActiveCompareTarget((prev) =>
         prev?.mode === 'historical' && prev.figureId === selectedHistoricalId
           ? prev
-          : { mode: 'historical', figureId: selectedHistoricalId }
-      ))
+          : { mode: 'historical', figureId: selectedHistoricalId },
+      )
     } else if (targetMode === 'custom') {
       // Keep an explicitly shared incoming compareMoment active while unchanged;
       // clear if the user edits it to a different private date (never auto-written to URL).
       const currentMoment = `${customDate}T${(customTime || '12:00').slice(0, 5)}`
-      setActiveCompareTarget(prev => (
-        prev?.mode === 'custom' && prev.moment === currentMoment ? prev : null
-      ))
+      setActiveCompareTarget((prev) =>
+        prev?.mode === 'custom' && prev.moment === currentMoment ? prev : null,
+      )
     }
-  }, [isOpen, targetMode, selectedHistoricalId, activeHistoricalId, customDate, customTime, setActiveCompareTarget])
+  }, [
+    isOpen,
+    targetMode,
+    selectedHistoricalId,
+    activeHistoricalId,
+    customDate,
+    customTime,
+    setActiveCompareTarget,
+  ])
 
   // Prevent comparing a figure against itself when Chart A switches
   useEffect(() => {
     if (targetMode !== 'historical') return
     if (selectedHistoricalId && selectedHistoricalId === activeHistoricalId) {
       const nextKin = historicalResonances?.matches?.[0]?.subject?.id
-      const fallback = historicalCohort.find(s => s.id !== activeHistoricalId)?.id || 'chopin'
+      const fallback = historicalCohort.find((s) => s.id !== activeHistoricalId)?.id || 'chopin'
       setSelectedHistoricalId(nextKin && nextKin !== activeHistoricalId ? nextKin : fallback)
     }
   }, [activeHistoricalId, selectedHistoricalId, targetMode, historicalResonances, historicalCohort])
 
   const sortedOptions = useMemo(() => {
     return [...historicalCohort]
-      .filter(s => s.id !== activeHistoricalId)
+      .filter((s) => s.id !== activeHistoricalId)
       .sort((a, b) => a.name.localeCompare(b.name))
   }, [historicalCohort, activeHistoricalId])
 
@@ -166,7 +184,16 @@ export default function ChartComparison({
       customLabel: customLabel.trim() || 'Second Sky',
       perspective,
     })
-  }, [isOpen, glyphs, targetMode, selectedHistoricalId, customDate, customTime, customLabel, perspective])
+  }, [
+    isOpen,
+    glyphs,
+    targetMode,
+    selectedHistoricalId,
+    customDate,
+    customTime,
+    customLabel,
+    perspective,
+  ])
 
   const comparison = useMemo(() => {
     if (!isOpen || !targetChartB || !skyPlacements?.size || !majorPlacements?.length) return null
@@ -183,7 +210,17 @@ export default function ChartComparison({
       chartB: targetChartB,
       perspective,
     })
-  }, [isOpen, glyphs, chartALabel, chartASubtitle, skyPlacements, majorPlacements, readingData?.companionSky, targetChartB, perspective])
+  }, [
+    isOpen,
+    glyphs,
+    chartALabel,
+    chartASubtitle,
+    skyPlacements,
+    majorPlacements,
+    readingData?.companionSky,
+    targetChartB,
+    perspective,
+  ])
 
   const buildCurrentCompareUrl = () => {
     if (targetMode === 'historical' && selectedHistoricalId) {
@@ -216,7 +253,7 @@ export default function ChartComparison({
       await downloadSynastrySpecimenCard(
         comparison,
         `codex-synastry-${slugA}-vs-${slugB}-${perspective}`,
-        { ephemerisSource, shareUrl }
+        { ephemerisSource, shareUrl },
       )
     } finally {
       setDownloadingSynastryCard(false)
@@ -237,7 +274,7 @@ export default function ChartComparison({
     >
       <button
         type="button"
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
         className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
       >
@@ -247,15 +284,22 @@ export default function ChartComparison({
             <h3 className="font-serif text-xl font-medium text-[#141413]">
               Side-by-Side Synastry &amp; Chart Comparison
             </h3>
-            <span className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${accentPill}`}>
+            <span
+              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${accentPill}`}
+            >
               {isHelio ? '☉ Solar Frame' : '⊕ Earth Frame'} · Instant
             </span>
           </div>
           <p className="text-[11px] font-mono text-[#5e606e] mt-1">
-            Compare {chartALabel} against any of the {historicalCohort.length} verified Horizons figures or a custom second birth chart
+            Compare {chartALabel} against any of the {historicalCohort.length} verified Horizons
+            figures or a custom second birth chart
           </p>
         </div>
-        {isOpen ? <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />}
+        {isOpen ? (
+          <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" />
+        ) : (
+          <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />
+        )}
       </button>
 
       {isOpen && (
@@ -300,7 +344,11 @@ export default function ChartComparison({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#c9c6be] bg-white text-[10.5px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
                       title="Copy shareable side-by-side comparison link"
                     >
-                      {copiedCompareLink ? <Check className="w-3 h-3 text-[#166534]" /> : <Link2 className="w-3 h-3" />}
+                      {copiedCompareLink ? (
+                        <Check className="w-3 h-3 text-[#166534]" />
+                      ) : (
+                        <Link2 className="w-3 h-3" />
+                      )}
                       <span>{copiedCompareLink ? 'Link Copied' : 'Share Compare'}</span>
                     </button>
                     <button
@@ -322,7 +370,9 @@ export default function ChartComparison({
                     onClick={() => loadHistoricalChart(targetChartB.subject.id, perspective)}
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#c9c6be] bg-white text-[10.5px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
                   >
-                    <span>Load {targetChartB.subject.name.split(' ').slice(-1)[0]} as Main Chart</span>
+                    <span>
+                      Load {targetChartB.subject.name.split(' ').slice(-1)[0]} as Main Chart
+                    </span>
                     <ArrowRight className="w-3 h-3" />
                   </button>
                 )}
@@ -332,7 +382,10 @@ export default function ChartComparison({
             {targetMode === 'historical' ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <label htmlFor="compare-historical-select" className="text-[10.5px] font-mono uppercase tracking-wider text-[#5e606e]">
+                  <label
+                    htmlFor="compare-historical-select"
+                    className="text-[10.5px] font-mono uppercase tracking-wider text-[#5e606e]"
+                  >
                     Chart B:
                   </label>
                   <select
@@ -341,9 +394,10 @@ export default function ChartComparison({
                     onChange={(e) => setSelectedHistoricalId(e.target.value)}
                     className="flex-1 min-w-[200px] px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0]"
                   >
-                    {sortedOptions.map(subject => (
+                    {sortedOptions.map((subject) => (
                       <option key={subject.id} value={subject.id}>
-                        {subject.name} ({subject.lifespan}) · {subject.domain} [{subject.roddenRating}]
+                        {subject.name} ({subject.lifespan}) · {subject.domain} [
+                        {subject.roddenRating}]
                       </option>
                     ))}
                   </select>
@@ -352,7 +406,7 @@ export default function ChartComparison({
                 {historicalResonances?.matches?.length > 0 && (
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span className="text-[10px] font-mono text-[#5e606e]">Top Kin:</span>
-                    {historicalResonances.matches.map(m => (
+                    {historicalResonances.matches.map((m) => (
                       <button
                         key={m.subject.id}
                         type="button"
@@ -372,7 +426,10 @@ export default function ChartComparison({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
-                  <label htmlFor="compare-custom-label" className="block text-[10px] font-mono uppercase tracking-wider text-[#5e606e] mb-1">
+                  <label
+                    htmlFor="compare-custom-label"
+                    className="block text-[10px] font-mono uppercase tracking-wider text-[#5e606e] mb-1"
+                  >
                     Label
                   </label>
                   <input
@@ -385,7 +442,10 @@ export default function ChartComparison({
                   />
                 </div>
                 <div>
-                  <label htmlFor="compare-custom-date" className="block text-[10px] font-mono uppercase tracking-wider text-[#5e606e] mb-1">
+                  <label
+                    htmlFor="compare-custom-date"
+                    className="block text-[10px] font-mono uppercase tracking-wider text-[#5e606e] mb-1"
+                  >
                     Date (UTC)
                   </label>
                   <input
@@ -397,7 +457,10 @@ export default function ChartComparison({
                   />
                 </div>
                 <div>
-                  <label htmlFor="compare-custom-time" className="block text-[10px] font-mono uppercase tracking-wider text-[#5e606e] mb-1">
+                  <label
+                    htmlFor="compare-custom-time"
+                    className="block text-[10px] font-mono uppercase tracking-wider text-[#5e606e] mb-1"
+                  >
                     Time (UTC)
                   </label>
                   <input
@@ -431,10 +494,11 @@ export default function ChartComparison({
                 <div className="rounded border border-[#d8c499] bg-[#faf6ec] p-3 space-y-2">
                   <div className="text-[10px] font-mono uppercase tracking-wider text-[#8f671e] font-semibold flex items-center gap-1.5">
                     <Orbit className="w-3.5 h-3.5" />
-                    Shared Earth + Solar Cross-Frame Invariants ({comparison.sharedInvariants.length})
+                    Shared Earth + Solar Cross-Frame Invariants (
+                    {comparison.sharedInvariants.length})
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {comparison.sharedInvariants.map(inv => (
+                    {comparison.sharedInvariants.map((inv) => (
                       <button
                         key={`cmp-inv-${inv.planetName}-${inv.seatNumber}`}
                         type="button"
@@ -444,7 +508,8 @@ export default function ChartComparison({
                         <span className="font-serif font-semibold">{inv.glyphName}</span>{' '}
                         <span className="text-[#8f671e]">☌ {inv.planetName}</span>{' '}
                         <span className="text-[10px] text-[#5e606e]">
-                          (A {inv.aGeoOrb.toFixed(1)}°/{inv.aHelioOrb.toFixed(1)}° · B {inv.bGeoOrb.toFixed(1)}°/{inv.bHelioOrb.toFixed(1)}°)
+                          (A {inv.aGeoOrb.toFixed(1)}°/{inv.aHelioOrb.toFixed(1)}° · B{' '}
+                          {inv.bGeoOrb.toFixed(1)}°/{inv.bHelioOrb.toFixed(1)}°)
                         </span>
                       </button>
                     ))}
@@ -462,11 +527,12 @@ export default function ChartComparison({
                   </div>
                   {comparison.sharedCourts.length === 0 ? (
                     <p className="text-[11px] font-mono text-[#5e606e]">
-                      No identical planet-glyph courts in this frame — explore cross-chart planet locks and court activations below.
+                      No identical planet-glyph courts in this frame — explore cross-chart planet
+                      locks and court activations below.
                     </p>
                   ) : (
                     <div className="space-y-1.5">
-                      {comparison.sharedCourts.slice(0, 6).map(sc => (
+                      {comparison.sharedCourts.slice(0, 6).map((sc) => (
                         <button
                           key={`sc-${sc.planetName}-${sc.seatNumber}`}
                           type="button"
@@ -497,9 +563,11 @@ export default function ChartComparison({
                     <Layers className="w-3.5 h-3.5" />
                     Inter-Chart Planet Locks &amp; Lattice (≤0.25°)
                   </div>
-                  {comparison.planetConjunctions.length === 0 && comparison.planetaryLatticeChords.length === 0 ? (
+                  {comparison.planetConjunctions.length === 0 &&
+                  comparison.planetaryLatticeChords.length === 0 ? (
                     <p className="text-[11px] font-mono text-[#5e606e]">
-                      No tight planet-to-planet conjunctions or exact decagonal lattice chords in this frame.
+                      No tight planet-to-planet conjunctions or exact decagonal lattice chords in
+                      this frame.
                     </p>
                   ) : (
                     <div className="space-y-1.5 text-[11px] font-mono">
@@ -509,7 +577,8 @@ export default function ChartComparison({
                           className="px-2.5 py-1 rounded border border-[#dfdcd4] bg-white flex items-center justify-between gap-2"
                         >
                           <span className="text-[#141413]">
-                            A {c.symbolA} {c.planetA} <strong className="text-[#0037b0]">☌</strong> B {c.symbolB} {c.planetB}
+                            A {c.symbolA} {c.planetA} <strong className="text-[#0037b0]">☌</strong>{' '}
+                            B {c.symbolB} {c.planetB}
                           </span>
                           <span className="text-[10px] text-[#5e606e]">{c.orb.toFixed(2)}°</span>
                         </div>
@@ -520,7 +589,8 @@ export default function ChartComparison({
                           className="px-2.5 py-1 rounded border border-[#decff7] bg-[#f8f4fd] flex items-center justify-between gap-2"
                         >
                           <span className="text-[#141413]">
-                            A {ch.planetA} <strong className="text-[#5800c0]">{ch.aspect}</strong> ({ch.angle}°) B {ch.planetB}
+                            A {ch.planetA} <strong className="text-[#5800c0]">{ch.aspect}</strong> (
+                            {ch.angle}°) B {ch.planetB}
                           </span>
                           <span className="text-[10px] text-[#5800c0]">{ch.orb.toFixed(3)}°</span>
                         </div>
@@ -531,7 +601,8 @@ export default function ChartComparison({
               </div>
 
               {/* Mutual Court Seat Activations */}
-              {(comparison.mutualCourtActivations.aIntoB.length > 0 || comparison.mutualCourtActivations.bIntoA.length > 0) && (
+              {(comparison.mutualCourtActivations.aIntoB.length > 0 ||
+                comparison.mutualCourtActivations.bIntoA.length > 0) && (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded border border-[#dfdcd4] bg-white p-3 space-y-1.5">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] font-semibold">
@@ -549,8 +620,11 @@ export default function ChartComparison({
                             className="px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] text-[10.5px] font-mono text-[#141413] cursor-pointer"
                             title={`${hit.glyphName} (${hit.glyphFunction}) sits in ${comparison.chartB.label}'s ${hit.targetCourtPlanet} court`}
                           >
-                            {hit.sourcePlanet} ☌ <span className="font-serif font-semibold">{hit.glyphName}</span>{' '}
-                            <span className="text-[#5e606e]">({hit.targetCourtPlanet} · {hit.orb.toFixed(2)}°)</span>
+                            {hit.sourcePlanet} ☌{' '}
+                            <span className="font-serif font-semibold">{hit.glyphName}</span>{' '}
+                            <span className="text-[#5e606e]">
+                              ({hit.targetCourtPlanet} · {hit.orb.toFixed(2)}°)
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -573,8 +647,11 @@ export default function ChartComparison({
                             className="px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#5800c0] text-[10.5px] font-mono text-[#141413] cursor-pointer"
                             title={`${hit.glyphName} (${hit.glyphFunction}) sits in ${comparison.chartA.label}'s ${hit.targetCourtPlanet} court`}
                           >
-                            {hit.sourcePlanet} ☌ <span className="font-serif font-semibold">{hit.glyphName}</span>{' '}
-                            <span className="text-[#5e606e]">({hit.targetCourtPlanet} · {hit.orb.toFixed(2)}°)</span>
+                            {hit.sourcePlanet} ☌{' '}
+                            <span className="font-serif font-semibold">{hit.glyphName}</span>{' '}
+                            <span className="text-[#5e606e]">
+                              ({hit.targetCourtPlanet} · {hit.orb.toFixed(2)}°)
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -586,7 +663,8 @@ export default function ChartComparison({
               {/* Starline Lineage Bridge */}
               <div className="rounded border border-[#dfdcd4] bg-[#faf8f4] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
                 <div className="text-[#5e606e]">
-                  <strong className="text-[#141413]">A:</strong> {comparison.lineageComparison.lineagesA.join(' · ') || '—'}
+                  <strong className="text-[#141413]">A:</strong>{' '}
+                  {comparison.lineageComparison.lineagesA.join(' · ') || '—'}
                 </div>
                 {comparison.lineageComparison.sharedLineages.length > 0 && (
                   <span className="px-2 py-0.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] font-semibold">
@@ -594,7 +672,8 @@ export default function ChartComparison({
                   </span>
                 )}
                 <div className="text-[#5e606e]">
-                  <strong className="text-[#141413]">B:</strong> {comparison.lineageComparison.lineagesB.join(' · ') || '—'}
+                  <strong className="text-[#141413]">B:</strong>{' '}
+                  {comparison.lineageComparison.lineagesB.join(' · ') || '—'}
                 </div>
               </div>
             </div>

@@ -1,11 +1,20 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { Search, ArrowUpRight, X } from 'lucide-react'
 
 const FACE_COLORS = [
-  '#456d63', '#3f6a82', '#7a5272', '#9e4733', '#996f24',
-  '#3e5c82', '#644a75', '#3e7369', '#944a5a', '#6d6b34',
-  '#4d4069', '#8f671e',
+  '#456d63',
+  '#3f6a82',
+  '#7a5272',
+  '#9e4733',
+  '#996f24',
+  '#3e5c82',
+  '#644a75',
+  '#3e7369',
+  '#944a5a',
+  '#6d6b34',
+  '#4d4069',
+  '#8f671e',
 ]
 
 export default function CodexArchive() {
@@ -14,7 +23,7 @@ export default function CodexArchive() {
   const [filterMode, setFilterMode] = useState('all') // 'all' | 'seams' | groupIndex
 
   const filteredGlyphs = useMemo(() => {
-    return glyphs.filter(g => {
+    return glyphs.filter((g) => {
       if (filterMode === 'seams' && !g.seam) return false
       if (typeof filterMode === 'number' && g.groupIndex !== filterMode) return false
 
@@ -114,7 +123,9 @@ export default function CodexArchive() {
       {filteredGlyphs.length === 0 ? (
         <div className="rounded-md border border-[#c9c6be] bg-white p-10 text-center">
           <p className="font-serif text-lg text-[#141413]">No seats match “{searchQuery}”</p>
-          <p className="text-xs font-mono text-[#5e606e] mt-1">Try a seat number, asteroid name, or clear the face filter.</p>
+          <p className="text-xs font-mono text-[#5e606e] mt-1">
+            Try a seat number, asteroid name, or clear the face filter.
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -131,7 +142,10 @@ export default function CodexArchive() {
                 <div>
                   <div className="flex items-center justify-between text-xs font-mono mb-1.5">
                     <span className="inline-flex items-center gap-1.5 text-[#0037b0] font-semibold">
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: pigment }} />
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: pigment }}
+                      />
                       Seat #{String(glyph.number).padStart(3, '0')}
                     </span>
                     {glyph.seam ? (
@@ -145,9 +159,7 @@ export default function CodexArchive() {
                   <h4 className="font-serif text-xl font-medium text-[#141413] group-hover:text-[#0037b0] transition-colors">
                     {glyph.name}
                   </h4>
-                  <p className="text-[11px] font-mono text-[#5e606e] mt-0.5">
-                    {glyph.catalogue}
-                  </p>
+                  <p className="text-[11px] font-mono text-[#5e606e] mt-0.5">{glyph.catalogue}</p>
                   <p className="text-xs sm:text-sm font-sans text-[#343438] leading-relaxed mt-2 line-clamp-2">
                     {glyph.function}
                   </p>

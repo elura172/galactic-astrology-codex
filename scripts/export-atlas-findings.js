@@ -13,8 +13,8 @@ const INPUT = resolve(ROOT, '.cache/backtest/transits-all.json')
 const OUTPUT = resolve(ROOT, 'src/corpus-transit-findings.js')
 
 const raw = JSON.parse(readFileSync(INPUT, 'utf8'))
-const tpRecords = raw.records.filter(r => r.event.category !== 'control')
-const ctrlRecords = raw.records.filter(r => r.event.category === 'control')
+const tpRecords = raw.records.filter((r) => r.event.category !== 'control')
+const ctrlRecords = raw.records.filter((r) => r.event.category === 'control')
 
 // Exact paired per-subject sign-flip permutation test via dynamic programming (all 2^N flips)
 const bySubject = new Map()
@@ -62,9 +62,10 @@ for (const [sum, count] of dp) {
   if (Math.abs(sum) >= Math.abs(obsDiff)) geTwo += count
 }
 
-const round2 = v => Number(v.toFixed(2))
-const round4 = v => Number(v.toFixed(4))
-const avgCross = arr => round2(arr.reduce((sum, r) => sum + r.crossFrameOuterHits.length, 0) / Math.max(1, arr.length))
+const round2 = (v) => Number(v.toFixed(2))
+const round4 = (v) => Number(v.toFixed(4))
+const avgCross = (arr) =>
+  round2(arr.reduce((sum, r) => sum + r.crossFrameOuterHits.length, 0) / Math.max(1, arr.length))
 
 const batch1Tp = tpRecords.slice(0, 20)
 const batch1Ctrl = ctrlRecords.slice(0, 20)
@@ -73,14 +74,16 @@ const holdoutCtrl = ctrlRecords.slice(20)
 
 const byCategory = {}
 for (const cat of ['breakthrough', 'rupture', 'initiation']) {
-  const catRecs = tpRecords.filter(r => r.event.category === cat)
+  const catRecs = tpRecords.filter((r) => r.event.category === cat)
   byCategory[cat] = {
     count: catRecs.length,
     avgCrossFrameOuterHits: avgCross(catRecs),
     geoAvgOuterExact: raw.byCategory[cat]?.geocentric?.avgOuterExactGlyphContacts ?? 0,
     helioAvgOuterExact: raw.byCategory[cat]?.heliocentric?.avgOuterExactGlyphContacts ?? 0,
     withCrossFrameRate: round2(
-      (catRecs.filter(r => r.crossFrameOuterHits.length > 0).length / Math.max(1, catRecs.length)) * 100
+      (catRecs.filter((r) => r.crossFrameOuterHits.length > 0).length /
+        Math.max(1, catRecs.length)) *
+        100,
     ),
   }
 }
@@ -157,8 +160,8 @@ for (const r of ctrlRecords) {
 }
 
 const events = tpRecords.map((r) => {
-  const geoSeatMap = new Map((r.geocentric.outerGlyphHits || []).map(h => [h.glyph, h.seat]))
-  const helioSeatMap = new Map((r.heliocentric.outerGlyphHits || []).map(h => [h.glyph, h.seat]))
+  const geoSeatMap = new Map((r.geocentric.outerGlyphHits || []).map((h) => [h.glyph, h.seat]))
+  const helioSeatMap = new Map((r.heliocentric.outerGlyphHits || []).map((h) => [h.glyph, h.seat]))
   const subjCtrlList = ctrlBySubject.get(r.event.subjectId) || []
   const subjCtrlAvg = subjCtrlList.length
     ? round2(subjCtrlList.reduce((a, b) => a + b, 0) / subjCtrlList.length)
@@ -172,7 +175,7 @@ const events = tpRecords.map((r) => {
     category: r.event.category,
     title: r.event.title,
     notes: r.event.notes || '',
-    crossFrameOuterHits: (r.crossFrameOuterHits || []).map(h => ({
+    crossFrameOuterHits: (r.crossFrameOuterHits || []).map((h) => ({
       live: h.live,
       glyph: h.glyph,
       seat: geoSeatMap.get(h.glyph) || helioSeatMap.get(h.glyph) || null,
@@ -180,25 +183,25 @@ const events = tpRecords.map((r) => {
       geoOrb: h.geoOrb,
       helioOrb: h.helioOrb,
     })),
-    topGeoOuterHits: (r.geocentric.outerGlyphHits || []).slice(0, 3).map(h => ({
+    topGeoOuterHits: (r.geocentric.outerGlyphHits || []).slice(0, 3).map((h) => ({
       live: h.live,
       glyph: h.glyph,
       seat: h.seat || null,
       orb: h.orb,
     })),
-    topHelioOuterHits: (r.heliocentric.outerGlyphHits || []).slice(0, 3).map(h => ({
+    topHelioOuterHits: (r.heliocentric.outerGlyphHits || []).slice(0, 3).map((h) => ({
       live: h.live,
       glyph: h.glyph,
       seat: h.seat || null,
       orb: h.orb,
     })),
-    geoLatticeChords: (r.geocentric.latticeChords || []).slice(0, 2).map(c => ({
+    geoLatticeChords: (r.geocentric.latticeChords || []).slice(0, 2).map((c) => ({
       live: c.live,
       aspect: c.aspect,
       natal: c.natal,
       orb: c.orb,
     })),
-    helioLatticeChords: (r.heliocentric.latticeChords || []).slice(0, 2).map(c => ({
+    helioLatticeChords: (r.heliocentric.latticeChords || []).slice(0, 2).map((c) => ({
       live: c.live,
       aspect: c.aspect,
       natal: c.natal,
@@ -228,9 +231,9 @@ const study = {
       liftPct: round2(((tpTotal - ctrlTotal) / Math.max(1, ctrlTotal)) * 100),
       oneSidedP: round4(geOne / totalWays),
       twoSidedP: round4(geTwo / totalWays),
-      subjectsHigher: subjectDiffs.filter(d => d.diff > 0).length,
-      subjectsLower: subjectDiffs.filter(d => d.diff < 0).length,
-      subjectsTied: subjectDiffs.filter(d => d.diff === 0).length,
+      subjectsHigher: subjectDiffs.filter((d) => d.diff > 0).length,
+      subjectsLower: subjectDiffs.filter((d) => d.diff < 0).length,
+      subjectsTied: subjectDiffs.filter((d) => d.diff === 0).length,
       batch1: {
         n: batch1Tp.length,
         tpAvg: avgCross(batch1Tp),
@@ -256,4 +259,6 @@ export const CORPUS_TRANSIT_STUDY = ${JSON.stringify(study, null, 2)}
 `
 
 writeFileSync(OUTPUT, outContent, 'utf8')
-console.log(`Wrote ${OUTPUT} (${(outContent.length / 1024).toFixed(1)} KB, ${events.length} turning points)`)
+console.log(
+  `Wrote ${OUTPUT} (${(outContent.length / 1024).toFixed(1)} KB, ${events.length} turning points)`,
+)

@@ -1,10 +1,17 @@
-import React from 'react'
 import { useCodex } from '../../context/CodexContext'
 import CastingForm from './CastingForm'
 import { Compass, MapPin, Orbit } from 'lucide-react'
 
 export default function SkyCalibration() {
-  const { birthParams, perspective, skyTimestamp, skyMode, selectedGlyph, isCalculating, ephemerisSource } = useCodex()
+  const {
+    birthParams,
+    perspective,
+    skyTimestamp,
+    skyMode,
+    selectedGlyph,
+    isCalculating,
+    ephemerisSource,
+  } = useCodex()
   const when = new Date(skyTimestamp)
   const formattedWhen = Number.isFinite(when.getTime())
     ? new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'short' }).format(when)
@@ -16,7 +23,8 @@ export default function SkyCalibration() {
         <p className="sky-calibration-kicker">Canonical vessel · Ephemeris</p>
         <h2>Set the Sky</h2>
         <p className="sky-calibration-intro">
-          Choose an observation moment and place. The instrument calculates measured positions for the selected frame.
+          Choose an observation moment and place. The instrument calculates measured positions for
+          the selected frame.
         </p>
         <CastingForm embedded />
       </section>

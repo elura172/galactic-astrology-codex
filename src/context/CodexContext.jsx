@@ -1,11 +1,7 @@
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import { createContext, useContext, useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import codexMarkdown from '../../codex_of_celestial_glyphs.md?raw'
 import lineageMarkdown from '../../star_lineage_companion_codex.md?raw'
-import {
-  GROUPS,
-  CHORDS,
-  parseCodex,
-} from '../codex.js'
+import { GROUPS, CHORDS, parseCodex } from '../codex.js'
 import {
   DECAGONAL_NODES,
   HELIOCENTRIC_MAJOR_BODIES,
@@ -24,7 +20,12 @@ import {
 } from '../reading.js'
 import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gates.js'
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
-import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
+import {
+  fetchEphemerisInBatches,
+  placementsBySeat,
+  uniqueMeasuredBodies,
+  zodiacLabel,
+} from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
@@ -32,10 +33,7 @@ import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-s
 import { matchHistoricalResonances } from '../historical-resonance.js'
 import { parseShareParams, buildShareUrl } from '../specimen-card.js'
 
-const cleanText = value => value
-  ?.replace(/\*+/g, '')
-  .replace(/\s+/g, ' ')
-  .trim() || ''
+const cleanText = (value) => value?.replace(/\*+/g, '').replace(/\s+/g, ' ').trim() || ''
 
 function parseLineages(markdown) {
   const essences = new Map()
@@ -44,48 +42,61 @@ function parseLineages(markdown) {
   while ((em = essRe.exec(markdown))) essences.set(em[2].trim(), em[3].trim())
 
   const sections = markdown.split(/^## \u2727 LINEAGE /m).slice(1)
-  return sections.map((sec, i) => {
-    const titleCase = s => s.trim().toLowerCase().replace(/(^|[ -])([a-z])/g, (m, p, c) => p + c.toUpperCase())
-    const name = titleCase(sec.match(/^[A-Z]+:\s*([A-Z ]+)/)?.[1] || '')
-    const subtitle = cleanText(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
-    const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)].map(m => m[1]).filter(Boolean)
-    const starIdx = sec.indexOf('**Star Origin:**')
-    const quote = quoteLines.filter((q) => {
-      const pos = sec.indexOf(q)
-      return starIdx < 0 || pos < starIdx
-    }).join(' ').replace(/"/g, '').trim()
-    const grab = label => cleanText(sec.match(new RegExp(`\\*\\*${label}:\\*\\*\\s*([\\s\\S]*?)\\n\\n`))?.[1])
-    const echoes = []
-    const echoBlock = sec.split(/### \u2726 Glyph Echoes/)[1] || ''
-    const rowRe = /^\| ([^|\n]+) \| \(?([\d,]+)\)? \| ([^|\n]+) \| ([^|\n]+) \|/gm
-    let rm
-    while ((rm = rowRe.exec(echoBlock))) {
-      const body = cleanText(rm[1])
-      if (body === 'Body' || /^-+$/.test(body)) continue
-      const station = cleanText(rm[3])
-      const seatMatch = station.match(/\.(\d{1,3})/)
-      echoes.push({
-        body,
-        cat: rm[2].trim(),
-        station,
-        office: cleanText(rm[4]),
-        seat: seatMatch ? Number(seatMatch[1]) : null,
-      })
-    }
-    return {
-      index: i,
-      name,
-      essence: essences.get(name) || '',
-      subtitle,
-      quote,
-      starOrigin: grab('Star Origin'),
-      functions: grab('Functions'),
-      mantra: grab('Ritual Mantra').replace(/"/g, ''),
-      crystals: grab('Crystal Allies'),
-      closing: grab('Closing Thought'),
-      echoes,
-    }
-  }).filter(l => l.name)
+  return sections
+    .map((sec, i) => {
+      const titleCase = (s) =>
+        s
+          .trim()
+          .toLowerCase()
+          .replace(/(^|[ -])([a-z])/g, (m, p, c) => p + c.toUpperCase())
+      const name = titleCase(sec.match(/^[A-Z]+:\s*([A-Z ]+)/)?.[1] || '')
+      const subtitle = cleanText(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
+      const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)]
+        .map((m) => m[1])
+        .filter(Boolean)
+      const starIdx = sec.indexOf('**Star Origin:**')
+      const quote = quoteLines
+        .filter((q) => {
+          const pos = sec.indexOf(q)
+          return starIdx < 0 || pos < starIdx
+        })
+        .join(' ')
+        .replace(/"/g, '')
+        .trim()
+      const grab = (label) =>
+        cleanText(sec.match(new RegExp(`\\*\\*${label}:\\*\\*\\s*([\\s\\S]*?)\\n\\n`))?.[1])
+      const echoes = []
+      const echoBlock = sec.split(/### \u2726 Glyph Echoes/)[1] || ''
+      const rowRe = /^\| ([^|\n]+) \| \(?([\d,]+)\)? \| ([^|\n]+) \| ([^|\n]+) \|/gm
+      let rm
+      while ((rm = rowRe.exec(echoBlock))) {
+        const body = cleanText(rm[1])
+        if (body === 'Body' || /^-+$/.test(body)) continue
+        const station = cleanText(rm[3])
+        const seatMatch = station.match(/\.(\d{1,3})/)
+        echoes.push({
+          body,
+          cat: rm[2].trim(),
+          station,
+          office: cleanText(rm[4]),
+          seat: seatMatch ? Number(seatMatch[1]) : null,
+        })
+      }
+      return {
+        index: i,
+        name,
+        essence: essences.get(name) || '',
+        subtitle,
+        quote,
+        starOrigin: grab('Star Origin'),
+        functions: grab('Functions'),
+        mantra: grab('Ritual Mantra').replace(/"/g, ''),
+        crystals: grab('Crystal Allies'),
+        closing: grab('Closing Thought'),
+        echoes,
+      }
+    })
+    .filter((l) => l.name)
 }
 
 const CodexContext = createContext(null)
@@ -94,7 +105,7 @@ export function CodexProvider({ children }) {
   // Parse codex and lineages once
   const glyphs = useMemo(() => parseCodex(codexMarkdown), [])
   const lineages = useMemo(() => parseLineages(lineageMarkdown), [])
-  const glyphByNumber = useMemo(() => new Map(glyphs.map(g => [g.number, g])), [glyphs])
+  const glyphByNumber = useMemo(() => new Map(glyphs.map((g) => [g.number, g])), [glyphs])
 
   const initialShare = useMemo(() => {
     if (typeof window === 'undefined') return { kind: 'default', tab: null, frame: null }
@@ -120,10 +131,14 @@ export function CodexProvider({ children }) {
   const [houses, setHouses] = useState(null)
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
-  const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
+  const [ephemerisSource, setEphemerisSource] = useState(
+    'Codex Instant Keplerian + JPL Epoch Anchors',
+  )
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
-  const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
+  const [activeTurningPointId, setActiveTurningPointId] = useState(
+    () => initialShare.turningPointId || null,
+  )
   const [activeCompareTarget, setActiveCompareTarget] = useState(() => initialShare.compare || null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
   const activeControllerRef = useRef(null)
@@ -159,7 +174,8 @@ export function CodexProvider({ children }) {
   const [isSynthesizingAi, setIsSynthesizingAi] = useState(false)
   const [aiEnginePreference, setAiEnginePreference] = useState('auto')
   const [aiSynthesisError, setAiSynthesisError] = useState(null)
-  const aiSynthesisEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_AI_SYNTHESIS === 'true'
+  const aiSynthesisEnabled =
+    import.meta.env.DEV || import.meta.env.VITE_ENABLE_AI_SYNTHESIS === 'true'
 
   // Calculate Stage-1 deterministic canonical reading derived from placements
   const stage1ReadingData = useMemo(() => {
@@ -169,40 +185,67 @@ export function CodexProvider({ children }) {
     const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
     const courts = planetaryCourts(glyphs, skyPlacements, majorPlacements, majorBodies)
     const populated = populatedCourts(courts)
-    const silentCourtsList = courts.filter(court => !court.contacts.length && court.planet)
-    const angles = !isHelio ? angleContacts(glyphs, skyPlacements, chartAnglesState, angleConfidence) : []
-    const nodeResults = isHelio ? decagonalNodeContacts(glyphs, skyPlacements, majorPlacements, DECAGONAL_NODES) : []
-    const populatedNodes = nodeResults.filter(item => item.contacts.length > 0)
+    const silentCourtsList = courts.filter((court) => !court.contacts.length && court.planet)
+    const angles = !isHelio
+      ? angleContacts(glyphs, skyPlacements, chartAnglesState, angleConfidence)
+      : []
+    const nodeResults = isHelio
+      ? decagonalNodeContacts(glyphs, skyPlacements, majorPlacements, DECAGONAL_NODES)
+      : []
+    const populatedNodes = nodeResults.filter((item) => item.contacts.length > 0)
     const cluster = densestCluster(glyphs, skyPlacements)
 
-    const uniqueGlyphPoints = [...new Map(
-      [...skyPlacements.values()].map(placement => [
-        placement.command,
-        { ...placement, id: placement.command, kind: 'glyph', label: placement.name },
-      ])
-    ).values()]
+    const uniqueGlyphPoints = [
+      ...new Map(
+        [...skyPlacements.values()].map((placement) => [
+          placement.command,
+          { ...placement, id: placement.command, kind: 'glyph', label: placement.name },
+        ]),
+      ).values(),
+    ]
 
-    const planetPoints = majorPlacements.map(placement => ({
+    const planetPoints = majorPlacements.map((placement) => ({
       ...placement,
       id: `planet:${placement.command}`,
       kind: 'planet',
-      label: majorBodies.find(body => body.command === placement.command)?.name || placement.name,
+      label: majorBodies.find((body) => body.command === placement.command)?.name || placement.name,
     }))
 
-    const anglePoints = (!isHelio && chartAnglesState)
-      ? [
-          { id: 'angle:Ascendant', kind: 'angle', label: 'Ascendant', longitude: chartAnglesState.ascendant },
-          { id: 'angle:Midheaven', kind: 'angle', label: 'Midheaven', longitude: chartAnglesState.midheaven },
-          { id: 'angle:Descendant', kind: 'angle', label: 'Descendant', longitude: chartAnglesState.descendant },
-          { id: 'angle:Imum Coeli', kind: 'angle', label: 'Imum Coeli', longitude: chartAnglesState.imumCoeli },
-        ]
-      : []
+    const anglePoints =
+      !isHelio && chartAnglesState
+        ? [
+            {
+              id: 'angle:Ascendant',
+              kind: 'angle',
+              label: 'Ascendant',
+              longitude: chartAnglesState.ascendant,
+            },
+            {
+              id: 'angle:Midheaven',
+              kind: 'angle',
+              label: 'Midheaven',
+              longitude: chartAnglesState.midheaven,
+            },
+            {
+              id: 'angle:Descendant',
+              kind: 'angle',
+              label: 'Descendant',
+              longitude: chartAnglesState.descendant,
+            },
+            {
+              id: 'angle:Imum Coeli',
+              kind: 'angle',
+              label: 'Imum Coeli',
+              longitude: chartAnglesState.imumCoeli,
+            },
+          ]
+        : []
 
     const candidatePoints = [...uniqueGlyphPoints, ...planetPoints, ...anglePoints]
     const chordFamilies = strongestChords(candidatePoints, 10)
     const chordFamilyNames = ['Step', 'Gift', 'Vow', 'Spiral', 'Mirror']
 
-    const gatePoints = [...planetPoints, ...anglePoints].map(point => ({
+    const gatePoints = [...planetPoints, ...anglePoints].map((point) => ({
       name: point.label,
       kind: point.kind,
       longitude: point.longitude,
@@ -214,71 +257,108 @@ export function CodexProvider({ children }) {
 
     // Assemble canonical evidence array for synthesis.js
     const evidence = [
-      ...(cluster ? [{
-        id: 'cluster:primary',
-        kind: 'cluster',
-        count: cluster.members.length,
-        canonicalSeats: cluster.seats,
-        measurement: `${cluster.members.length} unique bodies within ${cluster.span.toFixed(2)}° centered at ${zodiacLabel(cluster.center)}`,
-        themes: [...new Set(cluster.seats.map(seat => glyphByNumber.get(seat)?.function).filter(Boolean))].slice(0, 3),
-        transmission: `The field gathers ${cluster.members.map(member => member.name).slice(0, 4).join(', ')}${cluster.members.length > 4 ? ', and their companions' : ''} into one council. Their offices ask to be received together before any one voice is interpreted alone.`,
-      }] : []),
-      ...populated.flatMap(court => court.contacts.map(contact => ({
-        id: `court:${court.body.command}:${contact.glyph.number}`,
-        kind: 'court',
-        tier: contact.tier,
-        orb: contact.orb,
-        canonicalSeats: [contact.glyph.number],
-        measurement: `${contact.glyph.name} conjunct ${court.body.name} · orb ${contact.orb.toFixed(3)}°`,
-        themes: [contact.glyph.function],
-        transmission: `Within ${court.body.name}'s court, ${contact.glyph.name} carries the office of ${contact.glyph.function.toLowerCase()}. Notice where this function is already moving through the life, and where it is still asking for form.`,
-      }))),
-      ...(!isHelio ? angles.flatMap(angle => angle.contacts.map(contact => ({
-        id: `angle:${angle.key}:${contact.glyph.number}`,
-        kind: 'angle',
-        tier: contact.tier,
-        orb: contact.orb,
-        confidence: angle.confidence,
-        canonicalSeats: [contact.glyph.number],
-        measurement: `${contact.glyph.name} conjunct ${angle.label} · orb ${contact.orb.toFixed(3)}° · ${angle.confidence}`,
-        themes: [contact.glyph.function],
-        transmission: `At the ${angle.label}, ${contact.glyph.name} approaches the threshold with its office of ${contact.glyph.function.toLowerCase()}. Receive this as an orientation, not an instruction.`,
-      }))) : []),
-      ...(isHelio ? populatedNodes.flatMap(item => item.contacts.map(contact => {
-        const contactLabel = contact.kind === 'planet' ? `${contact.symbol || ''} ${contact.name}` : contact.glyph.name
-        const theme = contact.kind === 'planet' ? `${contact.name} at Gate ${item.node.gate}` : contact.glyph.function
-        return {
-          id: `node:${item.node.index}:${contact.kind === 'planet' ? contact.placement.command : contact.glyph.number}`,
-          kind: 'node',
+      ...(cluster
+        ? [
+            {
+              id: 'cluster:primary',
+              kind: 'cluster',
+              count: cluster.members.length,
+              canonicalSeats: cluster.seats,
+              measurement: `${cluster.members.length} unique bodies within ${cluster.span.toFixed(2)}° centered at ${zodiacLabel(cluster.center)}`,
+              themes: [
+                ...new Set(
+                  cluster.seats.map((seat) => glyphByNumber.get(seat)?.function).filter(Boolean),
+                ),
+              ].slice(0, 3),
+              transmission: `The field gathers ${cluster.members
+                .map((member) => member.name)
+                .slice(0, 4)
+                .join(
+                  ', ',
+                )}${cluster.members.length > 4 ? ', and their companions' : ''} into one council. Their offices ask to be received together before any one voice is interpreted alone.`,
+            },
+          ]
+        : []),
+      ...populated.flatMap((court) =>
+        court.contacts.map((contact) => ({
+          id: `court:${court.body.command}:${contact.glyph.number}`,
+          kind: 'court',
           tier: contact.tier,
           orb: contact.orb,
-          canonicalSeats: contact.kind === 'glyph' ? [contact.glyph.number] : [],
-          measurement: `${contactLabel} conjunct Decagonal Node ${item.node.index} (${item.node.gate} · ${item.node.lineage}) · orb ${contact.orb.toFixed(3)}°`,
-          themes: [theme],
-          transmission: `At Decagonal Gate ${item.node.index} (${item.node.gate}, Face ${item.node.face} of ${item.node.lineage}), ${contactLabel} aligns with the solar decagonal axis. Receive this alignment as a lineage root on the solar wheel.`,
-        }
-      })) : []),
-      ...gatesOcc.filter(gate => !gate.silent).flatMap(gate => gate.contacts.filter(contact => contact.kind === 'glyph').map(contact => ({
-        id: `gate:${gate.gate}:${contact.glyph.number}`,
-        kind: 'gate',
-        tier: contact.tier,
-        orb: contact.orb,
-        canonicalSeats: [contact.glyph.number],
-        measurement: `${contact.glyph.name} on the ${gate.name} · gate ${gate.gate} · orb ${contact.orb.toFixed(3)}°`,
-        themes: [contact.glyph.function],
-        transmission: `At the ${gate.name} — ${gate.phase.toLowerCase()} — the walk is met by ${contact.glyph.name}, carrying the office of ${contact.glyph.function.toLowerCase()}. This is the phase the sky speaks from, not a stage already completed.`,
-      }))),
-      ...chordFamilyNames.flatMap(family => (chordFamilies.get(family) || []).map((chord, index) => ({
-        id: `chord:${family}:${index}`,
-        kind: 'chord',
-        tier: chord.tier,
-        orb: chord.orb,
-        chordFamily: family,
-        canonicalSeats: [chord.first.seat, chord.second.seat].filter(Number.isInteger),
-        measurement: `${chord.first.label} ${family} ${chord.second.label} · orb ${chord.orb.toFixed(3)}°`,
-        themes: [chord.first.label, chord.second.label],
-        transmission: chordTransmission(family, chord.first.label, chord.second.label),
-      }))),
+          canonicalSeats: [contact.glyph.number],
+          measurement: `${contact.glyph.name} conjunct ${court.body.name} · orb ${contact.orb.toFixed(3)}°`,
+          themes: [contact.glyph.function],
+          transmission: `Within ${court.body.name}'s court, ${contact.glyph.name} carries the office of ${contact.glyph.function.toLowerCase()}. Notice where this function is already moving through the life, and where it is still asking for form.`,
+        })),
+      ),
+      ...(!isHelio
+        ? angles.flatMap((angle) =>
+            angle.contacts.map((contact) => ({
+              id: `angle:${angle.key}:${contact.glyph.number}`,
+              kind: 'angle',
+              tier: contact.tier,
+              orb: contact.orb,
+              confidence: angle.confidence,
+              canonicalSeats: [contact.glyph.number],
+              measurement: `${contact.glyph.name} conjunct ${angle.label} · orb ${contact.orb.toFixed(3)}° · ${angle.confidence}`,
+              themes: [contact.glyph.function],
+              transmission: `At the ${angle.label}, ${contact.glyph.name} approaches the threshold with its office of ${contact.glyph.function.toLowerCase()}. Receive this as an orientation, not an instruction.`,
+            })),
+          )
+        : []),
+      ...(isHelio
+        ? populatedNodes.flatMap((item) =>
+            item.contacts.map((contact) => {
+              const contactLabel =
+                contact.kind === 'planet'
+                  ? `${contact.symbol || ''} ${contact.name}`
+                  : contact.glyph.name
+              const theme =
+                contact.kind === 'planet'
+                  ? `${contact.name} at Gate ${item.node.gate}`
+                  : contact.glyph.function
+              return {
+                id: `node:${item.node.index}:${contact.kind === 'planet' ? contact.placement.command : contact.glyph.number}`,
+                kind: 'node',
+                tier: contact.tier,
+                orb: contact.orb,
+                canonicalSeats: contact.kind === 'glyph' ? [contact.glyph.number] : [],
+                measurement: `${contactLabel} conjunct Decagonal Node ${item.node.index} (${item.node.gate} · ${item.node.lineage}) · orb ${contact.orb.toFixed(3)}°`,
+                themes: [theme],
+                transmission: `At Decagonal Gate ${item.node.index} (${item.node.gate}, Face ${item.node.face} of ${item.node.lineage}), ${contactLabel} aligns with the solar decagonal axis. Receive this alignment as a lineage root on the solar wheel.`,
+              }
+            }),
+          )
+        : []),
+      ...gatesOcc
+        .filter((gate) => !gate.silent)
+        .flatMap((gate) =>
+          gate.contacts
+            .filter((contact) => contact.kind === 'glyph')
+            .map((contact) => ({
+              id: `gate:${gate.gate}:${contact.glyph.number}`,
+              kind: 'gate',
+              tier: contact.tier,
+              orb: contact.orb,
+              canonicalSeats: [contact.glyph.number],
+              measurement: `${contact.glyph.name} on the ${gate.name} · gate ${gate.gate} · orb ${contact.orb.toFixed(3)}°`,
+              themes: [contact.glyph.function],
+              transmission: `At the ${gate.name} — ${gate.phase.toLowerCase()} — the walk is met by ${contact.glyph.name}, carrying the office of ${contact.glyph.function.toLowerCase()}. This is the phase the sky speaks from, not a stage already completed.`,
+            })),
+        ),
+      ...chordFamilyNames.flatMap((family) =>
+        (chordFamilies.get(family) || []).map((chord, index) => ({
+          id: `chord:${family}:${index}`,
+          kind: 'chord',
+          tier: chord.tier,
+          orb: chord.orb,
+          chordFamily: family,
+          canonicalSeats: [chord.first.seat, chord.second.seat].filter(Number.isInteger),
+          measurement: `${chord.first.label} ${family} ${chord.second.label} · orb ${chord.orb.toFixed(3)}°`,
+          themes: [chord.first.label, chord.second.label],
+          transmission: chordTransmission(family, chord.first.label, chord.second.label),
+        })),
+      ),
     ]
 
     const transmission = composeTransmission(evidence)
@@ -307,22 +387,21 @@ export function CodexProvider({ children }) {
     // Compute Companion Frame (Dual-Mirror: Earth Vessel <-> Solar Soul Root) in one pass
     const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
     const companionMajorBodies = isHelio ? MAJOR_BODIES : HELIOCENTRIC_MAJOR_BODIES
-    const companionSky = (
+    const companionSky =
       companionSkyOverride &&
       companionSkyOverride.perspective === companionPersp &&
       companionSkyOverride.timestamp === skyTimestamp
-    )
-      ? companionSkyOverride
-      : computeInstantSky({
-          glyphs,
-          instant: skyTimestamp || new Date().toISOString(),
-          perspective: companionPersp,
-        })
+        ? companionSkyOverride
+        : computeInstantSky({
+            glyphs,
+            instant: skyTimestamp || new Date().toISOString(),
+            perspective: companionPersp,
+          })
     const companionCourtsAll = planetaryCourts(
       glyphs,
       companionSky.glyphPlacements,
       companionSky.majorPlacements,
-      companionMajorBodies
+      companionMajorBodies,
     )
     const companionPopulatedCourts = populatedCourts(companionCourtsAll)
 
@@ -344,7 +423,18 @@ export function CodexProvider({ children }) {
       sentence: deepSynthesis?.richFinalSentence || sentence,
       deepSynthesis,
     }
-  }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride, ephemerisSource])
+  }, [
+    glyphs,
+    glyphByNumber,
+    skyPlacements,
+    majorPlacements,
+    chartAnglesState,
+    angleConfidence,
+    perspective,
+    skyTimestamp,
+    companionSkyOverride,
+    ephemerisSource,
+  ])
 
   // "Who Shares Your Sky?" — Top 3 geometric resonances against all 40 verified Horizons charts (<3ms)
   const historicalResonances = useMemo(() => {
@@ -364,7 +454,11 @@ export function CodexProvider({ children }) {
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
     if (!stage1ReadingData) return null
-    if (stage2Cache && stage2Cache.chartKey === stage1ReadingData.chartKey && stage2Cache.response) {
+    if (
+      stage2Cache &&
+      stage2Cache.chartKey === stage1ReadingData.chartKey &&
+      stage2Cache.response
+    ) {
       const mergedDeep = mergeStage2Synthesis(stage1ReadingData.deepSynthesis, stage2Cache.response)
       return {
         ...stage1ReadingData,
@@ -380,65 +474,68 @@ export function CodexProvider({ children }) {
   const aiServiceUnavailableRef = useRef(false)
 
   // Stage-2 Live AI Alchemist trigger
-  const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return null
-    if (!manual && aiServiceUnavailableRef.current) return null
-    const targetKey = stage1ReadingData.chartKey
-    const engine = engineOverride || aiEnginePreference
+  const triggerStage2Alchemy = useCallback(
+    async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
+      if (!stage1ReadingData?.deepSynthesis) return null
+      if (!manual && aiServiceUnavailableRef.current) return null
+      const targetKey = stage1ReadingData.chartKey
+      const engine = engineOverride || aiEnginePreference
 
-    setIsSynthesizingAi(true)
-    setAiSynthesisError(null)
+      setIsSynthesizingAi(true)
+      setAiSynthesisError(null)
 
-    try {
-      const speakingGates = (stage1ReadingData.gatesOcc || [])
-        .filter(g => !g.silent)
-        .map(g => `Gate ${g.gate} (${g.name}: ${g.contacts?.[0]?.glyph?.name || 'Active'})`)
-        .join(', ')
+      try {
+        const speakingGates = (stage1ReadingData.gatesOcc || [])
+          .filter((g) => !g.silent)
+          .map((g) => `Gate ${g.gate} (${g.name}: ${g.contacts?.[0]?.glyph?.name || 'Active'})`)
+          .join(', ')
 
-      const packet = {
-        perspective,
-        skyMode,
-        speakingGatesSummary: speakingGates,
-        ...stage1ReadingData.deepSynthesis,
-      }
-
-      const res = await fetch('/api/synthesize', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          packet,
-          preferredEngine: engine,
-          bypassCache,
-        }),
-      })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.ok) {
-        if (res.status === 404 || res.status === 503) {
-          aiServiceUnavailableRef.current = true
+        const packet = {
+          perspective,
+          skyMode,
+          speakingGatesSummary: speakingGates,
+          ...stage1ReadingData.deepSynthesis,
         }
-        const message = data?.error || (
-          res.status === 404 || res.status === 503
-            ? 'AI synthesis is not configured for this deployment.'
-            : `AI synthesis unavailable (HTTP ${res.status}).`
-        )
-        throw new Error(message)
+
+        const res = await fetch('/api/synthesize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            packet,
+            preferredEngine: engine,
+            bypassCache,
+          }),
+        })
+        const data = await res.json().catch(() => null)
+        if (!res.ok || !data?.ok) {
+          if (res.status === 404 || res.status === 503) {
+            aiServiceUnavailableRef.current = true
+          }
+          const message =
+            data?.error ||
+            (res.status === 404 || res.status === 503
+              ? 'AI synthesis is not configured for this deployment.'
+              : `AI synthesis unavailable (HTTP ${res.status}).`)
+          throw new Error(message)
+        }
+        aiServiceUnavailableRef.current = false
+        if (latestChartKeyRef.current !== targetKey) return null
+        setStage2Cache({
+          chartKey: targetKey,
+          response: data,
+        })
+        return data
+      } catch (err) {
+        if (latestChartKeyRef.current === targetKey) {
+          setAiSynthesisError(err.message || 'AI synthesis unavailable.')
+        }
+        return null
+      } finally {
+        setIsSynthesizingAi(false)
       }
-      aiServiceUnavailableRef.current = false
-      if (latestChartKeyRef.current !== targetKey) return null
-      setStage2Cache({
-        chartKey: targetKey,
-        response: data,
-      })
-      return data
-    } catch (err) {
-      if (latestChartKeyRef.current === targetKey) {
-        setAiSynthesisError(err.message || 'AI synthesis unavailable.')
-      }
-      return null
-    } finally {
-      setIsSynthesizingAi(false)
-    }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+    },
+    [stage1ReadingData, aiEnginePreference, perspective, skyMode],
+  )
 
   // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
@@ -448,351 +545,395 @@ export function CodexProvider({ children }) {
     if (!stage1ReadingData?.chartKey) return
     if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
     triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+  }, [
+    aiSynthesisEnabled,
+    isCalculating,
+    stage1ReadingData?.chartKey,
+    stage2Cache?.chartKey,
+    triggerStage2Alchemy,
+  ])
 
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
-  const calculateSky = useCallback(async ({
-    mode = 'birth',
-    momentIso,
-    coords = undefined,
-    ianaTimezone = null,
-    confidence = 'exact',
-    persp = perspective,
-    engine = 'horizons', // 'horizons' (instant-first + exact refinement) | 'instant' (offline only)
-  } = {}) => {
-    // Record that this perspective change is already being handled by calculateSky
-    // so perspective-only instant-rehydration effects do not abort this request.
-    lastPerspectiveRef.current = persp
-    if (activeControllerRef.current) {
-      activeControllerRef.current.abort()
-    }
-    const controller = new AbortController()
-    activeControllerRef.current = controller
-    setAbortController(controller)
+  const calculateSky = useCallback(
+    async ({
+      mode = 'birth',
+      momentIso,
+      coords = undefined,
+      ianaTimezone = null,
+      confidence = 'exact',
+      persp = perspective,
+      engine = 'horizons', // 'horizons' (instant-first + exact refinement) | 'instant' (offline only)
+    } = {}) => {
+      // Record that this perspective change is already being handled by calculateSky
+      // so perspective-only instant-rehydration effects do not abort this request.
+      lastPerspectiveRef.current = persp
+      if (activeControllerRef.current) {
+        activeControllerRef.current.abort()
+      }
+      const controller = new AbortController()
+      activeControllerRef.current = controller
+      setAbortController(controller)
 
-    try {
-      const isHelio = persp === 'heliocentric'
-      let instantDate = new Date()
+      try {
+        const isHelio = persp === 'heliocentric'
+        let instantDate = new Date()
 
-      if (momentIso) {
-        if (ianaTimezone && !momentIso.endsWith('Z')) {
-          try {
-            // Normalize YYYY-MM-DDTHH:mm(:ss) to YYYY-MM-DDTHH:mm
-            const normalizedLocal = momentIso.slice(0, 16)
-            instantDate = zonedDateTime(normalizedLocal, ianaTimezone)
-          } catch {
+        if (momentIso) {
+          if (ianaTimezone && !momentIso.endsWith('Z')) {
+            try {
+              // Normalize YYYY-MM-DDTHH:mm(:ss) to YYYY-MM-DDTHH:mm
+              const normalizedLocal = momentIso.slice(0, 16)
+              instantDate = zonedDateTime(normalizedLocal, ianaTimezone)
+            } catch {
+              instantDate = new Date(momentIso)
+            }
+          } else {
             instantDate = new Date(momentIso)
           }
-        } else {
-          instantDate = new Date(momentIso)
         }
+
+        if (!Number.isFinite(instantDate.getTime())) {
+          instantDate = new Date()
+        }
+
+        const instant = instantDate.toISOString()
+        setSkyTimestamp(instant)
+        setSkyMode(mode)
+
+        // Compute angles and houses for geocentric charts with coordinates.
+        // Explicit `coords: null` intentionally suppresses location-dependent angles/houses
+        // (e.g. location-free deep links), whereas omitted `coords` falls back to birthParams.
+        const targetCoords =
+          coords !== undefined
+            ? coords
+            : birthParams.latitude !== '' && birthParams.longitude !== ''
+              ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+              : null
+
+        lastSkyRequestRef.current = {
+          mode,
+          coords: targetCoords,
+          confidence,
+          engine,
+        }
+
+        let computedAngles = null
+        if (
+          !isHelio &&
+          targetCoords &&
+          targetCoords.latitude !== '' &&
+          targetCoords.longitude !== '' &&
+          Number.isFinite(Number(targetCoords.latitude)) &&
+          Number.isFinite(Number(targetCoords.longitude)) &&
+          confidence !== 'unknown'
+        ) {
+          computedAngles = chartAngles(
+            instantDate,
+            Number(targetCoords.latitude),
+            Number(targetCoords.longitude),
+          )
+          setChartAnglesState(computedAngles)
+          setAngleConfidence(confidence)
+          if (computedAngles.ascendant != null) {
+            setHouses(wholeSignHouses(computedAngles.ascendant))
+          } else {
+            setHouses(null)
+          }
+        } else {
+          setChartAnglesState(null)
+          setAngleConfidence(null)
+          setHouses(null)
+        }
+
+        const commitPlacements = (glyphPlacements, majors, sourceLabel) => {
+          setSkyPlacements(glyphPlacements)
+          setMajorPlacements(majors)
+          setEphemerisSource(sourceLabel)
+          if (mode === 'birth') {
+            setNatalField({
+              instant,
+              placements: glyphPlacements,
+              planets: majors,
+              angles: computedAngles,
+            })
+          }
+        }
+
+        const archivedHistorical = mode === 'birth' ? findHistoricalByTimestamp(instant) : null
+        const archivedResolved = archivedHistorical
+          ? resolveHistoricalSky(archivedHistorical.id, glyphs, persp)
+          : null
+
+        if (archivedResolved) {
+          setActiveHistoricalId(archivedHistorical.id)
+          setCompanionSkyOverride({
+            timestamp: instant,
+            perspective: archivedResolved.companionPerspective,
+            glyphPlacements: archivedResolved.companionGlyphPlacements,
+            majorPlacements: archivedResolved.companionMajorPlacements,
+          })
+          commitPlacements(
+            archivedResolved.glyphPlacements,
+            archivedResolved.majorPlacements,
+            archivedResolved.source,
+          )
+          if (activeControllerRef.current === controller) {
+            activeControllerRef.current = null
+            setAbortController(null)
+            setProgressMsg('')
+            setIsCalculating(false)
+          }
+          return
+        }
+
+        setActiveHistoricalId(null)
+
+        const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
+        const cachedCompanion = horizonsCacheRef.current.get(`${instant}|${companionPersp}`)
+        if (cachedCompanion) {
+          setCompanionSkyOverride({
+            timestamp: instant,
+            perspective: companionPersp,
+            glyphPlacements: cachedCompanion.glyphPlacements,
+            majorPlacements: cachedCompanion.majorPlacements,
+          })
+        } else {
+          setCompanionSkyOverride(null)
+        }
+
+        const horizonsCacheKey = `${instant}|${persp}`
+        const cachedHorizons =
+          engine === 'horizons' ? horizonsCacheRef.current.get(horizonsCacheKey) : null
+        if (cachedHorizons) {
+          commitPlacements(
+            cachedHorizons.glyphPlacements,
+            cachedHorizons.majorPlacements,
+            cachedHorizons.source,
+          )
+          if (activeControllerRef.current === controller) {
+            activeControllerRef.current = null
+            setAbortController(null)
+            setProgressMsg('')
+            setIsCalculating(false)
+          }
+          return
+        }
+
+        // Step 1: Commit <1ms offline Keplerian / exact standard-epoch anchor placements immediately
+        const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
+        commitPlacements(
+          instantResult.glyphPlacements,
+          instantResult.majorPlacements,
+          instantResult.source,
+        )
+
+        // Exact J2000/J2026 Horizons anchors (within 1s of the true anchor epoch) or instant-only mode need zero network calls
+        const epochMs = instantDate.getTime()
+        const isExactStandardEpoch =
+          Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000 ||
+          Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
+        const isExactAnchor =
+          isExactStandardEpoch &&
+          instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+        if (engine !== 'horizons' || isExactAnchor) {
+          if (activeControllerRef.current === controller) {
+            activeControllerRef.current = null
+            setAbortController(null)
+            setProgressMsg('')
+            setIsCalculating(false)
+          }
+          return
+        }
+
+        // Step 2: Quietly refine off-anchor charts with live NASA/JPL Horizons in the background.
+        // If /api/ephemeris is unreachable, throttled, or offline, keep the instant Keplerian sky cleanly.
+        setIsCalculating(true)
+        setProgressMsg('Refining with NASA/JPL Horizons…')
+        try {
+          const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+          const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
+          const result = await fetchEphemerisInBatches({
+            timestamp: instant,
+            bodies,
+            center: persp,
+            signal: controller.signal,
+            onProgress: ({ completed, total }) => {
+              if (activeControllerRef.current === controller) {
+                setProgressMsg(`Refining with JPL Horizons (${completed}/${total})…`)
+              }
+            },
+          })
+          if (activeControllerRef.current !== controller) return
+          const refinedGlyphs = placementsBySeat(result.placements, glyphs)
+          const refinedMajors = result.placements
+            .filter((p) => majorBodies.some((b) => b.command === p.command))
+            .map((p) => {
+              const meta = majorBodies.find((b) => b.command === p.command)
+              return { ...p, symbol: meta?.symbol || '✦' }
+            })
+          const refinedSource = 'NASA/JPL Horizons Ephemeris'
+          if (horizonsCacheRef.current.size >= 24) {
+            const oldestKey = horizonsCacheRef.current.keys().next().value
+            if (oldestKey) horizonsCacheRef.current.delete(oldestKey)
+          }
+          horizonsCacheRef.current.set(horizonsCacheKey, {
+            glyphPlacements: refinedGlyphs,
+            majorPlacements: refinedMajors,
+            source: refinedSource,
+          })
+          commitPlacements(refinedGlyphs, refinedMajors, refinedSource)
+        } catch (horizonsErr) {
+          if (horizonsErr?.name === 'AbortError') throw horizonsErr
+          // Keep the already-rendered multi-epoch Keplerian chart without alarming error banners
+        }
+
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null
+          setAbortController(null)
+          setProgressMsg('')
+          setIsCalculating(false)
+        }
+      } catch (err) {
+        if (activeControllerRef.current !== controller) return
+        activeControllerRef.current = null
+        setAbortController(null)
+        if (err.name === 'AbortError') {
+          setProgressMsg('Calculation paused.')
+        } else {
+          console.error('Ephemeris error:', err)
+          setProgressMsg(`Ephemeris error: ${err.message || 'Check connection.'}`)
+        }
+        setIsCalculating(false)
       }
+    },
+    [glyphs, perspective, birthParams.latitude, birthParams.longitude],
+  )
 
-      if (!Number.isFinite(instantDate.getTime())) {
-        instantDate = new Date()
-      }
+  const hydrateHistoricalSky = useCallback(
+    (id, targetPersp, { updateBirthForm = false } = {}) => {
+      const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
+      if (!resolved) return false
 
-      const instant = instantDate.toISOString()
-      setSkyTimestamp(instant)
-      setSkyMode(mode)
+      const subject = resolved.subject
+      const isHelio = targetPersp === 'heliocentric'
 
-      // Compute angles and houses for geocentric charts with coordinates.
-      // Explicit `coords: null` intentionally suppresses location-dependent angles/houses
-      // (e.g. location-free deep links), whereas omitted `coords` falls back to birthParams.
-      const targetCoords = coords !== undefined
-        ? coords
-        : (birthParams.latitude !== '' && birthParams.longitude !== ''
-          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-          : null)
+      setSkyMode('birth')
+      setSkyTimestamp(subject.timestamp)
+      setSkyPlacements(resolved.glyphPlacements)
+      setMajorPlacements(resolved.majorPlacements)
+      setCompanionSkyOverride({
+        timestamp: subject.timestamp,
+        perspective: resolved.companionPerspective,
+        glyphPlacements: resolved.companionGlyphPlacements,
+        majorPlacements: resolved.companionMajorPlacements,
+      })
+      setEphemerisSource(resolved.source)
 
-      lastSkyRequestRef.current = {
-        mode,
-        coords: targetCoords,
-        confidence,
-        engine,
+      if (updateBirthForm) {
+        setBirthParams({
+          name: subject.name,
+          moment: subject.timestamp.slice(0, 16),
+          confidence: subject.angleConfidence || 'exact',
+          city: subject.birthPlace,
+          latitude: subject.latitude,
+          longitude: subject.longitude,
+          timezone: 'UTC',
+          placeResolved: {
+            name: subject.birthPlace,
+            displayName: subject.birthPlace,
+            latitude: subject.latitude,
+            longitude: subject.longitude,
+            timezone: 'UTC',
+          },
+        })
       }
 
       let computedAngles = null
       if (
-        !isHelio
-        && targetCoords
-        && targetCoords.latitude !== ''
-        && targetCoords.longitude !== ''
-        && Number.isFinite(Number(targetCoords.latitude))
-        && Number.isFinite(Number(targetCoords.longitude))
-        && confidence !== 'unknown'
+        !isHelio &&
+        Number.isFinite(subject.latitude) &&
+        Number.isFinite(subject.longitude) &&
+        subject.angleConfidence !== 'unknown'
       ) {
         computedAngles = chartAngles(
-          instantDate,
-          Number(targetCoords.latitude),
-          Number(targetCoords.longitude),
+          new Date(subject.timestamp),
+          subject.latitude,
+          subject.longitude,
         )
         setChartAnglesState(computedAngles)
-        setAngleConfidence(confidence)
-        if (computedAngles.ascendant != null) {
-          setHouses(wholeSignHouses(computedAngles.ascendant))
-        } else {
-          setHouses(null)
-        }
+        setAngleConfidence(subject.angleConfidence || 'exact')
+        setHouses(
+          computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null,
+        )
       } else {
         setChartAnglesState(null)
         setAngleConfidence(null)
         setHouses(null)
       }
 
-      const commitPlacements = (glyphPlacements, majors, sourceLabel) => {
-        setSkyPlacements(glyphPlacements)
-        setMajorPlacements(majors)
-        setEphemerisSource(sourceLabel)
-        if (mode === 'birth') {
-          setNatalField({
-            instant,
-            placements: glyphPlacements,
-            planets: majors,
-            angles: computedAngles,
-          })
-        }
-      }
-
-      const archivedHistorical = mode === 'birth' ? findHistoricalByTimestamp(instant) : null
-      const archivedResolved = archivedHistorical
-        ? resolveHistoricalSky(archivedHistorical.id, glyphs, persp)
-        : null
-
-      if (archivedResolved) {
-        setActiveHistoricalId(archivedHistorical.id)
-        setCompanionSkyOverride({
-          timestamp: instant,
-          perspective: archivedResolved.companionPerspective,
-          glyphPlacements: archivedResolved.companionGlyphPlacements,
-          majorPlacements: archivedResolved.companionMajorPlacements,
-        })
-        commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
-        if (activeControllerRef.current === controller) {
-          activeControllerRef.current = null
-          setAbortController(null)
-          setProgressMsg('')
-          setIsCalculating(false)
-        }
-        return
-      }
-
-      setActiveHistoricalId(null)
-
-      const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
-      const cachedCompanion = horizonsCacheRef.current.get(`${instant}|${companionPersp}`)
-      if (cachedCompanion) {
-        setCompanionSkyOverride({
-          timestamp: instant,
-          perspective: companionPersp,
-          glyphPlacements: cachedCompanion.glyphPlacements,
-          majorPlacements: cachedCompanion.majorPlacements,
-        })
-      } else {
-        setCompanionSkyOverride(null)
-      }
-
-      const horizonsCacheKey = `${instant}|${persp}`
-      const cachedHorizons = engine === 'horizons' ? horizonsCacheRef.current.get(horizonsCacheKey) : null
-      if (cachedHorizons) {
-        commitPlacements(cachedHorizons.glyphPlacements, cachedHorizons.majorPlacements, cachedHorizons.source)
-        if (activeControllerRef.current === controller) {
-          activeControllerRef.current = null
-          setAbortController(null)
-          setProgressMsg('')
-          setIsCalculating(false)
-        }
-        return
-      }
-
-      // Step 1: Commit <1ms offline Keplerian / exact standard-epoch anchor placements immediately
-      const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
-      commitPlacements(instantResult.glyphPlacements, instantResult.majorPlacements, instantResult.source)
-
-      // Exact J2000/J2026 Horizons anchors (within 1s of the true anchor epoch) or instant-only mode need zero network calls
-      const epochMs = instantDate.getTime()
-      const isExactStandardEpoch = (
-        Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
-        || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
-      )
-      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
-      if (engine !== 'horizons' || isExactAnchor) {
-        if (activeControllerRef.current === controller) {
-          activeControllerRef.current = null
-          setAbortController(null)
-          setProgressMsg('')
-          setIsCalculating(false)
-        }
-        return
-      }
-
-      // Step 2: Quietly refine off-anchor charts with live NASA/JPL Horizons in the background.
-      // If /api/ephemeris is unreachable, throttled, or offline, keep the instant Keplerian sky cleanly.
-      setIsCalculating(true)
-      setProgressMsg('Refining with NASA/JPL Horizons…')
-      try {
-        const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-        const bodies = [...uniqueMeasuredBodies(glyphs), ...majorBodies]
-        const result = await fetchEphemerisInBatches({
-          timestamp: instant,
-          bodies,
-          center: persp,
-          signal: controller.signal,
-          onProgress: ({ completed, total }) => {
-            if (activeControllerRef.current === controller) {
-              setProgressMsg(`Refining with JPL Horizons (${completed}/${total})…`)
-            }
-          },
-        })
-        if (activeControllerRef.current !== controller) return
-        const refinedGlyphs = placementsBySeat(result.placements, glyphs)
-        const refinedMajors = result.placements
-          .filter(p => majorBodies.some(b => b.command === p.command))
-          .map(p => {
-            const meta = majorBodies.find(b => b.command === p.command)
-            return { ...p, symbol: meta?.symbol || '✦' }
-          })
-        const refinedSource = 'NASA/JPL Horizons Ephemeris'
-        if (horizonsCacheRef.current.size >= 24) {
-          const oldestKey = horizonsCacheRef.current.keys().next().value
-          if (oldestKey) horizonsCacheRef.current.delete(oldestKey)
-        }
-        horizonsCacheRef.current.set(horizonsCacheKey, {
-          glyphPlacements: refinedGlyphs,
-          majorPlacements: refinedMajors,
-          source: refinedSource,
-        })
-        commitPlacements(refinedGlyphs, refinedMajors, refinedSource)
-      } catch (horizonsErr) {
-        if (horizonsErr?.name === 'AbortError') throw horizonsErr
-        // Keep the already-rendered multi-epoch Keplerian chart without alarming error banners
-      }
-
-      if (activeControllerRef.current === controller) {
-        activeControllerRef.current = null
-        setAbortController(null)
-        setProgressMsg('')
-        setIsCalculating(false)
-      }
-    } catch (err) {
-      if (activeControllerRef.current !== controller) return
-      activeControllerRef.current = null
-      setAbortController(null)
-      if (err.name === 'AbortError') {
-        setProgressMsg('Calculation paused.')
-      } else {
-        console.error('Ephemeris error:', err)
-        setProgressMsg(`Ephemeris error: ${err.message || 'Check connection.'}`)
-      }
-      setIsCalculating(false)
-    }
-  }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
-
-  const hydrateHistoricalSky = useCallback((id, targetPersp, { updateBirthForm = false } = {}) => {
-    const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
-    if (!resolved) return false
-
-    const subject = resolved.subject
-    const isHelio = targetPersp === 'heliocentric'
-
-    setSkyMode('birth')
-    setSkyTimestamp(subject.timestamp)
-    setSkyPlacements(resolved.glyphPlacements)
-    setMajorPlacements(resolved.majorPlacements)
-    setCompanionSkyOverride({
-      timestamp: subject.timestamp,
-      perspective: resolved.companionPerspective,
-      glyphPlacements: resolved.companionGlyphPlacements,
-      majorPlacements: resolved.companionMajorPlacements,
-    })
-    setEphemerisSource(resolved.source)
-
-    if (updateBirthForm) {
-      setBirthParams({
-        name: subject.name,
-        moment: subject.timestamp.slice(0, 16),
-        confidence: subject.angleConfidence || 'exact',
-        city: subject.birthPlace,
-        latitude: subject.latitude,
-        longitude: subject.longitude,
-        timezone: 'UTC',
-        placeResolved: {
-          name: subject.birthPlace,
-          displayName: subject.birthPlace,
-          latitude: subject.latitude,
-          longitude: subject.longitude,
-          timezone: 'UTC',
-        },
+      setNatalField({
+        instant: subject.timestamp,
+        placements: resolved.glyphPlacements,
+        planets: resolved.majorPlacements,
+        angles: computedAngles,
       })
-    }
-
-    let computedAngles = null
-    if (!isHelio && Number.isFinite(subject.latitude) && Number.isFinite(subject.longitude) && subject.angleConfidence !== 'unknown') {
-      computedAngles = chartAngles(new Date(subject.timestamp), subject.latitude, subject.longitude)
-      setChartAnglesState(computedAngles)
-      setAngleConfidence(subject.angleConfidence || 'exact')
-      setHouses(computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null)
-    } else {
-      setChartAnglesState(null)
-      setAngleConfidence(null)
-      setHouses(null)
-    }
-
-    setNatalField({
-      instant: subject.timestamp,
-      placements: resolved.glyphPlacements,
-      planets: resolved.majorPlacements,
-      angles: computedAngles,
-    })
-    return true
-  }, [glyphs])
+      return true
+    },
+    [glyphs],
+  )
 
   // Load any of the 40 verified historical figures in 0ms with zero network calls
-  const loadHistoricalChart = useCallback((id, perspOverride = null, { turningPointId = null } = {}) => {
-    const targetPersp = perspOverride || perspective
-    lastPerspectiveRef.current = targetPersp
-    if (activeControllerRef.current) {
-      activeControllerRef.current.abort()
-      activeControllerRef.current = null
-    }
-    setAbortController(null)
-    setIsCalculating(false)
-    setProgressMsg('')
-    setStage2Cache(null)
+  const loadHistoricalChart = useCallback(
+    (id, perspOverride = null, { turningPointId = null } = {}) => {
+      const targetPersp = perspOverride || perspective
+      lastPerspectiveRef.current = targetPersp
+      if (activeControllerRef.current) {
+        activeControllerRef.current.abort()
+        activeControllerRef.current = null
+      }
+      setAbortController(null)
+      setIsCalculating(false)
+      setProgressMsg('')
+      setStage2Cache(null)
 
-    const ok = hydrateHistoricalSky(id, targetPersp, { updateBirthForm: true })
-    if (!ok) return false
+      const ok = hydrateHistoricalSky(id, targetPersp, { updateBirthForm: true })
+      if (!ok) return false
 
-    setActiveHistoricalId(id)
-    setActiveTurningPointId(turningPointId)
-    if (perspOverride && perspOverride !== perspective) {
-      setPerspective(perspOverride)
-    }
-    return true
-  }, [perspective, hydrateHistoricalSky])
+      setActiveHistoricalId(id)
+      setActiveTurningPointId(turningPointId)
+      if (perspOverride && perspOverride !== perspective) {
+        setPerspective(perspOverride)
+      }
+      return true
+    },
+    [perspective, hydrateHistoricalSky],
+  )
 
   // Switch between Earth (geocentric) and Solar (heliocentric) while preserving the
   // displayed archival figure, turning point, or custom/live timestamp + Horizons refinement.
-  const switchPerspective = useCallback((nextPersp) => {
-    if (!nextPersp || nextPersp === perspective) return
-    if (activeHistoricalId) {
-      loadHistoricalChart(activeHistoricalId, nextPersp, { turningPointId: activeTurningPointId })
-      return
-    }
-    setPerspective(nextPersp)
-    const { skyTimestamp: currentTimestamp, skyMode: currentMode } = skySnapshotRef.current
-    if (!currentTimestamp) return
-    const { mode: activeMode, coords, confidence, engine } = lastSkyRequestRef.current
-    calculateSky({
-      mode: activeMode || currentMode,
-      momentIso: currentTimestamp,
-      ianaTimezone: 'UTC',
-      coords,
-      confidence: confidence ?? 'exact',
-      persp: nextPersp,
-      engine: engine === 'instant' ? 'horizons' : (engine || 'horizons'),
-    })
-  }, [perspective, activeHistoricalId, activeTurningPointId, loadHistoricalChart, calculateSky])
+  const switchPerspective = useCallback(
+    (nextPersp) => {
+      if (!nextPersp || nextPersp === perspective) return
+      if (activeHistoricalId) {
+        loadHistoricalChart(activeHistoricalId, nextPersp, { turningPointId: activeTurningPointId })
+        return
+      }
+      setPerspective(nextPersp)
+      const { skyTimestamp: currentTimestamp, skyMode: currentMode } = skySnapshotRef.current
+      if (!currentTimestamp) return
+      const { mode: activeMode, coords, confidence, engine } = lastSkyRequestRef.current
+      calculateSky({
+        mode: activeMode || currentMode,
+        momentIso: currentTimestamp,
+        ianaTimezone: 'UTC',
+        coords,
+        confidence: confidence ?? 'exact',
+        persp: nextPersp,
+        engine: engine === 'instant' ? 'horizons' : engine || 'horizons',
+      })
+    },
+    [perspective, activeHistoricalId, activeTurningPointId, loadHistoricalChart, calculateSky],
+  )
 
   // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame on a historical figure
   // Deliberately depends only on historical ID & perspective so switching skyMode ('live') is preserved.
@@ -822,7 +963,7 @@ export function CodexProvider({ children }) {
       coords,
       confidence: confidence ?? 'exact',
       persp: perspective,
-      engine: engine === 'instant' ? 'horizons' : (engine || 'horizons'),
+      engine: engine === 'instant' ? 'horizons' : engine || 'horizons',
     })
   }, [perspective, activeHistoricalId, calculateSky])
 
@@ -837,9 +978,10 @@ export function CodexProvider({ children }) {
       return
     }
     if (initialShare.kind === 'live') {
-      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      const hasCoords =
+        Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
       if (!hasCoords) {
-        setBirthParams(prev => ({
+        setBirthParams((prev) => ({
           ...prev,
           city: '',
           latitude: '',
@@ -847,7 +989,7 @@ export function CodexProvider({ children }) {
           placeResolved: null,
         }))
       } else {
-        setBirthParams(prev => ({
+        setBirthParams((prev) => ({
           ...prev,
           latitude: initialShare.latitude,
           longitude: initialShare.longitude,
@@ -857,7 +999,9 @@ export function CodexProvider({ children }) {
         mode: 'live',
         momentIso: initialShare.instant || new Date().toISOString(),
         ianaTimezone: 'UTC',
-        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        coords: hasCoords
+          ? { latitude: initialShare.latitude, longitude: initialShare.longitude }
+          : null,
         confidence: hasCoords ? 'exact' : 'unknown',
         persp: initialShare.frame,
         engine: 'horizons',
@@ -865,8 +1009,13 @@ export function CodexProvider({ children }) {
       return
     }
     if (initialShare.kind === 'natal') {
-      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
-      const labelCity = initialShare.city || (hasCoords ? `${initialShare.latitude.toFixed(2)}, ${initialShare.longitude.toFixed(2)}` : '')
+      const hasCoords =
+        Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      const labelCity =
+        initialShare.city ||
+        (hasCoords
+          ? `${initialShare.latitude.toFixed(2)}, ${initialShare.longitude.toFixed(2)}`
+          : '')
       setBirthParams({
         name: 'SHARED SKY',
         moment: initialShare.moment,
@@ -889,7 +1038,9 @@ export function CodexProvider({ children }) {
         mode: 'birth',
         momentIso: initialShare.moment,
         ianaTimezone: initialShare.timezone,
-        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        coords: hasCoords
+          ? { latitude: initialShare.latitude, longitude: initialShare.longitude }
+          : null,
         confidence: initialShare.confidence,
         persp: initialShare.frame,
         engine: 'horizons',
@@ -923,16 +1074,22 @@ export function CodexProvider({ children }) {
           url.searchParams.delete('tp')
         }
         if (
-          activeCompareTarget?.mode === 'historical'
-          && activeCompareTarget.figureId
-          && activeCompareTarget.figureId !== activeHistoricalId
+          activeCompareTarget?.mode === 'historical' &&
+          activeCompareTarget.figureId &&
+          activeCompareTarget.figureId !== activeHistoricalId
         ) {
           url.searchParams.set('compare', activeCompareTarget.figureId)
           url.searchParams.delete('compareMoment')
         } else {
           url.searchParams.delete('compare')
           const incomingMoment = url.searchParams.get('compareMoment')
-          if (!(activeCompareTarget?.mode === 'custom' && incomingMoment && incomingMoment === activeCompareTarget.moment)) {
+          if (
+            !(
+              activeCompareTarget?.mode === 'custom' &&
+              incomingMoment &&
+              incomingMoment === activeCompareTarget.moment
+            )
+          ) {
             url.searchParams.delete('compareMoment')
           }
         }
@@ -946,9 +1103,10 @@ export function CodexProvider({ children }) {
         url.searchParams.delete('conf')
         window.history.replaceState(null, '', url.toString())
       } else if (
-        url.searchParams.has('figure')
-        || url.searchParams.has('tp')
-        || (!activeCompareTarget && (url.searchParams.has('compare') || url.searchParams.has('compareMoment')))
+        url.searchParams.has('figure') ||
+        url.searchParams.has('tp') ||
+        (!activeCompareTarget &&
+          (url.searchParams.has('compare') || url.searchParams.has('compareMoment')))
       ) {
         url.searchParams.delete('figure')
         url.searchParams.delete('tp')
@@ -963,27 +1121,50 @@ export function CodexProvider({ children }) {
     }
   }, [activeHistoricalId, activeTurningPointId, activeCompareTarget, perspective, activeTab])
 
-  const getShareUrl = useCallback((overrides = {}) => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
-    const liveCoords = skyMode === 'live' && chartAnglesState && birthParams.latitude !== '' && birthParams.longitude !== ''
-      ? { latitude: birthParams.latitude, longitude: birthParams.longitude }
-      : null
-    return buildShareUrl({
-      origin,
-      pathname,
-      tab: overrides.tab || activeTab,
-      perspective: overrides.perspective || perspective,
-      activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : activeHistoricalId,
-      turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
-      compareFigureId: overrides.compareFigureId !== undefined ? overrides.compareFigureId : null,
-      compareMoment: overrides.compareMoment !== undefined ? overrides.compareMoment : null,
+  const getShareUrl = useCallback(
+    (overrides = {}) => {
+      const origin =
+        typeof window !== 'undefined'
+          ? window.location.origin
+          : 'https://galactic-astrology-codex.vercel.app'
+      const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+      const liveCoords =
+        skyMode === 'live' &&
+        chartAnglesState &&
+        birthParams.latitude !== '' &&
+        birthParams.longitude !== ''
+          ? { latitude: birthParams.latitude, longitude: birthParams.longitude }
+          : null
+      return buildShareUrl({
+        origin,
+        pathname,
+        tab: overrides.tab || activeTab,
+        perspective: overrides.perspective || perspective,
+        activeHistoricalId:
+          overrides.activeHistoricalId !== undefined
+            ? overrides.activeHistoricalId
+            : activeHistoricalId,
+        turningPointId:
+          overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
+        compareFigureId: overrides.compareFigureId !== undefined ? overrides.compareFigureId : null,
+        compareMoment: overrides.compareMoment !== undefined ? overrides.compareMoment : null,
+        skyMode,
+        skyTimestamp,
+        liveCoords,
+        birthParams,
+      })
+    },
+    [
+      activeTab,
+      perspective,
+      activeHistoricalId,
+      activeTurningPointId,
       skyMode,
       skyTimestamp,
-      liveCoords,
+      chartAnglesState,
       birthParams,
-    })
-  }, [activeTab, perspective, activeHistoricalId, activeTurningPointId, skyMode, skyTimestamp, chartAnglesState, birthParams])
+    ],
+  )
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
@@ -991,7 +1172,7 @@ export function CodexProvider({ children }) {
 
   const activeHistoricalSubject = useMemo(() => {
     if (!activeHistoricalId) return null
-    return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
+    return ALL_HISTORICAL_COHORTS.find((subject) => subject.id === activeHistoricalId) || null
   }, [activeHistoricalId])
 
   useEffect(() => {
@@ -1067,11 +1248,7 @@ export function CodexProvider({ children }) {
     triggerStage2Alchemy,
   }
 
-  return (
-    <CodexContext.Provider value={value}>
-      {children}
-    </CodexContext.Provider>
-  )
+  return <CodexContext.Provider value={value}>{children}</CodexContext.Provider>
 }
 
 export function useCodex() {

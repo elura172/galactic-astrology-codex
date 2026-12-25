@@ -53,7 +53,7 @@ test('parseShareParams rejects unknown figures/turning points and round-trips cu
   assert.equal(parsed.timezone, 'America/Toronto')
   assert.equal(parsed.confidence, 'approximate')
   assert.ok(Math.abs(parsed.latitude - 45.5017) < 0.001)
-  assert.ok(Math.abs(parsed.longitude - (-73.5673)) < 0.001)
+  assert.ok(Math.abs(parsed.longitude - -73.5673) < 0.001)
 
   const invalid = parseShareParams('?figure=unknown-person&frame=bogus&tab=nope')
   assert.equal(invalid.kind, 'default')
@@ -78,7 +78,7 @@ test('parseShareParams and buildShareUrl round-trip displayed live-sky instants 
   assert.equal(parsedLive.instant, '2026-12-25T01:34:00.000Z')
   assert.equal(parsedLive.frame, 'geocentric')
   assert.ok(Math.abs(parsedLive.latitude - 43.6532) < 0.001)
-  assert.ok(Math.abs(parsedLive.longitude - (-79.3832)) < 0.001)
+  assert.ok(Math.abs(parsedLive.longitude - -79.3832) < 0.001)
 
   const coordlessNatalUrl = buildShareUrl({
     origin: 'https://example.org',
@@ -93,7 +93,10 @@ test('parseShareParams and buildShareUrl round-trip displayed live-sky instants 
       confidence: 'exact',
     },
   })
-  assert.ok(!coordlessNatalUrl.includes('lat='), 'Empty string latitude must not serialize as 0.0000')
+  assert.ok(
+    !coordlessNatalUrl.includes('lat='),
+    'Empty string latitude must not serialize as 0.0000',
+  )
   const parsedCoordless = parseShareParams(new URL(coordlessNatalUrl).search)
   assert.equal(parsedCoordless.kind, 'natal')
   assert.equal(parsedCoordless.latitude, null)
@@ -139,9 +142,7 @@ test('renderSpecimenCardSvg outputs valid, XML-escaped archival SVG with courts,
     ephemerisSource: 'NASA/JPL Horizons (Historical Archive)',
     sentence: 'A voice of <lyric> resonance & liberation.',
     seedVow: 'Hold clear song at the meridian.',
-    courts: [
-      { planetName: 'Neptune', courtiers: [{ name: 'Quaoar', orb: 0.0 }] },
-    ],
+    courts: [{ planetName: 'Neptune', courtiers: [{ name: 'Quaoar', orb: 0.0 }] }],
     invariants: [
       { glyphName: 'Quaoar', planetName: 'Neptune', primaryOrb: 0.0, companionOrb: 0.209 },
     ],
@@ -153,7 +154,10 @@ test('renderSpecimenCardSvg outputs valid, XML-escaped archival SVG with courts,
   assert.ok(svg.includes('John Lennon (1940–1980)'))
   assert.ok(svg.includes('RODDEN A'))
   assert.ok(svg.includes('Quaoar ☌ Neptune'))
-  assert.ok(svg.includes('&lt;lyric&gt; resonance &amp; liberation'), 'Must XML-escape user/text content')
+  assert.ok(
+    svg.includes('&lt;lyric&gt; resonance &amp; liberation'),
+    'Must XML-escape user/text content',
+  )
   assert.ok(svg.endsWith('</svg>'))
 })
 
@@ -164,18 +168,12 @@ test('renderSynastrySpecimenCardSvg outputs valid, XML-escaped archival synastry
       chartA: { label: 'John Lennon', subtitle: '1940–1980 · Rodden A' },
       chartB: { label: 'Pablo Picasso & <Studio>', subtitle: '1881–1973 · Rodden AA' },
       summaryLine: '2 shared courts · 1 lattice chord ≤0.25° · Sirius bridge',
-      sharedCourts: [
-        { planetName: 'Mercury', glyphName: 'Sappho', orbA: 0.42, orbB: 0.88 },
-      ],
+      sharedCourts: [{ planetName: 'Mercury', glyphName: 'Sappho', orbA: 0.42, orbB: 0.88 }],
       sharedInvariants: [
         { planetName: 'Neptune', glyphName: 'Quaoar', aGeoOrb: 0.001, bGeoOrb: 1.12 },
       ],
-      planetConjunctions: [
-        { planetA: 'Venus', planetB: 'Jupiter', orb: 0.65 },
-      ],
-      planetaryLatticeChords: [
-        { planetA: 'Sun', aspect: 'Mirror', planetB: 'Pluto', orb: 0.14 },
-      ],
+      planetConjunctions: [{ planetA: 'Venus', planetB: 'Jupiter', orb: 0.65 }],
+      planetaryLatticeChords: [{ planetA: 'Sun', aspect: 'Mirror', planetB: 'Pluto', orb: 0.14 }],
       mutualCourtActivations: {
         aIntoB: [{ sourcePlanet: 'Mercury', glyphName: 'Sappho', orb: 0.31 }],
         bIntoA: [],
@@ -189,7 +187,7 @@ test('renderSynastrySpecimenCardSvg outputs valid, XML-escaped archival synastry
     {
       ephemerisSource: 'NASA/JPL Horizons',
       shareUrl: 'https://example.org/?tab=reading&figure=lennon&compare=picasso',
-    }
+    },
   )
 
   assert.ok(svg.startsWith('<?xml version="1.0"'))
@@ -207,13 +205,24 @@ test('renderSynastrySpecimenCardSvg outputs valid, XML-escaped archival synastry
     chartB: { label: 'Frida Kahlo', subtitle: '1907–1954' },
     summaryLine: '1 dual-frame invariant',
     sharedInvariants: [
-      { planetName: 'Neptune', glyphName: 'Anubis', aGeoOrb: 1.57, bGeoOrb: 1.22, aHelioOrb: 1.53, bHelioOrb: 1.99 },
+      {
+        planetName: 'Neptune',
+        glyphName: 'Anubis',
+        aGeoOrb: 1.57,
+        bGeoOrb: 1.22,
+        aHelioOrb: 1.53,
+        bHelioOrb: 1.99,
+      },
     ],
-    sharedCourts: [
-      { planetName: 'Neptune', glyphName: 'Anubis', orbA: 1.53, orbB: 1.99 },
-    ],
+    sharedCourts: [{ planetName: 'Neptune', glyphName: 'Anubis', orbA: 1.53, orbB: 1.99 }],
   })
   assert.ok(helioSvg.includes('SOLAR ROOT SYNASTRY'))
-  assert.ok(helioSvg.includes('1.53° / 1.99°'), 'Heliocentric card must print heliocentric invariant orbs')
-  assert.ok(!helioSvg.includes('1.57° / 1.22°'), 'Heliocentric card must not print geocentric invariant orbs')
+  assert.ok(
+    helioSvg.includes('1.53° / 1.99°'),
+    'Heliocentric card must print heliocentric invariant orbs',
+  )
+  assert.ok(
+    !helioSvg.includes('1.57° / 1.22°'),
+    'Heliocentric card must not print geocentric invariant orbs',
+  )
 })

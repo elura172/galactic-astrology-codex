@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { computeInstantSky } from '../../instant-ephemeris'
 import { zonedDateTime } from '../../chart'
@@ -12,7 +12,6 @@ import {
   eclipticTo3D,
   CAMERA_PRESETS,
   CHORD_VISUALS,
-  LINEAGE_COLORS,
 } from '../../heliocentric-3d'
 import {
   Play,
@@ -22,17 +21,11 @@ import {
   ZoomOut,
   Compass,
   Sparkles,
-  Layers,
-  Eye,
   Hexagon,
   Orbit,
   Radio,
   ChevronRight,
-  Calendar,
   Clock,
-  MapPin,
-  Info,
-  X,
 } from 'lucide-react'
 
 const SKY_PRESETS = [
@@ -59,7 +52,7 @@ const SKY_PRESETS = [
     timezone: 'Asia/Taipei',
     city: 'Tainan, Taiwan',
     latitude: 22.9997,
-    longitude: 120.2270,
+    longitude: 120.227,
     isoUtc: '1963-02-17T04:00:00.000Z',
   },
   {
@@ -131,14 +124,8 @@ function formatUtcTimestamp(isoStr) {
 }
 
 export default function HeliocentricOrrery3D() {
-  const {
-    glyphs,
-    skyTimestamp,
-    setSelectedSeat,
-    setBirthParams,
-    setPerspective,
-    calculateSky,
-  } = useCodex()
+  const { glyphs, skyTimestamp, setSelectedSeat, setBirthParams, setPerspective, calculateSky } =
+    useCodex()
 
   // Local instant timestamp for smooth 60fps time-scrubbing without spamming network requests
   const [activePresetId, setActivePresetId] = useState('montreal-1994')
@@ -229,98 +216,101 @@ export default function HeliocentricOrrery3D() {
     const { type, item } = selectedTarget
     if (type === 'sun') return { type: 'sun', item: sceneData.sun }
     if (type === 'planet') {
-      const fresh = sceneData.planets.find(p => p.name === item.name)
+      const fresh = sceneData.planets.find((p) => p.name === item.name)
       return fresh ? { type: 'planet', item: fresh } : selectedTarget
     }
     if (type === 'glyph') {
-      const fresh = sceneData.glyphs.find(g => g.seat === item.seat)
+      const fresh = sceneData.glyphs.find((g) => g.seat === item.seat)
       return fresh ? { type: 'glyph', item: fresh } : selectedTarget
     }
     if (type === 'node') {
-      const fresh = sceneData.decagonalNodes.find(n => n.index === item.index)
+      const fresh = sceneData.decagonalNodes.find((n) => n.index === item.index)
       return fresh ? { type: 'node', item: fresh } : selectedTarget
     }
     if (type === 'gate') {
-      const fresh = sceneData.canonicalGates.find(g => g.gate === item.gate)
+      const fresh = sceneData.canonicalGates.find((g) => g.gate === item.gate)
       return fresh ? { type: 'gate', item: fresh } : selectedTarget
     }
     if (type === 'face') {
-      const fresh = dodecahedron.faces.find(f => f.id === item.id)
+      const fresh = dodecahedron.faces.find((f) => f.id === item.id)
       return fresh ? { type: 'face', item: fresh } : selectedTarget
     }
     if (type === 'chord') {
-      const fresh = sceneData.chords.find(c => c.id === item.id) || item
+      const fresh = sceneData.chords.find((c) => c.id === item.id) || item
       return { type: 'chord', item: fresh }
     }
     return selectedTarget
   }, [selectedTarget, sceneData, dodecahedron])
 
   // Apply sky preset and propagate both locally & to global CodexContext
-  const applySkyPreset = useCallback((preset) => {
-    setIsPlayingTime(false)
-    setScrubDaysOffset(0)
-    setActivePresetId(preset.id)
+  const applySkyPreset = useCallback(
+    (preset) => {
+      setIsPlayingTime(false)
+      setScrubDaysOffset(0)
+      setActivePresetId(preset.id)
 
-    let targetIso = preset.isoUtc
-    if (!targetIso) {
-      if (preset.localMoment && preset.timezone) {
-        try {
-          targetIso = zonedDateTime(preset.localMoment, preset.timezone).toISOString()
-        } catch {
+      let targetIso = preset.isoUtc
+      if (!targetIso) {
+        if (preset.localMoment && preset.timezone) {
+          try {
+            targetIso = zonedDateTime(preset.localMoment, preset.timezone).toISOString()
+          } catch {
+            targetIso = new Date().toISOString()
+          }
+        } else {
           targetIso = new Date().toISOString()
         }
-      } else {
-        targetIso = new Date().toISOString()
       }
-    }
 
-    setOrreryIso(targetIso)
-    setPerspective('heliocentric')
+      setOrreryIso(targetIso)
+      setPerspective('heliocentric')
 
-    if (preset.localMoment) {
-      setBirthParams(prev => ({
-        ...prev,
-        name: preset.name,
-        moment: preset.localMoment,
-        city: preset.city,
-        latitude: preset.latitude,
-        longitude: preset.longitude,
-        timezone: preset.timezone,
-        placeResolved: {
-          name: preset.city.split(',')[0],
-          displayName: preset.city,
+      if (preset.localMoment) {
+        setBirthParams((prev) => ({
+          ...prev,
+          name: preset.name,
+          moment: preset.localMoment,
+          city: preset.city,
           latitude: preset.latitude,
           longitude: preset.longitude,
           timezone: preset.timezone,
-        },
-      }))
-      calculateSky({
-        mode: 'birth',
-        momentIso: preset.localMoment,
-        ianaTimezone: preset.timezone,
-        coords: { latitude: preset.latitude, longitude: preset.longitude },
-        confidence: 'exact',
-        persp: 'heliocentric',
-        engine: 'horizons',
-      })
-    } else {
-      calculateSky({
-        mode: 'live',
-        momentIso: targetIso,
-        persp: 'heliocentric',
-        engine: 'horizons',
-      })
-    }
-  }, [calculateSky, setBirthParams, setPerspective])
+          placeResolved: {
+            name: preset.city.split(',')[0],
+            displayName: preset.city,
+            latitude: preset.latitude,
+            longitude: preset.longitude,
+            timezone: preset.timezone,
+          },
+        }))
+        calculateSky({
+          mode: 'birth',
+          momentIso: preset.localMoment,
+          ianaTimezone: preset.timezone,
+          coords: { latitude: preset.latitude, longitude: preset.longitude },
+          confidence: 'exact',
+          persp: 'heliocentric',
+          engine: 'horizons',
+        })
+      } else {
+        calculateSky({
+          mode: 'live',
+          momentIso: targetIso,
+          persp: 'heliocentric',
+          engine: 'horizons',
+        })
+      }
+    },
+    [calculateSky, setBirthParams, setPerspective],
+  )
 
   // Step time by N days
   const stepTimeByDays = useCallback((deltaDays) => {
-    setOrreryIso(prev => {
+    setOrreryIso((prev) => {
       const cur = new Date(prev).getTime()
       const base = Number.isFinite(cur) ? cur : Date.now()
       return new Date(base + deltaDays * 86400000).toISOString()
     })
-    setScrubDaysOffset(prev => prev + deltaDays)
+    setScrubDaysOffset((prev) => prev + deltaDays)
     setActivePresetId('custom')
   }, [])
 
@@ -329,7 +319,7 @@ export default function HeliocentricOrrery3D() {
     const newOffset = Number(e.target.value)
     const delta = newOffset - scrubDaysOffset
     setScrubDaysOffset(newOffset)
-    setOrreryIso(prev => {
+    setOrreryIso((prev) => {
       const cur = new Date(prev).getTime()
       const base = Number.isFinite(cur) ? cur : Date.now()
       return new Date(base + delta * 86400000).toISOString()
@@ -342,7 +332,7 @@ export default function HeliocentricOrrery3D() {
     const p = CAMERA_PRESETS[presetKey]
     if (!p) return
     setActiveCameraPreset(presetKey)
-    setCamera(prev => ({
+    setCamera((prev) => ({
       ...prev,
       yaw: p.yaw,
       pitch: p.pitch,
@@ -362,7 +352,7 @@ export default function HeliocentricOrrery3D() {
       const dtSec = Math.min(0.1, (now - lastTime) / 1000)
       lastTime = now
       const deltaMs = dtSec * daysPerSec * 86400000
-      setOrreryIso(prev => {
+      setOrreryIso((prev) => {
         const ms = new Date(prev).getTime()
         return new Date((Number.isFinite(ms) ? ms : Date.now()) + deltaMs).toISOString()
       })
@@ -379,7 +369,7 @@ export default function HeliocentricOrrery3D() {
   const visibleChords = useMemo(() => {
     if (!showChords || !sceneData?.chords) return []
     if (chordFamilyFilter === 'ALL') return sceneData.chords
-    return sceneData.chords.filter(c => c.aspect === chordFamilyFilter)
+    return sceneData.chords.filter((c) => c.aspect === chordFamilyFilter)
   }, [showChords, sceneData, chordFamilyFilter])
 
   // Main 60fps High-DPI 3D Canvas Renderer (with full depth sorting, volumetric glow, and auto-orbit)
@@ -397,7 +387,7 @@ export default function HeliocentricOrrery3D() {
       pulsePhaseRef.current += dt * 2.2
 
       if (autoOrbit && !dragRef.current.active) {
-        setCamera(prev => ({
+        setCamera((prev) => ({
           ...prev,
           yaw: prev.yaw + dt * 0.22,
         }))
@@ -433,7 +423,7 @@ export default function HeliocentricOrrery3D() {
         10,
         width * 0.5,
         height * 0.5,
-        Math.max(width, height) * 0.72
+        Math.max(width, height) * 0.72,
       )
       bgGrad.addColorStop(0, '#0d121d')
       bgGrad.addColorStop(0.45, '#07090f')
@@ -453,7 +443,7 @@ export default function HeliocentricOrrery3D() {
 
       // Project Dodecahedron Faces & Edges early for back-face / front-face depth sorting
       const projectedFaces = showDodecahedron
-        ? dodecahedron.faces.map(face => ({
+        ? dodecahedron.faces.map((face) => ({
             face,
             poly: projectPolygon3D(face.polygonVertices, cam, face.normal),
             centerProj: project3D(face.center, cam),
@@ -463,13 +453,12 @@ export default function HeliocentricOrrery3D() {
       // 3. Render BACK-FACING Dodecahedral Pentagonal Faces (behind solar system)
       if (showDodecahedron) {
         const backFaces = projectedFaces
-          .filter(f => f.poly.visible && !f.poly.isFrontFacing)
+          .filter((f) => f.poly.visible && !f.poly.isFrontFacing)
           .sort((a, b) => b.poly.depth - a.poly.depth)
 
         for (const { face, poly, centerProj } of backFaces) {
           const isSelected =
-            resolvedSelectedTarget?.type === 'face' &&
-            resolvedSelectedTarget?.item?.id === face.id
+            resolvedSelectedTarget?.type === 'face' && resolvedSelectedTarget?.item?.id === face.id
           const isVowFace = face.isVowCrown && highlightVowCrown
 
           ctx.beginPath()
@@ -482,15 +471,12 @@ export default function HeliocentricOrrery3D() {
           const fillAlpha = isSelected
             ? dodecaOpacity * 1.45
             : isVowFace
-            ? dodecaOpacity * 1.15
-            : dodecaOpacity * 0.45
+              ? dodecaOpacity * 1.15
+              : dodecaOpacity * 0.45
           ctx.fillStyle = hexToRgba(face.color, fillAlpha)
           ctx.fill()
 
-          ctx.strokeStyle = hexToRgba(
-            face.color,
-            isSelected ? 0.65 : isVowFace ? 0.42 : 0.16
-          )
+          ctx.strokeStyle = hexToRgba(face.color, isSelected ? 0.65 : isVowFace ? 0.42 : 0.16)
           ctx.lineWidth = isSelected ? 1.6 : 0.8
           ctx.stroke()
 
@@ -499,7 +485,11 @@ export default function HeliocentricOrrery3D() {
             ctx.fillStyle = hexToRgba(face.color, isSelected ? 0.85 : 0.35)
             ctx.font = '600 9px "JetBrains Mono", monospace'
             ctx.textAlign = 'center'
-            ctx.fillText(`${face.ring} · ${face.lineage.toUpperCase()}`, centerProj.sx, centerProj.sy)
+            ctx.fillText(
+              `${face.ring} · ${face.lineage.toUpperCase()}`,
+              centerProj.sx,
+              centerProj.sy,
+            )
           }
         }
       }
@@ -624,10 +614,7 @@ export default function HeliocentricOrrery3D() {
 
           ctx.save()
           ctx.setLineDash(vis.dash || [])
-          ctx.strokeStyle = hexToRgba(
-            vis.color,
-            isSelectedChord ? 0.95 : isUltra ? 0.72 : 0.38
-          )
+          ctx.strokeStyle = hexToRgba(vis.color, isSelectedChord ? 0.95 : isUltra ? 0.72 : 0.38)
           ctx.lineWidth = isSelectedChord ? 2.4 : isUltra ? 1.7 : 1.05
           ctx.beginPath()
           ctx.moveTo(p1.sx, p1.sy)
@@ -667,7 +654,10 @@ export default function HeliocentricOrrery3D() {
               resolvedSelectedTarget.item.seat === conj.glyphSeat)
 
           const grad = ctx.createLinearGradient(pPlanet.sx, pPlanet.sy, pGlyph.sx, pGlyph.sy)
-          grad.addColorStop(0, hexToRgba(conj.planetColor, isHighlighted ? 0.95 : isTight ? 0.75 : 0.45))
+          grad.addColorStop(
+            0,
+            hexToRgba(conj.planetColor, isHighlighted ? 0.95 : isTight ? 0.75 : 0.45),
+          )
           grad.addColorStop(1, hexToRgba('#f5d77f', isHighlighted ? 0.95 : isTight ? 0.65 : 0.35))
 
           ctx.strokeStyle = grad
@@ -759,7 +749,14 @@ export default function HeliocentricOrrery3D() {
           const r = Math.max(10, item.sphereRadius * proj.scale)
           // Multi-layered pulsing solar corona
           const coronaR = r * (3.4 + pulse * 0.55)
-          const corona = ctx.createRadialGradient(proj.sx, proj.sy, r * 0.2, proj.sx, proj.sy, coronaR)
+          const corona = ctx.createRadialGradient(
+            proj.sx,
+            proj.sy,
+            r * 0.2,
+            proj.sx,
+            proj.sy,
+            coronaR,
+          )
           corona.addColorStop(0, '#fffbeb')
           corona.addColorStop(0.25, '#f5d061')
           corona.addColorStop(0.55, 'rgba(212, 175, 55, 0.32)')
@@ -794,7 +791,11 @@ export default function HeliocentricOrrery3D() {
             const tiltRad = (item.ringTiltDeg * Math.PI) / 180
             const cosT = Math.cos(tiltRad)
             const sinT = Math.sin(tiltRad)
-            for (const ringR of [item.ringInnerRadius, (item.ringInnerRadius + item.ringOuterRadius) * 0.5, item.ringOuterRadius]) {
+            for (const ringR of [
+              item.ringInnerRadius,
+              (item.ringInnerRadius + item.ringOuterRadius) * 0.5,
+              item.ringOuterRadius,
+            ]) {
               ctx.beginPath()
               for (let s = 0; s <= ringSteps; s += 1) {
                 const a = (s / ringSteps) * Math.PI * 2
@@ -828,7 +829,7 @@ export default function HeliocentricOrrery3D() {
             r * 0.1,
             proj.sx,
             proj.sy,
-            r
+            r,
           )
           sphereGrad.addColorStop(0, '#ffffff')
           sphereGrad.addColorStop(0.35, item.color)
@@ -860,7 +861,7 @@ export default function HeliocentricOrrery3D() {
             ctx.fillText(
               `× ${topContact.glyphName} ${topContact.orbLabel}`,
               proj.sx + r + 5,
-              proj.sy + 10
+              proj.sy + 10,
             )
           }
         } else if (kind === 'glyph') {
@@ -874,13 +875,7 @@ export default function HeliocentricOrrery3D() {
             resolvedSelectedTarget?.type === 'face' &&
             resolvedSelectedTarget?.item?.groupIndex === item.groupIndex
 
-          const dotR = isSelected || isHovered
-            ? 4.6
-            : isConjunct
-            ? 3.1
-            : isFaceMember
-            ? 2.8
-            : 1.9
+          const dotR = isSelected || isHovered ? 4.6 : isConjunct ? 3.1 : isFaceMember ? 2.8 : 1.9
 
           // Vertical inclination stem to the X-Z ecliptic plane for high-inclination or selected glyphs
           if (isSelected || isHovered || isConjunct || Math.abs(item.latitude) >= 12) {
@@ -921,7 +916,7 @@ export default function HeliocentricOrrery3D() {
             ctx.fillText(
               `${item.name}${isConjunct ? ` (${item.hostOrbLabel})` : ''}`,
               proj.sx + dotR + 4,
-              proj.sy
+              proj.sy,
             )
           }
         } else if (kind === 'node' || kind === 'gate') {
@@ -944,7 +939,14 @@ export default function HeliocentricOrrery3D() {
           // Radiant Vow Crown Halo
           if (isVow && highlightVowCrown) {
             const vowHaloR = r * (3.6 + pulse * 0.8)
-            const vowGrad = ctx.createRadialGradient(proj.sx, proj.sy, r * 0.2, proj.sx, proj.sy, vowHaloR)
+            const vowGrad = ctx.createRadialGradient(
+              proj.sx,
+              proj.sy,
+              r * 0.2,
+              proj.sx,
+              proj.sy,
+              vowHaloR,
+            )
             vowGrad.addColorStop(0, 'rgba(100, 223, 223, 0.9)')
             vowGrad.addColorStop(0.45, 'rgba(212, 175, 55, 0.45)')
             vowGrad.addColorStop(1, 'rgba(100, 223, 223, 0)')
@@ -975,8 +977,8 @@ export default function HeliocentricOrrery3D() {
           const title = isVow
             ? `★ VOW CROWN · VEGA (${isCanonical ? '27° SAG' : '0° ARI'} · 160.5 Hz)`
             : isCanonical
-            ? `G${item.gate} ${item.name} (${item.lineage})`
-            : `N${item.index} ${item.gate} · ${item.lineage}`
+              ? `G${item.gate} ${item.name} (${item.lineage})`
+              : `N${item.index} ${item.gate} · ${item.lineage}`
 
           ctx.fillStyle = isVow ? '#64dfdf' : isSelected ? '#f5d77f' : '#d4af37'
           ctx.font = `${isVow || isSelected ? '700 10.5px' : '600 9.5px'} "JetBrains Mono", monospace`
@@ -990,15 +992,13 @@ export default function HeliocentricOrrery3D() {
       // 9. Render FRONT-FACING Dodecahedral Pentagonal Faces, 30 Edges & 20 Vertices
       if (showDodecahedron) {
         const frontFaces = projectedFaces
-          .filter(f => f.poly.visible && f.poly.isFrontFacing)
+          .filter((f) => f.poly.visible && f.poly.isFrontFacing)
           .sort((a, b) => b.poly.depth - a.poly.depth)
 
         for (const { face, poly, centerProj } of frontFaces) {
           const isSelected =
-            resolvedSelectedTarget?.type === 'face' &&
-            resolvedSelectedTarget?.item?.id === face.id
-          const isHovered =
-            hoveredTarget?.type === 'face' && hoveredTarget?.item?.id === face.id
+            resolvedSelectedTarget?.type === 'face' && resolvedSelectedTarget?.item?.id === face.id
+          const isHovered = hoveredTarget?.type === 'face' && hoveredTarget?.item?.id === face.id
           const isVowFace = face.isVowCrown && highlightVowCrown
 
           ctx.beginPath()
@@ -1011,10 +1011,10 @@ export default function HeliocentricOrrery3D() {
           const alpha = isSelected
             ? Math.min(0.42, dodecaOpacity * 2.1)
             : isHovered
-            ? Math.min(0.32, dodecaOpacity * 1.6)
-            : isVowFace
-            ? dodecaOpacity * 1.25
-            : dodecaOpacity * 0.72
+              ? Math.min(0.32, dodecaOpacity * 1.6)
+              : isVowFace
+                ? dodecaOpacity * 1.25
+                : dodecaOpacity * 0.72
           ctx.fillStyle = hexToRgba(face.color, alpha)
           ctx.fill()
 
@@ -1024,12 +1024,12 @@ export default function HeliocentricOrrery3D() {
               face.ring === 'Z'
                 ? 'ZENITH · POLARIS'
                 : face.ring === 'N'
-                ? 'NADIR · GALACTIC CORE'
-                : `${face.ring}: ${face.lineage.toUpperCase()} · ${face.gate.toUpperCase()}`
+                  ? 'NADIR · GALACTIC CORE'
+                  : `${face.ring}: ${face.lineage.toUpperCase()} · ${face.gate.toUpperCase()}`
 
             ctx.fillStyle = hexToRgba(
               face.color,
-              isSelected || isHovered || isVowFace ? 0.96 : 0.72
+              isSelected || isHovered || isVowFace ? 0.96 : 0.72,
             )
             ctx.font = `${isSelected || isVowFace ? '700 10px' : '600 9px'} "JetBrains Mono", monospace`
             ctx.textAlign = 'center'
@@ -1051,8 +1051,8 @@ export default function HeliocentricOrrery3D() {
           ctx.strokeStyle = touchesSelectedFace
             ? '#f5d77f'
             : edge.touchesVowCrown && highlightVowCrown
-            ? 'rgba(100, 223, 223, 0.72)'
-            : 'rgba(212, 175, 55, 0.36)'
+              ? 'rgba(100, 223, 223, 0.72)'
+              : 'rgba(212, 175, 55, 0.36)'
           ctx.lineWidth = touchesSelectedFace ? 2.1 : edge.touchesVowCrown ? 1.5 : 1.0
           ctx.beginPath()
           ctx.moveTo(p1.sx, p1.sy)
@@ -1135,7 +1135,7 @@ export default function HeliocentricOrrery3D() {
         dragRef.current.moved = true
       }
       setActiveCameraPreset('custom')
-      setCamera(prev => ({
+      setCamera((prev) => ({
         ...prev,
         yaw: dragRef.current.startYaw - dx * 0.0075,
         pitch: Math.max(-1.52, Math.min(1.52, dragRef.current.startPitch + dy * 0.0075)),
@@ -1190,7 +1190,7 @@ export default function HeliocentricOrrery3D() {
   const handleWheel = (e) => {
     e.preventDefault()
     const factor = e.deltaY < 0 ? 1.09 : 0.92
-    setCamera(prev => ({
+    setCamera((prev) => ({
       ...prev,
       zoom: Math.max(0.45, Math.min(2.8, Number((prev.zoom * factor).toFixed(3)))),
     }))
@@ -1258,10 +1258,14 @@ export default function HeliocentricOrrery3D() {
                   }`}
                 >
                   <div className="text-xs font-mono font-semibold flex items-center gap-1.5">
-                    <Sparkles className={`w-3.5 h-3.5 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`} />
+                    <Sparkles
+                      className={`w-3.5 h-3.5 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}
+                    />
                     {preset.label}
                   </div>
-                  <div className={`text-[10px] font-mono mt-0.5 ${isActive ? 'text-[#0037b0]/85' : 'text-[#5e606e]'}`}>
+                  <div
+                    className={`text-[10px] font-mono mt-0.5 ${isActive ? 'text-[#0037b0]/85' : 'text-[#5e606e]'}`}
+                  >
                     {preset.badge}
                   </div>
                 </button>
@@ -1275,7 +1279,7 @@ export default function HeliocentricOrrery3D() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsPlayingTime(p => !p)}
+              onClick={() => setIsPlayingTime((p) => !p)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
                 isPlayingTime
                   ? 'border-[#0e7490] bg-[#0e7490] text-white'
@@ -1359,7 +1363,8 @@ export default function HeliocentricOrrery3D() {
           </div>
         </div>
         <p className="text-[11px] font-mono text-[#5e606e] mt-2.5">
-          Timeline scrubbing shows planets between epochs; minor-body markers appear only at stored JPL anchors. Use Set the Sky for measured positions.
+          Timeline scrubbing shows planets between epochs; minor-body markers appear only at stored
+          JPL anchors. Use Set the Sky for measured positions.
         </p>
       </div>
 
@@ -1383,10 +1388,7 @@ export default function HeliocentricOrrery3D() {
             onWheel={handleWheel}
             className="relative w-full h-[64vh] sm:h-[70vh] min-h-[520px] rounded-md border border-[#1f2433] bg-[#060709] overflow-hidden shadow-[0_12px_36px_rgba(20,20,19,0.16)] select-none cursor-grab active:cursor-grabbing"
           >
-            <canvas
-              ref={canvasRef}
-              className="w-full h-full block"
-            />
+            <canvas ref={canvasRef} className="w-full h-full block" />
 
             {/* Top-Left Camera Preset & Auto-Orbit Bar */}
             <div
@@ -1410,7 +1412,7 @@ export default function HeliocentricOrrery3D() {
               ))}
               <button
                 type="button"
-                onClick={() => setAutoOrbit(a => !a)}
+                onClick={() => setAutoOrbit((a) => !a)}
                 className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
                   autoOrbit
                     ? 'border-[#64dfdf] bg-[#64dfdf]/20 text-[#8ff0f0] font-semibold'
@@ -1430,7 +1432,7 @@ export default function HeliocentricOrrery3D() {
               <button
                 type="button"
                 onClick={() =>
-                  setCamera(prev => ({ ...prev, zoom: Math.min(2.8, prev.zoom + 0.2) }))
+                  setCamera((prev) => ({ ...prev, zoom: Math.min(2.8, prev.zoom + 0.2) }))
                 }
                 className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
                 title="Zoom In"
@@ -1441,7 +1443,7 @@ export default function HeliocentricOrrery3D() {
               <button
                 type="button"
                 onClick={() =>
-                  setCamera(prev => ({ ...prev, zoom: Math.max(0.45, prev.zoom - 0.2) }))
+                  setCamera((prev) => ({ ...prev, zoom: Math.max(0.45, prev.zoom - 0.2) }))
                 }
                 className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
                 title="Zoom Out"
@@ -1469,7 +1471,7 @@ export default function HeliocentricOrrery3D() {
               <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded border border-white/15 bg-[#0a0d14]/88 backdrop-blur-md">
                 <button
                   type="button"
-                  onClick={() => setShowDodecahedron(v => !v)}
+                  onClick={() => setShowDodecahedron((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showDodecahedron
                       ? 'bg-[#e0b84c]/20 text-[#f6dfa0] border-[#e0b84c]/50'
@@ -1482,7 +1484,7 @@ export default function HeliocentricOrrery3D() {
 
                 <button
                   type="button"
-                  onClick={() => setShowVowNodes(v => !v)}
+                  onClick={() => setShowVowNodes((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showVowNodes
                       ? 'bg-[#64dfdf]/20 text-[#8ff0f0] border-[#64dfdf]/50'
@@ -1496,8 +1498,8 @@ export default function HeliocentricOrrery3D() {
                 <button
                   type="button"
                   onClick={() =>
-                    setWheelAnchorMode(m =>
-                      m === 'decagonal' ? 'canonical' : m === 'canonical' ? 'both' : 'decagonal'
+                    setWheelAnchorMode((m) =>
+                      m === 'decagonal' ? 'canonical' : m === 'canonical' ? 'both' : 'decagonal',
                     )
                   }
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono border border-white/15 bg-white/5 text-[#ece9e0] hover:border-[#e0b84c]/60 transition-colors cursor-pointer"
@@ -1508,14 +1510,14 @@ export default function HeliocentricOrrery3D() {
                     {wheelAnchorMode === 'decagonal'
                       ? '0° Aries Decagon'
                       : wheelAnchorMode === 'canonical'
-                      ? '27° Sag Gates'
-                      : 'Dual Wheel'}
+                        ? '27° Sag Gates'
+                        : 'Dual Wheel'}
                   </span>
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setShowChords(v => !v)}
+                  onClick={() => setShowChords((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showChords
                       ? 'bg-[#38bdf8]/20 text-[#7dd3fc] border-[#38bdf8]/50'
@@ -1527,7 +1529,7 @@ export default function HeliocentricOrrery3D() {
 
                 <button
                   type="button"
-                  onClick={() => setShowGlyphs(v => !v)}
+                  onClick={() => setShowGlyphs((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                     showGlyphs
                       ? 'bg-white/12 text-white border-white/25'
@@ -1549,8 +1551,9 @@ export default function HeliocentricOrrery3D() {
                   )}
                   {hoveredTarget.type === 'glyph' && (
                     <span>
-                      ✦ <strong>{hoveredTarget.item.name}</strong> (Seat #{hoveredTarget.item.seat}) ·{' '}
-                      {hoveredTarget.item.zodiacLabel} · Ring {hoveredTarget.item.ring} ({hoveredTarget.item.lineage})
+                      ✦ <strong>{hoveredTarget.item.name}</strong> (Seat #{hoveredTarget.item.seat})
+                      · {hoveredTarget.item.zodiacLabel} · Ring {hoveredTarget.item.ring} (
+                      {hoveredTarget.item.lineage})
                     </span>
                   )}
                   {(hoveredTarget.type === 'node' || hoveredTarget.type === 'gate') && (
@@ -1561,7 +1564,8 @@ export default function HeliocentricOrrery3D() {
                   )}
                   {hoveredTarget.type === 'face' && (
                     <span>
-                      ⬠ Face <strong>{hoveredTarget.item.ring}</strong> · {hoveredTarget.item.lineage} ({hoveredTarget.item.gate})
+                      ⬠ Face <strong>{hoveredTarget.item.ring}</strong> ·{' '}
+                      {hoveredTarget.item.lineage} ({hoveredTarget.item.gate})
                     </span>
                   )}
                 </div>
@@ -1580,7 +1584,7 @@ export default function HeliocentricOrrery3D() {
                 </span>
                 <select
                   value={maxChordOrb}
-                  onChange={e => setMaxChordOrb(Number(e.target.value))}
+                  onChange={(e) => setMaxChordOrb(Number(e.target.value))}
                   aria-label="Maximum Chord Orb"
                   className="bg-[#faf8f4] border border-[#c9c6be] rounded px-2 py-1 text-[11px] font-mono text-[#141413] cursor-pointer"
                 >
@@ -1590,7 +1594,7 @@ export default function HeliocentricOrrery3D() {
                 </select>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {CHORD_FAMILIES.map(fam => {
+                {CHORD_FAMILIES.map((fam) => {
                   const active = chordFamilyFilter === fam.id
                   return (
                     <button
@@ -1619,7 +1623,7 @@ export default function HeliocentricOrrery3D() {
               {/* Top Ultra-Tight Chords Quick List */}
               {visibleChords.length > 0 && (
                 <div className="mt-3 pt-2.5 border-t border-[#dfdcd4] flex flex-wrap gap-1.5">
-                  {visibleChords.slice(0, 4).map(chord => (
+                  {visibleChords.slice(0, 4).map((chord) => (
                     <button
                       key={chord.id}
                       type="button"
@@ -1643,12 +1647,10 @@ export default function HeliocentricOrrery3D() {
                   <Hexagon className="w-3.5 h-3.5" />
                   12-Face Dodecahedral Lineages
                 </span>
-                <span className="text-[10px] font-mono text-[#5e606e]">
-                  20 Vertices · 30 Edges
-                </span>
+                <span className="text-[10px] font-mono text-[#5e606e]">20 Vertices · 30 Edges</span>
               </div>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
-                {dodecahedron.faces.map(face => {
+                {dodecahedron.faces.map((face) => {
                   const isSel =
                     resolvedSelectedTarget?.type === 'face' &&
                     resolvedSelectedTarget?.item?.id === face.id
@@ -1661,8 +1663,8 @@ export default function HeliocentricOrrery3D() {
                         isSel
                           ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
                           : face.isVowCrown
-                          ? 'border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5]'
-                          : 'border-[#dfdcd4] bg-[#faf8f4] text-[#141413] hover:border-[#0037b0] hover:bg-white'
+                            ? 'border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5]'
+                            : 'border-[#dfdcd4] bg-[#faf8f4] text-[#141413] hover:border-[#0037b0] hover:bg-white'
                       }`}
                       title={`Face ${face.ring}: ${face.lineage} (${face.gate})`}
                     >
@@ -1682,10 +1684,7 @@ export default function HeliocentricOrrery3D() {
         </div>
 
         {/* Right 4 Columns: 3D Heliocentric Archival Inspector & Planetary Conjunctions */}
-        <aside
-          aria-label="3D Heliocentric Orrery Inspector"
-          className="lg:col-span-4 space-y-4"
-        >
+        <aside aria-label="3D Heliocentric Orrery Inspector" className="lg:col-span-4 space-y-4">
           {/* Selected Entity Inspector Card */}
           <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
             {resolvedSelectedTarget ? (
@@ -1693,7 +1692,7 @@ export default function HeliocentricOrrery3D() {
                 target={resolvedSelectedTarget}
                 sceneData={sceneData}
                 dodecahedron={dodecahedron}
-                onSelectTarget={t => {
+                onSelectTarget={(t) => {
                   setSelectedTarget(t)
                   if (t?.type === 'glyph' && t.item?.seat) {
                     setSelectedSeat(t.item.seat)
@@ -1702,7 +1701,8 @@ export default function HeliocentricOrrery3D() {
               />
             ) : (
               <div className="text-xs font-mono text-[#5e606e]">
-                Click any Planet, Vow Node, Dodecahedral Face, or Codex Glyph in the 3D scene to inspect.
+                Click any Planet, Vow Node, Dodecahedral Face, or Codex Glyph in the 3D scene to
+                inspect.
               </div>
             )}
           </div>
@@ -1720,12 +1720,12 @@ export default function HeliocentricOrrery3D() {
             </div>
 
             <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-              {sceneData.conjunctions.slice(0, 14).map(conj => (
+              {sceneData.conjunctions.slice(0, 14).map((conj) => (
                 <button
                   key={conj.id}
                   type="button"
                   onClick={() => {
-                    const glyphItem = sceneData.glyphs.find(g => g.seat === conj.glyphSeat)
+                    const glyphItem = sceneData.glyphs.find((g) => g.seat === conj.glyphSeat)
                     if (glyphItem) {
                       setSelectedTarget({ type: 'glyph', item: glyphItem })
                       setSelectedSeat(glyphItem.seat)
@@ -1761,7 +1761,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
   if (type === 'node' || type === 'gate') {
     const isVow = item.isVowCrown
     const chamber = CHAMBER_MAP[item.lineage] || CHAMBER_MAP.Vega
-    const matchingFace = dodecahedron.faces.find(f => f.ring === item.ring)
+    const matchingFace = dodecahedron.faces.find((f) => f.ring === item.ring)
 
     return (
       <div className="space-y-4">
@@ -1799,7 +1799,10 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
               Vow Crown · Vega · Ring I Resonance
             </div>
             <p className="text-xs font-sans text-[#1f3b44] leading-relaxed">
-              The primary origin seal of the Decagonal Vow Wheel (0° Aries solar axis &amp; 27° Sagittarius Galactic Center gate). Braided to <strong>Face I (Vega · Memory Keepers)</strong> at <strong>160.5 Hz ({chamber.chamber})</strong>.
+              The primary origin seal of the Decagonal Vow Wheel (0° Aries solar axis &amp; 27°
+              Sagittarius Galactic Center gate). Braided to{' '}
+              <strong>Face I (Vega · Memory Keepers)</strong> at{' '}
+              <strong>160.5 Hz ({chamber.chamber})</strong>.
             </p>
           </div>
         )}
@@ -1809,9 +1812,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
               Lineage Essence
             </span>
-            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">
-              {item.essence}
-            </p>
+            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">{item.essence}</p>
           </div>
         )}
 
@@ -1834,10 +1835,10 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                   type="button"
                   onClick={() => {
                     if (c.kind === 'planet') {
-                      const p = sceneData.planets.find(pl => pl.name === c.name)
+                      const p = sceneData.planets.find((pl) => pl.name === c.name)
                       if (p) onSelectTarget({ type: 'planet', item: p })
                     } else if (c.seat) {
-                      const g = sceneData.glyphs.find(gl => gl.seat === c.seat)
+                      const g = sceneData.glyphs.find((gl) => gl.seat === c.seat)
                       if (g) onSelectTarget({ type: 'glyph', item: g })
                     }
                   }}
@@ -1851,7 +1852,9 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                       <div className="text-[10px] font-mono text-[#5e606e]">{c.function}</div>
                     )}
                   </div>
-                  <span className="text-[11px] font-mono text-[#0037b0] font-semibold">{c.orbLabel}</span>
+                  <span className="text-[11px] font-mono text-[#0037b0] font-semibold">
+                    {c.orbLabel}
+                  </span>
                 </button>
               ))}
             </div>
@@ -1868,7 +1871,9 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             onClick={() => onSelectTarget({ type: 'face', item: matchingFace })}
             className="w-full py-2 px-3 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium flex items-center justify-between transition-colors cursor-pointer"
           >
-            <span>Inspect Dodecahedral Face {matchingFace.ring} ({matchingFace.lineage})</span>
+            <span>
+              Inspect Dodecahedral Face {matchingFace.ring} ({matchingFace.lineage})
+            </span>
             <ChevronRight className="w-4 h-4" />
           </button>
         )}
@@ -1877,7 +1882,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
   }
 
   if (type === 'face') {
-    const faceGlyphs = sceneData.glyphs.filter(g => g.groupIndex === item.groupIndex)
+    const faceGlyphs = sceneData.glyphs.filter((g) => g.groupIndex === item.groupIndex)
     const chamber = CHAMBER_MAP[item.lineage] || CHAMBER_MAP.Pleiades
 
     return (
@@ -1905,9 +1910,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
               Star Lineage Transmission
             </span>
-            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">
-              {item.essence}
-            </p>
+            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">{item.essence}</p>
           </div>
         )}
 
@@ -1928,7 +1931,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             Codex Voices on Face {item.ring} ({faceGlyphs.length} Measured)
           </span>
           <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
-            {faceGlyphs.map(g => (
+            {faceGlyphs.map((g) => (
               <button
                 key={g.seat}
                 type="button"
@@ -1944,9 +1947,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] font-mono text-[#5e606e] truncate">
-                    {g.function}
-                  </div>
+                  <div className="text-[10px] font-mono text-[#5e606e] truncate">{g.function}</div>
                 </div>
                 <span className="text-[10px] font-mono text-[#5e606e] ml-2 shrink-0">
                   {g.zodiacLabel}
@@ -1997,12 +1998,12 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             </span>
             {item.contacts && item.contacts.length > 0 ? (
               <div className="space-y-1.5 max-h-52 overflow-y-auto">
-                {item.contacts.map(c => (
+                {item.contacts.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => {
-                      const g = sceneData.glyphs.find(gl => gl.seat === c.glyphSeat)
+                      const g = sceneData.glyphs.find((gl) => gl.seat === c.glyphSeat)
                       if (g) onSelectTarget({ type: 'glyph', item: g })
                     }}
                     className="w-full flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-left transition-colors cursor-pointer"
@@ -2034,7 +2035,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
   if (type === 'glyph') {
     const glyphChords = sceneData.chords.filter(
-      c => c.first.name === item.name || c.second.name === item.name
+      (c) => c.first.name === item.name || c.second.name === item.name,
     )
 
     return (
@@ -2048,11 +2049,10 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
               {item.lineage} · {item.gate}
             </span>
           </div>
-          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2">
-            {item.name}
-          </h2>
+          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2">{item.name}</h2>
           <p className="text-xs font-mono text-[#0037b0] mt-0.5">
-            {item.zodiacLabel} · Inclination: {item.latitude >= 0 ? `+${item.latitude}°` : `${item.latitude}°`} · ~{item.radiusAU} AU
+            {item.zodiacLabel} · Inclination:{' '}
+            {item.latitude >= 0 ? `+${item.latitude}°` : `${item.latitude}°`} · ~{item.radiusAU} AU
           </p>
         </div>
 
@@ -2069,7 +2069,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             <button
               type="button"
               onClick={() => {
-                const p = sceneData.planets.find(pl => pl.name === item.hostPlanet)
+                const p = sceneData.planets.find((pl) => pl.name === item.hostPlanet)
                 if (p) onSelectTarget({ type: 'planet', item: p })
               }}
               className="px-2.5 py-1 rounded bg-[#0037b0] text-white text-[10px] font-mono hover:bg-[#002b8a] transition-colors cursor-pointer shrink-0"
@@ -2087,9 +2087,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
             <strong>{item.epithet}</strong>: {item.function}
           </p>
           {item.lore && (
-            <p className="text-xs font-sans text-[#4a4c57] mt-1.5 leading-relaxed">
-              {item.lore}
-            </p>
+            <p className="text-xs font-sans text-[#4a4c57] mt-1.5 leading-relaxed">{item.lore}</p>
           )}
         </div>
 
@@ -2105,7 +2103,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
               Active 3D Decagonal Chords ({glyphChords.length})
             </span>
             <div className="space-y-1 max-h-36 overflow-y-auto">
-              {glyphChords.map(c => (
+              {glyphChords.map((c) => (
                 <div
                   key={c.id}
                   className="text-[11px] font-mono px-2.5 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#141413] flex items-center justify-between"

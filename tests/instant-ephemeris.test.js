@@ -13,12 +13,15 @@ import {
 import { HISTORICAL_SKIES } from '../src/historical-skies.js'
 import { ALL_HISTORICAL_COHORTS } from '../src/backtest-cohort.js'
 
-const codexMarkdown = await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8')
+const codexMarkdown = await readFile(
+  new URL('../codex_of_celestial_glyphs.md', import.meta.url),
+  'utf8',
+)
 const glyphs = parseCodex(codexMarkdown)
 const measuredBodies = uniqueMeasuredBodies(glyphs)
 
 function angularDiff(a, b) {
-  return Math.abs((((a - b) % 360) + 540) % 360 - 180)
+  return Math.abs(((((a - b) % 360) + 540) % 360) - 180)
 }
 
 function percentile(values, p) {
@@ -29,7 +32,10 @@ function percentile(values, p) {
 test('ASTEROID_ELEMENTS covers every canonical catalogue body across all 26 epochs (1800–2050)', () => {
   assert.equal(ASTEROID_EPOCH_JDS.length, 26)
   for (let i = 1; i < ASTEROID_EPOCH_JDS.length; i += 1) {
-    assert.ok(ASTEROID_EPOCH_JDS[i] > ASTEROID_EPOCH_JDS[i - 1], 'epoch JDs must be strictly increasing')
+    assert.ok(
+      ASTEROID_EPOCH_JDS[i] > ASTEROID_EPOCH_JDS[i - 1],
+      'epoch JDs must be strictly increasing',
+    )
   }
 
   assert.equal(measuredBodies.length, 96)
@@ -83,7 +89,7 @@ test('off-anchor dates propagate all 105 seats offline in both Geocentric and He
 
 test('offline Keplerian solver matches NASA/JPL Horizons ground truth across verified 1800–1947 charts', () => {
   const post1800 = ALL_HISTORICAL_COHORTS.filter(
-    f => HISTORICAL_SKIES[f.id] && Number(f.timestamp.slice(0, 4)) >= 1800
+    (f) => HISTORICAL_SKIES[f.id] && Number(f.timestamp.slice(0, 4)) >= 1800,
   )
   assert.ok(post1800.length >= 18)
 
@@ -116,9 +122,18 @@ test('offline Keplerian solver matches NASA/JPL Horizons ground truth across ver
     const astP95 = percentile(astErrors, 95)
     const planetMax = Math.max(...planetErrors)
 
-    assert.ok(astP50 < 0.06, `${perspective} asteroid median error ${astP50.toFixed(4)}° exceeded 0.06°`)
-    assert.ok(astP95 < 0.45, `${perspective} asteroid p95 error ${astP95.toFixed(4)}° exceeded 0.45°`)
-    assert.ok(planetMax < 0.25, `${perspective} major planet max error ${planetMax.toFixed(4)}° exceeded 0.25°`)
+    assert.ok(
+      astP50 < 0.06,
+      `${perspective} asteroid median error ${astP50.toFixed(4)}° exceeded 0.06°`,
+    )
+    assert.ok(
+      astP95 < 0.45,
+      `${perspective} asteroid p95 error ${astP95.toFixed(4)}° exceeded 0.45°`,
+    )
+    assert.ok(
+      planetMax < 0.25,
+      `${perspective} major planet max error ${planetMax.toFixed(4)}° exceeded 0.25°`,
+    )
   }
 })
 
@@ -138,5 +153,5 @@ test('extrapolates cleanly outside 1800–2050 and guards invalid commands or Ju
 
   const helioPlanets = computeMajorPlanets('1907-07-06T14:30:00.000Z', 'heliocentric')
   assert.equal(helioPlanets.length, 9)
-  assert.ok(helioPlanets.some(p => p.command === '399' && p.name === 'Earth'))
+  assert.ok(helioPlanets.some((p) => p.command === '399' && p.name === 'Earth'))
 })

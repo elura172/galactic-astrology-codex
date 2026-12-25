@@ -51,7 +51,10 @@ test('api/geocode sets CDN caching only on 200 and no-store on 4xx/5xx responses
   globalThis.fetch = async () => ({ ok: false, status: 503 })
   try {
     const resUpstream = mockResponse()
-    await geocodeHandler({ method: 'GET', query: { q: 'UncachedCityNameXYZ' }, headers: {} }, resUpstream)
+    await geocodeHandler(
+      { method: 'GET', query: { q: 'UncachedCityNameXYZ' }, headers: {} },
+      resUpstream,
+    )
     assert.equal(resUpstream.statusCode, 502)
     assert.equal(resUpstream.headers['cache-control'], 'no-store')
   } finally {
@@ -71,7 +74,10 @@ test('api/ephemeris separates 400 validation errors from 502 upstream Horizons f
   assert.equal(resBadJson.headers['cache-control'], 'no-store')
 
   const resBadBody = mockResponse()
-  await ephemerisHandler({ method: 'POST', body: { timestamp: 'not-a-date', bodies: [] }, headers: {} }, resBadBody)
+  await ephemerisHandler(
+    { method: 'POST', body: { timestamp: 'not-a-date', bodies: [] }, headers: {} },
+    resBadBody,
+  )
   assert.equal(resBadBody.statusCode, 400)
   assert.equal(resBadBody.headers['cache-control'], 'no-store')
 
@@ -79,11 +85,18 @@ test('api/ephemeris separates 400 validation errors from 502 upstream Horizons f
   globalThis.fetch = async () => ({ ok: false, status: 404 })
   try {
     const resUpstream = mockResponse()
-    await ephemerisHandler({
-      method: 'POST',
-      body: { timestamp: '2020-01-01T00:00:00.000Z', bodies: [{ command: '1;' }], frame: 'geocentric' },
-      headers: {},
-    }, resUpstream)
+    await ephemerisHandler(
+      {
+        method: 'POST',
+        body: {
+          timestamp: '2020-01-01T00:00:00.000Z',
+          bodies: [{ command: '1;' }],
+          frame: 'geocentric',
+        },
+        headers: {},
+      },
+      resUpstream,
+    )
     assert.equal(resUpstream.statusCode, 502)
     assert.equal(resUpstream.headers['cache-control'], 'no-store')
   } finally {
@@ -93,11 +106,14 @@ test('api/ephemeris separates 400 validation errors from 502 upstream Horizons f
 
 test('api/synthesize rejects cross-origin requests and returns clean 503 JSON when unconfigured', async () => {
   const resCrossOrigin = mockResponse()
-  await synthesizeHandler({
-    method: 'POST',
-    headers: { origin: 'https://evil.example', host: 'codex.example' },
-    body: { packet: { test: true } },
-  }, resCrossOrigin)
+  await synthesizeHandler(
+    {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', host: 'codex.example' },
+      body: { packet: { test: true } },
+    },
+    resCrossOrigin,
+  )
   assert.equal(resCrossOrigin.statusCode, 403)
   assert.equal(resCrossOrigin.headers['cache-control'], 'no-store')
 
@@ -107,11 +123,14 @@ test('api/synthesize rejects cross-origin requests and returns clean 503 JSON wh
   delete process.env.OPENROUTER_API_KEY
   try {
     const resUnconfigured = mockResponse()
-    await synthesizeHandler({
-      method: 'POST',
-      headers: { host: 'codex.example' },
-      body: { packet: { test: true } },
-    }, resUnconfigured)
+    await synthesizeHandler(
+      {
+        method: 'POST',
+        headers: { host: 'codex.example' },
+        body: { packet: { test: true } },
+      },
+      resUnconfigured,
+    )
     assert.equal(resUnconfigured.statusCode, 503)
     assert.equal(resUnconfigured.body.ok, false)
     assert.equal(resUnconfigured.headers['cache-control'], 'no-store')
@@ -123,12 +142,25 @@ test('api/synthesize rejects cross-origin requests and returns clean 503 JSON wh
 
 test('buildReceiptData avoids hardcoded localhost URLs outside a browser and honors explicit baseOrigin', () => {
   const baseArgs = {
-    readingData: { courts: [], populatedCourts: [], angles: [], gatesOcc: [], chordFamilies: new Map() },
+    readingData: {
+      courts: [],
+      populatedCourts: [],
+      angles: [],
+      gatesOcc: [],
+      chordFamilies: new Map(),
+    },
     majorPlacements: [],
     skyPlacements: new Map(),
     chartAngles: null,
     angleConfidence: 'exact',
-    birthParams: { name: 'GREENWICH J2000', moment: '2000-01-01T12:00', city: 'Greenwich, United Kingdom', latitude: 51.4769, longitude: -0.0005, timezone: 'UTC' },
+    birthParams: {
+      name: 'GREENWICH J2000',
+      moment: '2000-01-01T12:00',
+      city: 'Greenwich, United Kingdom',
+      latitude: 51.4769,
+      longitude: -0.0005,
+      timezone: 'UTC',
+    },
     skyTimestamp: '2000-01-01T12:00:00.000Z',
     skyMode: 'birth',
     perspective: 'geocentric',

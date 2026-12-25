@@ -17,7 +17,11 @@ const GROUP_DISPLAY = {
   'Flame Gate': { short: 'IV', name: 'The Chaos Catalysts', course: 'lower' },
   'Mirror-Bond': { short: 'V', name: 'The Beauty Makers', course: 'upper' },
   'Codex Mirror': { short: 'VI', name: 'The Teachers & Patterners', course: 'upper' },
-  'Threshold Warden': { short: 'VII', name: 'The Deathwalkers & Threshold Guides', course: 'lower' },
+  'Threshold Warden': {
+    short: 'VII',
+    name: 'The Deathwalkers & Threshold Guides',
+    course: 'lower',
+  },
   'Bio-Architect': { short: 'VIII', name: 'The Innovators & Futurists', course: 'upper' },
   'Heart Beacon': { short: 'IX', name: 'The Lovers & Relationals', course: 'upper' },
   'Earth Grid': { short: 'X', name: 'The Incarnates & Earth Stewards', course: 'lower' },
@@ -26,14 +30,17 @@ const GROUP_DISPLAY = {
 }
 
 export function applyPhoneDisplay(groups, chords) {
-  groups.forEach(group => {
+  groups.forEach((group) => {
     const display = GROUP_DISPLAY[group.gate]
-    if (!display) throw new RangeError(`No phone display row for gate "${group.gate}" — the canon and the overlay have drifted.`)
+    if (!display)
+      throw new RangeError(
+        `No phone display row for gate "${group.gate}" — the canon and the overlay have drifted.`,
+      )
     Object.assign(group, display)
   })
   // The interface prints the chord angle with its degree sign; the canon already
   // stores it that way, so only the CSS class name needs to survive.
-  chords.forEach(chord => {
+  chords.forEach((chord) => {
     if (!chord.className) chord.className = chord.name.toLowerCase()
   })
   return { groups, chords }

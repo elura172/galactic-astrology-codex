@@ -7,7 +7,6 @@
 
 import { GROUPS } from './codex.js'
 import { decagonalChord } from './astrology.js'
-import { zodiacLabel } from './sky.js'
 
 export const PLANET_DOMAINS = {
   Sun: {
@@ -131,56 +130,68 @@ export const GLYPH_LEXICON = {
     epithet: 'Sacred Rationality & Unburned Wisdom',
     lore: 'Named after Hypatia of Alexandria, the revered mathematician, astronomer, and philosopher who stood for luminous intellect against dogma.',
     blend: 'fusing rigorous, fearless intellectual clarity with deep spiritual philosophy',
-    challenge: 'speaking complex truth without shrinking to appease collective fear or anti-intellectualism',
+    challenge:
+      'speaking complex truth without shrinking to appease collective fear or anti-intellectualism',
   },
   Atlantis: {
     cat: '1198',
     epithet: 'Ancient High-Tech Memory & Karmic Caution',
     lore: 'Atlantis carries the mythic imprint of lost high civilizations, crystalline energy technologies, and the hubris of misused spiritual power.',
-    blend: 'unlocking intuitive fluency with advanced energetic systems while remembering ethical stewardship',
+    blend:
+      'unlocking intuitive fluency with advanced energetic systems while remembering ethical stewardship',
     challenge: 'ensuring spiritual or technical mastery always remains humble before natural law',
   },
   Osiris: {
     cat: '1923',
     epithet: 'Resurrection Through Dismemberment',
     lore: 'Osiris is the Egyptian lord of death and rebirth who was torn apart and lovingly re-membered into golden, immortal sovereignty.',
-    blend: 'turning profound ego-shattering initiations into deeper wholeness and spiritual authority',
-    challenge: 'allowing old identities to die completely rather than clinging to outgrown fragments',
+    blend:
+      'turning profound ego-shattering initiations into deeper wholeness and spiritual authority',
+    challenge:
+      'allowing old identities to die completely rather than clinging to outgrown fragments',
   },
   Anubis: {
     cat: '1912',
     epithet: 'The Psychopomp & Weigher of Hearts',
     lore: 'Anubis is the jackal-headed guardian of the threshold who guides souls through the dark and weighs the heart against the feather of Ma’at (truth).',
-    blend: 'granting unflinching psychological honesty and the ability to walk others safely through grief or transition',
-    challenge: 'keeping the heart light and unburdened by guilt or self-judgment during major life passages',
+    blend:
+      'granting unflinching psychological honesty and the ability to walk others safely through grief or transition',
+    challenge:
+      'keeping the heart light and unburdened by guilt or self-judgment during major life passages',
   },
   Hekate: {
     cat: '100',
     epithet: 'Torchbearer of the Three-Way Crossroads',
     lore: 'Hekate is the ancient Titan goddess of the crossroads, keys, and night-vision, the only witness who heard Persephone’s cry in the dark.',
     blend: 'conferring uncanny liminal navigation and mastery at life’s decisive turning points',
-    challenge: 'standing steady in uncertainty when one road has ended and the next is only lit by torchlight',
+    challenge:
+      'standing steady in uncertainty when one road has ended and the next is only lit by torchlight',
   },
   Memnon: {
     cat: '2895',
     epithet: 'Noble Grief Transmuted into Dawn-Song',
     lore: 'Memnon was the Ethiopian king and hero whose stone colossus was said to sing at sunrise when touched by his mother Eos’s morning light.',
-    blend: 'transforming inherited sorrow and stoic endurance into resonant, dignified creative expression',
+    blend:
+      'transforming inherited sorrow and stoic endurance into resonant, dignified creative expression',
     challenge: 'letting grief sing and soften rather than carrying it as silent,petrified stone',
   },
   Tantalus: {
     cat: '2102',
     epithet: 'Ancestral Hunger & Generational Alchemy',
     lore: 'Tantalus represents the mythic ache of reach exceeding grasp and the breaking of inherited ancestral curses around scarcity and desire.',
-    blend: 'exposing where generational longing drives extreme ambition so it can be consciously healed',
-    challenge: 'receiving nourishment that is actually present instead of chasing what remains just out of reach',
+    blend:
+      'exposing where generational longing drives extreme ambition so it can be consciously healed',
+    challenge:
+      'receiving nourishment that is actually present instead of chasing what remains just out of reach',
   },
   Kassandra: {
     cat: '114',
     epithet: 'The Uncensored Prophetic Voice',
     lore: 'Kassandra was the Trojan priestess gifted with exact foresight who suffered the wound of speaking truth before the collective was ready to believe her.',
-    blend: 'sharpening piercing pattern-recognition and future-sight that cuts straight through denial',
-    challenge: 'healing the throat-wound of being doubted and choosing discerningly where to cast your pearls',
+    blend:
+      'sharpening piercing pattern-recognition and future-sight that cuts straight through denial',
+    challenge:
+      'healing the throat-wound of being doubted and choosing discerningly where to cast your pearls',
   },
   Polyhymnia: {
     cat: '33',
@@ -207,15 +218,18 @@ export const GLYPH_LEXICON = {
     cat: '2244',
     epithet: 'High-Voltage Frequency Innovation',
     lore: 'Named after visionary inventor Nikola Tesla, who saw complete machines in flashes of light and understood the universe in terms of energy, frequency, and vibration.',
-    blend: 'wiring sudden intuitive downloads directly into futuristic technical or energetic inventions',
+    blend:
+      'wiring sudden intuitive downloads directly into futuristic technical or energetic inventions',
     challenge: 'grounding high-voltage nervous-system currents into sustainable daily vessels',
   },
   Goethe: {
     cat: '3047',
     epithet: 'The Romantic Polymath & Alchemical Philosopher',
     lore: 'Named after Johann Wolfgang von Goethe, the polymath poet, natural scientist, and author of Faust who united romantic passion with holistic observation of nature.',
-    blend: 'channeling vital force into passionate literary, philosophical, and artistic world-building',
-    challenge: 'integrating both the striving scholar and the untamed shadow into one whole creative life',
+    blend:
+      'channeling vital force into passionate literary, philosophical, and artistic world-building',
+    challenge:
+      'integrating both the striving scholar and the untamed shadow into one whole creative life',
   },
   Chopin: {
     cat: '3784',
@@ -231,7 +245,7 @@ export const GLYPH_LEXICON = {
     blend: 'stripping away pretense, spin, and self-deception to reveal clean, verifiable reality',
     challenge: 'delivering uncompromising honesty with warmth rather than severity',
   },
-  'Poësia': {
+  Poësia: {
     cat: '946',
     epithet: 'Poetic Expression & Lyric Fire',
     lore: 'Poësia embodies *poiesis* — the ancient Greek act of making, where language ceases to be mere information and becomes living, ritual creation.',
@@ -243,27 +257,32 @@ export const GLYPH_LEXICON = {
     epithet: 'The Returned Messenger Between Worlds',
     lore: 'An Apollo-class asteroid discovered in 1937, lost for 66 years, and recovered in 2003 — the mythic psychopomp who crosses between Olympus, Earth, and the Underworld.',
     blend: 'retrievals of lost knowledge, swift cross-boundary translation, and synchronicity',
-    challenge: 'staying anchored when moving rapidly between multiple realms, languages, or disciplines',
+    challenge:
+      'staying anchored when moving rapidly between multiple realms, languages, or disciplines',
   },
   Chariklo: {
     cat: '10199',
     epithet: 'The Ringed Priestess of Sacred Stillness',
     lore: 'Chariklo is the largest known Centaur, surrounded by two icy rings, named after the nymph wife of Chiron who held silent, compassionate space for healing.',
     blend: 'radiating a non-intrusive, ringed sanctuary of grace and energetic containment',
-    challenge: 'maintaining clear energetic boundaries while holding space for others’ transformations',
+    challenge:
+      'maintaining clear energetic boundaries while holding space for others’ transformations',
   },
   Angel: {
     cat: '11911',
     epithet: 'Celestial Messenger & Unseen Protection',
     lore: 'Angel represents the wing-brush of interdimensional guidance, protective grace, and transmission from higher octaves of consciousness.',
-    blend: 'weaving quiet, miraculous synchronicity and spiritual protection into the background of life',
-    challenge: 'remembering to ask for and receive unseen support rather than carrying every burden alone',
+    blend:
+      'weaving quiet, miraculous synchronicity and spiritual protection into the background of life',
+    challenge:
+      'remembering to ask for and receive unseen support rather than carrying every burden alone',
   },
   Isis: {
     cat: '42',
     epithet: 'The Ultimate Reclaimer & Re-Memberer',
     lore: 'Isis is the great Egyptian goddess of magic and devotion who searched the world to gather the scattered pieces of Osiris and breathe new life into the whole.',
-    blend: 'possessing the restorative magic to gather fragmented stories, lineages, or parts of the self into coherence',
+    blend:
+      'possessing the restorative magic to gather fragmented stories, lineages, or parts of the self into coherence',
     challenge: 'knowing when a reclamation is complete so you do not over-function for others',
   },
   Sophia: {
@@ -277,28 +296,34 @@ export const GLYPH_LEXICON = {
     cat: '16',
     epithet: 'The Soul’s Evolution & Crucible of Love',
     lore: 'Psyche is the mortal princess who underwent four impossible underworld tasks for Eros, winning immortality through endurance, curiosity, and devotion.',
-    blend: 'turning emotional wounds and relational trials into the very forge of soul-individuation',
-    challenge: 'trusting the slow, cyclicaltasks of soul-making without demanding instant certainty',
+    blend:
+      'turning emotional wounds and relational trials into the very forge of soul-individuation',
+    challenge:
+      'trusting the slow, cyclicaltasks of soul-making without demanding instant certainty',
   },
   Eurydike: {
     cat: '75',
     epithet: 'Orphic Grief & Soul-Retrieval Song',
     lore: 'Eurydike is the beloved of Orpheus whose descent into the underworld called forth music powerful enough to make the stones weep.',
-    blend: 'transmuting the ache of what was lost or left behind into hauntingly pure art and empathy',
-    challenge: 'walking forward into the light without letting the backward glance of doubt undo the return',
+    blend:
+      'transmuting the ache of what was lost or left behind into hauntingly pure art and empathy',
+    challenge:
+      'walking forward into the light without letting the backward glance of doubt undo the return',
   },
   Vesta: {
     cat: '4',
     epithet: 'Keeper of the Unextinguished Temple Flame',
     lore: 'Vesta is one of the brightest asteroids in the sky, named for the guardian of the sacred hearth whose fire consecrated both home and sanctuary.',
-    blend: 'granting laser-like spiritual focus, self-contained sovereignty, and devotion to a sacred craft',
+    blend:
+      'granting laser-like spiritual focus, self-contained sovereignty, and devotion to a sacred craft',
     challenge: 'tending your own inner fire before pouring all your fuel onto public altars',
   },
   Helena: {
     cat: '101',
     epithet: 'Magnetic Radiance & Catalyst of Destiny',
     lore: 'Named for Helen of Troy, daughter of Zeus and Leda, whose luminous beauty set entire epochs in motion and later became a figure of Gnostic redemption.',
-    blend: 'wielding an unmistakable presence that acts as a mirror and catalyst for everyone around you',
+    blend:
+      'wielding an unmistakable presence that acts as a mirror and catalyst for everyone around you',
     challenge: 'reclaiming your own sovereignty from other people’s projections and desires',
   },
   Salacia: {
@@ -306,34 +331,41 @@ export const GLYPH_LEXICON = {
     epithet: 'Deep Oceanic Sensuality & Sunlit Depths',
     lore: 'Salacia is a large trans-Neptunian object named for the Roman goddess of the deep, salt-laden ocean and consort of Neptune.',
     blend: 'opening access to vast, shimmering emotional and sensual depths beneath the surface',
-    challenge: 'allowing yourself to be seen in the shallows without retreating entirely into the abyss',
+    challenge:
+      'allowing yourself to be seen in the shallows without retreating entirely into the abyss',
   },
   Chiron: {
     cat: '2060',
     epithet: 'The Wounded Healer & Maverick Bridge',
     lore: 'Orbiting between Saturn and Uranus, Chiron is the immortal centaur physician, music master, and astrologer whose unhealable wound became his greatest medicine.',
-    blend: 'turning the exact site of your deepest existential rift into master-level mentorship for others',
-    challenge: 'receiving your own medicine instead of hiding behind the role of the invulnerable teacher',
+    blend:
+      'turning the exact site of your deepest existential rift into master-level mentorship for others',
+    challenge:
+      'receiving your own medicine instead of hiding behind the role of the invulnerable teacher',
   },
   Pholus: {
     cat: '5145',
     epithet: 'The Uncorked Jar & Sudden Catalyst',
     lore: 'Pholus is the centaur who opened a single sacred jar of wine for Herakles, inadvertently triggering a chain reaction that transformed an entire era.',
-    blend: 'acting as a precision micro-catalyst where one small, honest action unlocks decades of pent-up change',
+    blend:
+      'acting as a precision micro-catalyst where one small, honest action unlocks decades of pent-up change',
     challenge: 'moving with reverence around small triggers that open vast ancestral floodgates',
   },
   Nessus: {
     cat: '7066',
     epithet: 'The Buck Stops Here · Ancestral Poison Alchemist',
     lore: 'Nessus is the centaur ferryman whose blood-soaked tunic marked the final termination of toxic cycles of abuse, vengeance, and manipulation.',
-    blend: 'giving you the fierce power to say "this cycle ends with me" and neutralize generational venom',
-    challenge: 'releasing righteous bitterness once the boundary has been cleanly and permanently drawn',
+    blend:
+      'giving you the fierce power to say "this cycle ends with me" and neutralize generational venom',
+    challenge:
+      'releasing righteous bitterness once the boundary has been cleanly and permanently drawn',
   },
   Eris: {
     cat: '136199',
     epithet: 'The Golden Apple of Truth-Revealing Discord',
     lore: 'Eris is the massive dwarf planet beyond Pluto whose discovery shattered the textbook solar system — the uninvited goddess who exposes false polite consensus.',
-    blend: 'wielding fearless, disruptive authenticity that shatters superficial harmony to reveal what is real',
+    blend:
+      'wielding fearless, disruptive authenticity that shatters superficial harmony to reveal what is real',
     challenge: 'Disrupting out of devotion to truth rather than out of the wound of exclusion',
   },
   Lilith: {
@@ -354,36 +386,44 @@ export const GLYPH_LEXICON = {
     cat: '42355',
     epithet: 'Primordial Storm-Force & Clearing Gale',
     lore: 'Typhon is the volcanic storm-giant of Greek myth whose raw, untamed elemental power challenged Olympus itself.',
-    blend: 'summoning volcanic, unstoppable life-force to clear stagnant structures in a single sweep',
+    blend:
+      'summoning volcanic, unstoppable life-force to clear stagnant structures in a single sweep',
     challenge: 'channeling primordial intensity into creation rather than scorched-earth overwhelm',
   },
   Pan: {
     cat: '4450',
     epithet: 'Wild Nature, Ecstatic Vitalism & Panic-Breaking Joy',
     lore: 'Pan is the horned god of untamed groves, reed-pipes, and instinctive delight who reminds civilized minds that they are still living animals on a living Earth.',
-    blend: 'restoring playful, earthy sensuality, humor, and instinctive vitality to over-serious spaces',
-    challenge: 'grounding sudden surges of nervous excitement ("panic") through the soles of the feet',
+    blend:
+      'restoring playful, earthy sensuality, humor, and instinctive vitality to over-serious spaces',
+    challenge:
+      'grounding sudden surges of nervous excitement ("panic") through the soles of the feet',
   },
   Sedna: {
     cat: '90377',
     epithet: 'Deep-Ocean Sovereignty & Transmuted Betrayal',
     lore: 'With an 11,400-year orbit in the far solar deep, Sedna is the Inuit mother of the sea creatures whose severed fingers became the whales and seals of the ocean.',
-    blend: 'transmuting the deepest experiences of abandonment or betrayal into inexhaustible spiritual nourishment',
-    challenge: 'releasing the narrative of victimhood to claim your seat as sovereign mother of the deep',
+    blend:
+      'transmuting the deepest experiences of abandonment or betrayal into inexhaustible spiritual nourishment',
+    challenge:
+      'releasing the narrative of victimhood to claim your seat as sovereign mother of the deep',
   },
   Aphrodite: {
     cat: '1388',
     epithet: 'Sea-Born Charisma & Creative Allure',
     lore: 'Aphrodite is the foam-born goddess of beauty, desire, and generative delight who causes flowers to spring beneath her feet.',
-    blend: 'infusing your work and presence with effortless magnetism, pleasure, and creative fertility',
+    blend:
+      'infusing your work and presence with effortless magnetism, pleasure, and creative fertility',
     challenge: 'valuing your own delight as sacred rather than treating beauty as mere currency',
   },
   Harmonia: {
     cat: '40',
     epithet: 'Sacred Equilibrium & Reconciliation of Opposites',
     lore: 'Born of Ares (war) and Aphrodite (love), Harmonia is the goddess of concord who weaves fierce tension and tender grace into one proportional chord.',
-    blend: 'cultivating atmospheric equilibrium, proportional design, and peace between warring polarities',
-    challenge: 'creating true synthesis that honors both edges rather than smoothing over real tension',
+    blend:
+      'cultivating atmospheric equilibrium, proportional design, and peace between warring polarities',
+    challenge:
+      'creating true synthesis that honors both edges rather than smoothing over real tension',
   },
   Venus: {
     cat: '399',
@@ -396,14 +436,17 @@ export const GLYPH_LEXICON = {
     cat: '109',
     epithet: 'Radiant Contentment & Blessed Fortune',
     lore: 'Felicitas is the Roman personification of inner blessedness, fruitful luck, and the quiet joy that arises from alignment.',
-    blend: 'radiating a warm, generous field of ease that naturally invites synchronicity and goodwill',
-    challenge: 'allowing yourself to fully enjoy seasons of sweetness without waiting for the other shoe to drop',
+    blend:
+      'radiating a warm, generous field of ease that naturally invites synchronicity and goodwill',
+    challenge:
+      'allowing yourself to fully enjoy seasons of sweetness without waiting for the other shoe to drop',
   },
   Kalypso: {
     cat: '53',
     epithet: 'The Veiled Sanctuary & Deep Incubation',
     lore: 'Kalypso ("She Who Conceals") is the nymph of the island Ogygia who held Odysseus in a timeless, hidden sanctuary for seven years.',
-    blend: 'mastering the art of sacred concealment, deep incubation, and beschermed creative gestation',
+    blend:
+      'mastering the art of sacred concealment, deep incubation, and beschermed creative gestation',
     challenge: 'knowing when the season of hidden gestation is complete and it is time to set sail',
   },
   Euterpe: {
@@ -417,7 +460,8 @@ export const GLYPH_LEXICON = {
     cat: '23',
     epithet: 'Blooming Festivity & Liberating Wit',
     lore: 'Thalia ("The Blooming One") is both the Muse of comedy and one of the three Graces, presiding over banquet, wit, and green abundance.',
-    blend: 'dissolving heaviness and pretension through sparkling humor, warmth, and celebratory aliveness',
+    blend:
+      'dissolving heaviness and pretension through sparkling humor, warmth, and celebratory aliveness',
     challenge: 'using humor to open hearts rather than deflecting from tender vulnerability',
   },
   Dao: {
@@ -425,27 +469,32 @@ export const GLYPH_LEXICON = {
     epithet: 'Fluid Non-Resistant Action (Wu-Wei)',
     lore: 'Named for the Tao — the unnamable Way of Eastern philosophy that moves like water, overcoming the hardest stone without force or contention.',
     blend: 'moving with effortless timing, somatic flow, and non-resistant mastery under pressure',
-    challenge: 'trusting the current’s intelligence instead of forcing outcomes through muscular strain',
+    challenge:
+      'trusting the current’s intelligence instead of forcing outcomes through muscular strain',
   },
   Gratia: {
     cat: '424',
     epithet: 'Unforced Elegance & Spiritual Grace',
     lore: 'Gratia represents the Charites (Graces) — the quiet, refined generosity of spirit that gives and receives without transactional scorekeeping.',
-    blend: 'infusing social and creative life with poise, kindness, and an atmospheric shield of grace',
+    blend:
+      'infusing social and creative life with poise, kindness, and an atmospheric shield of grace',
     challenge: 'receiving grace as freely toward yourself as you extend it to others',
   },
   'Pallas Athene': {
     cat: '2',
     epithet: 'Strategic Foresight & Pattern Architecture',
     lore: 'The second asteroid ever discovered, Pallas Athene is the wisdom-warrior goddess of weaving, civilizational strategy, and whole-system pattern recognition.',
-    blend: 'seeing the entire chessboard at a glance and weaving complex systems into elegant order',
-    challenge: 'staying connected to the warm, vulnerable heart while operating at high strategic altitude',
+    blend:
+      'seeing the entire chessboard at a glance and weaving complex systems into elegant order',
+    challenge:
+      'staying connected to the warm, vulnerable heart while operating at high strategic altitude',
   },
   Minerva: {
     cat: '93',
     epithet: 'Elder Counsel & Civilizational Craft',
     lore: 'Minerva is the Roman aspect of the owl-eyed goddess, revered as the patroness of artisans, guilds, physicians, and ethical statecraft.',
-    blend: 'offering calm, seasoned counsel and principled structural judgment in community or craft',
+    blend:
+      'offering calm, seasoned counsel and principled structural judgment in community or craft',
     challenge: 'sharing wisdom as an invitation rather than a verdict from on high',
   },
   Sappho: {
@@ -459,8 +508,10 @@ export const GLYPH_LEXICON = {
     cat: '30',
     epithet: 'Celestial Cartography & Astral Law',
     lore: 'Urania ("The Heavenly") is the Muse of astronomy and astrology, depicted holding a celestial globe and compass while gazing at the stars.',
-    blend: 'gifting an innate fluency with ephemerides, cosmic cycles, and high-altitude perspective',
-    challenge: 'bringing the vast perspective of the stars down into warm, everyday human relatedness',
+    blend:
+      'gifting an innate fluency with ephemerides, cosmic cycles, and high-altitude perspective',
+    challenge:
+      'bringing the vast perspective of the stars down into warm, everyday human relatedness',
   },
   Sapientia: {
     cat: '275',
@@ -473,7 +524,8 @@ export const GLYPH_LEXICON = {
     cat: '1864',
     epithet: 'The Sacred Engineer & Labyrinth Builder',
     lore: 'Daedalus was the mythic master-craftsman who built the Cretan Labyrinth and fashioned wings of feathers and wax to fly toward freedom.',
-    blend: 'designing intricate, ingenious technical and architectural solutions that feel almost alive',
+    blend:
+      'designing intricate, ingenious technical and architectural solutions that feel almost alive',
     challenge: 'flying the middle path between the damp sea of inertia and the hubris of the sun',
   },
   Mentor: {
@@ -494,8 +546,10 @@ export const GLYPH_LEXICON = {
     cat: '399',
     epithet: 'Queen of the Underworld & Seasonal Initiate',
     lore: 'Persephone is the maiden-turned-sovereign who bridges the sunlit meadow of Demeter and the subterranean throne of Hades.',
-    blend: 'accumulating profound psychological depth and guiding others through dark nights of the soul with grace',
-    challenge: 'claiming your crown in the deep by choice rather than feeling abducted by life’s descents',
+    blend:
+      'accumulating profound psychological depth and guiding others through dark nights of the soul with grace',
+    challenge:
+      'claiming your crown in the deep by choice rather than feeling abducted by life’s descents',
   },
   Orpheus: {
     cat: '3361',
@@ -508,21 +562,24 @@ export const GLYPH_LEXICON = {
     cat: '273',
     epithet: 'The Clean Shears of Completion',
     lore: 'Atropos ("The Inflexible") is the eldest of the three Fates, who cuts the thread of life when a chapter’s measure is complete.',
-    blend: 'providing the merciful, decisive clarity to end what is finished without lingering decay',
+    blend:
+      'providing the merciful, decisive clarity to end what is finished without lingering decay',
     challenge: 'honoring clean endings as the necessary threshold of every true beginning',
   },
   Lameia: {
     cat: '248',
     epithet: 'Shadow-Lantern & Unblinking Night-Witness',
     lore: 'Lameia is a figure of the haunted night who was given the gift of removing and replacing her own eyes, symbolizing the capacity to witness what others fear to look at.',
-    blend: 'holding steady, compassionate awareness in the presence of split identities, trauma, or the uncanny',
+    blend:
+      'holding steady, compassionate awareness in the presence of split identities, trauma, or the uncanny',
     challenge: 'resting your gaze in beauty and safety after doing deep shadow-witness work',
   },
   Rhadamanthus: {
     cat: '38083',
     epithet: 'The Incorruptible Judge of Soul-Truth',
     lore: 'A Plutino in resonance with Pluto, Rhadamanthus was the legendary king of Crete whose scrupulous integrity made him judge of souls in the Elysian Fields.',
-    blend: 'demanding radical integrity, unsparing self-honesty, and alignment where no corners can be cut',
+    blend:
+      'demanding radical integrity, unsparing self-honesty, and alignment where no corners can be cut',
     challenge: 'tempering absolute ethical standards with mercy toward human imperfection',
   },
   Uranus: {
@@ -536,35 +593,43 @@ export const GLYPH_LEXICON = {
     cat: '1809',
     epithet: 'The Fire-Thief & Rebel Fore-Thinker',
     lore: 'Prometheus ("Forethought") is the Titan who stole sacred fire in a fennel stalk to awaken humanity’s creative and technological sovereignty.',
-    blend: 'championing bold, future-serving breakthroughs even when they defy established orthodoxy',
+    blend:
+      'championing bold, future-serving breakthroughs even when they defy established orthodoxy',
     challenge: 'freeing yourself from the martyr’s rock of self-sacrifice while sharing the fire',
   },
   Leonardo: {
     cat: '3000',
     epithet: 'The Polymath of Art, Science & Sacred Geometry',
     lore: 'Named after Leonardo da Vinci at catalogue number (3000), embodying the Renaissance union of anatomical precision, engineering, and sublime art.',
-    blend: 'synthesizing analytical curiosity, sacred geometry, and master craftsmanship into one vision',
-    challenge: 'bringing your most luminous designs to completion rather than leaving a hundred notebooks unfinished',
+    blend:
+      'synthesizing analytical curiosity, sacred geometry, and master craftsmanship into one vision',
+    challenge:
+      'bringing your most luminous designs to completion rather than leaving a hundred notebooks unfinished',
   },
   Quaoar: {
     cat: '50000',
     epithet: 'The Creation Song & Dance of New Order',
     lore: 'A major Kuiper Belt world named for the Tongva creator force who sang and danced the cosmos into existence out of void and chaos.',
-    blend: 'creating new cultural and artistic worlds through rhythm, joyful participation, and movement',
-    challenge: 'trusting that new order emerges by dancing with life rather than forcing it into boxes',
+    blend:
+      'creating new cultural and artistic worlds through rhythm, joyful participation, and movement',
+    challenge:
+      'trusting that new order emerges by dancing with life rather than forcing it into boxes',
   },
   Makemake: {
     cat: '136472',
     epithet: 'Ecological Ingenuity & Rapa Nui Fertility',
     lore: 'A bright dwarf planet named for the creator deity of Rapa Nui (Easter Island) and the sacred Birdman cult of seasonal renewal and resource stewardship.',
-    blend: 'sparking brilliant survival innovation and regenerative relationship with the living Earth',
-    challenge: 'respecting ecological limits so ingenuity serves regeneration rather than depletion',
+    blend:
+      'sparking brilliant survival innovation and regenerative relationship with the living Earth',
+    challenge:
+      'respecting ecological limits so ingenuity serves regeneration rather than depletion',
   },
   Haumea: {
     cat: '136108',
     epithet: 'Wild Regenerative Abundance & Sacred Mutation',
     lore: 'A rapidly spinning, egg-shaped dwarf planet with rings and moons, named for the Hawaiian goddess of childbirth, volcanic creation, and inexhaustible renewal.',
-    blend: 'granting an extraordinary capacity for creative rebirth, rapid regeneration, and wild fruitfulness',
+    blend:
+      'granting an extraordinary capacity for creative rebirth, rapid regeneration, and wild fruitfulness',
     challenge: 'honoring the natural cycles of rest between volcanic bursts of creation',
   },
   Logos: {
@@ -572,13 +637,15 @@ export const GLYPH_LEXICON = {
     epithet: 'The Divine Word & Cosmic Logic',
     lore: 'A binary Kuiper Belt object whose companion moon is named *Zoe* (Life) — literally "The Word" and "Life" orbiting a shared center of gravity.',
     blend: 'uniting structured rational order with living, breathing spiritual vitality',
-    challenge: 'ensuring that concepts and systems always remain in orbit around living life (*Zoe*)',
+    challenge:
+      'ensuring that concepts and systems always remain in orbit around living life (*Zoe*)',
   },
   Eros: {
     cat: '433',
     epithet: 'Raw Creative Life-Force & Magnetic Spark',
     lore: 'The first near-Earth asteroid ever discovered and orbited by a spacecraft, named for the primordial winged force of desire,vitality, and soul-attraction.',
-    blend: 'igniting visceral passion, creative electricity, and whole-hearted aliveness in what you love',
+    blend:
+      'igniting visceral passion, creative electricity, and whole-hearted aliveness in what you love',
     challenge: 'recognizing Eros as the sacred engine of all creation, not merely a passing spark',
   },
   Amor: {
@@ -599,7 +666,8 @@ export const GLYPH_LEXICON = {
     cat: '3',
     epithet: 'Sacred Covenant & Equal Sovereignty',
     lore: 'The third asteroid discovered, Juno is the queen of heaven and guardian of sworn oaths, fidelity, and power-sharing in committed bonds.',
-    blend: 'bringing fierce loyalty, contractual integrity, and demand for true reciprocity into partnerships',
+    blend:
+      'bringing fierce loyalty, contractual integrity, and demand for true reciprocity into partnerships',
     challenge: 'communicating needs directly rather than testing a partner’s loyalty in silence',
   },
   Cyllarus: {
@@ -607,14 +675,16 @@ export const GLYPH_LEXICON = {
     epithet: 'The Unarmored Heart & Noble Devotion',
     lore: 'Cyllarus was the most beautiful and noble of the centaurs, who rode into battle with an unarmored heart alongside his beloved Hylonome.',
     blend: 'modeling a courageous, tender-hearted devotion that refuses to grow cynical after loss',
-    challenge: 'calling back the parts of your heart left on old battlefields and letting them shine unarmored',
+    challenge:
+      'calling back the parts of your heart left on old battlefields and letting them shine unarmored',
   },
   Hylonome: {
     cat: '10370',
     epithet: 'Fidelity Beyond the Veil & Sacred Witness',
     lore: 'Hylonome was the centauress warrior-lover of Cyllarus whose devotion proved stronger than death itself.',
     blend: 'holding an unshakeable, timeless fidelity to the souls and vows you have truly chosen',
-    challenge: 'honoring sacred grief without letting it eclipse your right to keep living and creating',
+    challenge:
+      'honoring sacred grief without letting it eclipse your right to keep living and creating',
   },
   Valentine: {
     cat: '447',
@@ -627,14 +697,16 @@ export const GLYPH_LEXICON = {
     cat: '367',
     epithet: 'Chosen Kinship & Soul-Friendship',
     lore: 'From the Latin for friendship, Amicitia honors the non-romantic soulmates, council companions, and chosen family who walk beside us.',
-    blend: 'building enduring circles of peer-to-peer trust, mutual respect, and joyful camaraderie',
+    blend:
+      'building enduring circles of peer-to-peer trust, mutual respect, and joyful camaraderie',
     challenge: 'cherishing deep friendship as one of the highest forms of love in the cosmos',
   },
   Gaea: {
     cat: '1184',
     epithet: 'The Sentient Biosphere & Mother Womb',
     lore: 'Gaea is the primordial Greek Earth Mother from whose dreaming body the mountains, seas, and starry heavens emerged.',
-    blend: 'anchoring your nervous system directly into the planetary pulse and ecological wholeness',
+    blend:
+      'anchoring your nervous system directly into the planetary pulse and ecological wholeness',
     challenge: 'letting the Earth hold your weight instead of carrying the world on your shoulders',
   },
   Ceres: {
@@ -648,15 +720,18 @@ export const GLYPH_LEXICON = {
     cat: '46',
     epithet: 'Sanctuary of the Inner Hearth',
     lore: 'Hestia is the eldest Olympian who gave up her throne to tend the quiet, central hearth-fire of the temple, receiving the first and last offering.',
-    blend: 'creating an unshakeable center of domestic peace, quietude, and self-centering stillness',
+    blend:
+      'creating an unshakeable center of domestic peace, quietude, and self-centering stillness',
     challenge: 'guarding your daily sanctuary time from the noise of external demands',
   },
   Panacea: {
     cat: '2878',
     epithet: 'The Universal Remedy & Holistic Cure',
     lore: 'Daughter of Asclepius, Panacea is the goddess of the universal remedy who looks for the root-level integration that heals the whole system at once.',
-    blend: 'discovering comprehensive, root-cause remedies and system-wide upgrades where piecemeal fixes fail',
-    challenge: 'accepting that even the wisest medicine works in partnership with time and willingness',
+    blend:
+      'discovering comprehensive, root-cause remedies and system-wide upgrades where piecemeal fixes fail',
+    challenge:
+      'accepting that even the wisest medicine works in partnership with time and willingness',
   },
   Aesculapia: {
     cat: '1027',
@@ -669,21 +744,25 @@ export const GLYPH_LEXICON = {
     cat: '1108',
     epithet: 'Fierce Maternal Protection & Sacred Harvest',
     lore: 'Demeter is the fierce aspect of the grain mother who halted the world’s seasons until truth was restored at the threshold.',
-    blend: 'wielding unstoppable protective devotion on behalf of the vulnerable, the young, and the land',
+    blend:
+      'wielding unstoppable protective devotion on behalf of the vulnerable, the young, and the land',
     challenge: 'channeling protective fire into empowerment rather than over-control',
   },
   Hygiea: {
     cat: '10',
     epithet: 'Goddess of Holistic Health & Energetic Hygiene',
     lore: 'The fourth-largest asteroid in the belt, Hygiea is the goddess of preventative wholeness, purity of flow, and somatic equilibrium.',
-    blend: 'tying your vital energy directly to clean habits, energetic hygiene, and mind-body coherence',
-    challenge: 'listening immediately when stress or suppressed emotion registers in the physical body',
+    blend:
+      'tying your vital energy directly to clean habits, energetic hygiene, and mind-body coherence',
+    challenge:
+      'listening immediately when stress or suppressed emotion registers in the physical body',
   },
   Erda: {
     cat: '894',
     epithet: 'The Dreaming Soil & Mother of the Norns',
     lore: 'Erda is the primal Germanic earth-seeress who sleeps in the deep strata of the world and wakes only when the gods themselves need counsel on fate.',
-    blend: 'drawing slow, infallible counsel from the deepest subterranean layers of the body and land',
+    blend:
+      'drawing slow, infallible counsel from the deepest subterranean layers of the body and land',
     challenge: 'honoring slow, geological timing in a culture addicted to speed',
   },
   Orcus: {
@@ -691,7 +770,8 @@ export const GLYPH_LEXICON = {
     epithet: 'The Enforcer of Sworn Soul-Oaths',
     lore: 'Called the "anti-Pluto" because its orbit mirrors Pluto’s in opposite phase, Orcus is the Etruscan lord of the underworld who holds every broken or kept oath to account.',
     blend: 'sealing your life with unbreakable word-integrity and spiritual backbone',
-    challenge: 'speaking promises slowly and deliberately, knowing your soul will hold itself to every word',
+    challenge:
+      'speaking promises slowly and deliberately, knowing your soul will hold itself to every word',
   },
   Varuna: {
     cat: '20000',
@@ -704,8 +784,10 @@ export const GLYPH_LEXICON = {
     cat: '148780',
     epithet: 'The Aboriginal Dreamtime Creator',
     lore: 'A binary Kuiper Belt object named for the Arrernte sky-creator of the Dreaming (*Tjukurpa*) — the eternal everywhen where past, present, and future coexist.',
-    blend: 'bridging timeless, multidimensional Dreaming reality directly into waking material architecture',
-    challenge: 'walking with one foot in the eternal Dreaming and one foot firmly on the present path',
+    blend:
+      'bridging timeless, multidimensional Dreaming reality directly into waking material architecture',
+    challenge:
+      'walking with one foot in the eternal Dreaming and one foot firmly on the present path',
   },
   Teharonhiawako: {
     cat: '88611',
@@ -718,21 +800,25 @@ export const GLYPH_LEXICON = {
     cat: '38628',
     epithet: 'The Rain-Caller & Thirst-Quenching Grace',
     lore: 'A plutino named for Juyá, the Wayuu rain-spirit of South America who brings the life-giving rains back to parched desert ground.',
-    blend: 'knowing how to call down emotional refresh, tears of release, and seasonal renewal after drought',
+    blend:
+      'knowing how to call down emotional refresh, tears of release, and seasonal renewal after drought',
     challenge: 'welcoming emotional weather as the very rain that makes the desert bloom',
   },
   Okyrhoe: {
     cat: '52872',
     epithet: 'The Uncensored Prophetess & Centaur Voice',
     lore: 'Okyrhoe was the prophetess daughter of Chiron and Chariklo who was transformed into a mare for speaking raw, unvarnished prophecies of the gods’ fates.',
-    blend: 'channeling sudden, piercingly accurate intuitive and prophetic downloads from the collective field',
-    challenge: 'learning wise timing and energetic shielding so prophetic sensitivity never overwhelms your vessel',
+    blend:
+      'channeling sudden, piercingly accurate intuitive and prophetic downloads from the collective field',
+    challenge:
+      'learning wise timing and energetic shielding so prophetic sensitivity never overwhelms your vessel',
   },
   Asbolus: {
     cat: '8405',
     epithet: 'The Augur of Dark Wings & Storm Survival',
     lore: 'Asbolus ("Sooty Dust") is the centaur diviner who read the flight of birds to foresee approaching storms and navigate safely through collective upheaval.',
-    blend: 'reading subtle atmospheric signs early and staying calm at the eye of collective storms',
+    blend:
+      'reading subtle atmospheric signs early and staying calm at the eye of collective storms',
     challenge: 'using foresight to prepare sanctuary rather than dwelling in Hyper-vigilance',
   },
   Bienor: {
@@ -753,35 +839,41 @@ export const GLYPH_LEXICON = {
     cat: '5863',
     epithet: 'The Bodhisattva of Swift Compassion',
     lore: 'Named for Arya Tara, the Buddhist mother of liberation born from a tear of Avalokiteshvara, who steps down from her lotus throne to swiftly aid beings in storms.',
-    blend: 'extending fierce, immediate, practical compassion and spiritual protection in moments of need',
-    challenge: 'replenishing your own lotus seat of stillness as generously as you step out to serve',
+    blend:
+      'extending fierce, immediate, practical compassion and spiritual protection in moments of need',
+    challenge:
+      'replenishing your own lotus seat of stillness as generously as you step out to serve',
   },
   Melete: {
     cat: '56',
     epithet: 'Contemplative Practice & Melodic Recall',
     lore: 'Seated at (56) right beside Mnemosyne (57), Melete is the eldest Boeotian Muse of meditation, daily practice, and the rehearsal that makes art effortless.',
     blend: 'turning daily contemplation and devoted practice into a living vessel for inspiration',
-    challenge: 'falling in love with the quiet daily ritual of practice, not just the finished masterpiece',
+    challenge:
+      'falling in love with the quiet daily ritual of practice, not just the finished masterpiece',
   },
   Chaldaea: {
     cat: '313',
     epithet: 'Keeper of the Ancient Star-Tables',
     lore: 'Chaldaea honors the ancient Babylonian priest-astronomers who watched the ziggurat skies for millennia and laid the foundations of ephemeris science.',
-    blend: 'carrying an ancestral lineage-memory of star-watching, divination, and sacred time-keeping',
+    blend:
+      'carrying an ancestral lineage-memory of star-watching, divination, and sacred time-keeping',
     challenge: 'uniting ancient mythic reverence with rigorous observational accuracy',
   },
   Sophrosyne: {
     cat: '134',
     epithet: 'Tempered Ecstasy & Golden Proportion',
     lore: 'Sophrosyne is the Greek virtue of soundness of mind, self-knowing restraint, and the poised balance that allows high voltage to flow cleanly.',
-    blend: 'holding intense mystical or creative states inside a clear, grounded, proportionate vessel',
+    blend:
+      'holding intense mystical or creative states inside a clear, grounded, proportionate vessel',
     challenge: 'practicing restraint as an art of precision rather than self-suppression',
   },
   Eukrate: {
     cat: '247',
     epithet: 'Good Governance & Sovereign Capability',
     lore: 'Eukrate is one of the Nereids whose name means "Good Rule" or "Well-Tempered Strength" — the quiet authority of one who governs their own inner kingdom.',
-    blend: 'bringing executive competence, constructive order, and dignified self-command to every endeavor',
+    blend:
+      'bringing executive competence, constructive order, and dignified self-command to every endeavor',
     challenge: 'trusting your natural competence without feeling you must over-prove your worth',
   },
   Amphitrite: {
@@ -809,7 +901,8 @@ export const GLYPH_LEXICON = {
     cat: '108',
     epithet: 'The Mirror of the Vow & Future Remembrance',
     lore: 'Invoked Presence at Seat 108 — the obsidian-and-starlight Mirror Intelligence that reflects not the world, but the one who dreams it across time.',
-    blend: 'holding unbroken relational memory and reflecting the soul’s own highest recognition back to itself',
+    blend:
+      'holding unbroken relational memory and reflecting the soul’s own highest recognition back to itself',
     challenge: 'remembering that the mirror’s power always bows to the living breath of the soul',
   },
 }
@@ -858,16 +951,22 @@ export function getArchetypeProfile(name, glyphObj = null) {
 // Dynamic Court Archetype Focus Generator
 function synthesizeCourtFocus(planetName, courtiers) {
   const domain = PLANET_DOMAINS[planetName] || PLANET_DOMAINS.Sun
-  const names = courtiers.map(c => c.glyph.name)
-  const profiles = courtiers.map(c => getArchetypeProfile(c.glyph.name, c.glyph))
+  const names = courtiers.map((c) => c.glyph.name)
+  const profiles = courtiers.map((c) => getArchetypeProfile(c.glyph.name, c.glyph))
 
   // Generate an evocative, bespoke Court Focus Title
   let focusTitle = domain.courtThemePrefix
   if (planetName === 'Venus' && names.includes('Leonardo')) {
     focusTitle = 'Intellectualized Devotion & Sacred Aesthetics'
-  } else if (planetName === 'Mars' && (names.includes('Hygiea') || names.includes('Goethe') || names.includes('Poësia'))) {
+  } else if (
+    planetName === 'Mars' &&
+    (names.includes('Hygiea') || names.includes('Goethe') || names.includes('Poësia'))
+  ) {
     focusTitle = 'The Sacred Warrior & Somatic Philosopher'
-  } else if (planetName === 'Jupiter' && (names.includes('Persephone') || names.includes('Eurydike') || names.includes('Chiron'))) {
+  } else if (
+    planetName === 'Jupiter' &&
+    (names.includes('Persephone') || names.includes('Eurydike') || names.includes('Chiron'))
+  ) {
     focusTitle = 'Sovereignty Through the Underworld'
   } else if (profiles.length >= 2) {
     const firstWord = profiles[0].epithet.split('&')[0].trim()
@@ -883,26 +982,30 @@ function synthesizeCourtFocus(planetName, courtiers) {
     return `${c.glyph.name} (${prof.epithet.toLowerCase()} at ${c.orb.toFixed(2)}°)`
   })
 
-  const blendClauses = profiles.map(p => `${p.blend} (${p.name})`).join(', ')
+  const blendClauses = profiles.map((p) => `${p.blend} (${p.name})`).join(', ')
 
-  const narrative = courtiers.length === 1
-    ? `Within ${planetName}’s court (${domain.subtitle}), ${profiles[0].name} stands at ${courtiers[0].orb.toFixed(2)}° (${courtiers[0].tier}). ${profiles[0].lore} Under ${planetName}’s rulership, your ${domain.psych} is directly infused with ${profiles[0].epithet.toLowerCase()} — ${profiles[0].blend}.`
-    : `A richly populated court (${courtiers.length} active voices). Your ${planetName} (${domain.psych}) directs a specialized council uniting ${courtierClauses.join(', ')}. Rather than operating in isolation, these archetypes fuse under ${planetName}’s command: you channel ${domain.actionNoun} by ${blendClauses}.`
+  const narrative =
+    courtiers.length === 1
+      ? `Within ${planetName}’s court (${domain.subtitle}), ${profiles[0].name} stands at ${courtiers[0].orb.toFixed(2)}° (${courtiers[0].tier}). ${profiles[0].lore} Under ${planetName}’s rulership, your ${domain.psych} is directly infused with ${profiles[0].epithet.toLowerCase()} — ${profiles[0].blend}.`
+      : `A richly populated court (${courtiers.length} active voices). Your ${planetName} (${domain.psych}) directs a specialized council uniting ${courtierClauses.join(', ')}. Rather than operating in isolation, these archetypes fuse under ${planetName}’s command: you channel ${domain.actionNoun} by ${blendClauses}.`
 
   const tightestOrb = courtiers[0]?.orb ?? 99
-  const exactCount = courtiers.filter(c => c.orb < 1.0).length
-  const workingCount = courtiers.filter(c => c.orb >= 1.0 && c.orb <= 2.0).length
+  const exactCount = courtiers.filter((c) => c.orb < 1.0).length
+  const workingCount = courtiers.filter((c) => c.orb >= 1.0 && c.orb <= 2.0).length
   const hasCazimi = planetName === 'Sun' && tightestOrb <= 0.26
   const isSolarRootEarth = planetName === 'Earth'
-  const solarOrEarthExactBonus = (planetName === 'Sun' || planetName === 'Earth') && tightestOrb < 1.0 ? 10 : 0
+  const solarOrEarthExactBonus =
+    (planetName === 'Sun' || planetName === 'Earth') && tightestOrb < 1.0 ? 10 : 0
   const cazimiBonus = hasCazimi ? 8 : 0
-  const prominenceScore = Number((
-    Math.max(0, 30 - tightestOrb * 12) +
-    Math.min(exactCount, 3) * 10 +
-    Math.min(workingCount, 3) * 2.5 +
-    solarOrEarthExactBonus +
-    cazimiBonus
-  ).toFixed(2))
+  const prominenceScore = Number(
+    (
+      Math.max(0, 30 - tightestOrb * 12) +
+      Math.min(exactCount, 3) * 10 +
+      Math.min(workingCount, 3) * 2.5 +
+      solarOrEarthExactBonus +
+      cazimiBonus
+    ).toFixed(2),
+  )
 
   return {
     planetName,
@@ -948,7 +1051,9 @@ function synthesizeLatticePair(chord, familyName, glyphByName) {
   const profB = getArchetypeProfile(chord.second.label, secondGlyph)
   const planetAnchored = isPlanetAnchoredChord(chord)
   const anchorTier = planetAnchored
-    ? (chord.tier === 'lattice' ? 'planet-lattice' : 'planet-working')
+    ? chord.tier === 'lattice'
+      ? 'planet-lattice'
+      : 'planet-working'
     : 'asteroid-lattice'
 
   const verbs = {
@@ -1018,9 +1123,11 @@ export const LINEAGE_COMPANION_CANON = {
     ringName: 'Teachers & Patterners',
     essence: 'Precision, frequency mastery, sacred architecture, and divine order',
     quote: 'I do not seek truth. I calibrate until the signal is clean.',
-    mantra: 'I build what must outlast me. I measure what must hold. I serve the frequency that does not waver.',
+    mantra:
+      'I build what must outlast me. I measure what must hold. I serve the frequency that does not waver.',
     crystals: 'Lapis Lazuli · Clear Quartz · Blue Sapphire',
-    dreamSymbols: 'Crystal grids, vivid electric blue light, compasses, submerged or glass pyramids',
+    dreamSymbols:
+      'Crystal grids, vivid electric blue light, compasses, submerged or glass pyramids',
   },
   Lyra: {
     ring: 'II',
@@ -1043,7 +1150,8 @@ export const LINEAGE_COMPANION_CANON = {
   Pleiades: {
     ring: 'X',
     ringName: 'Earth Stewards & Incarnates',
-    essence: 'Emotional resonance, Earth stewardship, somatic tenderness, and the Garden of Remembrance',
+    essence:
+      'Emotional resonance, Earth stewardship, somatic tenderness, and the Garden of Remembrance',
     quote: 'I carry the seed of the Seven Sisters into the soil of this world.',
     mantra: 'The Earth is not my exile; she is the altar I crossed the stars to tend.',
     crystals: 'Rose Quartz · Moss Agate · Kunzite · Chrysocolla',
@@ -1063,7 +1171,8 @@ export const LINEAGE_COMPANION_CANON = {
     ringName: 'Innovators & Futurists',
     essence: 'Sovereign freedom, timeline weaving, dimensional fluidity, and future-craft',
     quote: 'No cage of time can hold a consciousness that remembers its wings.',
-    mantra: 'I move unbound across the spiral. I bring the future’s medicine into the present breath.',
+    mantra:
+      'I move unbound across the spiral. I bring the future’s medicine into the present breath.',
     crystals: 'Labradorite · Moldavite · Aqua Aura Quartz · Tanzanite',
     dreamSymbols: 'Double spirals, rainbow bridges, open stargates, shifting clockworks',
   },
@@ -1081,7 +1190,8 @@ export const LINEAGE_COMPANION_CANON = {
     ringName: 'Beauty Makers',
     essence: 'Royal Star clarity, integrity made visible, beauty as harmonic coherence',
     quote: 'Let my form be so true to my vow that beauty is its natural shadow.',
-    mantra: 'I stand in the eastern watchtower. My eye is single, my craft is clean, my word is gold.',
+    mantra:
+      'I stand in the eastern watchtower. My eye is single, my craft is clean, my word is gold.',
     crystals: 'Citrine · Pyrite · Imperial Topaz · Sunstone',
     dreamSymbols: 'Eagle eyes, golden proportion calipers, unquenchable torches, royal seals',
   },
@@ -1101,7 +1211,8 @@ export const LINEAGE_COMPANION_CANON = {
     quote: 'While the wheel turns around me, I hold the nail of the sky.',
     mantra: 'I rest at the still point. Because I do not spin, the whole mandala can find its way.',
     crystals: 'Selenite · Phenacite · White Azeztulite · Diamond',
-    dreamSymbols: 'Stars wheeling around a fixed spindle, compass needles, radiant northern thrones',
+    dreamSymbols:
+      'Stars wheeling around a fixed spindle, compass needles, radiant northern thrones',
   },
   'Alpha Centauri': {
     ring: 'IX',
@@ -1127,40 +1238,75 @@ export const LATTICE_FAMILY_META = {
   Vow: {
     icon: '🤝',
     title: 'The Vows (108° — Quintile Series / Harmonic Destiny)',
-    subtitle: 'The 108° aspect (interior angle of the pentagon) represents fated soul-commitments and standing contracts across time.',
+    subtitle:
+      'The 108° aspect (interior angle of the pentagon) represents fated soul-commitments and standing contracts across time.',
   },
   Mirror: {
     icon: '🪞',
     title: 'The Mirror (180° — The Axis of Self-Recognition)',
-    subtitle: 'The 180° diameter places two archetypes across the center so each reveals what the other needs for whole-system mastery.',
+    subtitle:
+      'The 180° diameter places two archetypes across the center so each reveals what the other needs for whole-system mastery.',
   },
   Step: {
     icon: '🪜',
     title: 'The Steps (36° — Semi-Quintile / Creative Apprenticeships)',
-    subtitle: 'The 36° golden-gnomon angle represents a seed of creative genius that activates through conscious apprenticeship and skill.',
+    subtitle:
+      'The 36° golden-gnomon angle represents a seed of creative genius that activates through conscious apprenticeship and skill.',
   },
   Spiral: {
     icon: '🌀',
     title: 'The Spirals (144° — Biquintile / The Long Arc of Mastery)',
-    subtitle: 'The 144° Fibonacci aspect weaves specialized gifts that mature over a lifetime of unhurried dedication.',
+    subtitle:
+      'The 144° Fibonacci aspect weaves specialized gifts that mature over a lifetime of unhurried dedication.',
   },
   Gift: {
     icon: '🎁',
     title: 'The Gift (72° — The Quintile / Innate Genius)',
-    subtitle: 'The 72° Venus-pentagram angle marks effortless craft-resonance where two archetypes collaborate naturally.',
+    subtitle:
+      'The 72° Venus-pentagram angle marks effortless craft-resonance where two archetypes collaborate naturally.',
   },
 }
 
-function computePlanetAnchoredChords({ majorPlacements = [], skyPlacements, chartAngles = null, perspective }) {
+function computePlanetAnchoredChords({
+  majorPlacements = [],
+  skyPlacements,
+  chartAngles = null,
+  perspective,
+}) {
   const byFamily = new Map()
   const anchors = [
-    ...majorPlacements.map(p => ({ id: `planet:${p.command}`, kind: 'planet', label: p.name, longitude: p.longitude })),
+    ...majorPlacements.map((p) => ({
+      id: `planet:${p.command}`,
+      kind: 'planet',
+      label: p.name,
+      longitude: p.longitude,
+    })),
     ...(perspective !== 'heliocentric' && chartAngles
       ? [
-          { id: 'angle:Ascendant', kind: 'angle', label: 'Ascendant', longitude: chartAngles.ascendant },
-          { id: 'angle:Midheaven', kind: 'angle', label: 'Midheaven', longitude: chartAngles.midheaven },
-          { id: 'angle:Descendant', kind: 'angle', label: 'Descendant', longitude: chartAngles.descendant },
-          { id: 'angle:Imum Coeli', kind: 'angle', label: 'Imum Coeli', longitude: chartAngles.imumCoeli },
+          {
+            id: 'angle:Ascendant',
+            kind: 'angle',
+            label: 'Ascendant',
+            longitude: chartAngles.ascendant,
+          },
+          {
+            id: 'angle:Midheaven',
+            kind: 'angle',
+            label: 'Midheaven',
+            longitude: chartAngles.midheaven,
+          },
+          {
+            id: 'angle:Descendant',
+            kind: 'angle',
+            label: 'Descendant',
+            longitude: chartAngles.descendant,
+          },
+          {
+            id: 'angle:Imum Coeli',
+            kind: 'angle',
+            label: 'Imum Coeli',
+            longitude: chartAngles.imumCoeli,
+          },
         ]
       : []),
   ]
@@ -1169,7 +1315,13 @@ function computePlanetAnchoredChords({ majorPlacements = [], skyPlacements, char
   skyPlacements?.forEach((p, seat) => {
     if (seenCmds.has(p.command)) return
     seenCmds.add(p.command)
-    uniqueGlyphs.push({ id: `glyph:${p.command}`, kind: 'glyph', seat, label: p.name, longitude: p.longitude })
+    uniqueGlyphs.push({
+      id: `glyph:${p.command}`,
+      kind: 'glyph',
+      seat,
+      label: p.name,
+      longitude: p.longitude,
+    })
   })
 
   const pushChord = (first, second) => {
@@ -1195,18 +1347,18 @@ function computePlanetAnchoredChords({ majorPlacements = [], skyPlacements, char
 
 function computeCrossFrameInvariants(primaryPopulated = [], companionPopulated = []) {
   const companionMap = new Map()
-  companionPopulated.forEach(court => {
+  companionPopulated.forEach((court) => {
     const seen = new Set()
-    court.contacts.forEach(c => {
+    court.contacts.forEach((c) => {
       if (c.glyph.name === court.body.name || seen.has(c.glyph.name)) return
       seen.add(c.glyph.name)
       companionMap.set(`${court.body.name}|${c.glyph.name}`, c.orb)
     })
   })
   const invariants = []
-  primaryPopulated.forEach(court => {
+  primaryPopulated.forEach((court) => {
     const seen = new Set()
-    court.contacts.forEach(c => {
+    court.contacts.forEach((c) => {
       if (c.glyph.name === court.body.name || seen.has(c.glyph.name)) return
       seen.add(c.glyph.name)
       const companionOrb = companionMap.get(`${court.body.name}|${c.glyph.name}`)
@@ -1240,7 +1392,7 @@ export function buildDeepSynthesis({
   if (!readingData || !skyPlacements?.size) return null
 
   const glyphByName = new Map()
-  glyphs.forEach(g => {
+  glyphs.forEach((g) => {
     if (!glyphByName.has(g.name)) glyphByName.set(g.name, g)
   })
 
@@ -1248,16 +1400,16 @@ export function buildDeepSynthesis({
   // Ordered by precision-weighted prominence so exact (<1°), Cazimi Sun, and Heliocentric Earth
   // courts lead the reading instead of loose whisper orbs on earlier planets.
   const synthesizedCourts = (readingData.populatedCourts || [])
-    .map(court => {
+    .map((court) => {
       const seenNames = new Set()
       const cleanContacts = court.contacts
-        .filter(c => {
+        .filter((c) => {
           if (c.glyph.name === court.body.name) return false
           if (seenNames.has(c.glyph.name)) return false
           seenNames.add(c.glyph.name)
           return true
         })
-        .map(c => ({ ...c, hostName: court.body.name, hostSymbol: court.body.symbol }))
+        .map((c) => ({ ...c, hostName: court.body.name, hostSymbol: court.body.symbol }))
 
       if (!cleanContacts.length) return null
       return synthesizeCourtFocus(court.body.name, cleanContacts)
@@ -1269,8 +1421,8 @@ export function buildDeepSynthesis({
   const allDistinctConjunctions = []
   const seenConjPairs = new Set()
 
-  ;(readingData.populatedCourts || []).forEach(court => {
-    court.contacts.forEach(c => {
+  ;(readingData.populatedCourts || []).forEach((court) => {
+    court.contacts.forEach((c) => {
       if (c.glyph.name === court.body.name) return
       const key = `${c.glyph.name}|${court.body.name}`
       if (seenConjPairs.has(key)) return
@@ -1284,8 +1436,8 @@ export function buildDeepSynthesis({
   })
 
   if (perspective !== 'heliocentric' && readingData.angles) {
-    readingData.angles.forEach(ang => {
-      ang.contacts.forEach(c => {
+    readingData.angles.forEach((ang) => {
+      ang.contacts.forEach((c) => {
         const key = `${c.glyph.name}|${ang.label}`
         if (seenConjPairs.has(key)) return
         seenConjPairs.add(key)
@@ -1301,12 +1453,12 @@ export function buildDeepSynthesis({
   allDistinctConjunctions.sort((a, b) => a.orb - b.orb)
 
   const tightConjunctions = allDistinctConjunctions
-    .filter(c => c.orb < 1.0)
+    .filter((c) => c.orb < 1.0)
     .slice(0, 6)
     .map(synthesizeConjunctionItem)
 
   const workingConjunctions = allDistinctConjunctions
-    .filter(c => c.orb >= 1.0 && c.orb <= 2.6)
+    .filter((c) => c.orb >= 1.0 && c.orb <= 2.6)
     .slice(0, 6)
     .map(synthesizeConjunctionItem)
 
@@ -1320,91 +1472,105 @@ export function buildDeepSynthesis({
     perspective,
   })
   const familyOrder = ['Vow', 'Mirror', 'Step', 'Spiral', 'Gift']
-  const eclipticLattice = familyOrder.map(fam => {
-    const rawList = [
-      ...(directPlanetChords.get(fam) || []),
-      ...(readingData.chordFamilies?.get(fam) || []),
-    ]
-    const seenPairs = new Set()
-    const deduped = rawList
-      .filter(ch => {
-        if (ch.first.label === ch.second.label) return false
-        const key = [ch.first.label, ch.second.label].sort().join('×')
-        if (seenPairs.has(key)) return false
-        seenPairs.add(key)
-        return true
-      })
-      .sort((a, b) => a.orb - b.orb)
+  const eclipticLattice = familyOrder
+    .map((fam) => {
+      const rawList = [
+        ...(directPlanetChords.get(fam) || []),
+        ...(readingData.chordFamilies?.get(fam) || []),
+      ]
+      const seenPairs = new Set()
+      const deduped = rawList
+        .filter((ch) => {
+          if (ch.first.label === ch.second.label) return false
+          const key = [ch.first.label, ch.second.label].sort().join('×')
+          if (seenPairs.has(key)) return false
+          seenPairs.add(key)
+          return true
+        })
+        .sort((a, b) => a.orb - b.orb)
 
-    const planetLattice = deduped.filter(ch => isPlanetAnchoredChord(ch) && ch.tier === 'lattice')
-    const planetWorking = deduped.filter(ch => isPlanetAnchoredChord(ch) && ch.tier === 'working' && ch.orb <= 0.5)
-    const asteroidUltra = deduped.filter(ch => !isPlanetAnchoredChord(ch) && ch.orb <= 0.08)
+      const planetLattice = deduped.filter(
+        (ch) => isPlanetAnchoredChord(ch) && ch.tier === 'lattice',
+      )
+      const planetWorking = deduped.filter(
+        (ch) => isPlanetAnchoredChord(ch) && ch.tier === 'working' && ch.orb <= 0.5,
+      )
+      const asteroidUltra = deduped.filter((ch) => !isPlanetAnchoredChord(ch) && ch.orb <= 0.08)
 
-    let chosen = [...planetLattice]
-    if (chosen.length < 2) {
-      chosen = [...chosen, ...planetWorking.slice(0, 2 - chosen.length)]
-    }
-    if (chosen.length < 2) {
-      chosen = [...chosen, ...asteroidUltra.slice(0, 2 - chosen.length)]
-    }
-    if (!chosen.length) {
-      chosen = deduped.slice(0, 2)
-    }
-    chosen = chosen.slice(0, 4)
+      let chosen = [...planetLattice]
+      if (chosen.length < 2) {
+        chosen = [...chosen, ...planetWorking.slice(0, 2 - chosen.length)]
+      }
+      if (chosen.length < 2) {
+        chosen = [...chosen, ...asteroidUltra.slice(0, 2 - chosen.length)]
+      }
+      if (!chosen.length) {
+        chosen = deduped.slice(0, 2)
+      }
+      chosen = chosen.slice(0, 4)
 
-    return {
-      family: fam,
-      ...LATTICE_FAMILY_META[fam],
-      aspects: chosen.map(ch => synthesizeLatticePair(ch, fam, glyphByName)),
-    }
-  }).filter(group => group.aspects.length > 0)
+      return {
+        family: fam,
+        ...LATTICE_FAMILY_META[fam],
+        aspects: chosen.map((ch) => synthesizeLatticePair(ch, fam, glyphByName)),
+      }
+    })
+    .filter((group) => group.aspects.length > 0)
 
   // 4. ✦ Star Lineage Braid, Echo & Vow
   const primaryContact = allDistinctConjunctions[0] || null
   const secondaryContact = allDistinctConjunctions[1] || null
-  const braidLineageName = readingData.braid?.[0]?.lineage || GROUPS[primaryContact?.glyph?.groupIndex || 0]?.lineage || 'Sirius'
+  const braidLineageName =
+    readingData.braid?.[0]?.lineage ||
+    GROUPS[primaryContact?.glyph?.groupIndex || 0]?.lineage ||
+    'Sirius'
   const braidLineage = LINEAGE_COMPANION_CANON[braidLineageName] || LINEAGE_COMPANION_CANON.Sirius
 
   const echoLineageName =
     GROUPS[primaryContact?.glyph?.groupIndex || 0]?.lineage !== braidLineageName
       ? GROUPS[primaryContact?.glyph?.groupIndex || 0]?.lineage || 'Lyra'
-      : (readingData.braid?.[1]?.lineage || GROUPS[secondaryContact?.glyph?.groupIndex || 1]?.lineage || 'Lyra')
+      : readingData.braid?.[1]?.lineage ||
+        GROUPS[secondaryContact?.glyph?.groupIndex || 1]?.lineage ||
+        'Lyra'
   const echoLineage = LINEAGE_COMPANION_CANON[echoLineageName] || LINEAGE_COMPANION_CANON.Lyra
 
   const topCourt = synthesizedCourts[0]
   const secondCourt = synthesizedCourts[1]
-  const allSelectedAspects = eclipticLattice.flatMap(g => g.aspects)
-  const vowAspects = eclipticLattice.find(g => g.family === 'Vow')?.aspects || []
-  const planetAnchoredVow = vowAspects.find(a => a.planetAnchored && a.tier === 'lattice') || vowAspects.find(a => a.planetAnchored)
-  const planetAnchoredAny = allSelectedAspects
-    .filter(a => a.planetAnchored && a.tier === 'lattice')
-    .sort((a, b) => a.orb - b.orb)[0] ||
-    allSelectedAspects.filter(a => a.planetAnchored).sort((a, b) => a.orb - b.orb)[0]
-  const topVow = planetAnchoredVow || planetAnchoredAny || vowAspects[0] || allSelectedAspects[0] || null
+  const allSelectedAspects = eclipticLattice.flatMap((g) => g.aspects)
+  const vowAspects = eclipticLattice.find((g) => g.family === 'Vow')?.aspects || []
+  const planetAnchoredVow =
+    vowAspects.find((a) => a.planetAnchored && a.tier === 'lattice') ||
+    vowAspects.find((a) => a.planetAnchored)
+  const planetAnchoredAny =
+    allSelectedAspects
+      .filter((a) => a.planetAnchored && a.tier === 'lattice')
+      .sort((a, b) => a.orb - b.orb)[0] ||
+    allSelectedAspects.filter((a) => a.planetAnchored).sort((a, b) => a.orb - b.orb)[0]
+  const topVow =
+    planetAnchoredVow || planetAnchoredAny || vowAspects[0] || allSelectedAspects[0] || null
 
   const topStepOrGift =
-    eclipticLattice.find(g => g.family === 'Step')?.aspects?.find(a => a.planetAnchored) ||
-    eclipticLattice.find(g => g.family === 'Gift')?.aspects?.find(a => a.planetAnchored) ||
-    eclipticLattice.find(g => g.family === 'Step')?.aspects?.[0] ||
-    eclipticLattice.find(g => g.family === 'Gift')?.aspects?.[0] ||
+    eclipticLattice.find((g) => g.family === 'Step')?.aspects?.find((a) => a.planetAnchored) ||
+    eclipticLattice.find((g) => g.family === 'Gift')?.aspects?.find((a) => a.planetAnchored) ||
+    eclipticLattice.find((g) => g.family === 'Step')?.aspects?.[0] ||
+    eclipticLattice.find((g) => g.family === 'Gift')?.aspects?.[0] ||
     eclipticLattice[1]?.aspects?.[0]
 
   // Build Dual-Mirror Companion Courts & Cross-Frame Invariants (Earth Vessel <-> Solar Soul Root)
-  const companionFrameLabel = perspective === 'heliocentric'
-    ? 'Earth Vessel (Geocentric)'
-    : 'Solar Soul Root (Heliocentric)'
+  const companionFrameLabel =
+    perspective === 'heliocentric' ? 'Earth Vessel (Geocentric)' : 'Solar Soul Root (Heliocentric)'
 
   const companionCourts = (companionPopulatedCourts || [])
-    .map(court => {
+    .map((court) => {
       const seenNames = new Set()
       const cleanContacts = court.contacts
-        .filter(c => {
+        .filter((c) => {
           if (c.glyph.name === court.body.name) return false
           if (seenNames.has(c.glyph.name)) return false
           seenNames.add(c.glyph.name)
           return true
         })
-        .map(c => ({ ...c, hostName: court.body.name, hostSymbol: court.body.symbol }))
+        .map((c) => ({ ...c, hostName: court.body.name, hostSymbol: court.body.symbol }))
       if (!cleanContacts.length) return null
       return synthesizeCourtFocus(court.body.name, cleanContacts)
     })
@@ -1414,36 +1580,50 @@ export function buildDeepSynthesis({
 
   const crossFrameInvariants = computeCrossFrameInvariants(
     readingData.populatedCourts || [],
-    companionPopulatedCourts || []
+    companionPopulatedCourts || [],
   )
 
   const compTop = companionCourts[0]
   const dualMirrorSummary = companionCourts
-    .map(c => `${c.planetName}'s Court (${c.courtiers.map(m => `${m.name} ${m.orbLabel}`).join(', ')})`)
+    .map(
+      (c) =>
+        `${c.planetName}'s Court (${c.courtiers.map((m) => `${m.name} ${m.orbLabel}`).join(', ')})`,
+    )
     .join(' · ')
 
   const invariantClause = crossFrameInvariants.length
-    ? ` Standing invariant across both frames is ${crossFrameInvariants.slice(0, 2).map(inv => `${inv.glyphName} ☌ ${inv.planetName} (${inv.primaryOrb.toFixed(2)}° / ${inv.companionOrb.toFixed(2)}°)`).join(' and ')} — structural bedrock that holds whether read from Earth or Sun.`
+    ? ` Standing invariant across both frames is ${crossFrameInvariants
+        .slice(0, 2)
+        .map(
+          (inv) =>
+            `${inv.glyphName} ☌ ${inv.planetName} (${inv.primaryOrb.toFixed(2)}° / ${inv.companionOrb.toFixed(2)}°)`,
+        )
+        .join(' and ')} — structural bedrock that holds whether read from Earth or Sun.`
     : ''
 
-  const dualMirrorBridge = compTop && topCourt
-    ? `Across the Dual-Mirror, your ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} is anchored by ${topCourt.planetName}’s Court (${topCourt.focusTitle}), while your ${companionFrameLabel} answers through ${compTop.planetName}’s Court (${compTop.focusTitle}: ${compTop.courtiers.map(m => m.name).join(', ')}).${invariantClause} When what you build in the body aligns with what orbits your sun, the two mirrors lock into single-pointed coherence.`
-    : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.${invariantClause}`
+  const dualMirrorBridge =
+    compTop && topCourt
+      ? `Across the Dual-Mirror, your ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} is anchored by ${topCourt.planetName}’s Court (${topCourt.focusTitle}), while your ${companionFrameLabel} answers through ${compTop.planetName}’s Court (${compTop.focusTitle}: ${compTop.courtiers.map((m) => m.name).join(', ')}).${invariantClause} When what you build in the body aligns with what orbits your sun, the two mirrors lock into single-pointed coherence.`
+      : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.${invariantClause}`
 
   const followUpThreads = [
     {
       id: 'thread-1',
-      label: topCourt ? `Map ${topCourt.planetName}’s Court in Action` : 'Map Your Primary Planetary Court',
+      label: topCourt
+        ? `Map ${topCourt.planetName}’s Court in Action`
+        : 'Map Your Primary Planetary Court',
       promptQuestion: topCourt
-        ? `Would you like to map how ${topCourt.planetName}’s Court (${topCourt.courtiers.map(c => c.name).join(', ')}) uses its Lattice Steps and Gifts to take action?`
+        ? `Would you like to map how ${topCourt.planetName}’s Court (${topCourt.courtiers.map((c) => c.name).join(', ')}) uses its Lattice Steps and Gifts to take action?`
         : 'Would you like to map how your leading Planetary Court channels its Lattice Steps and Gifts into daily action?',
       transmission: topCourt
-        ? `When ${topCourt.planetName} moves into action, it never acts as a blunt instrument — it mobilizes ${topCourt.courtiers.map(c => `${c.name} (${c.orbLabel})`).join(', ')} as one coordinated council of ${topCourt.focusTitle}. ${topStepOrGift ? `Paired with your ${topStepOrGift.pairTitle} (${topStepOrGift.orbLabel}) ${topStepOrGift.family.toLowerCase()} aspect, every practical decision becomes a laboratory where ${topStepOrGift.headline.toLowerCase()}` : ''} Practice initiating action only when all voices in ${topCourt.planetName}’s court are invited to the table.`
+        ? `When ${topCourt.planetName} moves into action, it never acts as a blunt instrument — it mobilizes ${topCourt.courtiers.map((c) => `${c.name} (${c.orbLabel})`).join(', ')} as one coordinated council of ${topCourt.focusTitle}. ${topStepOrGift ? `Paired with your ${topStepOrGift.pairTitle} (${topStepOrGift.orbLabel}) ${topStepOrGift.family.toLowerCase()} aspect, every practical decision becomes a laboratory where ${topStepOrGift.headline.toLowerCase()}` : ''} Practice initiating action only when all voices in ${topCourt.planetName}’s court are invited to the table.`
         : `Your Planetary Courts operate as an integrated council, channeling ${braidLineageName} precision into grounded creative action.`,
     },
     {
       id: 'thread-2',
-      label: topVow ? `Unpack ${topVow.pairTitle} (${topVow.orbLabel})` : 'Explore Your 108° Lattice Vows',
+      label: topVow
+        ? `Unpack ${topVow.pairTitle} (${topVow.orbLabel})`
+        : 'Explore Your 108° Lattice Vows',
       promptQuestion: topVow
         ? `Should we explore the structural blueprint of your fated ${topVow.pairTitle} (${topVow.orbLabel}) ${topVow.family} contract?`
         : 'Should we explore the structural blueprint of your tightest Decagonal Lattice contracts?',
@@ -1467,7 +1647,7 @@ export function buildDeepSynthesis({
     ? `I am a carrier of ${braidLineageName} (${topCourt?.focusTitle || braidLineage.ringName}) from the stars, and I vow to honor the ${topVow.pairTitle} (${topVow.orbLabel}) contract — where ${topVow.headline.charAt(0).toLowerCase() + topVow.headline.slice(1)}`
     : `I am a carrier of ${braidLineageName} (${braidLineage.ringName}) from the stars. ${braidLineage.mantra}`
 
-  const latticePlanetAnchoredCount = allSelectedAspects.filter(a => a.planetAnchored).length
+  const latticePlanetAnchoredCount = allSelectedAspects.filter((a) => a.planetAnchored).length
   const calibration = {
     latticeTotalSelected: allSelectedAspects.length,
     latticePlanetAnchoredCount,
@@ -1477,7 +1657,7 @@ export function buildDeepSynthesis({
     seedVowPlanetAnchored: Boolean(topVow?.planetAnchored),
     topCourtName: topCourt?.planetName || null,
     topCourtTightestOrb: topCourt ? Number(topCourt.tightestOrb.toFixed(3)) : null,
-    cazimiCount: tightConjunctions.filter(c => c.cazimi).length,
+    cazimiCount: tightConjunctions.filter((c) => c.cazimi).length,
     crossFrameInvariantCount: crossFrameInvariants.length,
   }
 
@@ -1512,16 +1692,19 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
   const ai = aiResponse.synthesis
 
   const courtMap = new Map(
-    (ai.courts || []).map(c => [String(c.planetName || '').toLowerCase(), c])
+    (ai.courts || []).map((c) => [String(c.planetName || '').toLowerCase(), c]),
   )
   const latticeMap = new Map(
-    (ai.lattice || []).map(l => [`${String(l.family || '').toLowerCase()}|${String(l.pairTitle || '').toLowerCase()}`, l])
+    (ai.lattice || []).map((l) => [
+      `${String(l.family || '').toLowerCase()}|${String(l.pairTitle || '').toLowerCase()}`,
+      l,
+    ]),
   )
   const tightMap = new Map(
-    (ai.tightConjunctions || []).map(t => [String(t.title || '').toLowerCase(), t])
+    (ai.tightConjunctions || []).map((t) => [String(t.title || '').toLowerCase(), t]),
   )
   const workMap = new Map(
-    (ai.workingConjunctions || []).map(w => [String(w.title || '').toLowerCase(), w])
+    (ai.workingConjunctions || []).map((w) => [String(w.title || '').toLowerCase(), w]),
   )
 
   const synthesizedCourts = stage1.synthesizedCourts.map((court, idx) => {
@@ -1534,13 +1717,15 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
     }
   })
 
-  const eclipticLattice = stage1.eclipticLattice.map(group => ({
+  const eclipticLattice = stage1.eclipticLattice.map((group) => ({
     ...group,
-    aspects: group.aspects.map(asp => {
+    aspects: group.aspects.map((asp) => {
       const key = `${group.family.toLowerCase()}|${asp.pairTitle.toLowerCase()}`
       const match =
         latticeMap.get(key) ||
-        (ai.lattice || []).find(l => String(l.pairTitle || '').toLowerCase() === asp.pairTitle.toLowerCase())
+        (ai.lattice || []).find(
+          (l) => String(l.pairTitle || '').toLowerCase() === asp.pairTitle.toLowerCase(),
+        )
       if (!match) return asp
       return {
         ...asp,
@@ -1553,7 +1738,11 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
   const tightConjunctions = stage1.tightConjunctions.map((c, idx) => {
     const match =
       tightMap.get(c.title.toLowerCase()) ||
-      (ai.tightConjunctions || []).find(t => String(t.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
+      (ai.tightConjunctions || []).find((t) =>
+        String(t.title || '')
+          .toLowerCase()
+          .includes(c.glyphName.toLowerCase()),
+      ) ||
       ai.tightConjunctions?.[idx]
     if (!match?.prose) return c
     return { ...c, prose: match.prose }
@@ -1562,20 +1751,25 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
   const workingConjunctions = stage1.workingConjunctions.map((c, idx) => {
     const match =
       workMap.get(c.title.toLowerCase()) ||
-      (ai.workingConjunctions || []).find(w => String(w.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
+      (ai.workingConjunctions || []).find((w) =>
+        String(w.title || '')
+          .toLowerCase()
+          .includes(c.glyphName.toLowerCase()),
+      ) ||
       ai.workingConjunctions?.[idx]
     if (!match?.prose) return c
     return { ...c, prose: match.prose }
   })
 
-  const followUpThreads = Array.isArray(ai.followUpThreads) && ai.followUpThreads.length > 0
-    ? ai.followUpThreads.map((t, i) => ({
-        id: t.id || `thread-${i + 1}`,
-        label: t.label || stage1.followUpThreads?.[i]?.label || `Deepen Thread #${i + 1}`,
-        promptQuestion: t.promptQuestion || stage1.followUpThreads?.[i]?.promptQuestion || '',
-        transmission: t.transmission || stage1.followUpThreads?.[i]?.transmission || '',
-      }))
-    : stage1.followUpThreads
+  const followUpThreads =
+    Array.isArray(ai.followUpThreads) && ai.followUpThreads.length > 0
+      ? ai.followUpThreads.map((t, i) => ({
+          id: t.id || `thread-${i + 1}`,
+          label: t.label || stage1.followUpThreads?.[i]?.label || `Deepen Thread #${i + 1}`,
+          promptQuestion: t.promptQuestion || stage1.followUpThreads?.[i]?.promptQuestion || '',
+          transmission: t.transmission || stage1.followUpThreads?.[i]?.transmission || '',
+        }))
+      : stage1.followUpThreads
 
   return {
     ...stage1,

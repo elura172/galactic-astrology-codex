@@ -22,11 +22,11 @@ test('buildCorpusAtlas computes all 41 Horizons figures with seam deduplication 
   assert.ok(atlas.summary.highPrecisionCount >= 36)
 
   const domainSum =
-    atlas.summary.domainCounts.music
-    + atlas.summary.domainCounts.science
-    + atlas.summary.domainCounts.literature
-    + atlas.summary.domainCounts.artfilm
-    + atlas.summary.domainCounts.mind
+    atlas.summary.domainCounts.music +
+    atlas.summary.domainCounts.science +
+    atlas.summary.domainCounts.literature +
+    atlas.summary.domainCounts.artfilm +
+    atlas.summary.domainCounts.mind
   assert.equal(domainSum, 41)
 
   // Seam Voices must be deduplicated by physical body (no duplicate planet|bodyKey in a subject's invariants)
@@ -39,35 +39,35 @@ test('buildCorpusAtlas computes all 41 Horizons figures with seam deduplication 
       assert.ok(inv.lineage && inv.lineage.length > 0, `Missing starline lineage on ${inv.glyph}`)
     }
     for (const hit of [...subject.topGeoExact, ...subject.topHelioExact]) {
-      assert.ok(hit.rawOrb <= 1.0 && hit.tier === 'exact', `Non-exact contact leaked into exact list: ${subject.name} ${hit.planet}-${hit.glyph} (${hit.rawOrb}°)`)
+      assert.ok(
+        hit.rawOrb <= 1.0 && hit.tier === 'exact',
+        `Non-exact contact leaked into exact list: ${subject.name} ${hit.planet}-${hit.glyph} (${hit.rawOrb}°)`,
+      )
     }
   }
 
   // Regression guard for >1.0° contacts that round to 1.000° at 3 decimals
   // (Curie helio Uranus-Chariklo = 1.0005°, Ramanujan geo Moon-Goethe = 1.0003°)
-  const curie = atlas.subjects.find(s => s.id === 'curie')
+  const curie = atlas.subjects.find((s) => s.id === 'curie')
   assert.equal(curie.helioExactCount, 5)
-  const ramanujan = atlas.subjects.find(s => s.id === 'ramanujan')
+  const ramanujan = atlas.subjects.find((s) => s.id === 'ramanujan')
   assert.equal(ramanujan.geoExactCount, 5)
 
   // Curated addition Frank Herbert appears with exact Horizons hits, cross-frame invariant, and 2 turning points
-  const herbert = atlas.subjects.find(s => s.id === 'herbert')
+  const herbert = atlas.subjects.find((s) => s.id === 'herbert')
   assert.ok(herbert, 'Frank Herbert must be included in Corpus Atlas')
   assert.equal(herbert.roddenRating, 'AA')
   assert.equal(herbert.domainBucket, 'literature')
-  assert.ok(herbert.crossFrameInvariants.some(i => i.glyph === 'Ixion' && i.planet === 'Saturn'))
+  assert.ok(herbert.crossFrameInvariants.some((i) => i.glyph === 'Ixion' && i.planet === 'Saturn'))
   assert.equal(herbert.turningPoints.length, 2)
   assert.deepEqual(
-    herbert.turningPoints.map(tp => tp.id),
-    ['herbert-dunes', 'herbert-dune-published']
+    herbert.turningPoints.map((tp) => tp.id),
+    ['herbert-dunes', 'herbert-dune-published'],
   )
 
   // Earth vs Solar split partitions the cohort cleanly
-  assert.equal(
-    atlas.summary.subjectsWithInvariants + atlas.summary.subjectsPureDivergence,
-    41
-  )
-  assert.ok(atlas.frameSplit.pureDivergenceSubjects.some(s => s.id === 'vangogh'))
+  assert.equal(atlas.summary.subjectsWithInvariants + atlas.summary.subjectsPureDivergence, 41)
+  assert.ok(atlas.frameSplit.pureDivergenceSubjects.some((s) => s.id === 'vangogh'))
   assert.ok(atlas.frameSplit.topRecurringSeats.length === 12)
   assert.equal(atlas.namesakeAudit.selfResonance.length, 3)
   assert.equal(atlas.namesakeAudit.crossResonance.length, 7)
@@ -89,9 +89,12 @@ test('CORPUS_TRANSIT_STUDY preserves exact 54-vs-54 Horizons timing statistics a
   assert.ok(crossFrameOuter.holdout.tpAvg > crossFrameOuter.holdout.ctrlAvg)
 
   const atlas = buildCorpusAtlas(glyphs)
-  const subjectIds = new Set(atlas.subjects.map(s => s.id))
+  const subjectIds = new Set(atlas.subjects.map((s) => s.id))
   for (const ev of CORPUS_TRANSIT_STUDY.events) {
-    assert.ok(subjectIds.has(ev.subjectId), `Event ${ev.id} references unknown subject ${ev.subjectId}`)
+    assert.ok(
+      subjectIds.has(ev.subjectId),
+      `Event ${ev.id} references unknown subject ${ev.subjectId}`,
+    )
     assert.ok(ev.title && ev.date)
   }
 })

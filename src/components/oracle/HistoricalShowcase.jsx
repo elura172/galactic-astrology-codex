@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { turningPointsForSubject } from '../../transit-timeline'
 import {
@@ -19,35 +19,35 @@ import {
 
 const DOMAIN_FILTERS = [
   { key: 'all', label: 'All' },
-  { key: 'music', label: 'Music', match: d => d.includes('Music') },
+  { key: 'music', label: 'Music', match: (d) => d.includes('Music') },
   {
     key: 'science',
     label: 'Science',
-    match: d =>
-      d.includes('Science')
-      || d.includes('Innovation')
-      || d.includes('Mathematics')
-      || d.includes('Cosmology')
-      || d.includes('Healing'),
+    match: (d) =>
+      d.includes('Science') ||
+      d.includes('Innovation') ||
+      d.includes('Mathematics') ||
+      d.includes('Cosmology') ||
+      d.includes('Healing'),
   },
   {
     key: 'literature',
     label: 'Literature',
-    match: d => d.includes('Literature'),
+    match: (d) => d.includes('Literature'),
   },
   {
     key: 'artfilm',
     label: 'Art & Film',
-    match: d => d.includes('Visual Art') || d.includes('Cinema') || d.includes('Martial'),
+    match: (d) => d.includes('Visual Art') || d.includes('Cinema') || d.includes('Martial'),
   },
   {
     key: 'mind',
     label: 'Mind & Pioneers',
-    match: d =>
-      d.includes('Psychology')
-      || d.includes('Mysticism')
-      || d.includes('Existentialism')
-      || d.includes('Exploration'),
+    match: (d) =>
+      d.includes('Psychology') ||
+      d.includes('Mysticism') ||
+      d.includes('Existentialism') ||
+      d.includes('Exploration'),
   },
 ]
 
@@ -105,12 +105,16 @@ export default function HistoricalShowcase() {
 
   const cohortStats = useMemo(() => {
     const years = sortedCohort
-      .map(s => Number(String(s.timestamp || '').slice(0, 4)))
+      .map((s) => Number(String(s.timestamp || '').slice(0, 4)))
       .filter(Number.isFinite)
-    const aaCount = sortedCohort.filter(s => s.roddenRating === 'AA').length
-    const aCount = sortedCohort.filter(s => s.roddenRating === 'A').length
-    const bcCount = sortedCohort.filter(s => s.roddenRating === 'B' || s.roddenRating === 'C').length
-    const ddxCount = sortedCohort.filter(s => s.roddenRating === 'DD' || s.roddenRating === 'X').length
+    const aaCount = sortedCohort.filter((s) => s.roddenRating === 'AA').length
+    const aCount = sortedCohort.filter((s) => s.roddenRating === 'A').length
+    const bcCount = sortedCohort.filter(
+      (s) => s.roddenRating === 'B' || s.roddenRating === 'C',
+    ).length
+    const ddxCount = sortedCohort.filter(
+      (s) => s.roddenRating === 'DD' || s.roddenRating === 'X',
+    ).length
     return {
       minYear: years.length ? Math.min(...years) : 1749,
       maxYear: years.length ? Math.max(...years) : 1967,
@@ -123,15 +127,17 @@ export default function HistoricalShowcase() {
   }, [sortedCohort])
 
   const filteredSubjects = useMemo(() => {
-    const filterDef = DOMAIN_FILTERS.find(f => f.key === domainFilter)
-    const domainList = !filterDef || !filterDef.match
-      ? sortedCohort
-      : sortedCohort.filter(subject => filterDef.match(subject.domain || ''))
+    const filterDef = DOMAIN_FILTERS.find((f) => f.key === domainFilter)
+    const domainList =
+      !filterDef || !filterDef.match
+        ? sortedCohort
+        : sortedCohort.filter((subject) => filterDef.match(subject.domain || ''))
 
     const q = searchQuery.trim().toLowerCase()
     if (!q) return domainList
-    return domainList.filter(subject => {
-      const hay = `${subject.name} ${subject.domain} ${subject.birthPlace} ${subject.lifespan} ${subject.roddenRating}`.toLowerCase()
+    return domainList.filter((subject) => {
+      const hay =
+        `${subject.name} ${subject.domain} ${subject.birthPlace} ${subject.lifespan} ${subject.roddenRating}`.toLowerCase()
       return hay.includes(q)
     })
   }, [sortedCohort, domainFilter, searchQuery])
@@ -168,7 +174,8 @@ export default function HistoricalShowcase() {
             </h2>
           </div>
           <p className="text-[11px] font-mono text-[#5e606e] mt-1">
-            {sortedCohort.length} verified NASA/JPL Horizons skies ({cohortStats.minYear}–{cohortStats.maxYear}) · Instant 0ms
+            {sortedCohort.length} verified NASA/JPL Horizons skies ({cohortStats.minYear}–
+            {cohortStats.maxYear}) · Instant 0ms
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -183,12 +190,16 @@ export default function HistoricalShowcase() {
           </button>
           <button
             type="button"
-            onClick={() => setIsOpen(prev => !prev)}
+            onClick={() => setIsOpen((prev) => !prev)}
             aria-expanded={isOpen}
             className="p-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:text-[#141413] hover:border-[#c9c6be] transition-colors cursor-pointer shrink-0"
             title={isOpen ? 'Collapse archive' : 'Expand archive'}
           >
-            {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            {isOpen ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
           </button>
         </div>
       </div>
@@ -197,33 +208,44 @@ export default function HistoricalShowcase() {
       <div className="rounded-md border border-[#c8d8ce] bg-[#f4faf6]">
         <button
           type="button"
-          onClick={() => setShowMethodology(prev => !prev)}
+          onClick={() => setShowMethodology((prev) => !prev)}
           aria-expanded={showMethodology}
           className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
         >
           <span className="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-[#166534] font-medium">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span>
-              Pre-Registered · {cohortStats.highPrecisionCount}/{sortedCohort.length} Rodden AA/A · Null-Controlled
+              Pre-Registered · {cohortStats.highPrecisionCount}/{sortedCohort.length} Rodden AA/A ·
+              Null-Controlled
             </span>
           </span>
           <span className="inline-flex items-center gap-1 text-[10px] font-mono text-[#166534]/80 shrink-0">
             <span>{showMethodology ? 'Hide' : 'Method'}</span>
-            {showMethodology ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            {showMethodology ? (
+              <ChevronUp className="w-3 h-3" />
+            ) : (
+              <ChevronDown className="w-3 h-3" />
+            )}
           </span>
         </button>
 
         {showMethodology && (
           <div className="px-3 pb-3 pt-2 border-t border-[#d8e8de] space-y-2 text-[11px] text-[#2c3a32] leading-relaxed">
             <p>
-              <strong className="font-mono text-[10px] uppercase tracking-wider text-[#166534]">Zero Cherry-Picking:</strong>{' '}
-              The core 40-figure study was pre-registered across 3 cohorts before ephemeris evaluation (curated archive additions remain separate from the 54-vs-54 statistical benchmark). Quieter charts, unmanifested gifts, and unknown-time records stay in the public archive.
+              <strong className="font-mono text-[10px] uppercase tracking-wider text-[#166534]">
+                Zero Cherry-Picking:
+              </strong>{' '}
+              The core 40-figure study was pre-registered across 3 cohorts before ephemeris
+              evaluation (curated archive additions remain separate from the 54-vs-54 statistical
+              benchmark). Quieter charts, unmanifested gifts, and unknown-time records stay in the
+              public archive.
             </p>
             <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
               <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
                 <div className="text-[#5e606e]">Provenance</div>
                 <div className="text-[#141413] font-semibold">
-                  {cohortStats.aaCount} AA · {cohortStats.aCount} A · {cohortStats.bcCount} B/C · {cohortStats.ddxCount} DD/X
+                  {cohortStats.aaCount} AA · {cohortStats.aCount} A · {cohortStats.bcCount} B/C ·{' '}
+                  {cohortStats.ddxCount} DD/X
                 </div>
               </div>
               <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
@@ -246,7 +268,11 @@ export default function HistoricalShowcase() {
               </div>
             </div>
             <p className="text-[10.5px] text-[#4c5b53]">
-              Random skies naturally produce ~8 tight contacts across 96 asteroids (historical avg 8.3 vs. null-control 8.0), so the Codex filters out 76–84% asteroid-only combinatorial noise to prioritize planet-anchored chords and dual-frame Earth/Solar invariants — which replicated across 54 documented turning points vs. 54 matched within-life controls (paired permutation p ≈ 0.022).
+              Random skies naturally produce ~8 tight contacts across 96 asteroids (historical avg
+              8.3 vs. null-control 8.0), so the Codex filters out 76–84% asteroid-only combinatorial
+              noise to prioritize planet-anchored chords and dual-frame Earth/Solar invariants —
+              which replicated across 54 documented turning points vs. 54 matched within-life
+              controls (paired permutation p ≈ 0.022).
             </p>
           </div>
         )}
@@ -279,10 +305,10 @@ export default function HistoricalShowcase() {
 
           {/* Domain Filter Pills */}
           <div className="flex items-center gap-1 flex-wrap">
-            {DOMAIN_FILTERS.map(filter => {
+            {DOMAIN_FILTERS.map((filter) => {
               const selected = domainFilter === filter.key
               const count = filter.match
-                ? sortedCohort.filter(s => filter.match(s.domain || '')).length
+                ? sortedCohort.filter((s) => filter.match(s.domain || '')).length
                 : sortedCohort.length
               return (
                 <button
@@ -308,7 +334,7 @@ export default function HistoricalShowcase() {
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-2 max-h-[340px] overflow-y-auto pr-1">
-              {filteredSubjects.map(subject => {
+              {filteredSubjects.map((subject) => {
                 const isActive = activeHistoricalId === subject.id
                 return (
                   <button
@@ -357,7 +383,9 @@ export default function HistoricalShowcase() {
               </div>
               <p className="text-[11px] font-mono text-[#141413]">
                 {activeHistoricalSubject.birthPlace}
-                {activeHistoricalSubject.angleConfidence === 'unknown' ? ' · Angles silenced (no birth time)' : ''}
+                {activeHistoricalSubject.angleConfidence === 'unknown'
+                  ? ' · Angles silenced (no birth time)'
+                  : ''}
               </p>
               <p className="text-[11px] text-[#5e606e] leading-relaxed">
                 {activeHistoricalSubject.notes}
@@ -366,7 +394,9 @@ export default function HistoricalShowcase() {
                 <div className="flex items-center gap-1.5 text-[10px] font-mono text-[#5800c0] bg-[#f6f1fc] border border-[#decff7] rounded px-2 py-1">
                   <Clock className="w-3 h-3 shrink-0" />
                   <span>
-                    {activeTurningPoints.length} verified turning-point shortcut{activeTurningPoints.length === 1 ? '' : 's'} ready in the Life-Year Transit Scrubber
+                    {activeTurningPoints.length} verified turning-point shortcut
+                    {activeTurningPoints.length === 1 ? '' : 's'} ready in the Life-Year Transit
+                    Scrubber
                   </span>
                 </div>
               )}
@@ -415,7 +445,10 @@ export default function HistoricalShowcase() {
                   <button
                     type="button"
                     onClick={() => {
-                      const url = getShareUrl({ tab: 'reading', activeHistoricalId: activeHistoricalSubject.id })
+                      const url = getShareUrl({
+                        tab: 'reading',
+                        activeHistoricalId: activeHistoricalSubject.id,
+                      })
                       navigator.clipboard?.writeText(url)
                       setCopiedLink(true)
                       setTimeout(() => setCopiedLink(false), 2000)
@@ -423,7 +456,11 @@ export default function HistoricalShowcase() {
                     className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono border border-[#dfdcd4] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
                     title="Copy direct share link for this historical specimen"
                   >
-                    {copiedLink ? <Check className="w-3 h-3 text-[#166534]" /> : <Link2 className="w-3 h-3" />}
+                    {copiedLink ? (
+                      <Check className="w-3 h-3 text-[#166534]" />
+                    ) : (
+                      <Link2 className="w-3 h-3" />
+                    )}
                     {copiedLink ? 'Copied' : 'Link'}
                   </button>
                 </div>
@@ -444,7 +481,9 @@ export default function HistoricalShowcase() {
             </div>
           ) : (
             <p className="text-[11px] font-mono text-[#5e606e] leading-relaxed">
-              Select any of the {sortedCohort.length} archived figures to load both Geocentric &amp; Heliocentric Horizons frames, Cross-Frame Invariants, and Life-Year Turning Points with zero network wait.
+              Select any of the {sortedCohort.length} archived figures to load both Geocentric &amp;
+              Heliocentric Horizons frames, Cross-Frame Invariants, and Life-Year Turning Points
+              with zero network wait.
             </p>
           )}
         </div>
