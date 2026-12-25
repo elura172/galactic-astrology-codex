@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
@@ -9,6 +10,8 @@ import {
   renderSoundFieldWav,
 } from '../../sound-field'
 import { printViaWebUsbOrSerial } from '../../escpos-printer'
+import { drawIdleHarmonicWave, drawLiveAnalyserWave } from './oscilloscope'
+import { ThermalMark } from './thermal-marks'
 import {
   Printer,
   Headphones,
@@ -16,19 +19,15 @@ import {
   Sparkles,
   Volume2,
   VolumeX,
-  MapPin,
-  Calendar,
-  Clock,
-  User,
   Copy,
   Check,
   RotateCcw,
-  Radio,
-  Disc,
   FileText,
   Maximize2,
   Minimize2,
   Loader2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react'
 
 const PRESET_TOKENS = [
@@ -312,6 +311,8 @@ export default function VendingKiosk() {
   const [paperStockId, setPaperStockId] = useState('bone')
   const [soundEffectsMuted, setSoundEffectsMuted] = useState(false)
   const [kioskFullscreen, setKioskFullscreen] = useState(false)
+  const [activePresetId, setActivePresetId] = useState('j2000-ref')
+  const [alchemistOpen, setAlchemistOpen] = useState(false)
 
   // Receipt printing animation state
   const [isPrintingReceipt, setIsPrintingReceipt] = useState(false)
@@ -326,6 +327,7 @@ export default function VendingKiosk() {
   const [printerStatusMsg, setPrinterStatusMsg] = useState('')
   const pendingPrintAfterAiRef = useRef(false)
   const stopCalibrationTicksRef = useRef(null)
+  const feedAnimFrameRef = useRef(null)
 
   // Headphone / Sound Field state
   const [isListening, setIsListening] = useState(false)
@@ -400,7 +402,7 @@ export default function VendingKiosk() {
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
 
-  // Cleanup audio on unmount
+  // Cleanup audio and animations on unmount
   useEffect(() => {
     return () => {
       if (playerRef.current) {
@@ -412,8 +414,64 @@ export default function VendingKiosk() {
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
       }
+      if (feedAnimFrameRef.current) {
+        cancelAnimationFrame(feedAnimFrameRef.current)
+      }
     }
   }, [])
+
+  // Unified oscilloscope renderer: idle calibrated graticule + standing harmonic wave,
+  // switching cleanly to live Web Audio analyser frames during playback.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = null
+    }
+
+    const { width, height } = canvas
+    const rootHz = receipt.soundPrescription.rootHz
+    const binauralHz = receipt.soundPrescription.binauralHz
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+
+    if (isListening && playerRef.current?.analyser) {
+      const analyser = playerRef.current.analyser
+      const reusableBuffer = new Uint8Array(analyser.frequencyBinCount)
+      const renderLive = () => {
+        if (!canvasRef.current || !playerRef.current?.analyser) return
+        drawLiveAnalyserWave(ctx, width, height, playerRef.current.analyser, reusableBuffer)
+        animFrameRef.current = requestAnimationFrame(renderLive)
+      }
+      renderLive()
+    } else {
+      // Draw immediately so idle graticule and standing wave are present on first paint
+      drawIdleHarmonicWave(ctx, width, height, { rootHz, binauralHz, phase: 0 })
+      if (!prefersReducedMotion) {
+        const start = performance.now()
+        const renderIdle = (now) => {
+          if (!canvasRef.current) return
+          const elapsedSec = (now - start) / 1000
+          const phase = (elapsedSec * Math.PI * 2) / 10
+          drawIdleHarmonicWave(ctx, width, height, { rootHz, binauralHz, phase })
+          animFrameRef.current = requestAnimationFrame(renderIdle)
+        }
+        animFrameRef.current = requestAnimationFrame(renderIdle)
+      }
+    }
+
+    return () => {
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current)
+        animFrameRef.current = null
+      }
+    }
+  }, [isListening, receipt.soundPrescription.rootHz, receipt.soundPrescription.binauralHz, kioskFullscreen])
 
   // Hydrate from QR Code Souvenir URL params if scanned on a visitor's phone
   useEffect(() => {
@@ -460,7 +518,22 @@ export default function VendingKiosk() {
       stopCalibrationTicksRef.current()
       stopCalibrationTicksRef.current = null
     }
+    if (feedAnimFrameRef.current) {
+      cancelAnimationFrame(feedAnimFrameRef.current)
+      feedAnimFrameRef.current = null
+    }
     setIsCalibratingHold(false)
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+
+    if (prefersReducedMotion) {
+      setIsPrintingReceipt(false)
+      setPrintProgress(100)
+      return
+    }
+
     setIsPrintingReceipt(true)
     setPrintProgress(6)
     playThermalPrinterSound({ durationMs: 2100, muted: soundEffectsMuted })
@@ -472,12 +545,13 @@ export default function VendingKiosk() {
       const pct = Math.min(100, Math.round((elapsed / duration) * 100))
       setPrintProgress(pct)
       if (pct < 100) {
-        requestAnimationFrame(step)
+        feedAnimFrameRef.current = requestAnimationFrame(step)
       } else {
+        feedAnimFrameRef.current = null
         setIsPrintingReceipt(false)
       }
     }
-    requestAnimationFrame(step)
+    feedAnimFrameRef.current = requestAnimationFrame(step)
   }
 
   // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
@@ -496,35 +570,6 @@ export default function VendingKiosk() {
     const player = createSoundFieldPlayer(receipt.soundPrescription)
     playerRef.current = player
     setIsListening(true)
-
-    const drawScope = () => {
-      const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
-      const ctx = canvas.getContext('2d')
-      const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
-      player.analyser.getByteTimeDomainData(dataArray)
-
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineWidth = 1.8
-      ctx.strokeStyle = '#f5d77f'
-      ctx.beginPath()
-
-      const sliceWidth = width / bufferLength
-      let x = 0
-      for (let i = 0; i < bufferLength; i += 1) {
-        const v = dataArray[i] / 128.0
-        const y = (v * height) / 2
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        x += sliceWidth
-      }
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
-      animFrameRef.current = requestAnimationFrame(drawScope)
-    }
-    drawScope()
   }
 
   const beginAttunementAndHoldForStage2 = () => {
@@ -594,6 +639,7 @@ export default function VendingKiosk() {
     }
 
     const targetPersp = preset.perspective || perspective
+    setActivePresetId(preset.id)
     setSeekerName(preset.name)
     setMomentDate(d)
     setMomentTime(t)
@@ -645,9 +691,6 @@ export default function VendingKiosk() {
         playerRef.current.stop()
         playerRef.current = null
       }
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current)
-      }
       setIsListening(false)
       return
     }
@@ -655,36 +698,6 @@ export default function VendingKiosk() {
     const player = createSoundFieldPlayer(receipt.soundPrescription)
     playerRef.current = player
     setIsListening(true)
-
-    // Draw live waveform on kiosk oscilloscope canvas
-    const drawScope = () => {
-      const canvas = canvasRef.current
-      if (!canvas || !playerRef.current) return
-      const ctx = canvas.getContext('2d')
-      const { width, height } = canvas
-      const bufferLength = player.analyser.frequencyBinCount
-      const dataArray = new Uint8Array(bufferLength)
-      player.analyser.getByteTimeDomainData(dataArray)
-
-      ctx.clearRect(0, 0, width, height)
-      ctx.lineWidth = 1.8
-      ctx.strokeStyle = '#f5d77f'
-      ctx.beginPath()
-
-      const sliceWidth = width / bufferLength
-      let x = 0
-      for (let i = 0; i < bufferLength; i += 1) {
-        const v = dataArray[i] / 128.0
-        const y = (v * height) / 2
-        if (i === 0) ctx.moveTo(x, y)
-        else ctx.lineTo(x, y)
-        x += sliceWidth
-      }
-      ctx.lineTo(width, height / 2)
-      ctx.stroke()
-      animFrameRef.current = requestAnimationFrame(drawScope)
-    }
-    drawScope()
   }
 
   // Download .WAV sound field
@@ -749,473 +762,507 @@ export default function VendingKiosk() {
     }
   }
 
-  return (
-    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}>
-      {/* Top Kiosk Marquee Banner */}
-      <div className="mb-6 rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded border border-[#b8c8ef] bg-[#e9eefb] flex items-center justify-center text-[#0037b0]">
-            <Printer className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded bg-[#0037b0] text-white font-semibold">
-                Public Kiosk Prototype
-              </span>
-              <span className="text-xs font-mono text-[#5e606e]">
-                UNIT #0172 · WATERWORKS TORONTO (505 BRANT ST)
-              </span>
-            </div>
-            <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#141413] mt-1">
-              Galactic Ephemeris &amp; Sound Field Dispenser
-            </h2>
-          </div>
-        </div>
+  const revealPct = isCalibratingHold
+    ? 12
+    : isPrintingReceipt
+      ? Math.max(6, printProgress)
+      : 100
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setSoundEffectsMuted(m => !m)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-            title="Toggle mechanical printer stepper sound"
-          >
-            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[#b51d04]" /> : <Volume2 className="w-4 h-4 text-[#0037b0]" />}
-            <span className="hidden sm:inline">{soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}</span>
-          </button>
+  const kioskContent = (
+    <div
+      className={
+        kioskFullscreen
+          ? 'fixed inset-0 z-[70] overflow-y-auto bg-[#F2F0EA] p-3 sm:p-5 flex justify-center items-start print:static print:p-0 print:bg-white'
+          : 'w-full max-w-[1232px] mx-auto print:max-w-none'
+      }
+    >
+      {/* Unified Warm Archive-Paper Desk Instrument Enclosure */}
+      <section className="relative w-full bg-[#F6F3EB] border border-[#D4CEC0] rounded-lg shadow-[0_10px_30px_rgba(24,26,29,0.08)] overflow-hidden print:border-0 print:shadow-none print:bg-transparent print:overflow-visible">
+        {/* Machined Corner Fasteners */}
+        <span aria-hidden="true" className="kiosk-corner-fastener absolute top-2 left-2 z-20 print:hidden" />
+        <span aria-hidden="true" className="kiosk-corner-fastener absolute top-2 right-2 z-20 print:hidden" />
+        <span aria-hidden="true" className="kiosk-corner-fastener absolute bottom-2 left-2 z-20 print:hidden" />
+        <span aria-hidden="true" className="kiosk-corner-fastener absolute bottom-2 right-2 z-20 print:hidden" />
 
-          <button
-            type="button"
-            onClick={() => setKioskFullscreen(f => !f)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
-            title="Toggle dedicated Kiosk installation screen"
-          >
-            {kioskFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            <span>{kioskFullscreen ? 'Exit Kiosk Frame' : 'Full Kiosk Mode'}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* LEFT COLUMN: THE ARCHIVAL VENDING MACHINE CONSOLE */}
-        <div className="lg:col-span-5 space-y-5 print:hidden">
-          {/* 1. Token Slot & Quick Demo Tokens */}
-          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] relative">
-            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3 mb-4">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#166534]" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
-                  01 · Quick Tokens (Demo Presets)
-                </span>
-              </div>
-              <span className="text-[10px] font-mono text-[#5e606e]">NO COIN REQUIRED</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              {PRESET_TOKENS.map(token => (
-                <button
-                  key={token.id}
-                  type="button"
-                  onClick={() => handleSelectPreset(token)}
-                  className="group p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/55 text-left transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-[#141413] group-hover:text-[#0037b0]">
-                      {token.label}
-                    </span>
-                  </div>
-                  <div className="text-[10px] font-mono text-[#5e606e] mt-0.5 truncate">
-                    {token.sub}
-                  </div>
-                </button>
-              ))}
-            </div>
+        {/* Slim Machined Dark Top Instrument Bezel Strip */}
+        <div className="bg-[#181A1D] text-stone-200 px-6 py-2 border-b border-black flex flex-wrap items-center justify-between gap-2 print:hidden">
+          <div className="font-mono text-[10px] tracking-[0.14em] text-stone-400 uppercase">
+            UNIT #0172 · WATERWORKS TORONTO (505 BRANT ST)
           </div>
 
-          {/* 2. Birth Moment Keypad & Controls */}
-          <form
-            onSubmit={handleDispense}
-            className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4"
-          >
-            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3">
-              <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
-                02 · Enter Natal Coordinates
-              </span>
-              <span className="text-[10px] font-mono text-[#5e606e]">108-SEAT EPHEMERIS</span>
-            </div>
+          <h2 className="font-serif text-base sm:text-[18px] text-[#F6F3EB] tracking-tight leading-none font-normal">
+            Galactic Ephemeris &amp; Sound Field Dispenser
+          </h2>
 
-            {/* Seeker Stamp */}
-            <div>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#0037b0]" />
-                Seeker Name / Receipt Stamp
-              </label>
-              <input
-                type="text"
-                maxLength={28}
-                value={seekerName}
-                onChange={(e) => setSeekerName(e.target.value)}
-                placeholder="e.g. WANDERER #0172"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] uppercase tracking-wider focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
-              />
-            </div>
-
-            {/* Date & Time Row */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
-                  Birth Date
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={momentDate}
-                  onChange={(e) => setMomentDate(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
-                  Exact Local Time
-                </label>
-                <input
-                  type="time"
-                  required
-                  value={momentTime}
-                  onChange={(e) => setMomentTime(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
-                />
-              </div>
-            </div>
-
-            {/* Birthplace City Search */}
-            <div className="relative" ref={dropdownRef}>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#0037b0]" />
-                Birthplace City
-              </label>
-              <input
-                type="text"
-                autoComplete="off"
-                value={cityQuery}
-                onFocus={() => cityQuery.trim().length >= 2 && setDropdownOpen(true)}
-                onChange={(e) => {
-                  setCityQuery(e.target.value)
-                  setDropdownOpen(true)
-                }}
-                placeholder="Search city (e.g. Toronto, Kyoto, Paris)"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
-              />
-
-              {dropdownOpen && citySuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]">
-                  {citySuggestions.map((city, idx) => (
-                    <button
-                      key={`${city.name}-${idx}`}
-                      type="button"
-                      onClick={() => handleSelectCity(city)}
-                      className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
-                    >
-                      <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
-                      <span className="text-[10.5px] text-[#5e606e] shrink-0">{city.timezone}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              <div className="mt-1.5 flex items-center justify-between text-[10.5px] font-mono text-[#5e606e]">
-                <span>Coords: {receipt.coordsDisplay}</span>
-                <span>TZ: {receipt.timezoneDisplay}</span>
-              </div>
-            </div>
-
-            {/* Frame & Paper Stock Selectors */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
-                  Celestial Frame
-                </label>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPerspective('geocentric')
-                      calculateSky({
-                        mode: skyMode,
-                        momentIso: `${momentDate}T${momentTime || '12:00'}`,
-                        ianaTimezone: birthParams.timezone || 'America/Toronto',
-                        coords: birthParams.latitude !== ''
-                          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-                          : { latitude: 43.6479, longitude: -79.4001 },
-                        confidence: birthParams.confidence || 'exact',
-                        persp: 'geocentric',
-                        engine: 'horizons',
-                      })
-                    }}
-                    className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
-                      perspective === 'geocentric'
-                        ? 'bg-[#0037b0] text-white font-semibold'
-                        : 'text-[#5e606e] hover:text-[#141413]'
-                    }`}
-                  >
-                    ⊕ Earth
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPerspective('heliocentric')
-                      calculateSky({
-                        mode: skyMode,
-                        momentIso: `${momentDate}T${momentTime || '12:00'}`,
-                        ianaTimezone: birthParams.timezone || 'America/Toronto',
-                        coords: birthParams.latitude !== ''
-                          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-                          : { latitude: 43.6479, longitude: -79.4001 },
-                        confidence: birthParams.confidence || 'exact',
-                        persp: 'heliocentric',
-                        engine: 'horizons',
-                      })
-                    }}
-                    className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
-                      perspective === 'heliocentric'
-                        ? 'bg-[#5800c0] text-white font-semibold'
-                        : 'text-[#5e606e] hover:text-[#141413]'
-                    }`}
-                  >
-                    ☉ Solar
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
-                  Thermal Paper Roll
-                </label>
-                <select
-                  value={paperStockId}
-                  onChange={(e) => setPaperStockId(e.target.value)}
-                  className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
-                >
-                  {PAPER_STOCKS.map(stock => (
-                    <option key={stock.id} value={stock.id}>
-                      {stock.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Big Tactile Mechanical Dispense Button */}
+          <div className="flex items-center gap-2">
             <button
-              type="submit"
-              disabled={isCalculating || isPrintingReceipt || isCalibratingHold}
-              className="w-full min-h-[48px] py-3.5 px-5 rounded-md border border-[#002b8a] bg-[#0037b0] hover:bg-[#002b8a] active:translate-y-0.5 text-white font-mono text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase shadow-[0_4px_0_#001e63] active:shadow-[0_1px_0_#001e63] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+              type="button"
+              onClick={() => setSoundEffectsMuted(m => !m)}
+              className="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded bg-[#25282D] border border-stone-700 hover:border-stone-500 font-mono text-[10px] text-stone-200 transition-colors cursor-pointer"
+              title="Toggle mechanical printer stepper sound"
             >
-              <Printer className={`w-4 h-4 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`} />
-              <span>
-                {isCalibratingHold
-                  ? 'Phase 1: Sounding 108 Seats & Alchemy…'
-                  : isPrintingReceipt
-                    ? `Phase 2: Feeding Thermal Paper (${printProgress}%)…`
-                    : 'Dispense Natal Receipt'}
-              </span>
+              <span className={`w-1.5 h-1.5 rounded-full ${soundEffectsMuted ? 'bg-[#b51d04]' : 'bg-emerald-400'}`} />
+              {soundEffectsMuted ? <VolumeX className="w-3 h-3 text-stone-400" /> : <Volume2 className="w-3 h-3 text-stone-400" />}
+              <span className="hidden sm:inline">{soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}</span>
             </button>
 
-            {/* 2-STAGE HYBRID AI ALCHEMIST CONSOLE */}
-            <div className="pt-3 border-t border-[#dfdcd4] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'text-[#8f671e] animate-spin' : 'text-[#166534]'}`} />
-                  <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+            <button
+              type="button"
+              onClick={() => setKioskFullscreen(f => !f)}
+              className="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded bg-[#25282D] border border-stone-700 hover:border-stone-500 font-mono text-[10px] text-stone-200 transition-colors cursor-pointer"
+              title="Toggle dedicated Kiosk installation screen"
+            >
+              {kioskFullscreen ? <Minimize2 className="w-3 h-3 text-stone-300" /> : <Maximize2 className="w-3 h-3 text-stone-300" />}
+              <span>{kioskFullscreen ? 'Exit Kiosk Frame' : 'Full Kiosk Mode'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Split-Faceplate Instrument Body: Left Console & Right Thermal Printer */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-start print:block">
+          {/* LEFT CONSOLE FACEPLATE */}
+          <div className="lg:col-span-7 p-3.5 sm:p-4 border-b lg:border-b-0 lg:border-r border-[#D4CEC0] flex flex-col gap-3 print:hidden">
+            {/* 1. Compact Single-Row Strip of Four Recessed Preset Keycaps */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-mono text-[10px] font-semibold tracking-wider text-[#0B46C8] uppercase flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                  01 · Quick Tokens
+                </span>
+                <span className="font-mono text-[9px] tracking-wider text-stone-500 uppercase">NO COIN REQUIRED</span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-[#EAE5D9]/80 p-1.5 rounded border border-[#D4CEC0]">
+                {PRESET_TOKENS.map(token => {
+                  const isActive = activePresetId === token.id
+                  return (
+                    <button
+                      key={token.id}
+                      type="button"
+                      onClick={() => handleSelectPreset(token)}
+                      className={`text-left px-2 py-1.5 rounded transition-colors cursor-pointer shadow-xs ${
+                        isActive
+                          ? 'bg-[#F6F3EB] border border-[#0B46C8]/65'
+                          : 'bg-[#F6F3EB]/90 border border-[#D4CEC0] hover:border-stone-400'
+                      }`}
+                    >
+                      <div className="font-mono text-[11px] font-semibold text-stone-900 truncate">
+                        {token.label}
+                      </div>
+                      <div className="font-mono text-[9px] text-stone-500 truncate">
+                        {token.sub}
+                      </div>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* 2. Compact Two-Column Natal Coordinate Keypad + Dispense Trigger */}
+            <form onSubmit={handleDispense} className="flex flex-col gap-3">
+              <div className="bg-white/65 border border-[#D4CEC0] rounded p-3">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-mono text-[10px] font-semibold tracking-wider text-[#0B46C8] uppercase">
+                    02 · Enter Natal Coordinates
+                  </span>
+                  <span className="font-mono text-[9px] tracking-wider text-stone-500 uppercase">
+                    108-SEAT EPHEMERIS
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">
+                  {/* Seeker Name / Receipt Stamp */}
+                  <div>
+                    <label
+                      htmlFor="kiosk-seeker-name"
+                      className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5"
+                    >
+                      Seeker Name / Receipt Stamp
+                    </label>
+                    <input
+                      id="kiosk-seeker-name"
+                      type="text"
+                      maxLength={28}
+                      value={seekerName}
+                      onChange={(e) => setSeekerName(e.target.value)}
+                      placeholder="e.g. WANDERER #0172"
+                      className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#D4CEC0] rounded text-[#141413] uppercase tracking-wider focus:outline-none focus:border-[#0B46C8] focus:ring-2 focus:ring-[#0B46C8]/20 transition-colors"
+                    />
+                  </div>
+
+                  {/* Birthplace City Search */}
+                  <div className="relative" ref={dropdownRef}>
+                    <label
+                      htmlFor="kiosk-birthplace-city"
+                      className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5"
+                    >
+                      Birthplace City
+                    </label>
+                    <input
+                      id="kiosk-birthplace-city"
+                      type="text"
+                      autoComplete="off"
+                      value={cityQuery}
+                      onFocus={() => cityQuery.trim().length >= 2 && setDropdownOpen(true)}
+                      onChange={(e) => {
+                        setCityQuery(e.target.value)
+                        setDropdownOpen(true)
+                      }}
+                      placeholder="Search city (e.g. Toronto, Kyoto)"
+                      className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#D4CEC0] rounded text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0B46C8] focus:ring-2 focus:ring-[#0B46C8]/20 transition-colors"
+                    />
+
+                    {dropdownOpen && citySuggestions.length > 0 && (
+                      <div className="absolute left-0 right-0 top-full mt-1 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-48 overflow-y-auto divide-y divide-[#ece8e0]">
+                        {citySuggestions.map((city, idx) => (
+                          <button
+                            key={`${city.name}-${idx}`}
+                            type="button"
+                            onClick={() => handleSelectCity(city)}
+                            className="w-full px-3 py-2 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
+                          >
+                            <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
+                            <span className="text-[10px] text-[#5e606e] shrink-0">{city.timezone}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Birth Date */}
+                  <div>
+                    <label
+                      htmlFor="kiosk-birth-date"
+                      className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5"
+                    >
+                      Birth Date
+                    </label>
+                    <input
+                      id="kiosk-birth-date"
+                      type="date"
+                      required
+                      value={momentDate}
+                      onChange={(e) => setMomentDate(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#D4CEC0] rounded text-[#141413] focus:outline-none focus:border-[#0B46C8] focus:ring-2 focus:ring-[#0B46C8]/20 transition-colors"
+                    />
+                  </div>
+
+                  {/* Exact Local Time */}
+                  <div>
+                    <label
+                      htmlFor="kiosk-local-time"
+                      className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5"
+                    >
+                      Exact Local Time
+                    </label>
+                    <input
+                      id="kiosk-local-time"
+                      type="time"
+                      required
+                      value={momentTime}
+                      onChange={(e) => setMomentTime(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#D4CEC0] rounded text-[#141413] focus:outline-none focus:border-[#0B46C8] focus:ring-2 focus:ring-[#0B46C8]/20 transition-colors"
+                    />
+                  </div>
+
+                  {/* Celestial Frame Toggle */}
+                  <div>
+                    <span className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5">
+                      Celestial Frame
+                    </span>
+                    <div className="grid grid-cols-2 h-9 bg-[#EAE5D9] p-0.5 rounded border border-[#D4CEC0]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPerspective('geocentric')
+                          calculateSky({
+                            mode: skyMode,
+                            momentIso: `${momentDate}T${momentTime || '12:00'}`,
+                            ianaTimezone: birthParams.timezone || 'America/Toronto',
+                            coords: birthParams.latitude !== ''
+                              ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+                              : { latitude: 43.6479, longitude: -79.4001 },
+                            confidence: birthParams.confidence || 'exact',
+                            persp: 'geocentric',
+                            engine: 'horizons',
+                          })
+                        }}
+                        className={`text-[11px] font-mono rounded transition-colors cursor-pointer ${
+                          perspective === 'geocentric'
+                            ? 'bg-white text-stone-900 font-semibold shadow-xs'
+                            : 'text-stone-600 hover:text-stone-900'
+                        }`}
+                      >
+                        ⊕ Earth
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPerspective('heliocentric')
+                          calculateSky({
+                            mode: skyMode,
+                            momentIso: `${momentDate}T${momentTime || '12:00'}`,
+                            ianaTimezone: birthParams.timezone || 'America/Toronto',
+                            coords: birthParams.latitude !== ''
+                              ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+                              : { latitude: 43.6479, longitude: -79.4001 },
+                            confidence: birthParams.confidence || 'exact',
+                            persp: 'heliocentric',
+                            engine: 'horizons',
+                          })
+                        }}
+                        className={`text-[11px] font-mono rounded transition-colors cursor-pointer ${
+                          perspective === 'heliocentric'
+                            ? 'bg-[#5800c0] text-white font-semibold shadow-xs'
+                            : 'text-stone-600 hover:text-stone-900'
+                        }`}
+                      >
+                        ☉ Solar
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Thermal Paper Roll Selector */}
+                  <div>
+                    <label
+                      htmlFor="kiosk-paper-roll"
+                      className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5"
+                    >
+                      Thermal Paper Roll
+                    </label>
+                    <select
+                      id="kiosk-paper-roll"
+                      value={paperStockId}
+                      onChange={(e) => setPaperStockId(e.target.value)}
+                      className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#D4CEC0] rounded text-[#141413] focus:outline-none focus:border-[#0B46C8] focus:ring-2 focus:ring-[#0B46C8]/20 cursor-pointer"
+                    >
+                      {PAPER_STOCKS.map(stock => (
+                        <option key={stock.id} value={stock.id}>
+                          {stock.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Compact Coordinate & Timezone Telemetry Readout */}
+                <div className="mt-2 pt-1.5 border-t border-[#EAE5D9] flex items-center justify-between text-[10px] font-mono text-stone-500">
+                  <span>Coords: {receipt.coordsDisplay}</span>
+                  <span>TZ: {receipt.timezoneDisplay}</span>
+                </div>
+              </div>
+
+              {/* 3. Prominent Tactile Cobalt-Blue Mechanical Dispense Button */}
+              <button
+                type="submit"
+                disabled={isCalculating || isPrintingReceipt || isCalibratingHold}
+                className="kiosk-btn-cobalt w-full min-h-[44px] py-2.5 px-4 rounded-md text-white font-mono text-xs sm:text-sm font-bold tracking-[0.15em] uppercase flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+              >
+                <Printer className={`w-4 h-4 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`} />
+                <span>
+                  {isCalibratingHold
+                    ? 'Phase 1: Sounding 108 Seats & Alchemy…'
+                    : isPrintingReceipt
+                      ? `Phase 2: Feeding Thermal Paper (${printProgress}%)…`
+                      : 'Dispense Natal Receipt'}
+                </span>
+              </button>
+            </form>
+
+            {/* 4. Docked Compact Sound Field Monitor Strip */}
+            <div className="bg-[#181A1D] border border-black rounded-md p-2.5 flex flex-col sm:flex-row items-center gap-3">
+              {/* Dark Phosphor Oscilloscope Viewport */}
+              <div className="relative w-full sm:w-44 h-14 bg-[#0B0E0C] border border-stone-700 rounded overflow-hidden shrink-0">
+                <canvas
+                  ref={canvasRef}
+                  width={176}
+                  height={56}
+                  className="w-full h-full block"
+                  aria-label="Sound Field Phosphor Oscilloscope"
+                />
+                <span className="absolute top-1 left-1.5 font-mono text-[8px] tracking-wider text-[#F2B84B]/75 uppercase pointer-events-none">
+                  OSC-01
+                </span>
+                <span className="absolute top-1 right-1.5 font-mono text-[8px] tracking-wider uppercase pointer-events-none flex items-center gap-1 text-stone-400">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isListening ? 'bg-emerald-400' : 'bg-[#F2B84B]/70'}`} />
+                  {isListening ? 'LIVE' : 'IDLE'}
+                </span>
+              </div>
+
+              {/* Frequency Readouts & Audio Controls */}
+              <div className="flex-1 w-full flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-mono text-[9px] tracking-wider text-stone-400 uppercase">
+                    Harmonic Carrier · {receipt.soundPrescription.chamber} ({receipt.soundPrescription.lineage})
+                  </div>
+                  <div className="font-mono text-xs font-semibold text-[#F2B84B]">
+                    {receipt.soundPrescription.rootHz} Hz · +{receipt.soundPrescription.binauralHz} Hz Binaural
+                  </div>
+                  <div className="font-mono text-[9px] text-stone-400">
+                    {receipt.soundPrescription.overtones.length} Voices · {receipt.soundPrescription.signatureCode}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleHeadphoneListen}
+                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded border font-mono text-[10px] font-medium transition-colors cursor-pointer ${
+                      isListening
+                        ? 'bg-[#b51d04] border-[#b51d04] text-white hover:bg-[#961703]'
+                        : 'bg-[#25282D] border-stone-600 hover:border-[#F2B84B]/70 text-stone-100'
+                    }`}
+                  >
+                    <Headphones className={`w-3 h-3 ${isListening ? 'text-white' : 'text-[#F2B84B]'}`} />
+                    <span>{isListening ? 'Stop Monitor' : 'Listen Live'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadWav}
+                    disabled={isRenderingWav}
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1.5 rounded bg-[#25282D] border border-stone-600 hover:border-stone-400 font-mono text-[10px] font-medium text-stone-200 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {isRenderingWav ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin text-[#F2B84B]" />
+                        <span>Synthesizing…</span>
+                      </>
+                    ) : (
+                      <>
+                        <Download className="w-3 h-3 text-stone-400" />
+                        <span>Download .WAV</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 5. Compact Collapsible Footer Drawer: 2-Stage Hybrid Alchemist */}
+            <div className="rounded border border-[#D4CEC0] bg-[#EAE5D9]/55">
+              <button
+                type="button"
+                aria-expanded={alchemistOpen}
+                onClick={() => setAlchemistOpen(o => !o)}
+                className="w-full min-h-[38px] px-3 py-1.5 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#EAE5D9]/90 transition-colors rounded"
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Sparkles className={`w-3.5 h-3.5 shrink-0 ${isSynthesizingAi ? 'text-[#8f671e] animate-spin' : 'text-[#166534]'}`} />
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[#0B46C8] font-semibold truncate">
                     2-Stage Hybrid Alchemist
                   </span>
                 </div>
-                <span
-                  className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
-                    isSynthesizingAi
-                      ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`text-[9.5px] font-mono px-2 py-0.5 rounded border font-medium ${
+                      isSynthesizingAi
+                        ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
+                        : receipt.deepSynthesis?.stage === 2
+                          ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
+                          : 'border-[#D4CEC0] bg-[#F6F3EB] text-stone-600'
+                    }`}
+                  >
+                    {isSynthesizingAi
+                      ? 'Improvising Metaphors…'
                       : receipt.deepSynthesis?.stage === 2
-                        ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
-                        : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
-                  }`}
-                >
-                  {isSynthesizingAi
-                    ? 'Improvising Metaphors…'
-                    : receipt.deepSynthesis?.stage === 2
-                      ? `Stage 2 · ${(receipt.deepSynthesis.aiModel || 'AI').toUpperCase()}`
-                      : 'Stage 1 · Deterministic Seed'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <select
-                  value={aiEnginePreference}
-                  disabled={!aiSynthesisEnabled || isSynthesizingAi}
-                  onChange={(e) => {
-                    const nextEngine = e.target.value
-                    setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
-                  }}
-                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <option value="auto">Auto · Gemini 3 Flash</option>
-                  <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
-                  {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
-                    <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                        ? `Stage 2 · ${(receipt.deepSynthesis.aiModel || 'AI').toUpperCase()}`
+                        : 'Stage 1 · Deterministic Seed'}
+                  </span>
+                  {alchemistOpen ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-stone-600" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-stone-600" />
                   )}
-                </select>
+                </div>
+              </button>
 
-                <button
-                  type="button"
-                  disabled={isSynthesizingAi || !aiSynthesisEnabled}
-                  onClick={() => {
-                    triggerReceiptFeed()
-                    triggerStage2Alchemy({ bypassCache: true, manual: true })
-                  }}
-                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={
-                    aiSynthesisEnabled
-                      ? 'Generate a brand-new set of improvised metaphors for this chart'
-                      : 'AI synthesis is disabled until configured for this deployment'
-                  }
-                >
-                  <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                  <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
-                </button>
-              </div>
+              {alchemistOpen && (
+                <div className="px-3 pb-3 pt-2 border-t border-[#D4CEC0] space-y-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select
+                      aria-label="Alchemist AI Engine"
+                      value={aiEnginePreference}
+                      disabled={!aiSynthesisEnabled || isSynthesizingAi}
+                      onChange={(e) => {
+                        const nextEngine = e.target.value
+                        setAiEnginePreference(nextEngine)
+                        triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
+                      }}
+                      className="h-9 px-2.5 rounded border border-[#D4CEC0] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0B46C8] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <option value="auto">Auto · Gemini 3 Flash</option>
+                      <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
+                      {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
+                        <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                      )}
+                    </select>
 
-              {aiSynthesisError && (
-                <div className="text-[10.5px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">
-                  Stage-1 Deterministic Seed active ({aiSynthesisError.slice(0, 90)})
+                    <button
+                      type="button"
+                      disabled={isSynthesizingAi || !aiSynthesisEnabled}
+                      onClick={() => {
+                        triggerReceiptFeed()
+                        triggerStage2Alchemy({ bypassCache: true, manual: true })
+                      }}
+                      className="h-9 px-3 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      title={
+                        aiSynthesisEnabled
+                          ? 'Generate a brand-new set of improvised metaphors for this chart'
+                          : 'AI synthesis is disabled until configured for this deployment'
+                      }
+                    >
+                      <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
+                      <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
+                    </button>
+                  </div>
+
+                  {aiSynthesisError && (
+                    <div className="text-[10px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">
+                      Stage-1 Deterministic Seed active ({aiSynthesisError.slice(0, 90)})
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          </form>
+          </div>
 
-          {/* 3. Built-In Headphone / Handset Sound Field Station */}
-          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3">
-              <div className="flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-[#0037b0]" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
-                  03 · Sound Field Station
+          {/* RIGHT THERMAL PRINTER BAY */}
+          <div className="lg:col-span-5 bg-[#EAE5D9]/60 flex flex-col items-center print:bg-transparent print:block">
+            {/* Flush Machined Thermal Printer Mouth */}
+            <div className="w-full bg-[#181A1D] px-4 py-2 border-b border-black flex items-center justify-between print:hidden">
+              <div className="flex items-center gap-2 font-mono text-[10px] tracking-wider text-stone-300 uppercase">
+                <span
+                  className={`w-2 h-2 rounded-full ${
+                    isPrintingReceipt || isCalibratingHold
+                      ? 'bg-amber-400 animate-ping'
+                      : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]'
+                  }`}
+                />
+                <span>
+                  {isCalibratingHold
+                    ? 'PHASE 1 · SOUNDING 108 SEATS…'
+                    : isPrintingReceipt
+                      ? 'PHASE 2 · STEPPER FEED · 203 DPI'
+                      : 'THERMAL HEAD READY · 80MM ROLL'}
                 </span>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-medium">
-                {receipt.soundPrescription.signatureCode}
-              </span>
+              <span className="font-mono text-[10px] tracking-wider text-stone-400 uppercase">ESC/POS READY</span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                <div className="text-[9.5px] font-mono text-[#5e606e]">CHAMBER</div>
-                <div className="font-serif text-sm text-[#0037b0] font-semibold mt-0.5">
-                  {receipt.soundPrescription.chamber}
-                </div>
-                <div className="text-[10px] font-mono text-[#5e606e]">
-                  {receipt.soundPrescription.lineage}
-                </div>
-              </div>
-              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                <div className="text-[9.5px] font-mono text-[#5e606e]">CARRIER ROOT</div>
-                <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
-                  {receipt.soundPrescription.rootHz} Hz
-                </div>
-                <div className="text-[10px] font-mono text-[#166534] font-medium">
-                  +{receipt.soundPrescription.binauralHz} Hz Binaural
-                </div>
-              </div>
-              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                <div className="text-[9.5px] font-mono text-[#5e606e]">PARTIALS</div>
-                <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
-                  {receipt.soundPrescription.overtones.length} Voices
-                </div>
-                <div className="text-[10px] font-mono text-[#5e606e]">
-                  + Planetary Bells
-                </div>
-              </div>
+            {/* Recessed Printer Slot Lip */}
+            <div className="w-full bg-[#25282D] px-5 py-1.5 border-b border-stone-800 flex justify-center print:hidden">
+              <div className="w-[360px] max-w-full h-1.5 bg-black rounded-full shadow-inner" />
             </div>
 
-            {/* Live Oscilloscope Monitor — intentionally dark optical phosphor screen */}
-            <div className="relative h-16 rounded border border-[#1f2433] bg-[#0a0e17] overflow-hidden flex items-center justify-center">
-              <canvas ref={canvasRef} width={360} height={64} className="w-full h-full" />
-              {!isListening && (
-                <div className="absolute inset-0 flex items-center justify-center text-[10.5px] font-mono text-[#a6a39a] gap-2 px-3 text-center">
-                  <Radio className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />
-                  <span>PUT ON HEADPHONES TO MONITOR LIVE SOUND FIELD</span>
-                </div>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={toggleHeadphoneListen}
-                className={`min-h-[42px] py-2.5 px-3 rounded font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer ${
-                  isListening
-                    ? 'bg-[#b51d04] border border-[#b51d04] text-white hover:bg-[#961703]'
-                    : 'bg-[#e9eefb] border border-[#b8c8ef] text-[#0037b0] hover:bg-[#dce5f9]'
-                }`}
+            {/* THE EXTRUDED 80MM THERMAL RECEIPT (GPU-composited clip-path platen reveal) */}
+            <div className="w-full px-3.5 pb-4 pt-0 flex flex-col items-center print:p-0 print:block">
+              <div
+                style={{
+                  clipPath: revealPct < 100 ? `inset(0 0 ${100 - revealPct}% 0)` : 'none',
+                  willChange: isPrintingReceipt || isCalibratingHold ? 'clip-path' : 'auto',
+                }}
+                className="kiosk-receipt-platen w-full max-w-[388px] overflow-hidden relative z-10 shadow-[0_12px_32px_rgba(20,20,19,0.14)] border-x border-b border-[#c9c6be]/70 print:max-w-none print:w-[80mm] print:shadow-none print:border-0 print:m-0"
               >
-                <Headphones className="w-4 h-4" />
-                <span>{isListening ? 'Stop Monitor' : 'Listen Live'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleDownloadWav}
-                disabled={isRenderingWav}
-                className="min-h-[42px] py-2.5 px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-xs text-[#141413] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
-              >
-                {isRenderingWav ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin text-[#0037b0]" />
-                    <span>Synthesizing…</span>
-                  </>
-                ) : (
-                  <>
-                    <Download className="w-4 h-4 text-[#0037b0]" />
-                    <span>Download .WAV</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: THE 80MM THERMAL RECEIPT DISPENSER CHUTE */}
-        <div className="lg:col-span-7 flex flex-col items-center">
-          {/* Recessed Machined Thermal Printer Mouth */}
-          <div className="w-full max-w-[430px] rounded-t-lg border border-[#2d2e33] bg-[#1c1d21] p-3.5 shadow-[0_10px_24px_rgba(20,20,19,0.22)] relative z-20 print:hidden">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#c5c2b9] mb-2 px-1">
-              <span className="flex items-center gap-1.5">
-                <span className={`w-2 h-2 rounded-full ${isPrintingReceipt || isCalibratingHold ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
-                {isCalibratingHold
-                  ? 'PHASE 1 · SOUNDING 108 SEATS…'
-                  : isPrintingReceipt
-                    ? 'PHASE 2 · STEPPER FEED · 203 DPI'
-                    : 'THERMAL HEAD READY · 80MM ROLL'}
-              </span>
-              <span>ESC/POS READY</span>
-            </div>
-            {/* The dark paper slot opening */}
-            <div className="h-3 w-full rounded-full bg-[#09090b] border border-white/10 shadow-inner" />
-          </div>
-
-          {/* THE EXTRUDED 80MM THERMAL RECEIPT */}
-          <div
-            style={{
-              maxHeight: isCalibratingHold
-                ? '220px'
-                : isPrintingReceipt
-                  ? `${Math.max(12, printProgress) * 34}px`
-                  : '14000px',
-              transition: isPrintingReceipt || isCalibratingHold ? 'none' : 'max-height 0.4s ease-out',
-            }}
-            className="w-full max-w-[424px] overflow-hidden -mt-1.5 relative z-10 shadow-[0_18px_48px_rgba(20,20,19,0.16)] border-x border-[#c9c6be]/60 print:max-w-none print:w-[80mm] print:shadow-none print:border-0 print:m-0"
-          >
             <article
               id="galactic-thermal-receipt"
               className={`${paperStock.bg} ${paperStock.text} font-mono text-[11px] leading-snug px-5 py-5 relative select-text`}
@@ -1259,10 +1306,15 @@ export default function VendingKiosk() {
                   <div className="text-right uppercase"><span className={paperStock.muted}>FRAME:</span> <b>{receipt.perspective}</b></div>
                   <div className="col-span-2 flex items-center justify-between pt-0.5 border-t border-dotted border-current/20">
                     <span className={paperStock.muted}>SYNTHESIS ENGINE:</span>
-                    <b>
-                      {isSynthesizingAi
-                        ? '⚡ STAGE 2 AI IMPROVISING…'
-                        : (receipt.deepSynthesis?.engineLabel || 'STAGE 1 CODEX SEED').toUpperCase()}
+                    <b className="inline-flex items-center gap-1">
+                      {isSynthesizingAi ? (
+                        <>
+                          <ThermalMark kind="stage2" />
+                          <span>STAGE 2 AI IMPROVISING…</span>
+                        </>
+                      ) : (
+                        (receipt.deepSynthesis?.engineLabel || 'STAGE 1 CODEX SEED').toUpperCase()
+                      )}
                     </b>
                   </div>
                 </div>
@@ -1270,8 +1322,9 @@ export default function VendingKiosk() {
 
               {/* SECTION I: THE POPULATED PLANETARY COURTS */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
-                  🏛️ I. THE POPULATED PLANETARY COURTS
+                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-1 text-center mb-1.5 flex items-center justify-center gap-1.5`}>
+                  <ThermalMark kind="courts" />
+                  <span>I. THE POPULATED PLANETARY COURTS</span>
                 </div>
                 <p className={`text-[9.5px] ${paperStock.muted} mb-2 leading-tight`}>
                   The Courts group your asteroids by the major planet they answer to via proximity, showing which archetypal King or Queen directs their specialized labor.
@@ -1378,7 +1431,10 @@ export default function VendingKiosk() {
                 {receipt.deepSynthesis?.companionCourts?.length > 0 && (
                   <div className={`mt-3 pt-2.5 border-t-2 border-dotted ${paperStock.border} space-y-1.5`}>
                     <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
-                      <span>🪞 DUAL-MIRROR: {receipt.deepSynthesis.companionFrameLabel}</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <ThermalMark kind="dualMirror" />
+                        <span>DUAL-MIRROR: {receipt.deepSynthesis.companionFrameLabel}</span>
+                      </span>
                       <span className={paperStock.muted}>COMPANION COURTS</span>
                     </div>
                     <div className="space-y-1 text-[9.5px]">
@@ -1405,8 +1461,9 @@ export default function VendingKiosk() {
               {/* SECTION II: THE ECLIPTIC LATTICE (STRUCTURAL IRONWORK) */}
               {receipt.deepSynthesis?.eclipticLattice?.length > 0 && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
-                    🕸️ II. THE ECLIPTIC LATTICE (STRUCTURAL IRON)
+                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-1 text-center mb-1.5 flex items-center justify-center gap-1.5`}>
+                    <ThermalMark kind="lattice" />
+                    <span>II. THE ECLIPTIC LATTICE (STRUCTURAL IRON)</span>
                   </div>
                   <p className={`text-[9.5px] ${paperStock.muted} mb-2.5 leading-tight`}>
                     The Lattice maps the tightest decagonal geometry in your chart (36° · 72° · 108° · 144° · 180°). These are not passing themes; they are structural ironwork.
@@ -1415,8 +1472,9 @@ export default function VendingKiosk() {
                   <div className="space-y-3">
                     {receipt.deepSynthesis.eclipticLattice.map((group) => (
                       <div key={group.family} className={`pb-2.5 border-b border-dotted ${paperStock.border} last:border-0 last:pb-0`}>
-                        <div className="font-extrabold text-[10.5px] uppercase tracking-wide">
-                          {group.icon} {group.title}
+                        <div className="font-extrabold text-[10.5px] uppercase tracking-wide flex items-center gap-1.5">
+                          <ThermalMark kind={group.family} />
+                          <span>{group.title}</span>
                         </div>
                         <div className={`text-[9.5px] ${paperStock.muted} mb-1.5 leading-tight`}>
                           {group.subtitle}
@@ -1449,15 +1507,17 @@ export default function VendingKiosk() {
               {(receipt.deepSynthesis?.tightConjunctions?.length > 0 ||
                 receipt.deepSynthesis?.workingConjunctions?.length > 0) && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-2`}>
-                    🪐 III. TIGHTEST &amp; WORKING CONJUNCTIONS
+                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-1 text-center mb-2 flex items-center justify-center gap-1.5`}>
+                    <ThermalMark kind="conjunctions" />
+                    <span>III. TIGHTEST &amp; WORKING CONJUNCTIONS</span>
                   </div>
 
                   {/* Under 1° — Highly Potent */}
                   {receipt.deepSynthesis?.tightConjunctions?.length > 0 && (
                     <div className="mb-3">
-                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
-                        🪐 The Tightest Orbs (&lt; 1° — Highly Potent)
+                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5 flex items-center gap-1.5`}>
+                        <ThermalMark kind="tightOrb" />
+                        <span>The Tightest Orbs (&lt; 1° — Highly Potent)</span>
                       </div>
                       <div className="space-y-2.5">
                         {receipt.deepSynthesis.tightConjunctions.map((c) => (
@@ -1481,8 +1541,9 @@ export default function VendingKiosk() {
                   {/* 1° to 2.6° — Active Themes */}
                   {receipt.deepSynthesis?.workingConjunctions?.length > 0 && (
                     <div>
-                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
-                        ⚡ The Working Orbs (1° to 2.6° — Active Themes)
+                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5 flex items-center gap-1.5`}>
+                        <ThermalMark kind="workingOrb" />
+                        <span>The Working Orbs (1° to 2.6° — Active Themes)</span>
                       </div>
                       <div className="space-y-2.5">
                         {receipt.deepSynthesis.workingConjunctions.map((c) => (
@@ -1680,8 +1741,9 @@ export default function VendingKiosk() {
                   </div>
 
                   <div className="text-left text-[9.5px] space-y-1 flex-1">
-                    <div className="font-bold uppercase tracking-wider">
-                      🎧 AUDIO VIAL UNSEALED
+                    <div className="font-bold uppercase tracking-wider flex items-center gap-1.5">
+                      <ThermalMark kind="audioVial" />
+                      <span>AUDIO VIAL UNSEALED</span>
                     </div>
                     <p className={paperStock.muted}>
                       Scan QR or plug headphones into the kiosk jack to hear your {receipt.soundPrescription.rootHz} Hz {receipt.soundPrescription.lineage} Sound Field.
@@ -1728,65 +1790,73 @@ export default function VendingKiosk() {
             </article>
           </div>
 
-          {/* Receipt Action Controls Bar */}
-          <div className="w-full max-w-[424px] mt-4 space-y-2 print:hidden">
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <button
-                type="button"
-                onClick={handlePrintThermal}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] hover:bg-[#dce5f9] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                title="Standard 80mm OS Print Dialog"
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>OS Print</span>
-              </button>
+              {/* Receipt Action Controls Bar */}
+              <div className="w-full max-w-[388px] mt-3.5 space-y-2 print:hidden">
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handlePrintThermal}
+                    className="min-h-[36px] py-1.5 px-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] hover:bg-[#dce5f9] font-mono text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    title="Standard 80mm OS Print Dialog"
+                  >
+                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                    <span>OS Print</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleHardwareEscPosPrint}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                title="Direct WebUSB / WebSerial ESC/POS Hardware Thermal Printer (Epson / Star)"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>USB POS</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleHardwareEscPosPrint}
+                    className="min-h-[36px] py-1.5 px-2 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                    title="Direct WebUSB / WebSerial ESC/POS Hardware Thermal Printer (Epson / Star)"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>USB POS</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleDownloadTxt}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <FileText className="w-3.5 h-3.5 text-[#0037b0]" />
-                <span>.TXT Slip</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadTxt}
+                    className="min-h-[36px] py-1.5 px-2 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <FileText className="w-3.5 h-3.5 shrink-0 text-[#0037b0]" />
+                    <span>.TXT Slip</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={handleCopyTxt}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                {copiedSlip ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 text-[#0037b0]" />}
-                <span>{copiedSlip ? 'Copied!' : 'Copy'}</span>
-              </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyTxt}
+                    className="min-h-[36px] py-1.5 px-2 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                  >
+                    {copiedSlip ? <Check className="w-3.5 h-3.5 shrink-0 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 shrink-0 text-[#0037b0]" />}
+                    <span>{copiedSlip ? 'Copied!' : 'Copy'}</span>
+                  </button>
 
-              <button
-                type="button"
-                onClick={triggerReceiptFeed}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5 text-[#0037b0]" />
-                <span>Re-Feed</span>
-              </button>
-            </div>
+                  <button
+                    type="button"
+                    onClick={triggerReceiptFeed}
+                    className="min-h-[36px] py-1.5 px-2 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10px] flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 shrink-0 text-[#0037b0]" />
+                    <span>Re-Feed</span>
+                  </button>
+                </div>
 
-            {printerStatusMsg && (
-              <div className="text-center text-[10.5px] font-mono text-[#0037b0] bg-[#e9eefb] border border-[#b8c8ef] rounded py-1.5 px-3">
-                {printerStatusMsg}
+                {printerStatusMsg && (
+                  <div className="text-center text-[10px] font-mono text-[#0037b0] bg-[#e9eefb] border border-[#b8c8ef] rounded py-1.5 px-3">
+                    {printerStatusMsg}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   )
+
+  if (kioskFullscreen && typeof document !== 'undefined') {
+    return createPortal(kioskContent, document.body)
+  }
+
+  return kioskContent
 }
