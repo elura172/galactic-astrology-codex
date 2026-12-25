@@ -1,15 +1,8 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Orbit, Sun } from 'lucide-react'
+import { Compass, Menu, Orbit, Sun } from 'lucide-react'
 
-const lenses = [
-  { id: 'mandala', label: 'Rings', number: '01' },
-  { id: 'lineages', label: 'Faces', number: '02' },
-  { id: 'chords', label: 'Chords', number: '03' },
-  { id: 'chamber', label: 'Astral Chamber', number: '04' },
-]
-
-export default function TopBar() {
+export default function TopBar({ mobileNavOpen = false, onToggleMobileNav, menuButtonRef }) {
   const {
     activeTab,
     setActiveTab,
@@ -36,6 +29,17 @@ export default function TopBar() {
   return (
     <header className="astrolabe-header print:hidden">
       <div className="astrolabe-brand">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          className="astrolabe-menu-button"
+          aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileNavOpen}
+          aria-controls="instrument-nav-drawer"
+          onClick={onToggleMobileNav}
+        >
+          <Menu size={18} strokeWidth={1.7} aria-hidden="true" />
+        </button>
         <div className="astrolabe-seal" aria-hidden="true">
           <Compass size={19} strokeWidth={1.4} />
         </div>
@@ -47,46 +51,34 @@ export default function TopBar() {
         </div>
       </div>
 
-      <nav className="astrolabe-lenses" aria-label="Instrument lenses">
-        {lenses.map(lens => (
-          <button
-            key={lens.id}
-            type="button"
-            aria-current={activeTab === lens.id ? 'page' : undefined}
-            className={activeTab === lens.id ? 'is-active' : ''}
-            onClick={() => setActiveTab(lens.id)}
-          >
-            <span className="lens-number">{lens.number}</span>
-            {lens.label}
-          </button>
-        ))}
-      </nav>
-
-      <div className="astrolabe-status">
-        <div className="status-reading">
-          <span className={`status-mark ${isCalculating ? 'is-busy' : ''}`} />
-          <span>{isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}</span>
+      <div className="astrolabe-ephemeris">
+        <div className="astrolabe-status">
+          <div className="status-reading">
+            <span className={`status-mark ${isCalculating ? 'is-busy' : ''}`} />
+            <span>{isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}</span>
+          </div>
+          <span className="status-date">{dateLabel}</span>
         </div>
-        <span className="status-date">{dateLabel}</span>
+
         <button
           type="button"
           className="status-frame"
           onClick={handleTogglePerspective}
           title="Switch between Earth (Geocentric) and Solar (Heliocentric) frame"
         >
-          <Orbit size={13} />
+          <Orbit size={14} aria-hidden="true" />
           <span>{perspective === 'heliocentric' ? 'Solar' : 'Earth'}</span>
         </button>
-      </div>
 
-      <button
-        type="button"
-        className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
-        aria-current={activeTab === 'sky' ? 'page' : undefined}
-        onClick={() => setActiveTab('sky')}
-      >
-        <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
-      </button>
+        <button
+          type="button"
+          className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
+          aria-current={activeTab === 'sky' ? 'page' : undefined}
+          onClick={() => setActiveTab('sky')}
+        >
+          <Sun size={15} strokeWidth={1.6} aria-hidden="true" /> <span>Set the Sky</span>
+        </button>
+      </div>
     </header>
   )
 }
