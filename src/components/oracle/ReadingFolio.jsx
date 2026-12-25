@@ -13,7 +13,9 @@ import {
   Download,
 } from 'lucide-react'
 import TransitTimeline from './TransitTimeline'
+import UnmanifestedGiftsCard from './UnmanifestedGiftsCard'
 import HistoricalResonanceCard from './HistoricalResonanceCard'
+import ChartComparison from './ChartComparison'
 
 export default function ReadingFolio() {
   const {
@@ -38,6 +40,7 @@ export default function ReadingFolio() {
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [downloadingCard, setDownloadingCard] = useState(false)
+  const [compareRequestId, setCompareRequestId] = useState(null)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
     courts: true,
@@ -47,6 +50,16 @@ export default function ReadingFolio() {
     exactConjunctions: true,
     cluster: true,
   })
+
+  const handleCompareSubject = (subjectId) => {
+    setCompareRequestId(subjectId)
+    if (typeof document !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById('chart-comparison-panel')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }
 
   const toggleSection = (key) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -846,8 +859,21 @@ export default function ReadingFolio() {
         </div>
       </div>
 
+      {/* Unmanifested Gifts & Dual-Frame Tension (Earth Vessel vs. Solar Root + Quiet Spaces) */}
+      <UnmanifestedGiftsCard onInspectSeat={inspectSeatOnWheel} />
+
       {/* "Who Shares Your Sky?" — Top 3 Historical Resonances across 40 Verified Horizons Charts */}
-      <HistoricalResonanceCard onInspectSeat={inspectSeatOnWheel} />
+      <HistoricalResonanceCard
+        onInspectSeat={inspectSeatOnWheel}
+        onCompareSubject={handleCompareSubject}
+      />
+
+      {/* Side-by-Side Synastry & Chart Comparison (40 Figures + Custom Second Sky) */}
+      <ChartComparison
+        onInspectSeat={inspectSeatOnWheel}
+        requestedTargetId={compareRequestId}
+        onClearRequest={() => setCompareRequestId(null)}
+      />
 
       {/* Interactive Life-Year Transit Scrubber & Turning Points */}
       <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
