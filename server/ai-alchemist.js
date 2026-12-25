@@ -4,11 +4,59 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 
+const VERCEL_DEADLINE_MS = 52_000
+const LOCAL_DEADLINE_MS = 120_000
+const MIN_REMAINING_MS = 3_000
+const MAX_RETRY_ATTEMPTS = 2
+
+const STAGE2_STRING_FIELDS = [
+  'richFinalSentence',
+  'alchemicalCrucible',
+  'starlineSeedVow',
+  'dualMirrorBridge',
+]
+
+const STAGE2_ARRAY_SCHEMA = {
+  courts: {
+    stringFields: ['planetName', 'focusTitle', 'narrative'],
+    narrativeFields: ['narrative', 'focusTitle'],
+  },
+  lattice: {
+    stringFields: ['family', 'pairTitle', 'headline', 'bodyText'],
+    narrativeFields: ['bodyText', 'headline'],
+  },
+  tightConjunctions: {
+    stringFields: ['title', 'prose'],
+    narrativeFields: ['prose'],
+  },
+  workingConjunctions: {
+    stringFields: ['title', 'prose'],
+    narrativeFields: ['prose'],
+  },
+  followUpThreads: {
+    stringFields: ['id', 'label', 'promptQuestion', 'transmission'],
+    narrativeFields: ['transmission'],
+  },
+}
+
 // Vercel's deployment filesystem is read-only. Keep its opportunistic cache in
 // the function's writable temp directory; local development keeps the repo cache.
-const synthesisCacheDir = process.env.VERCEL
-  ? new URL('file:///tmp/codex-synthesis-cache/')
-  : new URL('../.cache/synthesis/', import.meta.url)
+function getSynthesisCacheDir(overrideDir) {
+  if (overrideDir) return overrideDir
+  return process.env.VERCEL
+    ? '/tmp/codex-synthesis-cache'
+    : new URL('../.cache/synthesis/', import.meta.url).pathname
+}
+
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+function defaultSleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
 
 function loadLocalEnvKeys() {
   const keys = {
@@ -169,37 +217,165 @@ ${workingText || 'None in 1°–2.6° range'}
 Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, honor Cazimi / Planet-Anchored / Cross-Frame Invariant markers as structural bedrock, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
 }
 
-function extractJsonObject(rawText) {
+export function extractJsonObject(rawText) {
   const cleaned = String(rawText || '')
     .replace(/^```json\s*/i, '')
     .replace(/^```\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim()
+  let parsed
   try {
-    return JSON.parse(cleaned)
+    parsed = JSON.parse(cleaned)
   } catch {
     const start = cleaned.indexOf('{')
     const end = cleaned.lastIndexOf('}')
     if (start !== -1 && end > start) {
-      return JSON.parse(cleaned.slice(start, end + 1))
+      parsed = JSON.parse(cleaned.slice(start, end + 1))
+    } else {
+      throw new Error('Model response did not contain valid JSON.')
     }
-    throw new Error('Model response did not contain valid JSON.')
   }
+  if (!isPlainObject(parsed)) {
+    throw new Error('Model response did not contain a valid JSON object.')
+  }
+  return parsed
 }
 
-async function callGemini({ apiKey, model, userPrompt }) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+export function validateStage2Synthesis(value) {
+  if (!isPlainObject(value)) {
+    return { valid: false, error: 'Stage-2 synthesis must be a plain object.' }
+  }
+
+  let hasNarrative = false
+
+  for (const field of STAGE2_STRING_FIELDS) {
+    if (value[field] === undefined) continue
+    if (typeof value[field] !== 'string') {
+      return { valid: false, error: `Field "${field}" must be a string.` }
+    }
+    if (value[field].trim().length > 0) {
+      hasNarrative = true
+    }
+  }
+
+  for (const [field, schema] of Object.entries(STAGE2_ARRAY_SCHEMA)) {
+    if (value[field] === undefined) continue
+    if (!Array.isArray(value[field])) {
+      return { valid: false, error: `Field "${field}" must be an array.` }
+    }
+    for (let i = 0; i < value[field].length; i += 1) {
+      const item = value[field][i]
+      if (!isPlainObject(item)) {
+        return { valid: false, error: `Field "${field}[${i}]" must be a plain object.` }
+      }
+      for (const prop of schema.stringFields) {
+        if (item[prop] !== undefined && typeof item[prop] !== 'string') {
+          return { valid: false, error: `Field "${field}[${i}].${prop}" must be a string.` }
+        }
+      }
+      for (const prop of schema.narrativeFields) {
+        if (typeof item[prop] === 'string' && item[prop].trim().length > 0) {
+          hasNarrative = true
+        }
+      }
+    }
+  }
+
+  if (!hasNarrative) {
+    return { valid: false, error: 'Stage-2 synthesis must contain at least one non-empty narrative field.' }
+  }
+
+  return { valid: true }
+}
+
+function isRetryableStatus(status) {
+  return status === 429 || (status >= 500 && status < 600)
+}
+
+async function fetchJsonWithRetry({
+  url,
+  init,
+  label,
+  deadlineAt,
+  perCallTimeoutMs,
+  retryDelayMs,
+  maxAttempts = MAX_RETRY_ATTEMPTS,
+  now = Date.now,
+  sleep = defaultSleep,
+  fetchImpl = fetch,
+}) {
   let lastError = null
 
-  const retryLimit = process.env.VERCEL ? 1 : 2
-  for (let attempt = 0; attempt < retryLimit; attempt += 1) {
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     if (attempt > 0) {
-      await new Promise(r => setTimeout(r, 900))
+      const remainingBeforeBackoff = deadlineAt - now()
+      if (remainingBeforeBackoff - retryDelayMs < MIN_REMAINING_MS) {
+        break
+      }
+      if (retryDelayMs > 0) {
+        await sleep(retryDelayMs)
+      }
     }
-    const response = await fetch(url, {
+
+    const remainingMs = deadlineAt - now()
+    if (remainingMs < MIN_REMAINING_MS) {
+      lastError = lastError || new Error(`${label} skipped: deadline budget exhausted (${Math.max(0, Math.round(remainingMs))}ms remaining)`)
+      break
+    }
+
+    const timeoutMs = Math.max(1, Math.floor(Math.min(perCallTimeoutMs, remainingMs)))
+    let response
+    try {
+      response = await fetchImpl(url, {
+        ...init,
+        signal: AbortSignal.timeout(timeoutMs),
+      })
+    } catch (err) {
+      lastError = new Error(`${label} request failed: ${err?.message || String(err)}`)
+      continue
+    }
+
+    if (response.ok) {
+      try {
+        return await response.json()
+      } catch (err) {
+        lastError = new Error(`${label} response body failed: ${err?.message || String(err)}`)
+        continue
+      }
+    }
+
+    const errText = await response.text().catch(() => '')
+    lastError = new Error(`${label} HTTP ${response.status}: ${errText.slice(0, 180)}`)
+    if (!isRetryableStatus(response.status)) break
+  }
+
+  throw lastError || new Error(`${label} failed after retries.`)
+}
+
+async function callGemini({
+  apiKey,
+  model,
+  userPrompt,
+  deadlineAt,
+  perCallTimeoutMs,
+  retryDelayMs,
+  now,
+  sleep,
+  fetchImpl,
+}) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+  const data = await fetchJsonWithRetry({
+    url,
+    label: `Gemini (${model})`,
+    deadlineAt,
+    perCallTimeoutMs,
+    retryDelayMs,
+    now,
+    sleep,
+    fetchImpl,
+    init: {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
@@ -207,45 +383,55 @@ async function callGemini({ apiKey, model, userPrompt }) {
           temperature: 0.78,
         },
       }),
-    })
-    if (response.ok) {
-      const data = await response.json()
-      const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
-      return {
-        parsed: extractJsonObject(text),
-        modelUsed: model,
-        provider: 'gemini',
-      }
-    }
-    const errText = await response.text()
-    lastError = new Error(`Gemini (${model}) HTTP ${response.status}: ${errText.slice(0, 140)}`)
-    if (response.status !== 503 && response.status !== 429) break
-  }
+    },
+  })
 
-  throw lastError
+  const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+  return {
+    parsed: extractJsonObject(text),
+    modelUsed: model,
+    provider: 'gemini',
+  }
 }
 
-async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, providerName }) {
+async function callOpenAiCompatible({
+  baseUrl,
+  apiKey,
+  model,
+  userPrompt,
+  providerName,
+  deadlineAt,
+  perCallTimeoutMs,
+  retryDelayMs,
+  now,
+  sleep,
+  fetchImpl,
+}) {
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
-  const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
-    method: 'POST',
-    headers,
-    signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
-    body: JSON.stringify({
-      model,
-      temperature: 0.78,
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        { role: 'user', content: userPrompt },
-      ],
-    }),
+  const data = await fetchJsonWithRetry({
+    url: `${baseUrl.replace(/\/$/, '')}/chat/completions`,
+    label: `${providerName} (${model})`,
+    deadlineAt,
+    perCallTimeoutMs,
+    retryDelayMs,
+    now,
+    sleep,
+    fetchImpl,
+    init: {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        temperature: 0.78,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    },
   })
-  if (!response.ok) {
-    const errText = await response.text()
-    throw new Error(`${providerName} (${model}) HTTP ${response.status}: ${errText.slice(0, 180)}`)
-  }
-  const data = await response.json()
+
   const text = data?.choices?.[0]?.message?.content || ''
   return {
     parsed: extractJsonObject(text),
@@ -254,8 +440,20 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
   }
 }
 
-export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false }) {
-  await mkdir(synthesisCacheDir, { recursive: true })
+export async function runStage2Alchemist({
+  packet,
+  preferredEngine = 'auto',
+  bypassCache = false,
+  cacheDir,
+  deadlineMs,
+  retryDelayMs,
+  now = Date.now,
+  sleep = defaultSleep,
+  fetchImpl = fetch,
+}) {
+  const isVercel = Boolean(process.env.VERCEL)
+  const resolvedCacheDir = getSynthesisCacheDir(cacheDir)
+  await mkdir(resolvedCacheDir, { recursive: true })
 
   // Deterministic cache key from the chart's courts + lattice + perspective + engine
   const fingerprintPayload = JSON.stringify({
@@ -271,12 +469,14 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
     ]),
   })
   const hash = createHash('sha256').update(fingerprintPayload).digest('hex').slice(0, 20)
-  const cachePath = join(synthesisCacheDir.pathname, `stage2_${hash}.json`)
+  const cachePath = join(resolvedCacheDir, `stage2_${hash}.json`)
 
   if (!bypassCache) {
     try {
       const cached = JSON.parse(await readFile(cachePath, 'utf8'))
-      return { ...cached, cached: true }
+      if (isPlainObject(cached) && validateStage2Synthesis(cached.synthesis).valid) {
+        return { ...cached, cached: true }
+      }
     } catch {
       // cache miss
     }
@@ -284,76 +484,118 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
 
   const keys = loadLocalEnvKeys()
   const userPrompt = buildUserPrompt(packet)
+  const totalBudgetMs = deadlineMs ?? (isVercel ? VERCEL_DEADLINE_MS : LOCAL_DEADLINE_MS)
+  const deadlineAt = now() + totalBudgetMs
+  const perCallTimeoutMs = isVercel ? 16_000 : 28_000
+  const resolvedRetryDelayMs = retryDelayMs ?? (isVercel ? 600 : 900)
+  const sharedOpts = {
+    deadlineAt,
+    perCallTimeoutMs,
+    retryDelayMs: resolvedRetryDelayMs,
+    now,
+    sleep,
+    fetchImpl,
+  }
 
   const attempts = []
-  const allowLocalEngine = !process.env.VERCEL
+  const seenAttempts = new Set()
+  const queueAttempt = (provider, model, run) => {
+    const key = `${provider}:${model}`
+    if (seenAttempts.has(key)) return
+    seenAttempts.add(key)
+    attempts.push({ provider, model, run })
+  }
+  const allowLocalEngine = !isVercel
 
   if (preferredEngine === 'lmstudio' && allowLocalEngine) {
-    attempts.push(() =>
+    queueAttempt('lm-studio-local', 'gemma-4-e4b-it', () =>
       callOpenAiCompatible({
         baseUrl: keys.LM_STUDIO_URL,
         apiKey: 'lm-studio',
         model: 'gemma-4-e4b-it',
         userPrompt,
         providerName: 'lm-studio-local',
+        ...sharedOpts,
       })
     )
   } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
+    queueAttempt('openrouter', 'openrouter/free', () =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
         model: 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
+        ...sharedOpts,
       })
     )
   }
 
   // Default fallback chain: Gemini 3 Flash Preview -> Gemini Flash Lite Latest -> OpenRouter -> Local LM Studio
   if (keys.GEMINI_API_KEY) {
-    attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt })
+    queueAttempt('gemini', 'gemini-3-flash-preview', () =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: 'gemini-3-flash-preview',
+        userPrompt,
+        ...sharedOpts,
+      })
     )
-    attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
+    queueAttempt('gemini', 'gemini-flash-lite-latest', () =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: 'gemini-flash-lite-latest',
+        userPrompt,
+        ...sharedOpts,
+      })
     )
   }
 
   if (keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
+    queueAttempt('openrouter', 'openrouter/free', () =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
         model: 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
+        ...sharedOpts,
       })
     )
   }
 
   if (allowLocalEngine) {
-    attempts.push(() =>
+    queueAttempt('lm-studio-local', 'local-model', () =>
       callOpenAiCompatible({
         baseUrl: keys.LM_STUDIO_URL,
         apiKey: 'lm-studio',
         model: 'local-model',
         userPrompt,
         providerName: 'lm-studio-local',
+        ...sharedOpts,
       })
     )
   }
 
   const errors = []
   for (const attempt of attempts) {
+    const remainingMs = deadlineAt - now()
+    if (remainingMs < MIN_REMAINING_MS) {
+      errors.push(`Deadline budget exhausted before ${attempt.provider} (${attempt.model})`)
+      break
+    }
     try {
-      const result = await attempt()
+      const result = await attempt.run()
+      const validation = validateStage2Synthesis(result.parsed)
+      if (!validation.valid) {
+        throw new Error(`${result.provider} (${result.modelUsed}) returned invalid Stage-2 synthesis: ${validation.error}`)
+      }
       const payload = {
         ok: true,
         stage: 2,
         provider: result.provider,
         model: result.modelUsed,
-        generatedAt: new Date().toISOString(),
+        generatedAt: new Date(now()).toISOString(),
         synthesis: result.parsed,
       }
       await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })

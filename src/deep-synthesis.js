@@ -1506,74 +1506,109 @@ export function buildDeepSynthesis({
   }
 }
 
+function isPlainObject(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return false
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+function validObjectArray(value) {
+  return Array.isArray(value) ? value.filter(isPlainObject) : []
+}
+
+function nonEmptyString(value) {
+  return typeof value === 'string' && value.trim().length > 0 ? value : ''
+}
+
 // Overlay Stage-2 Live AI Alchemist improvisations onto Stage-1's exact mathematical orbs & seat IDs
 export function mergeStage2Synthesis(stage1, aiResponse) {
-  if (!stage1 || !aiResponse?.synthesis) return stage1
+  if (!stage1 || !isPlainObject(aiResponse?.synthesis)) return stage1
   const ai = aiResponse.synthesis
 
+  const aiCourts = validObjectArray(ai.courts)
+  const aiLattice = validObjectArray(ai.lattice)
+  const aiTight = validObjectArray(ai.tightConjunctions)
+  const aiWorking = validObjectArray(ai.workingConjunctions)
+  const aiThreads = validObjectArray(ai.followUpThreads)
+
+  const hasUsableNarrative = Boolean(
+    nonEmptyString(ai.richFinalSentence) ||
+    nonEmptyString(ai.alchemicalCrucible) ||
+    nonEmptyString(ai.starlineSeedVow) ||
+    nonEmptyString(ai.dualMirrorBridge) ||
+    aiCourts.some(c => nonEmptyString(c.narrative) || nonEmptyString(c.focusTitle)) ||
+    aiLattice.some(l => nonEmptyString(l.bodyText) || nonEmptyString(l.headline)) ||
+    aiTight.some(t => nonEmptyString(t.prose)) ||
+    aiWorking.some(w => nonEmptyString(w.prose)) ||
+    aiThreads.some(t => nonEmptyString(t.transmission))
+  )
+  if (!hasUsableNarrative) return stage1
+
   const courtMap = new Map(
-    (ai.courts || []).map(c => [String(c.planetName || '').toLowerCase(), c])
+    aiCourts.map(c => [String(c.planetName || '').toLowerCase(), c])
   )
   const latticeMap = new Map(
-    (ai.lattice || []).map(l => [`${String(l.family || '').toLowerCase()}|${String(l.pairTitle || '').toLowerCase()}`, l])
+    aiLattice.map(l => [`${String(l.family || '').toLowerCase()}|${String(l.pairTitle || '').toLowerCase()}`, l])
   )
   const tightMap = new Map(
-    (ai.tightConjunctions || []).map(t => [String(t.title || '').toLowerCase(), t])
+    aiTight.map(t => [String(t.title || '').toLowerCase(), t])
   )
   const workMap = new Map(
-    (ai.workingConjunctions || []).map(w => [String(w.title || '').toLowerCase(), w])
+    aiWorking.map(w => [String(w.title || '').toLowerCase(), w])
   )
 
-  const synthesizedCourts = stage1.synthesizedCourts.map((court, idx) => {
-    const match = courtMap.get(court.planetName.toLowerCase()) || ai.courts?.[idx]
+  const synthesizedCourts = (stage1.synthesizedCourts || []).map((court, idx) => {
+    const match = courtMap.get(String(court.planetName || '').toLowerCase()) || aiCourts[idx]
     if (!match) return court
     return {
       ...court,
-      focusTitle: match.focusTitle || court.focusTitle,
-      narrative: match.narrative || court.narrative,
+      focusTitle: nonEmptyString(match.focusTitle) || court.focusTitle,
+      narrative: nonEmptyString(match.narrative) || court.narrative,
     }
   })
 
-  const eclipticLattice = stage1.eclipticLattice.map(group => ({
+  const eclipticLattice = (stage1.eclipticLattice || []).map(group => ({
     ...group,
-    aspects: group.aspects.map(asp => {
-      const key = `${group.family.toLowerCase()}|${asp.pairTitle.toLowerCase()}`
+    aspects: (group.aspects || []).map(asp => {
+      const key = `${String(group.family || '').toLowerCase()}|${String(asp.pairTitle || '').toLowerCase()}`
       const match =
         latticeMap.get(key) ||
-        (ai.lattice || []).find(l => String(l.pairTitle || '').toLowerCase() === asp.pairTitle.toLowerCase())
+        aiLattice.find(l => String(l.pairTitle || '').toLowerCase() === String(asp.pairTitle || '').toLowerCase())
       if (!match) return asp
       return {
         ...asp,
-        headline: match.headline || asp.headline,
-        bodyText: match.bodyText || asp.bodyText,
+        headline: nonEmptyString(match.headline) || asp.headline,
+        bodyText: nonEmptyString(match.bodyText) || asp.bodyText,
       }
     }),
   }))
 
-  const tightConjunctions = stage1.tightConjunctions.map((c, idx) => {
+  const tightConjunctions = (stage1.tightConjunctions || []).map((c, idx) => {
     const match =
-      tightMap.get(c.title.toLowerCase()) ||
-      (ai.tightConjunctions || []).find(t => String(t.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
-      ai.tightConjunctions?.[idx]
-    if (!match?.prose) return c
-    return { ...c, prose: match.prose }
+      tightMap.get(String(c.title || '').toLowerCase()) ||
+      aiTight.find(t => String(t.title || '').toLowerCase().includes(String(c.glyphName || '').toLowerCase())) ||
+      aiTight[idx]
+    const prose = nonEmptyString(match?.prose)
+    if (!prose) return c
+    return { ...c, prose }
   })
 
-  const workingConjunctions = stage1.workingConjunctions.map((c, idx) => {
+  const workingConjunctions = (stage1.workingConjunctions || []).map((c, idx) => {
     const match =
-      workMap.get(c.title.toLowerCase()) ||
-      (ai.workingConjunctions || []).find(w => String(w.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
-      ai.workingConjunctions?.[idx]
-    if (!match?.prose) return c
-    return { ...c, prose: match.prose }
+      workMap.get(String(c.title || '').toLowerCase()) ||
+      aiWorking.find(w => String(w.title || '').toLowerCase().includes(String(c.glyphName || '').toLowerCase())) ||
+      aiWorking[idx]
+    const prose = nonEmptyString(match?.prose)
+    if (!prose) return c
+    return { ...c, prose }
   })
 
-  const followUpThreads = Array.isArray(ai.followUpThreads) && ai.followUpThreads.length > 0
-    ? ai.followUpThreads.map((t, i) => ({
-        id: t.id || `thread-${i + 1}`,
-        label: t.label || stage1.followUpThreads?.[i]?.label || `Deepen Thread #${i + 1}`,
-        promptQuestion: t.promptQuestion || stage1.followUpThreads?.[i]?.promptQuestion || '',
-        transmission: t.transmission || stage1.followUpThreads?.[i]?.transmission || '',
+  const followUpThreads = aiThreads.length > 0
+    ? aiThreads.map((t, i) => ({
+        id: nonEmptyString(t.id) || `thread-${i + 1}`,
+        label: nonEmptyString(t.label) || stage1.followUpThreads?.[i]?.label || `Deepen Thread #${i + 1}`,
+        promptQuestion: nonEmptyString(t.promptQuestion) || stage1.followUpThreads?.[i]?.promptQuestion || '',
+        transmission: nonEmptyString(t.transmission) || stage1.followUpThreads?.[i]?.transmission || '',
       }))
     : stage1.followUpThreads
 
@@ -1584,10 +1619,10 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
     aiModel: aiResponse.model || 'gemini-3-flash-preview',
     aiProvider: aiResponse.provider || 'gemini',
     aiCached: Boolean(aiResponse.cached),
-    richFinalSentence: ai.richFinalSentence || stage1.richFinalSentence,
-    alchemicalCrucible: ai.alchemicalCrucible || stage1.alchemicalCrucible,
-    starlineSeedVow: ai.starlineSeedVow || stage1.starlineSeedVow,
-    dualMirrorBridge: ai.dualMirrorBridge || stage1.dualMirrorBridge,
+    richFinalSentence: nonEmptyString(ai.richFinalSentence) || stage1.richFinalSentence,
+    alchemicalCrucible: nonEmptyString(ai.alchemicalCrucible) || stage1.alchemicalCrucible,
+    starlineSeedVow: nonEmptyString(ai.starlineSeedVow) || stage1.starlineSeedVow,
+    dualMirrorBridge: nonEmptyString(ai.dualMirrorBridge) || stage1.dualMirrorBridge,
     followUpThreads,
     synthesizedCourts,
     eclipticLattice,
