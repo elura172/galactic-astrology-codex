@@ -210,13 +210,37 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   const {
     HISTORICAL_TURNING_POINTS,
     WITHIN_LIFE_CONTROLS,
+    ALL_TURNING_POINTS,
+    ALL_WITHIN_LIFE_CONTROLS,
     evaluateTransitEvent,
     summarizeTransitBacktest,
     formatTransitMarkdownReport,
   } = await import('../src/transit-backtest.js')
+  const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
 
   assert.equal(HISTORICAL_TURNING_POINTS.length, 20)
   assert.equal(WITHIN_LIFE_CONTROLS.length, 20)
+  assert.equal(ALL_TURNING_POINTS.length, 54)
+  assert.equal(ALL_WITHIN_LIFE_CONTROLS.length, 54)
+
+  const allSubjectIds = new Set(ALL_HISTORICAL_COHORTS.map(s => s.id))
+  const tpBySubject = new Map()
+  const ctrlBySubject = new Map()
+  ALL_TURNING_POINTS.forEach(ev => {
+    assert.ok(allSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
+    assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
+    tpBySubject.set(ev.subjectId, (tpBySubject.get(ev.subjectId) || 0) + 1)
+  })
+  ALL_WITHIN_LIFE_CONTROLS.forEach(ev => {
+    assert.ok(allSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
+    assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
+    ctrlBySubject.set(ev.subjectId, (ctrlBySubject.get(ev.subjectId) || 0) + 1)
+  })
+  assert.equal(tpBySubject.size, 40, 'Every archived figure must have >=1 turning point')
+  for (const [id, count] of tpBySubject.entries()) {
+    assert.equal(ctrlBySubject.get(id), count, `Control count mismatch for ${id}`)
+  }
+
   const validSubjectIds = new Set(HISTORICAL_COHORT.map(s => s.id))
   ;[...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS].forEach(ev => {
     assert.ok(validSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
