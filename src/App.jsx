@@ -6,6 +6,8 @@ import FloatingDock from './components/navigation/FloatingDock'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
+const HistoricalShowcase = lazy(() => import('./components/oracle/HistoricalShowcase'))
+const FeaturedArchiveBar = lazy(() => import('./components/oracle/FeaturedArchiveBar'))
 const ReadingFolio = lazy(() => import('./components/oracle/ReadingFolio'))
 const LineageGrid = lazy(() => import('./components/lineages/LineageGrid'))
 const CodexArchive = lazy(() => import('./components/codex/CodexArchive'))
@@ -14,30 +16,34 @@ const HeliocentricOrrery3D = lazy(() => import('./components/orrery/Heliocentric
 const ChamberWorkspace = lazy(() => import('./components/oracle/ChamberWorkspace'))
 const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
 const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
+const CorpusAtlas = lazy(() => import('./components/atlas/CorpusAtlas'))
 
 function MainContent() {
   const { activeTab } = useCodex()
   const [showInspector, setShowInspector] = useState(true)
 
   return (
-    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32">
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
-          <div className="flex flex-col lg:flex-row items-start gap-6">
-            <div className="w-full lg:flex-1">
-              <RadialMandala
-                showChords={false}
-                onSeatSelect={() => setShowInspector(true)}
-                inspectorHidden={!showInspector}
-                onShowInspector={() => setShowInspector(true)}
-              />
-            </div>
-            {showInspector && (
-              <div className="w-full lg:w-96 shrink-0">
-                <SeatInspector onClose={() => setShowInspector(false)} />
+          <div>
+            <FeaturedArchiveBar />
+            <div className="flex flex-col lg:flex-row items-start gap-6">
+              <div className="w-full lg:flex-1">
+                <RadialMandala
+                  showChords={false}
+                  onSeatSelect={() => setShowInspector(true)}
+                  inspectorHidden={!showInspector}
+                  onShowInspector={() => setShowInspector(true)}
+                />
               </div>
-            )}
+              {showInspector && (
+                <div className="w-full lg:w-96 shrink-0">
+                  <SeatInspector onClose={() => setShowInspector(false)} />
+                </div>
+              )}
+            </div>
           </div>
         )}
 
@@ -60,15 +66,19 @@ function MainContent() {
 
         {/* 2. Oracle Reading Realm */}
         {activeTab === 'reading' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-4 lg:sticky lg:top-24 space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-4 space-y-4">
               <CastingForm />
+              <HistoricalShowcase />
             </div>
             <div className="lg:col-span-8">
               <ReadingFolio />
             </div>
           </div>
         )}
+
+        {/* 2b. Empirical Verification Atlas */}
+        {activeTab === 'atlas' && <CorpusAtlas />}
 
         {activeTab === 'sky' && <SkyCalibration />}
 

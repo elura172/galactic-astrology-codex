@@ -1,3 +1,8 @@
+html {
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: 96px;
+}
+
 .astrolabe-shell {
   --paper: #faf8f4;
   --paper-card: #ffffff;
@@ -183,11 +188,12 @@
 .astrolabe-tools {
   position: fixed;
   right: 50%;
-  bottom: 14px;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   align-items: center;
   gap: 3px;
+  max-width: calc(100vw - 16px);
   padding: 5px;
   border: 1px solid var(--rule);
   border-radius: 6px;
@@ -207,6 +213,7 @@
   border-radius: 4px;
   background: transparent;
   font: 10.5px 'Spline Sans Mono', monospace;
+  white-space: nowrap;
   cursor: pointer;
   transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
 }
@@ -1008,11 +1015,11 @@ body.is-chamber {
   .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; width: 100%; gap: 2px; }
   .astrolabe-lenses button { flex: 1; justify-content: center; gap: 4px; min-width: 0; padding: 0 5px; font-size: 9.5px; }
   .lens-number { display: none; }
-  .astrolabe-tools { right: 8px; bottom: 8px; left: 8px; justify-content: space-around; transform: none; }
+  .astrolabe-tools { right: 8px; bottom: max(8px, env(safe-area-inset-bottom, 0px)); left: 8px; justify-content: space-around; transform: none; }
   .astrolabe-shell.is-chamber .astrolabe-tools { border-radius: 12px; padding: 5px; }
-  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 2px; font-size: 8.5px; }
-  .astrolabe-shell main { padding: 14px 12px 80px; }
-  .astrolabe-shell.is-chamber main { padding: 14px 12px 120px; }
+  .astrolabe-tools button { flex: 1; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 5px 2px; font-size: 8.5px; white-space: nowrap; }
+  .astrolabe-shell main { padding: 14px 12px calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .astrolabe-shell.is-chamber main { padding: 14px 12px calc(120px + env(safe-area-inset-bottom, 0px)); }
   .chamber-workspace { margin: 0 auto 20px; padding: 22px 16px; }
   .chamber-seal-wrap { margin: 0 0 22px; }
   .chamber-focal-seal { width: 76px; height: 76px; }
