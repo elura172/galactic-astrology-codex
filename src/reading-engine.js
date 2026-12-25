@@ -16,8 +16,9 @@ import { chordTransmission, composeTransmission, finalSentence } from './synthes
 import { zodiacLabel } from './sky.js'
 import { computeInstantSky } from './instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from './deep-synthesis.js'
+import { matchHistoricalResonances } from './historical-resonance.js'
 
-export { mergeStage2Synthesis }
+export { mergeStage2Synthesis, matchHistoricalResonances }
 
 export function computeStage1Reading({
   glyphs,
@@ -207,6 +208,7 @@ export function computeStage1Reading({
 
   return {
     ...baseReading,
+    companionSky,
     chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
     sentence: deepSynthesis?.richFinalSentence || sentence,
     deepSynthesis,
