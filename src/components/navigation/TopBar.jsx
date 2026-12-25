@@ -18,8 +18,9 @@ export default function TopBar() {
     skyMode,
     perspective,
     setPerspective,
-    birthParams,
-    calculateSky,
+    activeHistoricalId,
+    activeTurningPointId,
+    loadHistoricalChart,
   } = useCodex()
 
   const dateLabel = React.useMemo(() => {
@@ -32,18 +33,11 @@ export default function TopBar() {
 
   const handleTogglePerspective = () => {
     const next = perspective === 'heliocentric' ? 'geocentric' : 'heliocentric'
+    if (activeHistoricalId) {
+      loadHistoricalChart(activeHistoricalId, next, { turningPointId: activeTurningPointId })
+      return
+    }
     setPerspective(next)
-    calculateSky({
-      mode: skyMode,
-      momentIso: skyMode === 'live' ? new Date().toISOString() : (birthParams.moment || skyTimestamp),
-      ianaTimezone: skyMode === 'live' ? null : (birthParams.timezone || null),
-      coords:
-        skyMode === 'birth' && birthParams.latitude !== '' && birthParams.longitude !== ''
-          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-          : null,
-      confidence: birthParams.confidence || 'exact',
-      persp: next,
-    })
   }
 
   return (

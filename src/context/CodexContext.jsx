@@ -927,6 +927,18 @@ export function CodexProvider({ children }) {
     return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
   }, [activeHistoricalId])
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
+    if (activeHistoricalSubject) {
+      document.title = `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${frameTag} — Galactic Astrology Codex`
+    } else if (skyMode === 'live') {
+      document.title = `Live Sky · ${frameTag} — Galactic Astrology Codex`
+    } else {
+      document.title = 'Galactic Astrology Codex — 108-Seat Celestial Instrument'
+    }
+  }, [activeHistoricalSubject, perspective, skyMode])
+
   const value = {
     glyphs,
     glyphByNumber,
