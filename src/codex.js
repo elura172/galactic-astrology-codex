@@ -21,7 +21,7 @@ export const CHORDS = [
   { offset: 5, name: 'Mirror', angle: '180°', className: 'mirror' },
 ]
 
-const clean = value => value
+export const clean = value => value
   ?.replace(/\*+/g, '')
   .replace(/\s+/g, ' ')
   .trim() || ''
