@@ -4,7 +4,10 @@ const LIMIT = 40
 const requests = new Map()
 
 function json(response, status, value) {
-  response.setHeader('cache-control', 'public, s-maxage=3600, stale-while-revalidate=86400')
+  response.setHeader(
+    'cache-control',
+    status === 200 ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
+  )
   return response.status(status).json(value)
 }
 
@@ -22,6 +25,9 @@ export default async function handler(request, response) {
     return json(response, 429, { error: 'City search limit reached. Try again shortly.' })
   }
   requests.set(address, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
+  if (requests.size > 2000) {
+    for (const [key, value] of requests) if (now - value.start >= WINDOW_MS) requests.delete(key)
+  }
 
   const cacheKey = query.toLocaleLowerCase()
   if (memo.has(cacheKey)) return json(response, 200, { query, results: memo.get(cacheKey) })

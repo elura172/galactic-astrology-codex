@@ -27,5 +27,12 @@
         }
       ]
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "stitch/*": false,
+      "stitch/**": false
+    }
+  }
 }
