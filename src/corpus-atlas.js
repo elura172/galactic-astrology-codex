@@ -92,13 +92,18 @@ function flattenUniqueCourtContacts(populated) {
           lineage,
           lineages: lineage ? [lineage] : [],
           office: contact.glyph.function || '',
+          rawOrb: contact.orb,
           orb: Number(contact.orb.toFixed(3)),
           tier: contact.tier,
         })
       } else {
         if (!existing.seats.includes(seatNum)) existing.seats.push(seatNum)
         if (lineage && !existing.lineages.includes(lineage)) existing.lineages.push(lineage)
-        if (contact.orb < existing.orb) existing.orb = Number(contact.orb.toFixed(3))
+        if (contact.orb < existing.rawOrb) {
+          existing.rawOrb = contact.orb
+          existing.orb = Number(contact.orb.toFixed(3))
+          existing.tier = contact.tier
+        }
         existing.isSeam = existing.isSeam || existing.seats.length > 1
       }
     }
@@ -108,7 +113,7 @@ function flattenUniqueCourtContacts(populated) {
     item.seats.sort((a, b) => a - b)
     item.seat = item.seats[0]
   }
-  list.sort((a, b) => a.orb - b.orb)
+  list.sort((a, b) => a.rawOrb - b.rawOrb)
   return list
 }
 
@@ -143,14 +148,14 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
 
     const geoContacts = flattenUniqueCourtContacts(geoPopulated)
     const helioContacts = flattenUniqueCourtContacts(helioPopulated)
-    const geoExact = geoContacts.filter(c => c.orb <= 1.0)
-    const helioExact = helioContacts.filter(c => c.orb <= 1.0)
+    const geoExact = geoContacts.filter(c => c.rawOrb <= 1.0 && c.tier === 'exact')
+    const helioExact = helioContacts.filter(c => c.rawOrb <= 1.0 && c.tier === 'exact')
 
     // Cross-frame invariants: same unique (planet, body) active in BOTH Earth and Solar courts (<=3°)
     const geoKeyMap = new Map()
     for (const c of geoContacts) {
       const key = `${c.planet}|${c.bodyKey}`
-      if (!geoKeyMap.has(key) || c.orb < geoKeyMap.get(key).orb) geoKeyMap.set(key, c)
+      if (!geoKeyMap.has(key) || c.rawOrb < geoKeyMap.get(key).rawOrb) geoKeyMap.set(key, c)
     }
 
     const crossFrameInvariants = []
@@ -160,7 +165,8 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
       const g = geoKeyMap.get(key)
       if (g && !invariantKeys.has(key)) {
         invariantKeys.add(key)
-        const avgOrb = Number(((g.orb + h.orb) / 2).toFixed(3))
+        const rawAvgOrb = (g.rawOrb + h.rawOrb) / 2
+        const avgOrb = Number(rawAvgOrb.toFixed(3))
         crossFrameInvariants.push({
           bodyKey: g.bodyKey,
           planet: g.planet,
@@ -174,11 +180,12 @@ export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
           office: g.office,
           geoOrb: g.orb,
           helioOrb: h.orb,
+          rawAvgOrb,
           avgOrb,
         })
       }
     }
-    crossFrameInvariants.sort((a, b) => a.avgOrb - b.avgOrb)
+    crossFrameInvariants.sort((a, b) => a.rawAvgOrb - b.rawAvgOrb)
 
     // Frame-specific exact gifts (exact <=1° in one frame, absent from opposite frame's same court)
     const earthOnlyExact = geoExact.filter(c => !invariantKeys.has(`${c.planet}|${c.bodyKey}`)).slice(0, 3)

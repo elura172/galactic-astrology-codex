@@ -83,12 +83,19 @@ export default function CorpusAtlas() {
     loadHistoricalChart(id, frame, { turningPointId })
     setActiveTab('reading')
     if (turningPointId && typeof document !== 'undefined') {
-      window.requestAnimationFrame(() => {
-        setTimeout(() => {
-          const el = document.getElementById('transit-timeline-panel')
-          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        }, 120)
-      })
+      let attempts = 0
+      const scrollWhenReady = () => {
+        const el = document.getElementById('transit-timeline-panel')
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          return
+        }
+        attempts += 1
+        if (attempts < 30) {
+          window.setTimeout(scrollWhenReady, 50)
+        }
+      }
+      window.requestAnimationFrame(scrollWhenReady)
     }
   }
 

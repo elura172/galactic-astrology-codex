@@ -38,7 +38,17 @@ test('buildCorpusAtlas computes all 40 Horizons figures with seam deduplication 
       keys.add(k)
       assert.ok(inv.lineage && inv.lineage.length > 0, `Missing starline lineage on ${inv.glyph}`)
     }
+    for (const hit of [...subject.topGeoExact, ...subject.topHelioExact]) {
+      assert.ok(hit.rawOrb <= 1.0 && hit.tier === 'exact', `Non-exact contact leaked into exact list: ${subject.name} ${hit.planet}-${hit.glyph} (${hit.rawOrb}°)`)
+    }
   }
+
+  // Regression guard for >1.0° contacts that round to 1.000° at 3 decimals
+  // (Curie helio Uranus-Chariklo = 1.0005°, Ramanujan geo Moon-Goethe = 1.0003°)
+  const curie = atlas.subjects.find(s => s.id === 'curie')
+  assert.equal(curie.helioExactCount, 5)
+  const ramanujan = atlas.subjects.find(s => s.id === 'ramanujan')
+  assert.equal(ramanujan.geoExactCount, 5)
 
   // Earth vs Solar split partitions the cohort cleanly
   assert.equal(
