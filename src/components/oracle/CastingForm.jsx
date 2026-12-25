@@ -13,7 +13,7 @@ export default function CastingForm({ embedded = false }) {
     progressMsg,
     calculateSky,
     perspective,
-    setPerspective,
+    switchPerspective,
   } = useCodex()
 
   const [cityQuery, setCityQuery] = useState(birthParams.city || '')
@@ -215,7 +215,7 @@ export default function CastingForm({ embedded = false }) {
           <div className="inline-flex items-center gap-1 p-0.5 rounded border border-[var(--rule)] bg-white">
             <button
               type="button"
-              onClick={() => setPerspective('geocentric')}
+              onClick={() => switchPerspective('geocentric')}
               className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'geocentric'
                   ? 'bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
@@ -226,7 +226,7 @@ export default function CastingForm({ embedded = false }) {
             </button>
             <button
               type="button"
-              onClick={() => setPerspective('heliocentric')}
+              onClick={() => switchPerspective('heliocentric')}
               className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'heliocentric'
                   ? 'bg-[var(--violet-soft)] text-[var(--violet)] font-semibold'
