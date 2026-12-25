@@ -14,6 +14,7 @@ const VALID_TABS = new Set([
   'chords',
   'chamber',
   'reading',
+  'atlas',
   'sky',
   'walk',
   'vending',
@@ -121,7 +122,13 @@ export function buildShareUrl({
   birthParams = null,
 }) {
   const url = new URL(pathname || '/', origin || 'https://galactic-astrology-codex.vercel.app')
-  url.searchParams.set('tab', VALID_TABS.has(tab) ? tab : 'reading')
+  const resolvedTab = VALID_TABS.has(tab) ? tab : 'reading'
+  url.searchParams.set('tab', resolvedTab)
+
+  if (resolvedTab === 'atlas' && !activeHistoricalId) {
+    return url.toString()
+  }
+
   url.searchParams.set('frame', VALID_FRAMES.has(perspective) ? perspective : 'geocentric')
 
   if (activeHistoricalId && findHistoricalById(activeHistoricalId)) {

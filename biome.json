@@ -16,6 +16,7 @@
       "!node_modules",
       "!.cache",
       "!src/asteroid-elements.js",
+      "!src/corpus-transit-findings.js",
       "!src/ephemeris-anchors.js",
       "!src/historical-skies.js"
     ]
@@ -42,6 +43,7 @@
       "preset": "recommended",
       "a11y": {
         "noLabelWithoutControl": "off",
+        "noNoninteractiveElementToInteractiveRole": "off",
         "noStaticElementInteractions": "off",
         "noSvgWithoutTitle": "off",
         "useKeyWithClickEvents": "off",

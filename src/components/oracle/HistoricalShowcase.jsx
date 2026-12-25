@@ -178,15 +178,30 @@ export default function HistoricalShowcase() {
             {cohortStats.maxYear}) · Instant 0ms
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          aria-expanded={isOpen}
-          className="p-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:text-[#141413] hover:border-[#c9c6be] transition-colors cursor-pointer shrink-0"
-          title={isOpen ? 'Collapse archive' : 'Expand archive'}
-        >
-          {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('atlas')}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#c5d6f5] bg-[#eef3fc] text-[10.5px] font-mono text-[#0037b0] hover:bg-[#dfe9fb] transition-colors cursor-pointer"
+            title="Open the full 40-Chart Verification Atlas & 54-vs-54 Timing Study"
+          >
+            <span>Atlas</span>
+            <ArrowUpRight className="w-3 h-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsOpen((prev) => !prev)}
+            aria-expanded={isOpen}
+            className="p-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:text-[#141413] hover:border-[#c9c6be] transition-colors cursor-pointer shrink-0"
+            title={isOpen ? 'Collapse archive' : 'Expand archive'}
+          >
+            {isOpen ? (
+              <ChevronUp className="w-3.5 h-3.5" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Methodology & Null-Control Transparency Badge */}
