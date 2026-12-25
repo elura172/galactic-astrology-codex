@@ -80,6 +80,41 @@ test('computeStage2CacheKey produces distinct 64-char SHA-256 keys when any inte
         },
       ],
     },
+    {
+      ...BASE_PACKET,
+      synthesizedCourts: [
+        {
+          ...BASE_PACKET.synthesizedCourts[0],
+          hasCazimi: true,
+        },
+      ],
+    },
+    {
+      ...BASE_PACKET,
+      eclipticLattice: [
+        {
+          ...BASE_PACKET.eclipticLattice[0],
+          aspects: [
+            {
+              ...BASE_PACKET.eclipticLattice[0].aspects[0],
+              planetAnchored: true,
+            },
+          ],
+        },
+      ],
+    },
+    {
+      ...BASE_PACKET,
+      crossFrameInvariants: [
+        {
+          glyphName: 'Hygiea',
+          planetName: 'Mars',
+          primaryOrb: 0.42,
+          companionOrb: 0.51,
+          epithet: 'Somatic Health',
+        },
+      ],
+    },
   ]
 
   for (const variant of variants) {
@@ -99,12 +134,39 @@ test('validateSynthesisPacket accepts legitimate Stage-1 packets with extra fiel
     stage: 1,
     engineLabel: 'Stage 1 · Deterministic Codex Seed',
     followUpThreads: [{ id: 'thread-1', label: 'Extra UI field' }],
+    crossFrameInvariants: [
+      {
+        glyphName: 'Hygiea',
+        planetName: 'Mars',
+        primaryOrb: 0.42,
+        companionOrb: 0.51,
+        epithet: 'Somatic Health',
+        mirror: 'Extra mirror field',
+      },
+    ],
   }
   const validated = validateSynthesisPacket(withExtraStage1Fields)
   assert.equal(validated.perspective, 'geocentric')
   assert.equal(validated.skyMode, 'birth')
   assert.equal(validated.synthesizedCourts[0].courtiers[0].cat, '10')
+  assert.equal(validated.crossFrameInvariants.length, 1)
+  assert.equal(validated.crossFrameInvariants[0].glyphName, 'Hygiea')
   assert.equal('followUpThreads' in validated, false)
+
+  assert.throws(
+    () => validateSynthesisPacket({
+      ...BASE_PACKET,
+      crossFrameInvariants: [{ glyphName: 'Hygiea', planetName: 'Mars', primaryOrb: Number.NaN, companionOrb: 0.5 }],
+    }),
+    err => err instanceof PacketValidationError && err.statusCode === 400,
+  )
+  assert.throws(
+    () => validateSynthesisPacket({
+      ...BASE_PACKET,
+      synthesizedCourts: [{ ...BASE_PACKET.synthesizedCourts[0], hasCazimi: 'yes' }],
+    }),
+    err => err instanceof PacketValidationError && err.statusCode === 400,
+  )
 
   assert.throws(
     () => validateSynthesisPacket({ ...BASE_PACKET, perspective: 'topocentric' }),

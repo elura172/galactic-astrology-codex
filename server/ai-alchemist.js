@@ -62,6 +62,21 @@ function validateEnum(value, fieldName, allowedSet, defaultValue) {
   return value
 }
 
+function validateBoolean(value, fieldName, defaultValue = false) {
+  if (value === undefined || value === null) return defaultValue
+  if (typeof value !== 'boolean') {
+    throw new PacketValidationError(`${fieldName} must be a boolean.`)
+  }
+  return value
+}
+
+function validateFiniteNumber(value, fieldName) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new PacketValidationError(`${fieldName} must be a finite number.`)
+  }
+  return value
+}
+
 export function validateSynthesisPacket(packet) {
   if (!isPlainObject(packet)) {
     throw new PacketValidationError('A valid synthesis packet object is required.')
@@ -95,6 +110,8 @@ export function validateSynthesisPacket(packet) {
     return {
       planetName: validateString(court.planetName, `synthesizedCourts[${i}].planetName`, { required: true, maxLength: 60 }),
       planetSubtitle: validateString(court.planetSubtitle, `synthesizedCourts[${i}].planetSubtitle`, { maxLength: 160 }),
+      hasCazimi: validateBoolean(court.hasCazimi, `synthesizedCourts[${i}].hasCazimi`, false),
+      isSolarRootEarth: validateBoolean(court.isSolarRootEarth, `synthesizedCourts[${i}].isSolarRootEarth`, false),
       courtiers: rawCourtiers.map((member, j) => {
         if (!isPlainObject(member)) {
           throw new PacketValidationError(`synthesizedCourts[${i}].courtiers[${j}] must be an object.`)
@@ -104,6 +121,7 @@ export function validateSynthesisPacket(packet) {
           cat: validateStringOrNumber(member.cat, `synthesizedCourts[${i}].courtiers[${j}].cat`, { maxLength: 40 }),
           orbLabel: validateString(member.orbLabel, `synthesizedCourts[${i}].courtiers[${j}].orbLabel`, { maxLength: 30 }),
           tier: validateString(member.tier, `synthesizedCourts[${i}].courtiers[${j}].tier`, { maxLength: 40 }),
+          cazimi: validateBoolean(member.cazimi, `synthesizedCourts[${i}].courtiers[${j}].cazimi`, false),
           epithet: validateString(member.epithet, `synthesizedCourts[${i}].courtiers[${j}].epithet`, { maxLength: 160 }),
           office: validateString(member.office, `synthesizedCourts[${i}].courtiers[${j}].office`, { maxLength: 300 }),
         }
@@ -140,12 +158,13 @@ export function validateSynthesisPacket(packet) {
           pairTitle: validateString(aspect.pairTitle, `eclipticLattice[${i}].aspects[${j}].pairTitle`, { required: true, maxLength: 120 }),
           orbLabel: validateString(aspect.orbLabel, `eclipticLattice[${i}].aspects[${j}].orbLabel`, { maxLength: 30 }),
           headline: validateString(aspect.headline, `eclipticLattice[${i}].aspects[${j}].headline`, { maxLength: 300 }),
+          planetAnchored: validateBoolean(aspect.planetAnchored, `eclipticLattice[${i}].aspects[${j}].planetAnchored`, false),
         }
       }),
     }
   })
 
-  const validateConjunctionList = (rawList, fieldName) => {
+  const validateConjunctionList = (rawList, fieldName, { includeExactFlags = false } = {}) => {
     const list = rawList ?? []
     if (!Array.isArray(list)) {
       throw new PacketValidationError(`${fieldName} must be an array.`)
@@ -157,15 +176,40 @@ export function validateSynthesisPacket(packet) {
       if (!isPlainObject(item)) {
         throw new PacketValidationError(`${fieldName}[${i}] must be an object.`)
       }
-      return {
+      const validated = {
         title: validateString(item.title, `${fieldName}[${i}].title`, { required: true, maxLength: 160 }),
         prose: validateString(item.prose, `${fieldName}[${i}].prose`, { maxLength: 1200 }),
       }
+      if (includeExactFlags) {
+        validated.cazimi = validateBoolean(item.cazimi, `${fieldName}[${i}].cazimi`, false)
+        validated.coreExact = validateBoolean(item.coreExact, `${fieldName}[${i}].coreExact`, false)
+      }
+      return validated
     })
   }
 
-  const tightConjunctions = validateConjunctionList(packet.tightConjunctions, 'tightConjunctions')
+  const tightConjunctions = validateConjunctionList(packet.tightConjunctions, 'tightConjunctions', { includeExactFlags: true })
   const workingConjunctions = validateConjunctionList(packet.workingConjunctions, 'workingConjunctions')
+
+  const rawInvariants = packet.crossFrameInvariants ?? []
+  if (!Array.isArray(rawInvariants)) {
+    throw new PacketValidationError('crossFrameInvariants must be an array.')
+  }
+  if (rawInvariants.length > 60) {
+    throw new PacketValidationError('crossFrameInvariants exceeds maximum of 60 items.')
+  }
+  const crossFrameInvariants = rawInvariants.map((inv, i) => {
+    if (!isPlainObject(inv)) {
+      throw new PacketValidationError(`crossFrameInvariants[${i}] must be an object.`)
+    }
+    return {
+      glyphName: validateString(inv.glyphName, `crossFrameInvariants[${i}].glyphName`, { required: true, maxLength: 80 }),
+      planetName: validateString(inv.planetName, `crossFrameInvariants[${i}].planetName`, { required: true, maxLength: 60 }),
+      primaryOrb: validateFiniteNumber(inv.primaryOrb, `crossFrameInvariants[${i}].primaryOrb`),
+      companionOrb: validateFiniteNumber(inv.companionOrb, `crossFrameInvariants[${i}].companionOrb`),
+      epithet: validateString(inv.epithet, `crossFrameInvariants[${i}].epithet`, { maxLength: 160 }),
+    }
+  })
 
   return {
     perspective,
@@ -178,6 +222,7 @@ export function validateSynthesisPacket(packet) {
     eclipticLattice,
     tightConjunctions,
     workingConjunctions,
+    crossFrameInvariants,
   }
 }
 
@@ -317,20 +362,24 @@ export function buildUserPrompt(packet) {
   const courtsText = (packet.synthesizedCourts || [])
     .map(c => {
       const members = (c.courtiers || [])
-        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
+        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier}${m.cazimi ? ', CAZIMI' : ''} — ${m.epithet}: ${m.office})`)
         .join('; ')
-      return `- ${c.planetName}'s Court (${c.planetSubtitle}): ${members}`
+      const courtTag = c.hasCazimi ? ' [CAZIMI]' : (c.isSolarRootEarth ? ' [SOLAR ROOT EARTH]' : '')
+      return `- ${c.planetName}'s Court${courtTag} (${c.planetSubtitle}): ${members}`
     })
     .join('\n')
 
   const latticeText = (packet.eclipticLattice || [])
     .flatMap(g =>
-      (g.aspects || []).map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
+      (g.aspects || []).map(a => {
+        const anchorTag = a.planetAnchored ? 'Planet-Anchored' : 'Asteroid Lattice'
+        return `- [${g.family} · ${anchorTag} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`
+      })
     )
     .join('\n')
 
   const tightText = (packet.tightConjunctions || [])
-    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .map(c => `- ${c.title}${c.cazimi ? ' [CAZIMI ≤0.26°]' : (c.coreExact ? ' [CORE-EXACT ≤0.25°]' : '')} [Seed lore: ${c.prose}]`)
     .join('\n')
 
   const workingText = (packet.workingConjunctions || [])
@@ -338,17 +387,22 @@ export function buildUserPrompt(packet) {
     .join('\n')
 
   const dualText = (packet.dualMirrorSummary || '')
+  const invariantsText = (packet.crossFrameInvariants || [])
+    .slice(0, 6)
+    .map(inv => `${inv.glyphName} ☌ ${inv.planetName} (${inv.primaryOrb.toFixed(2)}° / ${inv.companionOrb.toFixed(2)}° — ${inv.epithet})`)
+    .join('; ')
 
   return `Synthesize this ${packet.perspective || 'geocentric'} chart (${packet.skyMode || 'birth'} mode) into fresh, non-repetitive alchemical metaphors.
 
 STAR LINEAGE BRAID: ${packet.braidLineageName} (Echo: ${packet.echoLineageName})
 SPEAKING GATES: ${packet.speakingGatesSummary || 'Measured across the 10-gate decagon'}
 DUAL-MIRROR COMPANION FRAME: ${dualText || 'Earth Vessel & Solar Soul Root'}
+CROSS-FRAME INVARIANTS (BEDROCK IN BOTH GEO & HELIO): ${invariantsText || 'None measured in both frames'}
 
-1. POPULATED PLANETARY COURTS:
+1. POPULATED PLANETARY COURTS (ORDERED BY PROMINENCE):
 ${courtsText || 'None within 3°'}
 
-2. THE ECLIPTIC LATTICE (ULTRA-TIGHT DECAGONAL GEOMETRY):
+2. THE ECLIPTIC LATTICE (PLANET-ANCHORED GEOMETRY PRIORITIZED):
 ${latticeText || 'None'}
 
 3. TIGHTEST CONJUNCTIONS (< 1°):
@@ -357,7 +411,7 @@ ${tightText || 'None under 1°'}
 4. WORKING CONJUNCTIONS (1° to 2.6°):
 ${workingText || 'None in 1°–2.6° range'}
 
-Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
+Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, honor Cazimi / Planet-Anchored / Cross-Frame Invariant markers as structural bedrock, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
 }
 
 export function computeStage2CacheKey({ packet, userPrompt, preferredEngine = 'auto' }) {
