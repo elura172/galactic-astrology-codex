@@ -1,12 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  EphemerisError,
   cacheKey,
+  classifyProxyError,
+  fetchHorizonsWithRetry,
   horizonsUrl,
   julianDate,
   mapConcurrent,
   parseHorizonsPlacement,
   resolveHorizonsCommand,
+  upstreamError,
+  validationError,
 } from '../server/horizons.js'
 
 test('converts ISO instants to Julian dates and constructs constrained queries', () => {
@@ -64,4 +69,70 @@ test('cache keys distinguish body and instant without storing personal labels', 
 
 test('bounded concurrency preserves input order', async () => {
   assert.deepEqual(await mapConcurrent([3, 1, 2], 2, async value => value * 2), [6, 2, 4])
+})
+
+test('classifies client validation errors as 400 and upstream failures as 429/502/503/504', () => {
+  assert.equal(classifyProxyError(validationError('bad input')).status, 400)
+  assert.equal(classifyProxyError(new SyntaxError('Unexpected token')).status, 400)
+  assert.equal(classifyProxyError(upstreamError('rate limited', 429)).status, 429)
+  assert.equal(classifyProxyError(upstreamError('bad gateway', 502)).status, 502)
+  assert.equal(classifyProxyError(upstreamError('unavailable', 503)).status, 503)
+  assert.equal(classifyProxyError(upstreamError('timed out', 504)).status, 504)
+  assert.equal(classifyProxyError(new DOMException('timed out', 'TimeoutError')).status, 504)
+  assert.equal(classifyProxyError(new TypeError('fetch failed')).status, 503)
+  assert.equal(classifyProxyError(new Error('Horizons returned no ephemeris row.')).status, 502)
+})
+
+test('fetchHorizonsWithRetry retries 429, 503, network TypeError, and TimeoutError with jittered backoff', async () => {
+  const delays = []
+  let calls = 0
+  const payload = await fetchHorizonsWithRetry('https://example.test/horizons', {
+    attempts: 4,
+    baseDelayMs: 100,
+    random: () => 0.5,
+    sleep: async ms => { delays.push(ms) },
+    fetcher: async () => {
+      calls += 1
+      if (calls === 1) return { ok: false, status: 429 }
+      if (calls === 2) throw new TypeError('fetch failed')
+      if (calls === 3) throw new DOMException('Timed out', 'TimeoutError')
+      return { ok: true, status: 200, json: async () => ({ result: 'ok' }) }
+    },
+  })
+  assert.deepEqual(payload, { result: 'ok' })
+  assert.equal(calls, 4)
+  assert.deepEqual(delays, [75, 150, 300])
+})
+
+test('fetchHorizonsWithRetry does not retry non-429 upstream 4xx and maps to HTTP 502', async () => {
+  let calls = 0
+  await assert.rejects(
+    fetchHorizonsWithRetry('https://example.test/horizons', {
+      attempts: 3,
+      sleep: async () => {},
+      fetcher: async () => {
+        calls += 1
+        return { ok: false, status: 404 }
+      },
+    }),
+    error => error instanceof EphemerisError && error.status === 502,
+  )
+  assert.equal(calls, 1)
+})
+
+test('fetchHorizonsWithRetry stops before sleeping and returns HTTP 504 when batch deadline expires', async () => {
+  let calls = 0
+  await assert.rejects(
+    fetchHorizonsWithRetry('https://example.test/horizons', {
+      attempts: 3,
+      deadlineAt: Date.now() - 1,
+      sleep: async () => {},
+      fetcher: async () => {
+        calls += 1
+        return { ok: true, status: 200, json: async () => ({ result: 'ok' }) }
+      },
+    }),
+    error => error instanceof EphemerisError && error.status === 504,
+  )
+  assert.equal(calls, 0)
 })

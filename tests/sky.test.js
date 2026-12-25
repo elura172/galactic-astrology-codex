@@ -63,3 +63,120 @@ test('builds an explicit technical record without birthplace or reader identity'
   assert.ok(!JSON.stringify(record).includes('birthplace'))
   assert.ok(!JSON.stringify(record).includes('reader'))
 })
+
+test('retries transient HTTP 504 HTML responses without throwing SyntaxError', async () => {
+  let calls = 0
+  const fetcher = async (_url, options) => {
+    calls += 1
+    assert.ok(options.signal instanceof AbortSignal, 'default timeout signal is attached when caller passes no signal')
+    if (calls === 1) {
+      return {
+        ok: false,
+        status: 504,
+        json: async () => { throw new SyntaxError('Unexpected token < in JSON at position 0') },
+      }
+    }
+    const request = JSON.parse(options.body)
+    return { ok: true, status: 200, json: async () => ({ placements: request.bodies.map(b => ({ ...b, longitude: 42 })) }) }
+  }
+  const result = await fetchEphemerisInBatches({
+    timestamp: '2000-01-01T12:00:00.000Z',
+    bodies: [{ command: '1;' }],
+    fetcher,
+    baseDelayMs: 1,
+  })
+  assert.equal(calls, 2)
+  assert.equal(result.placements[0].longitude, 42)
+})
+
+test('does not throw SyntaxError when HTML 504 persists across all retries', async () => {
+  let calls = 0
+  const fetcher = async () => {
+    calls += 1
+    return {
+      ok: false,
+      status: 504,
+      json: async () => { throw new SyntaxError('Unexpected token < in JSON at position 0') },
+    }
+  }
+  await assert.rejects(
+    fetchEphemerisInBatches({
+      timestamp: '2000-01-01T12:00:00.000Z',
+      bodies: [{ command: '1;' }],
+      fetcher,
+      attempts: 3,
+      baseDelayMs: 1,
+    }),
+    error => {
+      assert.ok(!(error instanceof SyntaxError), 'must not surface SyntaxError on HTML gateway error')
+      assert.match(error.message, /504/)
+      return true
+    },
+  )
+  assert.equal(calls, 3)
+})
+
+test('retries thrown network TypeError and TimeoutError failures', async () => {
+  let calls = 0
+  const fetcher = async (_url, options) => {
+    calls += 1
+    if (calls === 1) throw new TypeError('fetch failed')
+    if (calls === 2) throw new DOMException('The operation was aborted due to timeout', 'TimeoutError')
+    const request = JSON.parse(options.body)
+    return { ok: true, status: 200, json: async () => ({ placements: request.bodies.map(b => ({ ...b, longitude: 12 })) }) }
+  }
+  const result = await fetchEphemerisInBatches({
+    timestamp: '2000-01-01T12:00:00.000Z',
+    bodies: [{ command: '1;' }],
+    fetcher,
+    attempts: 3,
+    baseDelayMs: 1,
+  })
+  assert.equal(calls, 3)
+  assert.equal(result.placements[0].longitude, 12)
+})
+
+test('does not retry HTTP 400 validation errors', async () => {
+  let calls = 0
+  const fetcher = async () => {
+    calls += 1
+    return {
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'A valid ISO timestamp is required.' }),
+    }
+  }
+  await assert.rejects(
+    fetchEphemerisInBatches({
+      timestamp: 'invalid',
+      bodies: [{ command: '1;' }],
+      fetcher,
+      attempts: 3,
+      baseDelayMs: 1,
+    }),
+    /valid ISO timestamp/,
+  )
+  assert.equal(calls, 1)
+})
+
+test('does not retry caller-initiated AbortError during a batch request', async () => {
+  const controller = new AbortController()
+  let calls = 0
+  const fetcher = async () => {
+    calls += 1
+    controller.abort()
+    throw new DOMException('Aborted', 'AbortError')
+  }
+  await assert.rejects(
+    fetchEphemerisInBatches({
+      timestamp: '2000-01-01T12:00:00.000Z',
+      bodies: [{ command: '1;' }],
+      signal: controller.signal,
+      fetcher,
+      attempts: 3,
+      baseDelayMs: 1,
+    }),
+    error => error.name === 'AbortError',
+  )
+  assert.equal(calls, 1)
+})
