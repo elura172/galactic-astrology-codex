@@ -9,6 +9,7 @@ import {
   computeAsteroidPlacement,
   computeInstantSky,
   computeMajorPlanets,
+  hasCompleteHorizonsAnchor,
 } from '../src/instant-ephemeris.js'
 import { HISTORICAL_SKIES } from '../src/historical-skies.js'
 import { ALL_HISTORICAL_COHORTS } from '../src/backtest-cohort.js'
@@ -46,15 +47,64 @@ test('ASTEROID_ELEMENTS covers every canonical catalogue body across all 26 epoc
   }
 })
 
-test('standard J2000 and J2026 epochs resolve to exact NASA/JPL Horizons anchors in both frames', () => {
-  for (const instant of ['2000-01-01T12:00:00.000Z', '2026-01-01T00:00:00.000Z']) {
-    for (const perspective of ['geocentric', 'heliocentric']) {
-      const sky = computeInstantSky({ glyphs, instant, perspective })
-      assert.equal(sky.source, 'NASA/JPL Horizons (Standard Epoch Anchor)')
-      assert.equal(sky.glyphPlacements.size, 105)
-      assert.equal(sky.majorPlacements.length, perspective === 'heliocentric' ? 9 : 10)
-    }
+test('standard J2000 and J2026 epochs resolve to exact NASA/JPL Horizons anchors in both frames with zero network fetches', () => {
+  const originalFetch = globalThis.fetch
+  let fetchCalls = 0
+  globalThis.fetch = () => {
+    fetchCalls += 1
+    throw new Error('Unexpected network fetch for bundled JPL anchor epoch')
   }
+
+  try {
+    for (const instant of ['2000-01-01T12:00:00.000Z', '2026-01-01T00:00:00.000Z']) {
+      for (const perspective of ['geocentric', 'heliocentric']) {
+        assert.equal(
+          hasCompleteHorizonsAnchor({ glyphs, instant, perspective }),
+          true,
+          `Expected ${instant} (${perspective}) to have complete bundled anchors`,
+        )
+        const sky = computeInstantSky({ glyphs, instant, perspective })
+        assert.equal(sky.source, 'NASA/JPL Horizons (Standard Epoch Anchor)')
+        assert.equal(sky.glyphPlacements.size, 105)
+        assert.equal(sky.majorPlacements.length, perspective === 'heliocentric' ? 9 : 10)
+      }
+    }
+    assert.equal(fetchCalls, 0)
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('hasCompleteHorizonsAnchor returns false for unanchored timestamps, invalid dates, and missing bodies', () => {
+  assert.equal(
+    hasCompleteHorizonsAnchor({ glyphs, instant: '2024-06-15T12:00:00.000Z', perspective: 'geocentric' }),
+    false,
+  )
+  assert.equal(
+    hasCompleteHorizonsAnchor({ glyphs, instant: '2024-06-15T12:00:00.000Z', perspective: 'heliocentric' }),
+    false,
+  )
+  assert.equal(
+    hasCompleteHorizonsAnchor({ glyphs, instant: 'not-a-valid-date', perspective: 'geocentric' }),
+    false,
+  )
+  assert.equal(
+    hasCompleteHorizonsAnchor({ glyphs: null, instant: '2000-01-01T12:00:00.000Z', perspective: 'geocentric' }),
+    false,
+  )
+
+  const glyphsWithUnanchoredBody = [
+    ...glyphs,
+    { number: 999, name: 'Unanchored Test Body', catalogueId: { horizonsCommand: '999999;' } },
+  ]
+  assert.equal(
+    hasCompleteHorizonsAnchor({
+      glyphs: glyphsWithUnanchoredBody,
+      instant: '2000-01-01T12:00:00.000Z',
+      perspective: 'geocentric',
+    }),
+    false,
+  )
 })
 
 test('off-anchor dates propagate all 105 seats offline in both Geocentric and Heliocentric frames', () => {

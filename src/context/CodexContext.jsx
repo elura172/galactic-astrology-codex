@@ -25,7 +25,7 @@ import {
 import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gates.js'
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
-import { computeInstantSky } from '../instant-ephemeris.js'
+import { computeInstantSky, hasCompleteHorizonsAnchor } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
@@ -614,7 +614,9 @@ export function CodexProvider({ children }) {
         Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
         || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
       )
-      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      const isExactAnchor = isExactStandardEpoch
+        && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+        && hasCompleteHorizonsAnchor({ glyphs, instant, perspective: persp })
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
