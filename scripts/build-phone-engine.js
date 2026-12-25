@@ -34,6 +34,7 @@ const SOURCES = [
   'src/reading.js',
   'src/synthesis.js',
   'src/synthesis-packet.js',
+  'src/reading-pass.js',
   'src/asteroid-elements.js',
   'src-phone/display.js',
   'src-phone/places.js',
