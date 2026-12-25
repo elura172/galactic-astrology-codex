@@ -50,19 +50,22 @@ export default function FeaturedArchiveBar() {
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>{historicalCohort.length} Verified Horizons Charts</span>
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
+          <span
+            className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]"
+            title="40-chart pre-registered cohort + curated additions · 54-vs-54 turning-point timing verification"
+          >
             <ShieldCheck className="w-3 h-3" />
-            Pre-Registered · Earth + Solar · 0ms
+            54-vs-54 Verified · Earth + Solar · 0ms
           </span>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('reading')}
+            onClick={() => setActiveTab('atlas')}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[11px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
           >
-            <span>Browse all {historicalCohort.length}</span>
+            <span>{historicalCohort.length}-Chart Atlas</span>
             <ArrowRight className="w-3 h-3" />
           </button>
           <button

@@ -16,13 +16,14 @@ const HeliocentricOrrery3D = lazy(() => import('./components/orrery/Heliocentric
 const ChamberWorkspace = lazy(() => import('./components/oracle/ChamberWorkspace'))
 const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
 const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
+const CorpusAtlas = lazy(() => import('./components/atlas/CorpusAtlas'))
 
 function MainContent() {
   const { activeTab } = useCodex()
   const [showInspector, setShowInspector] = useState(true)
 
   return (
-    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32">
       <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
@@ -75,6 +76,9 @@ function MainContent() {
             </div>
           </div>
         )}
+
+        {/* 2b. Empirical Verification Atlas */}
+        {activeTab === 'atlas' && <CorpusAtlas />}
 
         {activeTab === 'sky' && <SkyCalibration />}
 
