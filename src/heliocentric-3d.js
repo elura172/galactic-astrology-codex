@@ -1097,7 +1097,7 @@ export function quaternionFromEuler(yaw = 0, pitch = 0, roll = 0) {
 
   return [
     cr * sp * cy + sr * cp * sy, // x
-    cr * cp * sy - sr * sp * cy, // y
+    sr * sp * cy - cr * cp * sy, // y
     sr * cp * cy - cr * sp * sy, // z
     cr * cp * cy + sr * sp * sy, // w
   ]

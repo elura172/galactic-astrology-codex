@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
+import anchors from '../src/ephemeris-anchors.js'
 import { parseCodex } from '../src/codex.js'
+import { angularSeparation } from '../src/astrology.js'
 import { uniqueMeasuredBodies } from '../src/sky.js'
 import { ASTEROID_ELEMENTS, ASTEROID_EPOCH_JDS } from '../src/asteroid-elements.js'
 import {
@@ -9,6 +11,7 @@ import {
   computeAsteroidPlacement,
   computeInstantSky,
   computeMajorPlanets,
+  moonLongitude,
 } from '../src/instant-ephemeris.js'
 import { HISTORICAL_SKIES } from '../src/historical-skies.js'
 import { ALL_HISTORICAL_COHORTS } from '../src/backtest-cohort.js'
@@ -44,6 +47,77 @@ test('ASTEROID_ELEMENTS covers every canonical catalogue body across all 26 epoc
       assert.ok(row[1] >= 0 && row[1] < 1, `Eccentricity must be elliptical for ${body.command}`)
     }
   }
+})
+
+test('moonLongitude computes normalized ecliptic longitude and bounded latitude', () => {
+  const posJ2000 = moonLongitude(new Date('2000-01-01T12:00:00.000Z'))
+  assert.ok(posJ2000.longitude >= 0 && posJ2000.longitude < 360)
+  assert.ok(Math.abs(posJ2000.latitude) <= 6)
+  // Should be within ~0.5° of the JPL J2000 Moon anchor
+  const sep = angularSeparation(posJ2000.longitude, anchors['301'].j2000[0])
+  assert.ok(sep < 0.5, `expected Moon J2000 within 0.5°, got ${sep}°`)
+})
+
+test('computeMajorPlanets returns exact cached JPL anchor coordinates at all four standard anchor epochs', () => {
+  const cases = [
+    ['2000-01-01T12:00:00.000Z', 'geocentric', 'j2000', 10],
+    ['2026-01-01T00:00:00.000Z', 'geocentric', 'j2026', 10],
+    ['2000-01-01T12:00:00.000Z', 'heliocentric', 'j2000h', 9],
+    ['2026-01-01T00:00:00.000Z', 'heliocentric', 'j2026h', 9],
+  ]
+
+  for (const [iso, perspective, epochKey, expectedCount] of cases) {
+    const planets = computeMajorPlanets(iso, perspective)
+    assert.equal(planets.length, expectedCount)
+    for (const planet of planets) {
+      assert.deepEqual(
+        [planet.longitude, planet.latitude],
+        anchors[planet.command][epochKey],
+        `${planet.name} at ${epochKey} should match cached JPL anchor`
+      )
+    }
+  }
+})
+
+test('computeMajorPlanets computes continuous geocentric and heliocentric positions off-anchor', () => {
+  const geo = computeMajorPlanets('2024-06-15T18:00:00.000Z', 'geocentric')
+  assert.equal(geo.length, 10)
+  assert.ok(geo.some(p => p.name === 'Sun' && p.command === '10'))
+  assert.ok(geo.some(p => p.name === 'Moon' && p.command === '301'))
+  for (const p of geo) {
+    assert.ok(Number.isFinite(p.longitude) && p.longitude >= 0 && p.longitude < 360)
+    assert.ok(Number.isFinite(p.latitude) && Math.abs(p.latitude) <= 25)
+  }
+
+  const helio = computeMajorPlanets('2024-06-15T18:00:00.000Z', 'heliocentric')
+  assert.equal(helio.length, 9)
+  assert.ok(helio.some(p => p.name === 'Earth' && p.command === '399'))
+  assert.ok(!helio.some(p => p.name === 'Sun'))
+  for (const p of helio) {
+    assert.ok(Number.isFinite(p.longitude) && p.longitude >= 0 && p.longitude < 360)
+    assert.ok(Number.isFinite(p.latitude) && Math.abs(p.latitude) <= 25)
+  }
+})
+
+test('regression: computeMajorPlanets has no heliocentric precession discontinuity for Pluto 30 minutes past j2026h', () => {
+  const atAnchor = computeMajorPlanets('2026-01-01T00:00:00.000Z', 'heliocentric')
+  const pastAnchor = computeMajorPlanets('2026-01-01T00:30:00.000Z', 'heliocentric')
+
+  const plutoAt = atAnchor.find(p => p.name === 'Pluto')
+  const plutoPast = pastAnchor.find(p => p.name === 'Pluto')
+  assert.ok(plutoAt && plutoPast)
+
+  const plutoDelta = angularSeparation(plutoAt.longitude, plutoPast.longitude)
+  // Previously jumped by ~0.36°–0.44° due to geocentric precession (1.39775 * T) being added to heliocentric J2000
+  assert.ok(
+    plutoDelta < 0.1,
+    `expected Pluto heliocentric longitude 30m past j2026h to stay continuous (< 0.1°), got ${plutoDelta.toFixed(4)}° (${plutoAt.longitude} -> ${plutoPast.longitude})`
+  )
+
+  const earthAt = atAnchor.find(p => p.name === 'Earth')
+  const earthPast = pastAnchor.find(p => p.name === 'Earth')
+  const earthDelta = angularSeparation(earthAt.longitude, earthPast.longitude)
+  assert.ok(earthDelta < 0.1, `expected Earth heliocentric longitude to stay continuous, got ${earthDelta.toFixed(4)}°`)
 })
 
 test('standard J2000 and J2026 epochs resolve to exact NASA/JPL Horizons anchors in both frames', () => {

@@ -1524,8 +1524,8 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
     (ai.workingConjunctions || []).map(w => [String(w.title || '').toLowerCase(), w])
   )
 
-  const synthesizedCourts = stage1.synthesizedCourts.map((court, idx) => {
-    const match = courtMap.get(court.planetName.toLowerCase()) || ai.courts?.[idx]
+  const synthesizedCourts = stage1.synthesizedCourts.map((court) => {
+    const match = courtMap.get(court.planetName.toLowerCase())
     if (!match) return court
     return {
       ...court,
@@ -1550,20 +1550,18 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
     }),
   }))
 
-  const tightConjunctions = stage1.tightConjunctions.map((c, idx) => {
+  const tightConjunctions = stage1.tightConjunctions.map((c) => {
     const match =
       tightMap.get(c.title.toLowerCase()) ||
-      (ai.tightConjunctions || []).find(t => String(t.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
-      ai.tightConjunctions?.[idx]
+      (ai.tightConjunctions || []).find(t => String(t.title || '').toLowerCase().includes(c.glyphName.toLowerCase()))
     if (!match?.prose) return c
     return { ...c, prose: match.prose }
   })
 
-  const workingConjunctions = stage1.workingConjunctions.map((c, idx) => {
+  const workingConjunctions = stage1.workingConjunctions.map((c) => {
     const match =
       workMap.get(c.title.toLowerCase()) ||
-      (ai.workingConjunctions || []).find(w => String(w.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
-      ai.workingConjunctions?.[idx]
+      (ai.workingConjunctions || []).find(w => String(w.title || '').toLowerCase().includes(c.glyphName.toLowerCase()))
     if (!match?.prose) return c
     return { ...c, prose: match.prose }
   })
