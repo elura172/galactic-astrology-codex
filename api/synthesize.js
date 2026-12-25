@@ -11,13 +11,55 @@ function respond(response, status, payload) {
   return response.status(status).json(payload)
 }
 
-function allowedOrigin(request) {
-  const origin = request.headers.origin
-  if (!origin) return true
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+const ORIGIN_PATTERN = /^https?:\/\/[^/?#@\s]+$/i
+
+function parseOrigin(value) {
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  if (!trimmed || !ORIGIN_PATTERN.test(trimmed)) return null
   try {
-    const originHost = new URL(origin).host
-    const requestHost = String(request.headers['x-forwarded-host'] || request.headers.host || '').split(',')[0].trim()
-    return originHost === requestHost
+    const parsed = new URL(trimmed)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function parseAllowedOrigins(raw) {
+  const allowlist = new Set()
+  for (const entry of raw.split(',')) {
+    const parsed = parseOrigin(entry)
+    if (parsed) allowlist.add(parsed.origin)
+  }
+  return allowlist
+}
+
+export function allowedOrigin(request) {
+  const parsed = parseOrigin(request?.headers?.origin)
+  if (!parsed) return false
+
+  const configuredOrigins = String(process.env.ALLOWED_ORIGINS || '').trim()
+  if (configuredOrigins) {
+    return parseAllowedOrigins(configuredOrigins).has(parsed.origin)
+  }
+
+  const rawHost = request?.headers?.host
+  if (typeof rawHost !== 'string') return false
+  const requestHost = rawHost.split(',')[0].trim()
+  if (!requestHost || /[/?#@\s]/.test(requestHost)) return false
+
+  try {
+    const expectedHttps = new URL(`https://${requestHost}`)
+    if (parsed.protocol === 'https:') {
+      return parsed.origin === expectedHttps.origin
+    }
+    if (parsed.protocol === 'http:' && LOCAL_HOSTS.has(expectedHttps.hostname)) {
+      const expectedHttp = new URL(`http://${requestHost}`)
+      return parsed.origin === expectedHttp.origin
+    }
+    return false
   } catch {
     return false
   }

@@ -109,7 +109,7 @@ test('api/synthesize rejects cross-origin requests and returns clean 503 JSON wh
     const resUnconfigured = mockResponse()
     await synthesizeHandler({
       method: 'POST',
-      headers: { host: 'codex.example' },
+      headers: { origin: 'https://codex.example', host: 'codex.example' },
       body: { packet: { test: true } },
     }, resUnconfigured)
     assert.equal(resUnconfigured.statusCode, 503)
