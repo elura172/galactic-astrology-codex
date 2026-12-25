@@ -127,8 +127,9 @@ describe('VendingKiosk', () => {
     expect(setAiEnginePreference).toHaveBeenCalledWith('openrouter')
     expect(triggerStage2Alchemy).not.toHaveBeenCalled()
 
-    // Clicking Re-Improvise Alchemy should also skip triggerStage2Alchemy when disabled
-    const reimproviseBtn = screen.getByRole('button', { name: /Re-Improvise Alchemy/i })
+    // Clicking the disabled AI synthesis button should also skip triggerStage2Alchemy when disabled
+    const reimproviseBtn = screen.getByRole('button', { name: /AI synthesis off/i })
+    expect(reimproviseBtn).toBeDisabled()
     fireEvent.click(reimproviseBtn)
     expect(triggerStage2Alchemy).not.toHaveBeenCalled()
   })

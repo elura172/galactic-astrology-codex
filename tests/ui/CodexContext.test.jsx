@@ -84,7 +84,22 @@ describe('CodexContext', () => {
       </CodexProvider>
     )
 
-    // Initial mount request (req1) is in flight
+    // Initial mount uses instant-first J2000 anchor; fire an off-anchor horizons request (req1)
+    let firstCallPromise
+    await act(async () => {
+      firstCallPromise = latestCtx.calculateSky({
+        mode: 'birth',
+        momentIso: '1990-05-20T00:56',
+        ianaTimezone: 'America/Toronto',
+        coords: { latitude: 43.6479, longitude: -79.4001 },
+        confidence: 'exact',
+        persp: 'geocentric',
+        engine: 'horizons',
+      })
+      await Promise.resolve()
+    })
+
+    // First Horizons request (req1) is in flight
     expect(fetchEphemerisMock).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId('calculating')).toHaveTextContent('true')
 
@@ -101,7 +116,7 @@ describe('CodexContext', () => {
         engine: 'horizons',
       })
       // Allow req1's AbortError rejection and catch handler to flush
-      await Promise.resolve()
+      await firstCallPromise
       await Promise.resolve()
     })
 
