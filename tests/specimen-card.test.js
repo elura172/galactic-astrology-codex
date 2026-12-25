@@ -4,6 +4,7 @@ import {
   parseShareParams,
   buildShareUrl,
   renderSpecimenCardSvg,
+  renderSynastrySpecimenCardSvg,
 } from '../src/specimen-card.js'
 
 test('parseShareParams and buildShareUrl round-trip historical archive figures, frames, and turning points', () => {
@@ -99,6 +100,36 @@ test('parseShareParams and buildShareUrl round-trip displayed live-sky instants 
   assert.equal(parsedCoordless.longitude, null)
 })
 
+test('parseShareParams and buildShareUrl round-trip synastry comparisons and reject self-comparisons', () => {
+  const cmpUrl = buildShareUrl({
+    origin: 'https://example.org',
+    tab: 'reading',
+    perspective: 'geocentric',
+    activeHistoricalId: 'lennon',
+    compareFigureId: 'picasso',
+  })
+  assert.match(cmpUrl, /figure=lennon/)
+  assert.match(cmpUrl, /compare=picasso/)
+
+  const parsedCmp = parseShareParams(new URL(cmpUrl).search)
+  assert.equal(parsedCmp.kind, 'historical')
+  assert.equal(parsedCmp.figureId, 'lennon')
+  assert.deepEqual(parsedCmp.compare, { mode: 'historical', figureId: 'picasso' })
+
+  const selfCmp = parseShareParams('?figure=lennon&compare=lennon')
+  assert.equal(selfCmp.compare, null)
+
+  const customCmpUrl = buildShareUrl({
+    origin: 'https://example.org',
+    tab: 'reading',
+    perspective: 'heliocentric',
+    activeHistoricalId: 'bowie',
+    compareMoment: '1990-06-21T12:00',
+  })
+  const parsedCustom = parseShareParams(new URL(customCmpUrl).search)
+  assert.deepEqual(parsedCustom.compare, { mode: 'custom', moment: '1990-06-21T12:00' })
+})
+
 test('renderSpecimenCardSvg outputs valid, XML-escaped archival SVG with courts, invariants, and provenance', () => {
   const svg = renderSpecimenCardSvg({
     title: 'John Lennon (1940–1980)',
@@ -123,5 +154,49 @@ test('renderSpecimenCardSvg outputs valid, XML-escaped archival SVG with courts,
   assert.ok(svg.includes('RODDEN A'))
   assert.ok(svg.includes('Quaoar ☌ Neptune'))
   assert.ok(svg.includes('&lt;lyric&gt; resonance &amp; liberation'), 'Must XML-escape user/text content')
+  assert.ok(svg.endsWith('</svg>'))
+})
+
+test('renderSynastrySpecimenCardSvg outputs valid, XML-escaped archival synastry SVG', () => {
+  const svg = renderSynastrySpecimenCardSvg(
+    {
+      perspective: 'geocentric',
+      chartA: { label: 'John Lennon', subtitle: '1940–1980 · Rodden A' },
+      chartB: { label: 'Pablo Picasso & <Studio>', subtitle: '1881–1973 · Rodden AA' },
+      summaryLine: '2 shared courts · 1 lattice chord ≤0.25° · Sirius bridge',
+      sharedCourts: [
+        { planetName: 'Mercury', glyphName: 'Sappho', orbA: 0.42, orbB: 0.88 },
+      ],
+      sharedInvariants: [
+        { planetName: 'Neptune', glyphName: 'Quaoar', aGeoOrb: 0.001, bGeoOrb: 1.12 },
+      ],
+      planetConjunctions: [
+        { planetA: 'Venus', planetB: 'Jupiter', orb: 0.65 },
+      ],
+      planetaryLatticeChords: [
+        { planetA: 'Sun', aspect: 'Mirror', planetB: 'Pluto', orb: 0.14 },
+      ],
+      mutualCourtActivations: {
+        aIntoB: [{ sourcePlanet: 'Mercury', glyphName: 'Sappho', orb: 0.31 }],
+        bIntoA: [],
+      },
+      lineageComparison: {
+        lineagesA: ['Sirius', 'Lyra'],
+        lineagesB: ['Sirius', 'Orion'],
+        sharedLineages: ['Sirius'],
+      },
+    },
+    {
+      ephemerisSource: 'NASA/JPL Horizons',
+      shareUrl: 'https://example.org/?tab=reading&figure=lennon&compare=picasso',
+    }
+  )
+
+  assert.ok(svg.startsWith('<?xml version="1.0"'))
+  assert.ok(svg.includes('EARTH VESSEL SYNASTRY'))
+  assert.ok(svg.includes('John Lennon'))
+  assert.ok(svg.includes('Pablo Picasso &amp; &lt;Studio&gt;'))
+  assert.ok(svg.includes('Mercury ☌ Sappho'))
+  assert.ok(svg.includes('SHARED BRIDGE: Sirius'))
   assert.ok(svg.endsWith('</svg>'))
 })
