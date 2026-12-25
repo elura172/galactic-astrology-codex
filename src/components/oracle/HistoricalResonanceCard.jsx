@@ -1,0 +1,206 @@
+import React, { useState } from 'react'
+import { useCodexActions, useCodexNavigation, useCodexSky } from '../../context/CodexContext'
+import { Users, ChevronDown, ChevronUp, Sparkles, ArrowRight, Orbit } from 'lucide-react'
+
+function roddenPillClasses(rating) {
+  if (rating === 'AA' || rating === 'A') {
+    return 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
+  }
+  if (rating === 'B' || rating === 'C') {
+    return 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
+  }
+  return 'border-[#d5d2ca] bg-[#f3f0ea] text-[#5e606e]'
+}
+
+const HistoricalResonanceCard = React.memo(function HistoricalResonanceCard({ onInspectSeat }) {
+  const { loadHistoricalChart } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const {
+    historicalResonances,
+    activeHistoricalSubject,
+    skyMode,
+  } = useCodexSky()
+
+  const [isOpen, setIsOpen] = useState(true)
+
+  if (!historicalResonances?.matches?.length) return null
+
+  const isHelio = perspective === 'heliocentric'
+  const accentText = isHelio ? 'text-[#5800c0]' : 'text-[#0037b0]'
+  const accentPill = isHelio
+    ? 'border-[#cdb4f3] bg-[#f3ecfc] text-[#5800c0]'
+    : 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0]'
+
+  const heading = activeHistoricalSubject
+    ? `Historical Sky Kin to ${activeHistoricalSubject.name}`
+    : skyMode === 'live'
+      ? 'Historical Resonances with Today’s Sky'
+      : 'Who Shares Your Sky?'
+
+  const subheading = activeHistoricalSubject
+    ? `Closest geometric matches across the other ${historicalResonances.evaluatedCount} verified Horizons figures (${isHelio ? 'Solar' : 'Earth'} frame)`
+    : `Top 3 geometric matches across all ${historicalResonances.evaluatedCount} verified NASA/JPL Horizons charts (${isHelio ? 'Solar Root' : 'Earth Vessel'})`
+
+  return (
+    <section
+      aria-label="Historical Sky Resonances"
+      className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+    >
+      <button
+        type="button"
+        onClick={() => setIsOpen(prev => !prev)}
+        aria-expanded={isOpen}
+        className="w-full flex items-center justify-between text-left cursor-pointer gap-2"
+      >
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Users className={`w-4 h-4 ${accentText} shrink-0`} />
+            <h3 className="font-serif text-xl font-medium text-[#141413]">
+              {heading}
+            </h3>
+            <span className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${accentPill}`}>
+              Top {historicalResonances.matches.length} of {historicalResonances.evaluatedCount}
+            </span>
+          </div>
+          <p className="text-[11px] font-mono text-[#5e606e] mt-1">
+            {subheading}
+          </p>
+        </div>
+        {isOpen ? <ChevronUp className="w-4 h-4 text-[#5e606e] shrink-0" /> : <ChevronDown className="w-4 h-4 text-[#5e606e] shrink-0" />}
+      </button>
+
+      {isOpen && (
+        <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-3">
+          <p className="text-[11px] font-mono text-[#5e606e] leading-relaxed">
+            Ranked by shared personal-planet courts, dual-frame Earth/Solar invariants, and exact ≤1° synastry locks — down-weighting slow generational outer planets so eras don’t artificially cluster.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {historicalResonances.matches.map((match, idx) => {
+              const { subject, sharedCourts, sharedInvariants, synastryLocks, sharedLineages } = match
+              return (
+                <div
+                  key={subject.id}
+                  className="rounded-md border border-[#dfdcd4] bg-[#faf8f4] p-3.5 flex flex-col justify-between gap-3 hover:border-[#b8c8ef] transition-colors"
+                >
+                  <div className="space-y-2.5">
+                    {/* Rank + Name + Rodden */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-[10px] font-mono font-bold ${accentText}`}>
+                            #{idx + 1}
+                          </span>
+                          <h4 className="font-serif text-base font-medium text-[#141413] leading-snug truncate">
+                            {subject.name}
+                          </h4>
+                        </div>
+                        <div className="text-[10px] font-mono text-[#5e606e] mt-0.5">
+                          {subject.lifespan} · <span className="text-[#8f671e]">{subject.domain}</span>
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[9px] font-mono px-1.5 py-0.5 rounded border shrink-0 leading-none ${roddenPillClasses(subject.roddenRating)}`}
+                        title={`Rodden Rating ${subject.roddenRating}`}
+                      >
+                        {subject.roddenRating}
+                      </span>
+                    </div>
+
+                    {/* Shared Cross-Frame Invariants */}
+                    {sharedInvariants.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[9.5px] font-mono uppercase tracking-wider text-[#8f671e] font-semibold flex items-center gap-1">
+                          <Orbit className="w-3 h-3" />
+                          Shared Earth + Solar Invariant
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {sharedInvariants.slice(0, 2).map(inv => (
+                            <button
+                              key={`inv-${inv.planetName}-${inv.seatNumber}`}
+                              type="button"
+                              onClick={() => onInspectSeat?.(inv.seatNumber)}
+                              className="px-2 py-0.5 rounded border border-[#d8c499] bg-[#faf6ec] text-[10px] font-mono text-[#141413] hover:border-[#8f671e] cursor-pointer"
+                            >
+                              {inv.glyphName} ☌ {inv.planetName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Shared Planetary Courts */}
+                    {sharedCourts.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[9.5px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" />
+                          Shared Planetary Courts
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {sharedCourts.slice(0, 3).map(court => (
+                            <button
+                              key={`sc-${court.planetName}-${court.seatNumber}`}
+                              type="button"
+                              onClick={() => onInspectSeat?.(court.seatNumber)}
+                              className="px-2 py-0.5 rounded border border-[#dfdcd4] bg-white text-[10px] font-mono text-[#141413] hover:border-[#0037b0] cursor-pointer"
+                              title={`Your orb ${court.userOrb.toFixed(2)}° · ${subject.name} orb ${court.historicalOrb.toFixed(2)}°`}
+                            >
+                              {court.planetName} ☌ <span className="font-serif font-semibold">{court.glyphName}</span>{' '}
+                              <span className="text-[#5e606e]">({court.userOrb.toFixed(1)}°/{court.historicalOrb.toFixed(1)}°)</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Exact Personal-Planet Synastry Locks */}
+                    {synastryLocks.length > 0 && (
+                      <div className="space-y-1">
+                        <div className="text-[9.5px] font-mono uppercase tracking-wider text-[#5e606e] font-semibold">
+                          Exact Synastry Locks (≤1°)
+                        </div>
+                        <ul className="space-y-0.5 text-[10.5px] font-mono text-[#242423]">
+                          {synastryLocks.slice(0, 2).map((lock, lIdx) => (
+                            <li key={lIdx} className="truncate" title={lock.detail}>
+                              • {lock.detail}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Shared Dominant Lineages */}
+                    {sharedLineages.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {sharedLineages.map(lineage => (
+                          <span
+                            key={lineage}
+                            className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-white border border-[#dfdcd4] text-[#5e606e]"
+                          >
+                            ✦ {lineage}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Jump CTA */}
+                  <button
+                    type="button"
+                    onClick={() => loadHistoricalChart(subject.id, perspective)}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
+                  >
+                    <span>Inspect {subject.name.split(' ').slice(-1)[0]}’s Chart</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+})
+
+export default HistoricalResonanceCard

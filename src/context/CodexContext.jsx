@@ -29,6 +29,8 @@ import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
+import { matchHistoricalResonances } from '../historical-resonance.js'
+import { parseShareParams, buildShareUrl } from '../specimen-card.js'
 
 const cleanText = value => value
   ?.replace(/\*+/g, '')
@@ -98,15 +100,14 @@ export function CodexProvider({ children }) {
   const lineages = useMemo(() => parseLineages(lineageMarkdown), [])
   const glyphByNumber = useMemo(() => new Map(glyphs.map(g => [g.number, g])), [glyphs])
 
+  const initialShare = useMemo(() => {
+    if (typeof window === 'undefined') return { kind: 'default', tab: null, frame: null }
+    return parseShareParams(window.location.search)
+  }, [])
+
   // Navigation state
-  const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const tabParam = new URLSearchParams(window.location.search).get('tab')
-      if (tabParam) return tabParam
-    }
-    return 'mandala'
-  }) // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
-  const [perspective, setPerspective] = useState('geocentric') // 'heliocentric' | 'geocentric'
+  const [activeTab, setActiveTab] = useState(() => initialShare.tab || 'mandala') // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
+  const [perspective, setPerspective] = useState(() => initialShare.frame || 'geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
   const [activeHighlight, setActiveHighlight] = useState(null) // { type: 'seat'|'node'|'planet'|'chord', id: string|number }
@@ -125,6 +126,7 @@ export function CodexProvider({ children }) {
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
+  const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
   const activeControllerRef = useRef(null)
   const lastPerspectiveRef = useRef(perspective)
@@ -342,11 +344,27 @@ export function CodexProvider({ children }) {
 
     return {
       ...baseReading,
+      companionSky,
       chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
       sentence: deepSynthesis?.richFinalSentence || sentence,
       deepSynthesis,
     }
   }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride, ephemerisSource])
+
+  // "Who Shares Your Sky?" — Top 3 geometric resonances against all 40 verified Horizons charts (<3ms)
+  const historicalResonances = useMemo(() => {
+    if (!stage1ReadingData || !skyPlacements.size || !majorPlacements.length) return null
+    return matchHistoricalResonances({
+      glyphs,
+      glyphPlacements: skyPlacements,
+      majorPlacements,
+      companionGlyphPlacements: stage1ReadingData.companionSky?.glyphPlacements || null,
+      companionMajorPlacements: stage1ReadingData.companionSky?.majorPlacements || null,
+      perspective,
+      excludeSubjectId: activeHistoricalId,
+      topN: 3,
+    })
+  }, [glyphs, skyPlacements, majorPlacements, stage1ReadingData, perspective, activeHistoricalId])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
@@ -459,7 +477,7 @@ export function CodexProvider({ children }) {
   const calculateSky = useCallback(async ({
     mode = 'birth',
     momentIso,
-    coords = null,
+    coords = undefined,
     ianaTimezone = null,
     confidence = 'exact',
     persp = perspectiveRef.current,
@@ -500,14 +518,26 @@ export function CodexProvider({ children }) {
       setSkyTimestamp(instant)
       setSkyMode(mode)
 
-      // Compute angles and houses for geocentric charts with coordinates
+      // Compute angles and houses for geocentric charts with coordinates.
+      // Explicit `coords: null` intentionally suppresses location-dependent angles/houses
+      // (e.g. location-free deep links), whereas omitted `coords` falls back to birthParams.
       const currentBirthParams = birthParamsRef.current
-      const targetCoords = coords || (currentBirthParams.latitude !== '' && currentBirthParams.longitude !== ''
-        ? { latitude: Number(currentBirthParams.latitude), longitude: Number(currentBirthParams.longitude) }
-        : null)
+      const targetCoords = coords !== undefined
+        ? coords
+        : (currentBirthParams.latitude !== '' && currentBirthParams.longitude !== ''
+          ? { latitude: Number(currentBirthParams.latitude), longitude: Number(currentBirthParams.longitude) }
+          : null)
 
       let computedAngles = null
-      if (!isHelio && targetCoords && Number.isFinite(Number(targetCoords.latitude)) && Number.isFinite(Number(targetCoords.longitude)) && confidence !== 'unknown') {
+      if (
+        !isHelio
+        && targetCoords
+        && targetCoords.latitude !== ''
+        && targetCoords.longitude !== ''
+        && Number.isFinite(Number(targetCoords.latitude))
+        && Number.isFinite(Number(targetCoords.longitude))
+        && confidence !== 'unknown'
+      ) {
         computedAngles = chartAngles(
           instantDate,
           Number(targetCoords.latitude),
@@ -694,8 +724,8 @@ export function CodexProvider({ children }) {
     return true
   }, [glyphs])
 
-  // Load any of the 20 verified historical figures in 0ms with zero network calls
-  const loadHistoricalChart = useCallback((id, perspOverride = null) => {
+  // Load any of the 40 verified historical figures in 0ms with zero network calls
+  const loadHistoricalChart = useCallback((id, perspOverride = null, { turningPointId = null } = {}) => {
     const currentPerspective = perspectiveRef.current
     const targetPersp = perspOverride || currentPerspective
     lastPerspectiveRef.current = targetPersp
@@ -711,6 +741,7 @@ export function CodexProvider({ children }) {
     if (!ok) return false
 
     setActiveHistoricalId(id)
+    setActiveTurningPointId(turningPointId)
     if (perspOverride && perspOverride !== currentPerspective) {
       setPerspective(perspOverride)
     }
@@ -773,16 +804,151 @@ export function CodexProvider({ children }) {
     }
   }, [perspective, activeHistoricalId, glyphs])
 
-  // Auto-calculate initial reference chart on mount (Standard Greenwich J2000.0 epoch)
+  // Hydrate initial chart on mount from share deep-link (?figure=..., ?mode=live, or ?moment=...) or Greenwich J2000.0
+  const hasMountedRef = useRef(false)
   useEffect(() => {
+    hasMountedRef.current = true
+    if (initialShare.kind === 'historical') {
+      loadHistoricalChart(initialShare.figureId, initialShare.frame, {
+        turningPointId: initialShare.turningPointId,
+      })
+      return
+    }
+    if (initialShare.kind === 'live') {
+      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      if (!hasCoords) {
+        setBirthParams(prev => ({
+          ...prev,
+          city: '',
+          latitude: '',
+          longitude: '',
+          placeResolved: null,
+        }))
+      } else {
+        setBirthParams(prev => ({
+          ...prev,
+          latitude: initialShare.latitude,
+          longitude: initialShare.longitude,
+        }))
+      }
+      calculateSky({
+        mode: 'live',
+        momentIso: initialShare.instant || new Date().toISOString(),
+        ianaTimezone: 'UTC',
+        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        confidence: hasCoords ? 'exact' : 'unknown',
+        persp: initialShare.frame,
+        engine: 'horizons',
+      })
+      return
+    }
+    if (initialShare.kind === 'natal') {
+      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      const labelCity = initialShare.city || (hasCoords ? `${initialShare.latitude.toFixed(2)}, ${initialShare.longitude.toFixed(2)}` : '')
+      setBirthParams({
+        name: 'SHARED SKY',
+        moment: initialShare.moment,
+        confidence: initialShare.confidence,
+        city: labelCity,
+        latitude: hasCoords ? initialShare.latitude : '',
+        longitude: hasCoords ? initialShare.longitude : '',
+        timezone: initialShare.timezone,
+        placeResolved: hasCoords
+          ? {
+              name: labelCity,
+              displayName: labelCity,
+              latitude: initialShare.latitude,
+              longitude: initialShare.longitude,
+              timezone: initialShare.timezone,
+            }
+          : null,
+      })
+      calculateSky({
+        mode: 'birth',
+        momentIso: initialShare.moment,
+        ianaTimezone: initialShare.timezone,
+        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        confidence: initialShare.confidence,
+        persp: initialShare.frame,
+        engine: 'horizons',
+      })
+      return
+    }
     calculateSky({
       mode: 'birth',
       momentIso: '2000-01-01T12:00',
       ianaTimezone: 'UTC',
       coords: { latitude: 51.4769, longitude: -0.0005 },
       confidence: 'exact',
-      persp: 'geocentric',
+      persp: initialShare.frame || 'geocentric',
       engine: 'instant',
+    })
+  }, [])
+
+  // Keep shareable query string gently synchronized for public historical archive specimens
+  // without ever writing private personal birth timestamps into browser history automatically.
+  useEffect(() => {
+    if (!hasMountedRef.current || typeof window === 'undefined') return
+    try {
+      const url = new URL(window.location.href)
+      if (activeHistoricalId) {
+        url.searchParams.set('tab', activeTab)
+        url.searchParams.set('frame', perspective)
+        url.searchParams.set('figure', activeHistoricalId)
+        if (activeTurningPointId) {
+          url.searchParams.set('tp', activeTurningPointId)
+        } else {
+          url.searchParams.delete('tp')
+        }
+        url.searchParams.delete('mode')
+        url.searchParams.delete('instant')
+        url.searchParams.delete('moment')
+        url.searchParams.delete('lat')
+        url.searchParams.delete('lon')
+        url.searchParams.delete('tz')
+        url.searchParams.delete('city')
+        url.searchParams.delete('conf')
+        window.history.replaceState(null, '', url.toString())
+      } else if (url.searchParams.has('figure') || url.searchParams.has('tp')) {
+        url.searchParams.delete('figure')
+        url.searchParams.delete('tp')
+        window.history.replaceState(null, '', url.toString())
+      }
+    } catch {
+      // Ignore history API restrictions in sandboxed environments
+    }
+  }, [activeHistoricalId, activeTurningPointId, perspective, activeTab])
+
+  const shareStateRef = useRef(null)
+  shareStateRef.current = {
+    activeTab,
+    perspective,
+    activeHistoricalId,
+    activeTurningPointId,
+    skyMode,
+    skyTimestamp,
+    chartAnglesState,
+    birthParams,
+  }
+
+  const getShareUrl = useCallback((overrides = {}) => {
+    const s = shareStateRef.current
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+    const liveCoords = s.skyMode === 'live' && s.chartAnglesState && s.birthParams.latitude !== '' && s.birthParams.longitude !== ''
+      ? { latitude: s.birthParams.latitude, longitude: s.birthParams.longitude }
+      : null
+    return buildShareUrl({
+      origin,
+      pathname,
+      tab: overrides.tab || s.activeTab,
+      perspective: overrides.perspective || s.perspective,
+      activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : s.activeHistoricalId,
+      turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : s.activeTurningPointId,
+      skyMode: s.skyMode,
+      skyTimestamp: s.skyTimestamp,
+      liveCoords,
+      birthParams: s.birthParams,
     })
   }, [])
 
@@ -814,10 +980,12 @@ export function CodexProvider({ children }) {
     setSkyMode,
     setBirthParams,
     setAiEnginePreference,
+    setActiveTurningPointId,
     calculateSky,
     loadHistoricalChart,
     triggerStage2Alchemy,
-  }), [glyphs, glyphByNumber, lineages, aiSynthesisEnabled, calculateSky, loadHistoricalChart, triggerStage2Alchemy])
+    getShareUrl,
+  }), [glyphs, glyphByNumber, lineages, aiSynthesisEnabled, calculateSky, loadHistoricalChart, triggerStage2Alchemy, getShareUrl])
 
   const navigationValue = useMemo(() => ({
     activeTab,
@@ -853,8 +1021,10 @@ export function CodexProvider({ children }) {
     birthParams,
     natalField,
     readingData,
+    historicalResonances,
     activeHistoricalId,
     activeHistoricalSubject,
+    activeTurningPointId,
     isSynthesizingAi,
     aiEnginePreference,
     aiSynthesisError,
@@ -871,8 +1041,10 @@ export function CodexProvider({ children }) {
     birthParams,
     natalField,
     readingData,
+    historicalResonances,
     activeHistoricalId,
     activeHistoricalSubject,
+    activeTurningPointId,
     isSynthesizingAi,
     aiEnginePreference,
     aiSynthesisError,

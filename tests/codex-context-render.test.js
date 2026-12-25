@@ -299,11 +299,15 @@ const EXPECTED_CODEX_KEYS = [
   'setBirthParams',
   'natalField',
   'readingData',
+  'historicalResonances',
   'calculateSky',
   'historicalCohort',
   'activeHistoricalId',
   'activeHistoricalSubject',
+  'activeTurningPointId',
+  'setActiveTurningPointId',
   'loadHistoricalChart',
+  'getShareUrl',
   'isSynthesizingAi',
   'aiEnginePreference',
   'setAiEnginePreference',
@@ -764,7 +768,7 @@ test('SeatInspector memoizes seamCounterpart and chordDestinations when selected
   }
 })
 
-test('useCodex() returns all 47 expected properties and calculateSky/loadHistoricalChart keep stable references across calls', async () => {
+test('useCodex() returns all 51 expected properties and calculateSky/loadHistoricalChart keep stable references across calls', async () => {
   const { CodexProvider, useCodex } = modules
 
   const snapshots = []
@@ -792,7 +796,7 @@ test('useCodex() returns all 47 expected properties and calculateSky/loadHistori
 
     const initial = snapshots[snapshots.length - 1]
     assert.deepEqual(Object.keys(initial).sort(), EXPECTED_CODEX_KEYS)
-    assert.equal(Object.keys(initial).length, 47)
+    assert.equal(Object.keys(initial).length, 51)
 
     const initialCalcSky = initial.calculateSky
     const initialLoadHistorical = initial.loadHistoricalChart
