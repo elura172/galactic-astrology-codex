@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
@@ -100,15 +100,35 @@ function MainContent() {
   )
 }
 
+function AstrolabeShell() {
+  const { activeTab } = useCodex()
+  const isChamber = activeTab === 'chamber'
+
+  useEffect(() => {
+    document.body.classList.toggle('is-chamber', isChamber)
+    return () => {
+      document.body.classList.remove('is-chamber')
+    }
+  }, [isChamber])
+
+  return (
+    <div
+      className={`astrolabe-shell min-h-screen relative ${
+        isChamber ? 'is-chamber' : 'selection:bg-[#d7e2f8] selection:text-[#141413]'
+      }`}
+    >
+      {!isChamber && <CelestialBackground />}
+      <TopBar />
+      <MainContent />
+      <FloatingDock />
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
-        <CelestialBackground />
-        <TopBar />
-        <MainContent />
-        <FloatingDock />
-      </div>
+      <AstrolabeShell />
     </CodexProvider>
   )
 }
