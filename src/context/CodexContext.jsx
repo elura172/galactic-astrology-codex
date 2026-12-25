@@ -27,6 +27,7 @@ import { chordTransmission, composeTransmission, finalSentence } from '../synthe
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { buildTabUrl, readTabFromSearch, resolveTab } from '../navigation/views.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 import { matchHistoricalResonances } from '../historical-resonance.js'
@@ -102,7 +103,75 @@ export function CodexProvider({ children }) {
   }, [])
 
   // Navigation state
-  const [activeTab, setActiveTab] = useState(() => initialShare.tab || 'mandala') // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
+  const [activeTab, setActiveTabState] = useState(() => {
+    if (initialShare.tab) {
+      return resolveTab(initialShare.tab)
+    }
+    if (typeof window !== 'undefined') {
+      return readTabFromSearch(window.location.search).tab
+    }
+    return resolveTab(null)
+  })
+  const activeTabRef = useRef(activeTab)
+  activeTabRef.current = activeTab
+
+  // Normalize invalid ?tab= query parameter on initial load
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const { tab, isInvalid } = readTabFromSearch(window.location.search)
+    if (isInvalid) {
+      const normalizedTab = initialShare.tab ? resolveTab(initialShare.tab) : tab
+      window.history.replaceState({ tab: normalizedTab }, '', buildTabUrl(window.location, normalizedTab))
+    }
+  }, [initialShare])
+
+  // Sync browser Back/Forward navigation into activeTab state
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handlePopState = () => {
+      const { tab, hasTabParam, isInvalid } = readTabFromSearch(window.location.search)
+      const resolvedTab = hasTabParam && !isInvalid
+        ? tab
+        : resolveTab(parseShareParams(window.location.search).tab || tab)
+      if (isInvalid) {
+        window.history.replaceState({ tab: resolvedTab }, '', buildTabUrl(window.location, resolvedTab))
+      }
+      activeTabRef.current = resolvedTab
+      setActiveTabState(resolvedTab)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const setActiveTab = useCallback((nextTabOrUpdater, options = {}) => {
+    const prevTab = activeTabRef.current
+    const rawNext = typeof nextTabOrUpdater === 'function'
+      ? nextTabOrUpdater(prevTab)
+      : nextTabOrUpdater
+    const nextTab = resolveTab(rawNext)
+    const { replace = false } = options || {}
+
+    if (typeof window !== 'undefined') {
+      const { tab: urlTab, hasTabParam, isInvalid } = readTabFromSearch(window.location.search)
+      const nextUrl = buildTabUrl(window.location, nextTab)
+
+      if (nextTab === prevTab) {
+        if ((replace || isInvalid) && (!hasTabParam || urlTab !== nextTab || isInvalid)) {
+          window.history.replaceState({ tab: nextTab }, '', nextUrl)
+        }
+        return
+      }
+
+      if (replace) {
+        window.history.replaceState({ tab: nextTab }, '', nextUrl)
+      } else {
+        window.history.pushState({ tab: nextTab }, '', nextUrl)
+      }
+    }
+
+    activeTabRef.current = nextTab
+    setActiveTabState(nextTab)
+  }, [])
   const [perspective, setPerspective] = useState(() => initialShare.frame || 'geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
@@ -993,22 +1062,6 @@ export function CodexProvider({ children }) {
     if (!activeHistoricalId) return null
     return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
   }, [activeHistoricalId])
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    if (activeTab === 'atlas') {
-      document.title = `${ALL_HISTORICAL_COHORTS.length}-Chart Verification Atlas — Galactic Astrology Codex`
-      return
-    }
-    const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
-    if (activeHistoricalSubject) {
-      document.title = `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${frameTag} — Galactic Astrology Codex`
-    } else if (skyMode === 'live') {
-      document.title = `Live Sky · ${frameTag} — Galactic Astrology Codex`
-    } else {
-      document.title = 'Galactic Astrology Codex — 108-Seat Celestial Instrument'
-    }
-  }, [activeTab, activeHistoricalSubject, perspective, skyMode])
 
   const value = {
     glyphs,

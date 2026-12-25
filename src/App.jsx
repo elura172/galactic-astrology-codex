@@ -1,10 +1,12 @@
-import React, { lazy, Suspense, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
 import FloatingDock from './components/navigation/FloatingDock'
+import ViewErrorBoundary from './components/navigation/ViewErrorBoundary'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
+import { getViewMeta } from './navigation/views'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
 const HistoricalShowcase = lazy(() => import('./components/oracle/HistoricalShowcase'))
 const FeaturedArchiveBar = lazy(() => import('./components/oracle/FeaturedArchiveBar'))
@@ -19,12 +21,57 @@ const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
 const CorpusAtlas = lazy(() => import('./components/atlas/CorpusAtlas'))
 
 function MainContent() {
-  const { activeTab } = useCodex()
+  const { activeTab, setActiveTab } = useCodex()
   const [showInspector, setShowInspector] = useState(true)
+  const [routeAnnouncement, setRouteAnnouncement] = useState('')
+  const mainRef = useRef(null)
+  const prevTabRef = useRef(activeTab)
+
+  useEffect(() => {
+    const view = getViewMeta(activeTab)
+    document.title = view.title
+
+    if (prevTabRef.current === activeTab) {
+      return
+    }
+    prevTabRef.current = activeTab
+
+    setRouteAnnouncement(view.label)
+    window.scrollTo(0, 0)
+
+    const activeEl = document.activeElement
+    const focusLost =
+      !activeEl ||
+      activeEl === document.body ||
+      activeEl === document.documentElement ||
+      !document.contains(activeEl)
+
+    if (focusLost && mainRef.current) {
+      mainRef.current.focus({ preventScroll: true })
+    }
+  }, [activeTab])
 
   return (
-    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32">
-      <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
+    <main
+      id="main-content"
+      ref={mainRef}
+      tabIndex={-1}
+      className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32"
+    >
+      <div
+        className="sr-only"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        data-route-announcer=""
+      >
+        {routeAnnouncement}
+      </div>
+      <ViewErrorBoundary
+        activeTab={activeTab}
+        onReturnHome={() => setActiveTab('mandala')}
+      >
+        <Suspense fallback={<div className="astrolabe-loading" role="status">Opening the instrument…</div>}>
         {/* 1. Mandala Wheel Realm */}
         {activeTab === 'mandala' && (
           <div>
@@ -95,7 +142,8 @@ function MainContent() {
 
         {/* 6. 3D Heliocentric Orrery & Dodecahedral Vow Lattice Realm */}
         {activeTab === 'orrery' && <HeliocentricOrrery3D />}
-      </Suspense>
+        </Suspense>
+      </ViewErrorBoundary>
     </main>
   )
 }
@@ -104,6 +152,19 @@ export default function App() {
   return (
     <CodexProvider>
       <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
+        <a
+          href="#main-content"
+          className="skip-to-main"
+          onClick={(event) => {
+            const main = document.getElementById('main-content')
+            if (main) {
+              event.preventDefault()
+              main.focus({ preventScroll: false })
+            }
+          }}
+        >
+          Skip to main content
+        </a>
         <CelestialBackground />
         <TopBar />
         <MainContent />
