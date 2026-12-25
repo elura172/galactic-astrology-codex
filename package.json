@@ -10,6 +10,7 @@
     "build:bundle": "node scripts/build-phone-bundle.js",
     "check:phone": "node scripts/build-phone-engine.js --check",
     "audit:reference": "node scripts/audit-reference.js",
+    "audit:reference:live": "node scripts/audit-reference.js --live",
     "backtest": "node scripts/backtest.js",
     "backtest:transits": "node scripts/backtest-transits.js",
     "build:historical": "node scripts/build-historical-skies.js",
