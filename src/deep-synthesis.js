@@ -7,7 +7,6 @@
 
 import { GROUPS } from './codex.js'
 import { decagonalChord } from './astrology.js'
-import { zodiacLabel } from './sky.js'
 
 export const PLANET_DOMAINS = {
   Sun: {
@@ -961,7 +960,7 @@ function synthesizeLatticePair(chord, familyName, glyphByName) {
   const verb = verbs[familyName] || 'meets'
   const headline = `${profA.epithet} ${verb} ${profB.epithet}.`
 
-  let bodyText = ''
+  let bodyText
   if (familyName === 'Vow') {
     bodyText = `A binding 108° contract across time aligning ${profA.name} (${profA.epithet.toLowerCase()}) with ${profB.name} (${profB.epithet.toLowerCase()}). You carry a standing soul-agreement to unite ${profA.blend} with ${profB.blend} — neither side is complete until both are honored in form.`
   } else if (familyName === 'Mirror') {

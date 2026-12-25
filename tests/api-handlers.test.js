@@ -48,7 +48,7 @@ test('api/geocode sets CDN caching only on 200 and no-store on 4xx/5xx responses
   assert.equal(resTooLong.headers['cache-control'], 'no-store')
 
   const originalFetch = globalThis.fetch
-  globalThis.fetch = async () => ({ ok: false, status: 503 })
+  globalThis.fetch = async () => /** @type {any} */ ({ ok: false, status: 503 })
   try {
     const resUpstream = mockResponse()
     await geocodeHandler({ method: 'GET', query: { q: 'UncachedCityNameXYZ' }, headers: {} }, resUpstream)
@@ -76,7 +76,7 @@ test('api/ephemeris separates 400 validation errors from 502 upstream Horizons f
   assert.equal(resBadBody.headers['cache-control'], 'no-store')
 
   const originalFetch = globalThis.fetch
-  globalThis.fetch = async () => ({ ok: false, status: 404 })
+  globalThis.fetch = async () => /** @type {any} */ ({ ok: false, status: 404 })
   try {
     const resUpstream = mockResponse()
     await ephemerisHandler({

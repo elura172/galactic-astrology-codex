@@ -469,6 +469,23 @@ export const MAJOR_CITIES = [
   { name: 'Rio de Janeiro', admin1: 'Rio de Janeiro', country: 'Brazil', latitude: -22.9068, longitude: -43.1729, timezone: 'America/Sao_Paulo' },
 ]
 
+/**
+ * @typedef {object} OfflineCity
+ * @property {string} name
+ * @property {string} [admin1]
+ * @property {string} [country]
+ * @property {number} latitude
+ * @property {number} longitude
+ * @property {string} timezone
+ * @property {string} [displayName]
+ * @property {number} [score]
+ */
+
+/**
+ * Format a city record into a human-readable display string.
+ * @param {{ name: string, admin1?: string, country?: string }} city
+ * @returns {string}
+ */
 export function formatCityDisplay(city) {
   const parts = [city.name]
   if (city.admin1 && city.admin1 !== city.name) parts.push(city.admin1)
@@ -476,6 +493,12 @@ export function formatCityDisplay(city) {
   return parts.join(', ')
 }
 
+/**
+ * Search the curated offline city catalog.
+ * @param {string} rawQuery
+ * @param {number} [limit=8]
+ * @returns {OfflineCity[]}
+ */
 export function searchOfflineCities(rawQuery, limit = 8) {
   const query = rawQuery.trim().toLowerCase()
   if (query.length < 2) return []
@@ -505,6 +528,17 @@ export function searchOfflineCities(rawQuery, limit = 8) {
   return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, limit)
 }
 
+/**
+ * Search cities using the remote geocoding endpoint with offline fallback.
+ * @param {string} rawQuery
+ * @param {{
+ *   signal?: AbortSignal,
+ *   apiEndpoint?: string,
+ *   fetcher?: (url: string, init?: RequestInit) => Promise<{ ok: boolean, json: () => Promise<any> }>,
+ *   limit?: number
+ * }} [options]
+ * @returns {Promise<OfflineCity[]>}
+ */
 export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
   const query = rawQuery.trim()
   if (query.length < 2) return []
@@ -612,6 +646,19 @@ export function zodiacLabel(longitude) {
   return `${(normalized % 30).toFixed(2)}° ${signs[sign]}`
 }
 
+/**
+ * Fetch ephemeris placements in batches with progress reporting.
+ * @param {{
+ *   timestamp: string,
+ *   bodies: Array<{ command: string, name?: string }>,
+ *   center?: string,
+ *   batchSize?: number,
+ *   signal?: AbortSignal,
+ *   fetcher?: (url: string, init?: RequestInit) => Promise<{ ok: boolean, json: () => Promise<any> }>,
+ *   endpoint?: string,
+ *   onProgress?: (state: { completed: number, total: number, placements: any[] }) => void
+ * }} params
+ */
 export async function fetchEphemerisInBatches({ timestamp, bodies, center = 'geocentric', batchSize = 8, signal, fetcher = fetch, endpoint = '/api/ephemeris', onProgress = () => {} }) {
   const placements = []
   for (let start = 0; start < bodies.length; start += batchSize) {
@@ -1057,7 +1104,18 @@ export function finalSentence(records) {
 // src/synthesis-packet.js
 // ─────────────────────────────────────────────────────────────
 
-export function buildSynthesisPacket({ chartKind, angleConfidence, evidence, glyphs, groups, chords }) {
+/**
+ * Build a traceable synthesis packet from measured chart evidence.
+ * @param {{
+ *   chartKind: string,
+ *   angleConfidence?: string | null,
+ *   evidence: any[],
+ *   glyphs: any[],
+ *   groups: any[],
+ *   chords: any[]
+ * }} params
+ */
+export function buildSynthesisPacket({ chartKind, angleConfidence = null, evidence, glyphs, groups, chords }) {
   if (!['birth', 'live'].includes(chartKind)) throw new TypeError('Synthesis packet requires a birth or live chart kind.')
   const seats = [...new Set(evidence.flatMap(item => item.canonicalSeats || []).filter(Number.isInteger))]
   const canonicalSources = seats.map(seat => {
@@ -1572,7 +1630,7 @@ export async function resolveBirthplaceAsync(input, options = {}) {
           source: 'remote-geocoding',
         }
       }
-    } catch {}
+    } catch { /* offline fallback */ }
   }
 
   return null
@@ -1649,7 +1707,7 @@ export function planetLongitudes(iso, frame = 'heliocentric') {
     if (el[0] === 'Earth') return
     const p = helioXYZ(el, T)
     out.push({
-      name: el[0],
+      name: String(el[0]),
       longitude: geocentric
         ? lon([p[0] - earth[0], p[1] - earth[1], p[2] - earth[2]])
         : lon(p),
@@ -1800,7 +1858,7 @@ export function parseLineages(markdown) {
     const subtitle = clean(sec.match(/^\*([^*\n]+)\*$/m)?.[1])
     const quoteLines = [...sec.matchAll(/^> \*?([^\n]*?)\*?\s*$/gm)].map(m => m[1]).filter(Boolean)
     const starIdx = sec.indexOf('**Star Origin:**')
-    const quote = quoteLines.filter((q, qi) => {
+    const quote = quoteLines.filter((q) => {
       const pos = sec.indexOf(q)
       return starIdx < 0 || pos < starIdx
     }).join(' ').replace(/"/g, '').trim()
@@ -2243,7 +2301,7 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
       // A refused request is final; a busy or broken service is worth retrying.
       // Marked on the error rather than inferred from its message, because the
       // message is the service's own text and cannot be pattern-matched.
-      const error = new Error(data.error || `ephemeris failed (HTTP ${res.status})`)
+      const error = /** @type {Error & { final?: boolean }} */ (new Error(data.error || `ephemeris failed (HTTP ${res.status})`))
       error.final = res.status !== 429 && res.status !== 408 && res.status < 500
       throw error
     } catch (error) {
@@ -2258,6 +2316,13 @@ async function fetchBatch(endpoint, timestamp, batch, frame = 'heliocentric', at
 // round trips, and on a cold service that is 10-20 seconds. Without it the
 // service path reports nothing at all while it works — the direct path had
 // progress, the one actually used did not.
+/**
+ * @param {any[]} glyphs
+ * @param {string} timestamp
+ * @param {string} endpoint
+ * @param {(progress: { completed: number, total: number }) => void} [onProgress]
+ * @param {string} [frame]
+ */
 export async function fetchGlyphLongitudes(glyphs, timestamp, endpoint, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
   const lonByName = new Map()
@@ -2315,6 +2380,12 @@ async function mapConcurrent(items, limit, operation) {
   return output
 }
 // Direct fetch of all unique glyph bodies, cached per body+instant in localStorage
+/**
+ * @param {any[]} glyphs
+ * @param {string} timestamp
+ * @param {(progress: { completed: number, total: number }) => void} [onProgress]
+ * @param {string} [frame]
+ */
 export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress = () => {}, frame = 'heliocentric') {
   const bodies = uniqueBodies(glyphs)
   const iso = new Date(timestamp).toISOString()
@@ -2324,12 +2395,12 @@ export async function fetchGlyphLongitudesDirect(glyphs, timestamp, onProgress =
   await mapConcurrent(bodies, 3, async body => {
     const key = 'glcx_eph_' + body.command + '|' + iso + '|' + frame
     let placement
-    try { placement = JSON.parse(localStorage.getItem(key)) } catch (e) { placement = null }
+    try { placement = JSON.parse(localStorage.getItem(key)) } catch { placement = null }
     if (!placement) {
       const res = await fetch(horizonsUrl(body.command, iso, frame), { signal: AbortSignal.timeout(30000) })
       if (!res.ok) throw new Error('Horizons HTTP ' + res.status)
       placement = parseHorizonsPlacement(await res.json())
-      try { localStorage.setItem(key, JSON.stringify(placement)) } catch (e) { /* cache full — proceed uncached */ }
+      try { localStorage.setItem(key, JSON.stringify(placement)) } catch { /* cache full — proceed uncached */ }
     }
     if (!lonByName.has(body.name)) lonByName.set(body.name, placement.longitude)
     placements.push({ command: body.command, name: body.name, longitude: placement.longitude, latitude: placement.latitude })
@@ -2429,14 +2500,6 @@ function placementsFrom(glyphs, source) {
     if (!seen.has(command)) seen.set(command, { command, name: glyph.name, longitude: byName.get(glyph.name) })
   })
   return [...seen.values()]
-}
-
-function longitudeView(placementsMap) {
-  const view = new Map()
-  placementsMap.forEach(placement => {
-    if (!view.has(placement.name)) view.set(placement.name, placement.longitude)
-  })
-  return view
 }
 
 function withCommands(planets) {
@@ -2578,17 +2641,16 @@ function chordEvidence(chords) {
 // --- The pass ----------------------------------------------------------------
 
 /**
- * @param glyphs    parsed codex seats
- * @param source    Map of name→longitude (legacy) carrying `.placements`, or a placements array
- * @param natal     [{ name, longitude }] natal planets, Moon included
- * @param live      [{ name, longitude }] present-sky planets
- * @param options   { instant, birthplace, frame } — frame defaults to heliocentric
+ * @param {any[]} glyphs    parsed codex seats
+ * @param {any} source    Map of name->longitude (legacy) carrying `.placements`, or a placements array
+ * @param {any[]} natal     natal planets, Moon included
+ * @param {any[]} live      present-sky planets
+ * @param {{ instant?: any, birthplace?: any, frame?: string }} [options] frame defaults to heliocentric
  */
 export function computeReading(glyphs, source, natal, live, options = {}) {
   const frame = options.frame === 'geocentric' ? 'geocentric' : 'heliocentric'
   const placementList = placementsFrom(glyphs, source)
   const seated = placementsBySeat(placementList, glyphs)
-  const lonByName = source instanceof Map ? source : longitudeView(seated)
 
   // From the Sun there is no Sun to plot, and the Moon has no longitude of its
   // own. Filtered here as well as at the caller, so a stale caller cannot slip a
@@ -2767,7 +2829,7 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   const transmission = composeTransmission(evidence)
   const sentence = finalSentence(evidence)
 
-  let packet = null
+  let packet
   try {
     packet = buildSynthesisPacket({
       chartKind: 'birth',

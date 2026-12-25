@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
@@ -24,7 +24,6 @@ import {
   Check,
   RotateCcw,
   Radio,
-  Disc,
   FileText,
   Maximize2,
   Minimize2,
@@ -293,7 +292,6 @@ export default function VendingKiosk() {
     isCalculating,
     calculateSky,
     setSelectedSeat,
-    setActiveTab,
     isSynthesizingAi,
     aiSynthesisEnabled,
     aiEnginePreference,
@@ -319,13 +317,10 @@ export default function VendingKiosk() {
   const [printProgress, setPrintProgress] = useState(100)
   const [copiedSlip, setCopiedSlip] = useState(false)
   const [activeThreadIds, setActiveThreadIds] = useState([])
-  const [pocketSouvenirMode, setPocketSouvenirMode] = useState(() => {
-    if (typeof window === 'undefined') return false
-    return new URLSearchParams(window.location.search).get('souvenir') === '1'
-  })
   const [printerStatusMsg, setPrinterStatusMsg] = useState('')
   const pendingPrintAfterAiRef = useRef(false)
   const stopCalibrationTicksRef = useRef(null)
+  const hydratedSouvenirRef = useRef(false)
 
   // Headphone / Sound Field state
   const [isListening, setIsListening] = useState(false)
@@ -375,7 +370,7 @@ export default function VendingKiosk() {
     }
     let cancelled = false
     const trimmed = cityQuery.trim()
-    setCitySuggestions(searchOfflineCities(trimmed, { limit: 6 }))
+    setCitySuggestions(searchOfflineCities(trimmed, 6))
     const timer = setTimeout(async () => {
       try {
         const results = await searchCities(trimmed, { limit: 6 })
@@ -417,7 +412,8 @@ export default function VendingKiosk() {
 
   // Hydrate from QR Code Souvenir URL params if scanned on a visitor's phone
   useEffect(() => {
-    if (typeof window === 'undefined') return
+    if (hydratedSouvenirRef.current || typeof window === 'undefined') return
+    hydratedSouvenirRef.current = true
     const params = new URLSearchParams(window.location.search)
     if (params.get('souvenir') !== '1') return
     const qName = params.get('name') || 'GREENWICH J2000'
@@ -452,10 +448,10 @@ export default function VendingKiosk() {
       persp: qPersp,
       engine: 'horizons',
     })
-  }, [])
+  }, [calculateSky, setBirthParams, setPerspective])
 
   // Trigger paper extrusion animation + stepper motor sound
-  const triggerReceiptFeed = () => {
+  const triggerReceiptFeed = useCallback(() => {
     if (stopCalibrationTicksRef.current) {
       stopCalibrationTicksRef.current()
       stopCalibrationTicksRef.current = null
@@ -478,7 +474,7 @@ export default function VendingKiosk() {
       }
     }
     requestAnimationFrame(step)
-  }
+  }, [soundEffectsMuted])
 
   // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
   useEffect(() => {
@@ -486,7 +482,7 @@ export default function VendingKiosk() {
     if (isSynthesizingAi) return
     pendingPrintAfterAiRef.current = false
     triggerReceiptFeed()
-  }, [isSynthesizingAi])
+  }, [isSynthesizingAi, triggerReceiptFeed])
 
   const startSoundFieldInHeadphones = () => {
     if (playerRef.current) {

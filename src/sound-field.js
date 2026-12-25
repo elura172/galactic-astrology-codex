@@ -178,6 +178,15 @@ export function playChordInterval(baseHz, chordName) {
   strikeHarmonicBell(ctx, root * spec.ratio, { startOffset: 0.12, duration: 2.8, volume: 0.12, pan: 0.22 })
 }
 
+/**
+ * Play the five decagonal chord ratios sequentially.
+ * @param {number} baseHz
+ * @param {{
+ *   onStep?: (chordName: string, index: number) => void,
+ *   onComplete?: () => void,
+ *   stepDelayMs?: number
+ * }} [options]
+ */
 export function playFiveChordArpeggio(baseHz, { onStep, onComplete, stepDelayMs = 460 } = {}) {
   const ctx = getAstrolabeAudioContext()
   const root = baseHz < 165 ? baseHz * 2 : baseHz
@@ -300,10 +309,10 @@ export function createChamberDrone(profile) {
         master.gain.exponentialRampToValueAtTime(0.0001, t + 0.55)
         setTimeout(() => {
           ;[left, right, fifth].forEach(o => {
-            try { o.stop() } catch {}
+            try { o.stop() } catch { /* oscillator already stopped */ }
           })
         }, 620)
-      } catch {}
+      } catch { /* audio context already closed */ }
     },
   }
 }
@@ -599,7 +608,7 @@ export function createSoundFieldPlayer(prescription) {
         masterGain.gain.exponentialRampToValueAtTime(0.0001, stopAt)
         setTimeout(() => {
           nodes.forEach(n => {
-            try { n.stop() } catch {}
+            try { n.stop() } catch { /* node already stopped */ }
           })
           ctx.close().catch(() => {})
         }, 400)

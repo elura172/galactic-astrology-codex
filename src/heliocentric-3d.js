@@ -1271,6 +1271,18 @@ export function pointInPolygon2D(px, py, polygonPoints) {
 /**
  * Unified 3D Hit-Testing / Picking Helper for Planets, Vow Nodes, Canonical Gates, Codex Glyphs, and Dodecahedron Faces.
  * Returns the closest hit target under screen coordinates (mx, my).
+ * @param {{
+ *   mx?: number,
+ *   my?: number,
+ *   camera?: any,
+ *   sceneData?: any,
+ *   dodecahedron?: any,
+ *   showNodes?: boolean,
+ *   showCanonicalGates?: boolean,
+ *   showGlyphs?: boolean,
+ *   showDodecahedron?: boolean,
+ *   hitRadiusScale?: number
+ * }} [params]
  */
 export function pickSceneTarget({
   mx,

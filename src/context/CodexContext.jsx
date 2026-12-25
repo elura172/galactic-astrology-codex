@@ -105,7 +105,6 @@ export function CodexProvider({ children }) {
   const [activeTab, setActiveTab] = useState(() => initialShare.tab || 'mandala') // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
   const [perspective, setPerspective] = useState(() => initialShare.frame || 'geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
-  const [selectedLineage, setSelectedLineage] = useState(null)
   const [activeHighlight, setActiveHighlight] = useState(null) // { type: 'seat'|'node'|'planet'|'chord', id: string|number }
   const [soundingEnabled, setSoundingEnabled] = useState(false)
   const [chamberNotes, setChamberNotes] = useState({}) // { [seatNumber]: string } kept in session memory only
@@ -121,14 +120,12 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
-  const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
   const activeControllerRef = useRef(null)
   const lastPerspectiveRef = useRef(perspective)
-  const skySnapshotRef = useRef({ skyTimestamp, skyMode, birthParams: null })
-  const lastSkyRequestRef = useRef({ coords: undefined, confidence: 'exact', engine: 'horizons' })
+  const lastSkyRequestRef = useRef({ mode: undefined, coords: undefined, confidence: 'exact', engine: 'horizons' })
   const horizonsCacheRef = useRef(new Map())
 
   // Default chart parameters (Standard Greenwich J2000.0 astronomical reference epoch)
@@ -148,7 +145,10 @@ export function CodexProvider({ children }) {
       timezone: 'UTC',
     },
   })
-  skySnapshotRef.current = { skyTimestamp, skyMode, birthParams }
+  const skySnapshotRef = useRef({ skyTimestamp, skyMode, birthParams })
+  useEffect(() => {
+    skySnapshotRef.current = { skyTimestamp, skyMode, birthParams }
+  }, [skyTimestamp, skyMode, birthParams])
 
   // Retained natal field for live-sky comparison
   const [natalField, setNatalField] = useState(null)
@@ -330,8 +330,6 @@ export function CodexProvider({ children }) {
       glyphs,
       majorPlacements,
       skyPlacements,
-      chartAngles: chartAnglesState,
-      angleConfidence,
       perspective,
       companionPopulatedCourts,
     })
@@ -375,7 +373,9 @@ export function CodexProvider({ children }) {
   }, [stage1ReadingData, stage2Cache])
 
   const latestChartKeyRef = useRef(null)
-  latestChartKeyRef.current = stage1ReadingData?.chartKey || null
+  useEffect(() => {
+    latestChartKeyRef.current = stage1ReadingData?.chartKey || null
+  }, [stage1ReadingData?.chartKey])
   const aiServiceUnavailableRef = useRef(false)
 
   // Stage-2 Live AI Alchemist trigger
@@ -452,7 +452,7 @@ export function CodexProvider({ children }) {
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
     mode = 'birth',
-    momentIso,
+    momentIso = undefined,
     coords = undefined,
     ianaTimezone = null,
     confidence = 'exact',
@@ -467,7 +467,6 @@ export function CodexProvider({ children }) {
     }
     const controller = new AbortController()
     activeControllerRef.current = controller
-    setAbortController(controller)
 
     try {
       const isHelio = persp === 'heliocentric'
@@ -569,7 +568,6 @@ export function CodexProvider({ children }) {
         commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -597,7 +595,6 @@ export function CodexProvider({ children }) {
         commitPlacements(cachedHorizons.glyphPlacements, cachedHorizons.majorPlacements, cachedHorizons.source)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -618,7 +615,6 @@ export function CodexProvider({ children }) {
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -669,14 +665,12 @@ export function CodexProvider({ children }) {
 
       if (activeControllerRef.current === controller) {
         activeControllerRef.current = null
-        setAbortController(null)
         setProgressMsg('')
         setIsCalculating(false)
       }
     } catch (err) {
       if (activeControllerRef.current !== controller) return
       activeControllerRef.current = null
-      setAbortController(null)
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
@@ -754,7 +748,6 @@ export function CodexProvider({ children }) {
       activeControllerRef.current.abort()
       activeControllerRef.current = null
     }
-    setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
     setStage2Cache(null)
@@ -828,6 +821,7 @@ export function CodexProvider({ children }) {
   // Hydrate initial chart on mount from share deep-link (?figure=..., ?mode=live, or ?moment=...) or Greenwich J2000.0
   const hasMountedRef = useRef(false)
   useEffect(() => {
+    if (hasMountedRef.current) return
     hasMountedRef.current = true
     if (initialShare.kind === 'historical') {
       loadHistoricalChart(initialShare.figureId, initialShare.frame, {
@@ -904,7 +898,7 @@ export function CodexProvider({ children }) {
       persp: initialShare.frame || 'geocentric',
       engine: 'instant',
     })
-  }, [])
+  }, [calculateSky, initialShare, loadHistoricalChart])
 
   // Keep shareable query string gently synchronized for public historical archive specimens
   // without ever writing private personal birth timestamps into browser history automatically.
@@ -996,8 +990,6 @@ export function CodexProvider({ children }) {
     selectedSeat,
     setSelectedSeat,
     selectedGlyph,
-    selectedLineage,
-    setSelectedLineage,
     activeHighlight,
     setActiveHighlight,
     soundingEnabled,

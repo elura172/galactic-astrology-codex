@@ -194,9 +194,9 @@ test('a flaky batch is retried rather than costing the whole reading', async () 
   // reading of illustrative numbers with only a sentence in the note to say so.
   const realFetch = globalThis.fetch
   let calls = 0
-  globalThis.fetch = async (url, options) => {
+  globalThis.fetch = /** @type {any} */ (async (url, options) => {
     calls += 1
-    const { bodies, timestamp } = JSON.parse(options.body)
+    const { bodies, timestamp } = JSON.parse(String(options.body))
     if (calls === 2) return { ok: false, status: 503, json: async () => ({ error: 'busy' }) }
     return {
       ok: true,
@@ -206,7 +206,7 @@ test('a flaky batch is retried rather than costing the whole reading', async () 
         placements: bodies.map((b, i) => ({ command: b.command, name: b.name, longitude: (i * 7) % 360, latitude: 0 })),
       }),
     }
-  }
+  })
   try {
     const longitudes = await engine.fetchGlyphLongitudes(glyphs, INSTANT, '/api/ephemeris')
     const expected = engine.uniqueBodies(glyphs).length
@@ -220,10 +220,10 @@ test('a flaky batch is retried rather than costing the whole reading', async () 
 test('a refused request is not retried forever', async () => {
   const realFetch = globalThis.fetch
   let calls = 0
-  globalThis.fetch = async () => {
+  globalThis.fetch = /** @type {any} */ (async () => {
     calls += 1
     return { ok: false, status: 400, json: async () => ({ error: 'Every body requires a numeric Horizons command.' }) }
-  }
+  })
   try {
     await assert.rejects(
       engine.fetchGlyphLongitudes(glyphs, INSTANT, '/api/ephemeris'),
@@ -240,14 +240,14 @@ test('the service path reports progress while it works', async () => {
   // The direct-Horizons path reported progress; the path actually used did not,
   // so the interface sat silent and re-pressable for the whole fetch.
   const realFetch = globalThis.fetch
-  globalThis.fetch = async (url, options) => {
-    const { bodies, timestamp } = JSON.parse(options.body)
+  globalThis.fetch = /** @type {any} */ (async (url, options) => {
+    const { bodies, timestamp } = JSON.parse(String(options.body))
     return {
       ok: true,
       status: 200,
       json: async () => ({ timestamp, placements: bodies.map((b, i) => ({ command: b.command, name: b.name, longitude: i, latitude: 0 })) }),
     }
-  }
+  })
   try {
     const seen = []
     const longitudes = await engine.fetchGlyphLongitudes(glyphs, INSTANT, '/api/ephemeris', p => seen.push(p))

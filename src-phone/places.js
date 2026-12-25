@@ -410,7 +410,7 @@ export async function resolveBirthplaceAsync(input, options = {}) {
           source: 'remote-geocoding',
         }
       }
-    } catch {}
+    } catch { /* offline fallback */ }
   }
 
   return null

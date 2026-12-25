@@ -119,6 +119,23 @@ export const MAJOR_CITIES = [
   { name: 'Rio de Janeiro', admin1: 'Rio de Janeiro', country: 'Brazil', latitude: -22.9068, longitude: -43.1729, timezone: 'America/Sao_Paulo' },
 ]
 
+/**
+ * @typedef {object} OfflineCity
+ * @property {string} name
+ * @property {string} [admin1]
+ * @property {string} [country]
+ * @property {number} latitude
+ * @property {number} longitude
+ * @property {string} timezone
+ * @property {string} [displayName]
+ * @property {number} [score]
+ */
+
+/**
+ * Format a city record into a human-readable display string.
+ * @param {{ name: string, admin1?: string, country?: string }} city
+ * @returns {string}
+ */
 export function formatCityDisplay(city) {
   const parts = [city.name]
   if (city.admin1 && city.admin1 !== city.name) parts.push(city.admin1)
@@ -126,6 +143,12 @@ export function formatCityDisplay(city) {
   return parts.join(', ')
 }
 
+/**
+ * Search the curated offline city catalog.
+ * @param {string} rawQuery
+ * @param {number} [limit=8]
+ * @returns {OfflineCity[]}
+ */
 export function searchOfflineCities(rawQuery, limit = 8) {
   const query = rawQuery.trim().toLowerCase()
   if (query.length < 2) return []
@@ -155,6 +178,17 @@ export function searchOfflineCities(rawQuery, limit = 8) {
   return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, limit)
 }
 
+/**
+ * Search cities using the remote geocoding endpoint with offline fallback.
+ * @param {string} rawQuery
+ * @param {{
+ *   signal?: AbortSignal,
+ *   apiEndpoint?: string,
+ *   fetcher?: (url: string, init?: RequestInit) => Promise<{ ok: boolean, json: () => Promise<any> }>,
+ *   limit?: number
+ * }} [options]
+ * @returns {Promise<OfflineCity[]>}
+ */
 export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
   const query = rawQuery.trim()
   if (query.length < 2) return []

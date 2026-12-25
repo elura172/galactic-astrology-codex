@@ -49,7 +49,7 @@ test('honors cancellation before requesting another batch', async () => {
   await assert.rejects(fetchEphemerisInBatches({
     timestamp: '2000-01-01T12:00:00.000Z', bodies: [{ command: '1;' }, { command: '2;' }],
     batchSize: 1, signal: controller.signal, fetcher,
-  }), error => error.name === 'AbortError')
+  }), error => error instanceof Error && error.name === 'AbortError')
 })
 
 test('builds an explicit technical record without birthplace or reader identity', () => {

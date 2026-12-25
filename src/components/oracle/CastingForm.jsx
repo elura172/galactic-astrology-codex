@@ -39,8 +39,8 @@ export default function CastingForm({ embedded = false }) {
   }, [birthParams.moment])
 
   useEffect(() => {
-    if (!isUserEditingCityRef.current && birthParams.city && birthParams.city !== cityQuery) {
-      setCityQuery(birthParams.city)
+    if (!isUserEditingCityRef.current && birthParams.city) {
+      setCityQuery(prev => (birthParams.city !== prev ? birthParams.city : prev))
     }
   }, [birthParams.city])
 
@@ -69,7 +69,7 @@ export default function CastingForm({ embedded = false }) {
         setActiveIndex(list.length > 0 ? 0 : -1)
       } catch {
         if (cancelled) return
-        const fallback = searchOfflineCities(trimmed, { limit: 6 })
+        const fallback = searchOfflineCities(trimmed, 6)
         setCitySuggestions(fallback)
         setDropdownOpen(true)
         setActiveIndex(fallback.length > 0 ? 0 : -1)

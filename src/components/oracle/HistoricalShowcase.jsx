@@ -100,7 +100,7 @@ export default function HistoricalShowcase() {
   const [copiedLink, setCopiedLink] = useState(false)
 
   const sortedCohort = useMemo(() => {
-    return [...historicalCohort].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+    return [...historicalCohort].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
   }, [historicalCohort])
 
   const cohortStats = useMemo(() => {

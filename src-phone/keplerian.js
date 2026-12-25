@@ -56,7 +56,7 @@ export function planetLongitudes(iso, frame = 'heliocentric') {
     if (el[0] === 'Earth') return
     const p = helioXYZ(el, T)
     out.push({
-      name: el[0],
+      name: String(el[0]),
       longitude: geocentric
         ? lon([p[0] - earth[0], p[1] - earth[1], p[2] - earth[2]])
         : lon(p),

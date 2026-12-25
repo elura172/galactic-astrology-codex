@@ -24,7 +24,6 @@ import {
 } from '../src/backtest-cohort.js'
 import { evaluateSubject, summarizeBacktest, formatMarkdownReport } from '../src/backtest.js'
 
-const ROOT = new URL('../', import.meta.url)
 const EPHEMERIS_CACHE = new URL('../.cache/ephemeris/', import.meta.url)
 const BACKTEST_OUT = new URL('../.cache/backtest/', import.meta.url)
 
