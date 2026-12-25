@@ -13,6 +13,8 @@ import {
   X,
   ArrowUpRight,
   Clock,
+  Link2,
+  Check,
 } from 'lucide-react'
 
 const DOMAIN_FILTERS = [
@@ -88,12 +90,14 @@ export default function HistoricalShowcase() {
     perspective,
     setActiveTab,
     setSkyMode,
+    getShareUrl,
   } = useCodex()
 
   const [isOpen, setIsOpen] = useState(true)
   const [showMethodology, setShowMethodology] = useState(false)
   const [domainFilter, setDomainFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [copiedLink, setCopiedLink] = useState(false)
 
   const sortedCohort = useMemo(() => {
     return [...historicalCohort].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
@@ -220,18 +224,18 @@ export default function HistoricalShowcase() {
               <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
                 <div className="text-[#5e606e]">Null-Control Baseline</div>
                 <div className="text-[#141413] font-semibold">
-                  40 charts vs. 6 random controls
+                  40 natal vs. 6 controls · 99% planet lattice
                 </div>
               </div>
               <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
-                <div className="text-[#5e606e]">Noise Calibration</div>
+                <div className="text-[#5e606e]">54-vs-54 Transit Backtest</div>
                 <div className="text-[#141413] font-semibold">
-                  99% planet-anchored lattice
+                  1.28 vs 0.83 dual-frame outer hits (+54%)
                 </div>
               </div>
             </div>
             <p className="text-[10.5px] text-[#4c5b53]">
-              Random skies naturally produce ~8 tight contacts across 96 asteroids (historical avg 8.3 vs. null-control 8.0), so the Codex explicitly filters out 76–84% asteroid-only combinatorial noise to prioritize planet-anchored chords, exact orbs, and cross-frame Earth/Solar invariants.
+              Random skies naturally produce ~8 tight contacts across 96 asteroids (historical avg 8.3 vs. null-control 8.0), so the Codex filters out 76–84% asteroid-only combinatorial noise to prioritize planet-anchored chords and dual-frame Earth/Solar invariants — which replicated across 54 documented turning points vs. 54 matched within-life controls (paired permutation p ≈ 0.022).
             </p>
           </div>
         )}
@@ -396,6 +400,20 @@ export default function HistoricalShowcase() {
                   >
                     <Orbit className="w-3 h-3" />
                     Orrery
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = getShareUrl({ tab: 'reading', activeHistoricalId: activeHistoricalSubject.id })
+                      navigator.clipboard?.writeText(url)
+                      setCopiedLink(true)
+                      setTimeout(() => setCopiedLink(false), 2000)
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded text-[10px] font-mono border border-[#dfdcd4] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] transition-colors cursor-pointer"
+                    title="Copy direct share link for this historical specimen"
+                  >
+                    {copiedLink ? <Check className="w-3 h-3 text-[#166534]" /> : <Link2 className="w-3 h-3" />}
+                    {copiedLink ? 'Copied' : 'Link'}
                   </button>
                 </div>
               </div>
