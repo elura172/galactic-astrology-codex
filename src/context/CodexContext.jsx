@@ -124,6 +124,7 @@ export function CodexProvider({ children }) {
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
+  const [activeCompareTarget, setActiveCompareTarget] = useState(() => initialShare.compare || null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
   const activeControllerRef = useRef(null)
   const lastPerspectiveRef = useRef(perspective)
@@ -921,6 +922,20 @@ export function CodexProvider({ children }) {
         } else {
           url.searchParams.delete('tp')
         }
+        if (
+          activeCompareTarget?.mode === 'historical'
+          && activeCompareTarget.figureId
+          && activeCompareTarget.figureId !== activeHistoricalId
+        ) {
+          url.searchParams.set('compare', activeCompareTarget.figureId)
+          url.searchParams.delete('compareMoment')
+        } else {
+          url.searchParams.delete('compare')
+          const incomingMoment = url.searchParams.get('compareMoment')
+          if (!(activeCompareTarget?.mode === 'custom' && incomingMoment && incomingMoment === activeCompareTarget.moment)) {
+            url.searchParams.delete('compareMoment')
+          }
+        }
         url.searchParams.delete('mode')
         url.searchParams.delete('instant')
         url.searchParams.delete('moment')
@@ -930,15 +945,23 @@ export function CodexProvider({ children }) {
         url.searchParams.delete('city')
         url.searchParams.delete('conf')
         window.history.replaceState(null, '', url.toString())
-      } else if (url.searchParams.has('figure') || url.searchParams.has('tp')) {
+      } else if (
+        url.searchParams.has('figure')
+        || url.searchParams.has('tp')
+        || (!activeCompareTarget && (url.searchParams.has('compare') || url.searchParams.has('compareMoment')))
+      ) {
         url.searchParams.delete('figure')
         url.searchParams.delete('tp')
+        if (!activeCompareTarget) {
+          url.searchParams.delete('compare')
+          url.searchParams.delete('compareMoment')
+        }
         window.history.replaceState(null, '', url.toString())
       }
     } catch {
       // Ignore history API restrictions in sandboxed environments
     }
-  }, [activeHistoricalId, activeTurningPointId, perspective, activeTab])
+  }, [activeHistoricalId, activeTurningPointId, activeCompareTarget, perspective, activeTab])
 
   const getShareUrl = useCallback((overrides = {}) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
@@ -953,6 +976,8 @@ export function CodexProvider({ children }) {
       perspective: overrides.perspective || perspective,
       activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : activeHistoricalId,
       turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
+      compareFigureId: overrides.compareFigureId !== undefined ? overrides.compareFigureId : null,
+      compareMoment: overrides.compareMoment !== undefined ? overrides.compareMoment : null,
       skyMode,
       skyTimestamp,
       liveCoords,
@@ -1030,6 +1055,8 @@ export function CodexProvider({ children }) {
     activeHistoricalSubject,
     activeTurningPointId,
     setActiveTurningPointId,
+    activeCompareTarget,
+    setActiveCompareTarget,
     loadHistoricalChart,
     getShareUrl,
     isSynthesizingAi,
