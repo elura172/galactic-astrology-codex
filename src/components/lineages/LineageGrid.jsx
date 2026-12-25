@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions } from '../../context/CodexContext'
 import { Sparkles, ArrowRight, X, Gem, Compass } from 'lucide-react'
 
 const FACE_COLORS = [
@@ -9,7 +9,7 @@ const FACE_COLORS = [
 ]
 
 export default function LineageGrid() {
-  const { lineages, groups, setSelectedSeat, setActiveTab } = useCodex()
+  const { lineages, groups, setSelectedSeat, setActiveTab } = useCodexActions()
   const [activeLineage, setActiveLineage] = useState(null)
 
   useEffect(() => {

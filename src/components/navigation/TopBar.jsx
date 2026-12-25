@@ -1,5 +1,5 @@
 import React from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation, useCodexSky } from '../../context/CodexContext'
 import { Compass, Orbit, Sun } from 'lucide-react'
 
 const lenses = [
@@ -9,16 +9,10 @@ const lenses = [
   { id: 'chamber', label: 'Astral Chamber', number: '04' },
 ]
 
-export default function TopBar() {
-  const {
-    activeTab,
-    setActiveTab,
-    skyTimestamp,
-    isCalculating,
-    skyMode,
-    perspective,
-    switchPerspective,
-  } = useCodex()
+const TopBar = React.memo(function TopBar() {
+  const { setActiveTab, switchPerspective } = useCodexActions()
+  const { activeTab, perspective } = useCodexNavigation()
+  const { skyTimestamp, isCalculating, skyMode } = useCodexSky()
 
   const dateLabel = React.useMemo(() => {
     try {
@@ -89,4 +83,6 @@ export default function TopBar() {
       </button>
     </header>
   )
-}
+})
+
+export default TopBar

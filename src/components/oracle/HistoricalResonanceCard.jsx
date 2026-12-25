@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation, useCodexSky } from '../../context/CodexContext'
 import { Users, ChevronDown, ChevronUp, Sparkles, ArrowRight, Orbit, GitCompareArrows } from 'lucide-react'
 
 function roddenPillClasses(rating) {
@@ -12,14 +12,14 @@ function roddenPillClasses(rating) {
   return 'border-[#d5d2ca] bg-[#f3f0ea] text-[#5e606e]'
 }
 
-export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubject }) {
+const HistoricalResonanceCard = React.memo(function HistoricalResonanceCard({ onInspectSeat, onCompareSubject }) {
+  const { loadHistoricalChart } = useCodexActions()
+  const { perspective } = useCodexNavigation()
   const {
     historicalResonances,
     activeHistoricalSubject,
-    loadHistoricalChart,
-    perspective,
     skyMode,
-  } = useCodex()
+  } = useCodexSky()
 
   const [isOpen, setIsOpen] = useState(true)
 
@@ -215,4 +215,6 @@ export default function HistoricalResonanceCard({ onInspectSeat, onCompareSubjec
       )}
     </section>
   )
-}
+})
+
+export default HistoricalResonanceCard

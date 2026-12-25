@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexSky } from '../../context/CodexContext'
 import { BookOpen, Sparkles, ArrowRight, X, ShieldCheck } from 'lucide-react'
 
 const FEATURED_FIGURES = [
@@ -11,14 +11,14 @@ const FEATURED_FIGURES = [
   { id: 'coltrane', short: 'Coltrane', hook: 'A Love Supreme' },
 ]
 
-export default function FeaturedArchiveBar() {
+const FeaturedArchiveBar = React.memo(function FeaturedArchiveBar() {
   const {
     historicalCohort,
-    activeHistoricalId,
     loadHistoricalChart,
     setActiveTab,
     setSkyMode,
-  } = useCodex()
+  } = useCodexActions()
+  const { activeHistoricalId } = useCodexSky()
 
   const [dismissed, setDismissed] = useState(false)
   if (dismissed) return null
@@ -110,4 +110,6 @@ export default function FeaturedArchiveBar() {
       </div>
     </section>
   )
-}
+})
+
+export default FeaturedArchiveBar

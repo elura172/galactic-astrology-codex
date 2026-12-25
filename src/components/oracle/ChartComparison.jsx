@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation, useCodexSky } from '../../context/CodexContext'
 import { compareCharts, resolveComparisonTarget } from '../../synastry'
 import { downloadSynastrySpecimenCard } from '../../specimen-card'
 import {
@@ -24,22 +24,24 @@ export default function ChartComparison({
 }) {
   const {
     glyphs,
+    historicalCohort,
+    loadHistoricalChart,
+    setActiveCompareTarget,
+    getShareUrl,
+  } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const {
     skyPlacements,
     majorPlacements,
     readingData,
-    historicalCohort,
     historicalResonances,
     activeHistoricalId,
     activeHistoricalSubject,
     activeCompareTarget,
-    setActiveCompareTarget,
     ephemerisSource,
-    getShareUrl,
     birthParams,
     skyMode,
-    perspective,
-    loadHistoricalChart,
-  } = useCodex()
+  } = useCodexSky()
 
   const [isOpen, setIsOpen] = useState(() => Boolean(activeCompareTarget))
   const [targetMode, setTargetMode] = useState(() => (activeCompareTarget?.mode === 'custom' ? 'custom' : 'historical'))

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexSky } from '../../context/CodexContext'
 import { computeInstantSky } from '../../instant-ephemeris'
 import { zonedDateTime } from '../../chart'
 import { CHAMBER_MAP } from '../../sound-field'
@@ -133,12 +133,12 @@ function formatUtcTimestamp(isoStr) {
 export default function HeliocentricOrrery3D() {
   const {
     glyphs,
-    skyTimestamp,
     setSelectedSeat,
     setBirthParams,
     setPerspective,
     calculateSky,
-  } = useCodex()
+  } = useCodexActions()
+  const { skyTimestamp } = useCodexSky()
 
   // Local instant timestamp for smooth 60fps time-scrubbing without spamming network requests
   const [activePresetId, setActivePresetId] = useState('montreal-1994')

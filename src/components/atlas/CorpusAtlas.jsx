@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexSky } from '../../context/CodexContext'
 import { ATLAS_DOMAIN_FILTERS, buildCorpusAtlas } from '../../corpus-atlas'
 import {
   Telescope,
@@ -52,13 +52,13 @@ export default function CorpusAtlas() {
   const {
     glyphs,
     historicalCohort,
-    activeHistoricalId,
     loadHistoricalChart,
     setActiveTab,
     setSelectedSeat,
     setSkyMode,
     getShareUrl,
-  } = useCodex()
+  } = useCodexActions()
+  const { activeHistoricalId } = useCodexSky()
 
   const atlas = useMemo(
     () => buildCorpusAtlas(glyphs, historicalCohort),

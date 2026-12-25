@@ -88,7 +88,11 @@ function parseLineages(markdown) {
   }).filter(l => l.name)
 }
 
-const CodexContext = createContext(null)
+const CodexActionsContext = createContext(null)
+const CodexNavigationContext = createContext(null)
+const CodexHighlightContext = createContext(null)
+const CodexProgressContext = createContext(null)
+const CodexSkyContext = createContext(null)
 
 export function CodexProvider({ children }) {
   // Parse codex and lineages once
@@ -121,7 +125,6 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
-  const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
   const [activeCompareTarget, setActiveCompareTarget] = useState(() => initialShare.compare || null)
@@ -159,7 +162,16 @@ export function CodexProvider({ children }) {
   const [isSynthesizingAi, setIsSynthesizingAi] = useState(false)
   const [aiEnginePreference, setAiEnginePreference] = useState('auto')
   const [aiSynthesisError, setAiSynthesisError] = useState(null)
-  const aiSynthesisEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_AI_SYNTHESIS === 'true'
+  const aiSynthesisEnabled = Boolean(import.meta.env?.DEV || import.meta.env?.VITE_ENABLE_AI_SYNTHESIS === 'true')
+
+  const perspectiveRef = useRef(perspective)
+  perspectiveRef.current = perspective
+  const birthParamsRef = useRef(birthParams)
+  birthParamsRef.current = birthParams
+  const activeHistoricalIdRef = useRef(activeHistoricalId)
+  activeHistoricalIdRef.current = activeHistoricalId
+  const activeTurningPointIdRef = useRef(activeTurningPointId)
+  activeTurningPointIdRef.current = activeTurningPointId
 
   // Calculate Stage-1 deterministic canonical reading derived from placements
   const stage1ReadingData = useMemo(() => {
@@ -375,31 +387,49 @@ export function CodexProvider({ children }) {
     return stage1ReadingData
   }, [stage1ReadingData, stage2Cache])
 
+  const stage2StateRef = useRef({
+    stage1ReadingData: null,
+    aiEnginePreference,
+    perspective,
+    skyMode,
+  })
+  stage2StateRef.current = {
+    stage1ReadingData,
+    aiEnginePreference,
+    perspective,
+    skyMode,
+  }
   const latestChartKeyRef = useRef(null)
   latestChartKeyRef.current = stage1ReadingData?.chartKey || null
   const aiServiceUnavailableRef = useRef(false)
 
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return null
+    const {
+      stage1ReadingData: currentStage1,
+      aiEnginePreference: currentEnginePref,
+      perspective: currentPerspective,
+      skyMode: currentSkyMode,
+    } = stage2StateRef.current
+    if (!currentStage1?.deepSynthesis) return null
     if (!manual && aiServiceUnavailableRef.current) return null
-    const targetKey = stage1ReadingData.chartKey
-    const engine = engineOverride || aiEnginePreference
+    const targetKey = currentStage1.chartKey
+    const engine = engineOverride || currentEnginePref
 
     setIsSynthesizingAi(true)
     setAiSynthesisError(null)
 
     try {
-      const speakingGates = (stage1ReadingData.gatesOcc || [])
+      const speakingGates = (currentStage1.gatesOcc || [])
         .filter(g => !g.silent)
         .map(g => `Gate ${g.gate} (${g.name}: ${g.contacts?.[0]?.glyph?.name || 'Active'})`)
         .join(', ')
 
       const packet = {
-        perspective,
-        skyMode,
+        perspective: currentPerspective,
+        skyMode: currentSkyMode,
         speakingGatesSummary: speakingGates,
-        ...stage1ReadingData.deepSynthesis,
+        ...currentStage1.deepSynthesis,
       }
 
       const res = await fetch('/api/synthesize', {
@@ -438,7 +468,7 @@ export function CodexProvider({ children }) {
     } finally {
       setIsSynthesizingAi(false)
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [])
 
   // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
@@ -457,7 +487,7 @@ export function CodexProvider({ children }) {
     coords = undefined,
     ianaTimezone = null,
     confidence = 'exact',
-    persp = perspective,
+    persp = perspectiveRef.current,
     engine = 'horizons', // 'horizons' (instant-first + exact refinement) | 'instant' (offline only)
   } = {}) => {
     // Record that this perspective change is already being handled by calculateSky
@@ -468,7 +498,6 @@ export function CodexProvider({ children }) {
     }
     const controller = new AbortController()
     activeControllerRef.current = controller
-    setAbortController(controller)
 
     try {
       const isHelio = persp === 'heliocentric'
@@ -499,10 +528,11 @@ export function CodexProvider({ children }) {
       // Compute angles and houses for geocentric charts with coordinates.
       // Explicit `coords: null` intentionally suppresses location-dependent angles/houses
       // (e.g. location-free deep links), whereas omitted `coords` falls back to birthParams.
+      const currentBirthParams = birthParamsRef.current
       const targetCoords = coords !== undefined
         ? coords
-        : (birthParams.latitude !== '' && birthParams.longitude !== ''
-          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+        : (currentBirthParams.latitude !== '' && currentBirthParams.longitude !== ''
+          ? { latitude: Number(currentBirthParams.latitude), longitude: Number(currentBirthParams.longitude) }
           : null)
 
       lastSkyRequestRef.current = {
@@ -570,7 +600,6 @@ export function CodexProvider({ children }) {
         commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -598,7 +627,6 @@ export function CodexProvider({ children }) {
         commitPlacements(cachedHorizons.glyphPlacements, cachedHorizons.majorPlacements, cachedHorizons.source)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -619,7 +647,6 @@ export function CodexProvider({ children }) {
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -670,14 +697,12 @@ export function CodexProvider({ children }) {
 
       if (activeControllerRef.current === controller) {
         activeControllerRef.current = null
-        setAbortController(null)
         setProgressMsg('')
         setIsCalculating(false)
       }
     } catch (err) {
       if (activeControllerRef.current !== controller) return
       activeControllerRef.current = null
-      setAbortController(null)
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
@@ -686,7 +711,7 @@ export function CodexProvider({ children }) {
       }
       setIsCalculating(false)
     }
-  }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
+  }, [glyphs])
 
   const hydrateHistoricalSky = useCallback((id, targetPersp, { updateBirthForm = false } = {}) => {
     const resolved = resolveHistoricalSky(id, glyphs, targetPersp)
@@ -749,13 +774,13 @@ export function CodexProvider({ children }) {
 
   // Load any of the 40 verified historical figures in 0ms with zero network calls
   const loadHistoricalChart = useCallback((id, perspOverride = null, { turningPointId = null } = {}) => {
-    const targetPersp = perspOverride || perspective
+    const currentPerspective = perspectiveRef.current
+    const targetPersp = perspOverride || currentPerspective
     lastPerspectiveRef.current = targetPersp
     if (activeControllerRef.current) {
       activeControllerRef.current.abort()
       activeControllerRef.current = null
     }
-    setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
     setStage2Cache(null)
@@ -765,18 +790,18 @@ export function CodexProvider({ children }) {
 
     setActiveHistoricalId(id)
     setActiveTurningPointId(turningPointId)
-    if (perspOverride && perspOverride !== perspective) {
+    if (perspOverride && perspOverride !== currentPerspective) {
       setPerspective(perspOverride)
     }
     return true
-  }, [perspective, hydrateHistoricalSky])
+  }, [hydrateHistoricalSky])
 
   // Switch between Earth (geocentric) and Solar (heliocentric) while preserving the
   // displayed archival figure, turning point, or custom/live timestamp + Horizons refinement.
   const switchPerspective = useCallback((nextPersp) => {
-    if (!nextPersp || nextPersp === perspective) return
-    if (activeHistoricalId) {
-      loadHistoricalChart(activeHistoricalId, nextPersp, { turningPointId: activeTurningPointId })
+    if (!nextPersp || nextPersp === perspectiveRef.current) return
+    if (activeHistoricalIdRef.current) {
+      loadHistoricalChart(activeHistoricalIdRef.current, nextPersp, { turningPointId: activeTurningPointIdRef.current })
       return
     }
     setPerspective(nextPersp)
@@ -792,7 +817,7 @@ export function CodexProvider({ children }) {
       persp: nextPersp,
       engine: engine === 'instant' ? 'horizons' : (engine || 'horizons'),
     })
-  }, [perspective, activeHistoricalId, activeTurningPointId, loadHistoricalChart, calculateSky])
+  }, [loadHistoricalChart, calculateSky])
 
   // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame on a historical figure
   // Deliberately depends only on historical ID & perspective so switching skyMode ('live') is preserved.
@@ -963,27 +988,40 @@ export function CodexProvider({ children }) {
     }
   }, [activeHistoricalId, activeTurningPointId, activeCompareTarget, perspective, activeTab])
 
+  const shareStateRef = useRef(null)
+  shareStateRef.current = {
+    activeTab,
+    perspective,
+    activeHistoricalId,
+    activeTurningPointId,
+    skyMode,
+    skyTimestamp,
+    chartAnglesState,
+    birthParams,
+  }
+
   const getShareUrl = useCallback((overrides = {}) => {
+    const s = shareStateRef.current
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
-    const liveCoords = skyMode === 'live' && chartAnglesState && birthParams.latitude !== '' && birthParams.longitude !== ''
-      ? { latitude: birthParams.latitude, longitude: birthParams.longitude }
+    const liveCoords = s.skyMode === 'live' && s.chartAnglesState && s.birthParams.latitude !== '' && s.birthParams.longitude !== ''
+      ? { latitude: s.birthParams.latitude, longitude: s.birthParams.longitude }
       : null
     return buildShareUrl({
       origin,
       pathname,
-      tab: overrides.tab || activeTab,
-      perspective: overrides.perspective || perspective,
-      activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : activeHistoricalId,
-      turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
+      tab: overrides.tab || s.activeTab,
+      perspective: overrides.perspective || s.perspective,
+      activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : s.activeHistoricalId,
+      turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : s.activeTurningPointId,
       compareFigureId: overrides.compareFigureId !== undefined ? overrides.compareFigureId : null,
       compareMoment: overrides.compareMoment !== undefined ? overrides.compareMoment : null,
-      skyMode,
-      skyTimestamp,
+      skyMode: s.skyMode,
+      skyTimestamp: s.skyTimestamp,
       liveCoords,
-      birthParams,
+      birthParams: s.birthParams,
     })
-  }, [activeTab, perspective, activeHistoricalId, activeTurningPointId, skyMode, skyTimestamp, chartAnglesState, birthParams])
+  }, [])
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
@@ -1010,31 +1048,57 @@ export function CodexProvider({ children }) {
     }
   }, [activeTab, activeHistoricalSubject, perspective, skyMode])
 
-  const value = {
+  const actionsValue = useMemo(() => ({
     glyphs,
     glyphByNumber,
     lineages,
     groups: GROUPS,
     chords: CHORDS,
     nodes: DECAGONAL_NODES,
-    activeTab,
+    historicalCohort: ALL_HISTORICAL_COHORTS,
+    aiSynthesisEnabled,
     setActiveTab,
-    perspective,
     setPerspective,
     switchPerspective,
-    selectedSeat,
     setSelectedSeat,
+    setSelectedLineage,
+    setActiveHighlight,
+    setSoundingEnabled,
+    setChamberNotes,
+    setSkyMode,
+    setBirthParams,
+    setAiEnginePreference,
+    setActiveTurningPointId,
+    setActiveCompareTarget,
+    calculateSky,
+    loadHistoricalChart,
+    triggerStage2Alchemy,
+    getShareUrl,
+  }), [glyphs, glyphByNumber, lineages, aiSynthesisEnabled, switchPerspective, calculateSky, loadHistoricalChart, triggerStage2Alchemy, getShareUrl])
+
+  const navigationValue = useMemo(() => ({
+    activeTab,
+    perspective,
+    selectedSeat,
     selectedGlyph,
     selectedLineage,
-    setSelectedLineage,
+    soundingEnabled,
+    chamberNotes,
+  }), [activeTab, perspective, selectedSeat, selectedGlyph, selectedLineage, soundingEnabled, chamberNotes])
+
+  const highlightValue = useMemo(() => ({
     activeHighlight,
     setActiveHighlight,
-    soundingEnabled,
-    setSoundingEnabled,
-    chamberNotes,
-    setChamberNotes,
+  }), [activeHighlight])
+
+  const progressValue = useMemo(() => ({
+    isCalculating,
+    progressMsg,
+    ephemerisSource,
+  }), [isCalculating, progressMsg, ephemerisSource])
+
+  const skyValue = useMemo(() => ({
     skyMode,
-    setSkyMode,
     skyTimestamp,
     skyPlacements,
     majorPlacements,
@@ -1042,42 +1106,108 @@ export function CodexProvider({ children }) {
     angleConfidence,
     houses,
     isCalculating,
-    progressMsg,
     ephemerisSource,
     birthParams,
-    setBirthParams,
     natalField,
     readingData,
     historicalResonances,
-    calculateSky,
-    historicalCohort: ALL_HISTORICAL_COHORTS,
     activeHistoricalId,
     activeHistoricalSubject,
     activeTurningPointId,
-    setActiveTurningPointId,
     activeCompareTarget,
-    setActiveCompareTarget,
-    loadHistoricalChart,
-    getShareUrl,
     isSynthesizingAi,
     aiEnginePreference,
-    setAiEnginePreference,
-    aiSynthesisEnabled,
     aiSynthesisError,
-    triggerStage2Alchemy,
-  }
+  }), [
+    skyMode,
+    skyTimestamp,
+    skyPlacements,
+    majorPlacements,
+    chartAnglesState,
+    angleConfidence,
+    houses,
+    isCalculating,
+    ephemerisSource,
+    birthParams,
+    natalField,
+    readingData,
+    historicalResonances,
+    activeHistoricalId,
+    activeHistoricalSubject,
+    activeTurningPointId,
+    activeCompareTarget,
+    isSynthesizingAi,
+    aiEnginePreference,
+    aiSynthesisError,
+  ])
 
   return (
-    <CodexContext.Provider value={value}>
-      {children}
-    </CodexContext.Provider>
+    <CodexActionsContext.Provider value={actionsValue}>
+      <CodexNavigationContext.Provider value={navigationValue}>
+        <CodexHighlightContext.Provider value={highlightValue}>
+          <CodexProgressContext.Provider value={progressValue}>
+            <CodexSkyContext.Provider value={skyValue}>
+              {children}
+            </CodexSkyContext.Provider>
+          </CodexProgressContext.Provider>
+        </CodexHighlightContext.Provider>
+      </CodexNavigationContext.Provider>
+    </CodexActionsContext.Provider>
   )
 }
 
-export function useCodex() {
-  const context = useContext(CodexContext)
+export function useCodexActions() {
+  const context = useContext(CodexActionsContext)
   if (!context) {
-    throw new Error('useCodex must be used within a CodexProvider')
+    throw new Error('useCodexActions must be used within a CodexProvider')
   }
   return context
+}
+
+export function useCodexNavigation() {
+  const context = useContext(CodexNavigationContext)
+  if (!context) {
+    throw new Error('useCodexNavigation must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodexHighlight() {
+  const context = useContext(CodexHighlightContext)
+  if (!context) {
+    throw new Error('useCodexHighlight must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodexProgress() {
+  const context = useContext(CodexProgressContext)
+  if (!context) {
+    throw new Error('useCodexProgress must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodexSky() {
+  const context = useContext(CodexSkyContext)
+  if (!context) {
+    throw new Error('useCodexSky must be used within a CodexProvider')
+  }
+  return context
+}
+
+export function useCodex() {
+  const actions = useCodexActions()
+  const navigation = useCodexNavigation()
+  const highlight = useCodexHighlight()
+  const progress = useCodexProgress()
+  const sky = useCodexSky()
+
+  return useMemo(() => ({
+    ...actions,
+    ...navigation,
+    ...highlight,
+    ...progress,
+    ...sky,
+  }), [actions, navigation, highlight, progress, sky])
 }

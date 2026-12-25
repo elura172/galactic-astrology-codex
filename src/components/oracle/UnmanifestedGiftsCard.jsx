@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation, useCodexSky } from '../../context/CodexContext'
 import { analyzeUnmanifestedGifts } from '../../unmanifested-gifts'
 import { Orbit, ChevronDown, ChevronUp, Sparkles, Compass } from 'lucide-react'
 
@@ -10,14 +10,9 @@ function profileBadgeClasses(mode) {
 }
 
 export default function UnmanifestedGiftsCard({ onInspectSeat }) {
-  const {
-    glyphs,
-    skyPlacements,
-    majorPlacements,
-    readingData,
-    perspective,
-    switchPerspective,
-  } = useCodex()
+  const { glyphs, switchPerspective } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const { skyPlacements, majorPlacements, readingData } = useCodexSky()
 
   const [isOpen, setIsOpen] = useState(true)
 

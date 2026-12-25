@@ -1,5 +1,5 @@
 import React from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation } from '../../context/CodexContext'
 import { BookOpen, Printer, Sparkles, Orbit, Waypoints, Telescope } from 'lucide-react'
 
 const tools = [
@@ -11,8 +11,9 @@ const tools = [
   { id: 'orrery', label: 'Orrery', icon: Orbit },
 ]
 
-export default function FloatingDock() {
-  const { activeTab, setActiveTab } = useCodex()
+const FloatingDock = React.memo(function FloatingDock() {
+  const { setActiveTab } = useCodexActions()
+  const { activeTab } = useCodexNavigation()
   return (
     <nav aria-label="Codex tools" className="astrolabe-tools print:hidden">
       {tools.map(({ id, label, icon: Icon }) => (
@@ -29,4 +30,6 @@ export default function FloatingDock() {
       ))}
     </nav>
   )
-}
+})
+
+export default FloatingDock

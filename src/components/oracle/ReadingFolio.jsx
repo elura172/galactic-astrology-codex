@@ -1,5 +1,10 @@
 import React, { useState } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexHighlight,
+  useCodexSky,
+} from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
 import { downloadSpecimenCard } from '../../specimen-card'
 import {
@@ -24,23 +29,25 @@ import ChartComparison from './ChartComparison'
 
 export default function ReadingFolio() {
   const {
-    readingData,
-    historicalResonances,
-    skyMode,
-    setSkyMode,
-    birthParams,
-    activeHistoricalSubject,
-    ephemerisSource,
-    perspective,
-    getShareUrl,
     setSelectedSeat,
     setActiveTab,
     setActiveHighlight,
-    activeHighlight,
-    isSynthesizingAi,
+    setSkyMode,
     aiSynthesisEnabled,
     triggerStage2Alchemy,
-  } = useCodex()
+    getShareUrl,
+  } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const { activeHighlight } = useCodexHighlight()
+  const {
+    readingData,
+    historicalResonances,
+    skyMode,
+    birthParams,
+    activeHistoricalSubject,
+    ephemerisSource,
+    isSynthesizingAi,
+  } = useCodexSky()
 
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)

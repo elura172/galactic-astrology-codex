@@ -1,5 +1,5 @@
-import React, { lazy, Suspense, useState } from 'react'
-import { CodexProvider, useCodex } from './context/CodexContext'
+import React, { lazy, Suspense, useCallback, useState } from 'react'
+import { CodexProvider, useCodexNavigation } from './context/CodexContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
 import FloatingDock from './components/navigation/FloatingDock'
@@ -18,9 +18,11 @@ const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
 const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
 const CorpusAtlas = lazy(() => import('./components/atlas/CorpusAtlas'))
 
-function MainContent() {
-  const { activeTab } = useCodex()
+const MainContent = React.memo(function MainContent() {
+  const { activeTab } = useCodexNavigation()
   const [showInspector, setShowInspector] = useState(true)
+  const handleShowInspector = useCallback(() => setShowInspector(true), [])
+  const handleCloseInspector = useCallback(() => setShowInspector(false), [])
 
   return (
     <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
@@ -33,14 +35,14 @@ function MainContent() {
               <div className="w-full lg:flex-1">
                 <RadialMandala
                   showChords={false}
-                  onSeatSelect={() => setShowInspector(true)}
+                  onSeatSelect={handleShowInspector}
                   inspectorHidden={!showInspector}
-                  onShowInspector={() => setShowInspector(true)}
+                  onShowInspector={handleShowInspector}
                 />
               </div>
               {showInspector && (
                 <div className="w-full lg:w-96 shrink-0">
-                  <SeatInspector onClose={() => setShowInspector(false)} />
+                  <SeatInspector onClose={handleCloseInspector} />
                 </div>
               )}
             </div>
@@ -98,7 +100,7 @@ function MainContent() {
       </Suspense>
     </main>
   )
-}
+})
 
 export default function App() {
   return (

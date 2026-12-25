@@ -1,5 +1,9 @@
 import React, { useState, useMemo, useEffect } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import {
+  useCodexActions,
+  useCodexNavigation,
+  useCodexSky,
+} from '../../context/CodexContext'
 import {
   evaluateTransitMoment,
   scanLifeYearTimeline,
@@ -27,18 +31,17 @@ function shiftIsoDate(isoDateStr, { years = 0, months = 0, days = 0 }) {
 }
 
 export default function TransitTimeline({ onInspectSeat }) {
+  const { glyphs, setActiveTurningPointId } = useCodexActions()
+  const { perspective } = useCodexNavigation()
   const {
-    glyphs,
     skyPlacements,
     majorPlacements,
     skyTimestamp,
     skyMode,
-    perspective,
     activeHistoricalId,
     activeHistoricalSubject,
     activeTurningPointId,
-    setActiveTurningPointId,
-  } = useCodex()
+  } = useCodexSky()
 
   const [isOpen, setIsOpen] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)

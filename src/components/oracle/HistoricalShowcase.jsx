@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react'
-import { useCodex } from '../../context/CodexContext'
+import { useCodexActions, useCodexNavigation, useCodexSky } from '../../context/CodexContext'
 import { turningPointsForSubject } from '../../transit-timeline'
 import {
   BookOpen,
@@ -81,17 +81,10 @@ function roddenBadgeClasses(rating) {
   return 'border-[#d5d2ca] bg-[#f3f0ea] text-[#5e606e]'
 }
 
-export default function HistoricalShowcase() {
-  const {
-    historicalCohort,
-    activeHistoricalId,
-    activeHistoricalSubject,
-    loadHistoricalChart,
-    perspective,
-    setActiveTab,
-    setSkyMode,
-    getShareUrl,
-  } = useCodex()
+const HistoricalShowcase = React.memo(function HistoricalShowcase() {
+  const { historicalCohort, loadHistoricalChart, setActiveTab, setSkyMode, getShareUrl } = useCodexActions()
+  const { perspective } = useCodexNavigation()
+  const { activeHistoricalId, activeHistoricalSubject } = useCodexSky()
 
   const [isOpen, setIsOpen] = useState(true)
   const [showMethodology, setShowMethodology] = useState(false)
@@ -451,4 +444,6 @@ export default function HistoricalShowcase() {
       )}
     </section>
   )
-}
+})
+
+export default HistoricalShowcase
