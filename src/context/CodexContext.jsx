@@ -30,6 +30,8 @@ import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 import { parseLineages } from '../lineages.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
+import { matchHistoricalResonances } from '../historical-resonance.js'
+import { parseShareParams, buildShareUrl } from '../specimen-card.js'
 
 const CodexContext = createContext(null)
 
@@ -39,15 +41,14 @@ export function CodexProvider({ children }) {
   const lineages = useMemo(() => parseLineages(lineageMarkdown), [])
   const glyphByNumber = useMemo(() => new Map(glyphs.map(g => [g.number, g])), [glyphs])
 
+  const initialShare = useMemo(() => {
+    if (typeof window === 'undefined') return { kind: 'default', tab: null, frame: null }
+    return parseShareParams(window.location.search)
+  }, [])
+
   // Navigation state
-  const [activeTab, setActiveTab] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const tabParam = new URLSearchParams(window.location.search).get('tab')
-      if (tabParam) return tabParam
-    }
-    return 'mandala'
-  }) // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
-  const [perspective, setPerspective] = useState('geocentric') // 'heliocentric' | 'geocentric'
+  const [activeTab, setActiveTab] = useState(() => initialShare.tab || 'mandala') // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
+  const [perspective, setPerspective] = useState(() => initialShare.frame || 'geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
   const [activeHighlight, setActiveHighlight] = useState(null) // { type: 'seat'|'node'|'planet'|'chord', id: string|number }
@@ -67,10 +68,14 @@ export function CodexProvider({ children }) {
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
+  const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
+  const [activeCompareTarget, setActiveCompareTarget] = useState(() => initialShare.compare || null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
   const activeControllerRef = useRef(null)
   const lastPerspectiveRef = useRef(perspective)
   const skySnapshotRef = useRef({ skyTimestamp, skyMode, birthParams: null })
+  const lastSkyRequestRef = useRef({ coords: undefined, confidence: 'exact', engine: 'horizons' })
+  const horizonsCacheRef = useRef(new Map())
 
   // Default chart parameters (Standard Greenwich J2000.0 astronomical reference epoch)
   const [birthParams, setBirthParams] = useState({
@@ -279,11 +284,27 @@ export function CodexProvider({ children }) {
 
     return {
       ...baseReading,
+      companionSky,
       chartKey: `${skyTimestamp || ''}|${perspective}|${ephemerisSource || ''}`,
       sentence: deepSynthesis?.richFinalSentence || sentence,
       deepSynthesis,
     }
   }, [glyphs, glyphByNumber, skyPlacements, majorPlacements, chartAnglesState, angleConfidence, perspective, skyTimestamp, companionSkyOverride, ephemerisSource])
+
+  // "Who Shares Your Sky?" — Top 3 geometric resonances against all 40 verified Horizons charts (<3ms)
+  const historicalResonances = useMemo(() => {
+    if (!stage1ReadingData || !skyPlacements.size || !majorPlacements.length) return null
+    return matchHistoricalResonances({
+      glyphs,
+      glyphPlacements: skyPlacements,
+      majorPlacements,
+      companionGlyphPlacements: stage1ReadingData.companionSky?.glyphPlacements || null,
+      companionMajorPlacements: stage1ReadingData.companionSky?.majorPlacements || null,
+      perspective,
+      excludeSubjectId: activeHistoricalId,
+      topN: 3,
+    })
+  }, [glyphs, skyPlacements, majorPlacements, stage1ReadingData, perspective, activeHistoricalId])
 
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
@@ -378,7 +399,7 @@ export function CodexProvider({ children }) {
   const calculateSky = useCallback(async ({
     mode = 'birth',
     momentIso,
-    coords = null,
+    coords = undefined,
     ianaTimezone = null,
     confidence = 'exact',
     persp = perspective,
@@ -420,13 +441,32 @@ export function CodexProvider({ children }) {
       setSkyTimestamp(instant)
       setSkyMode(mode)
 
-      // Compute angles and houses for geocentric charts with coordinates
-      const targetCoords = coords || (birthParams.latitude !== '' && birthParams.longitude !== ''
-        ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-        : null)
+      // Compute angles and houses for geocentric charts with coordinates.
+      // Explicit `coords: null` intentionally suppresses location-dependent angles/houses
+      // (e.g. location-free deep links), whereas omitted `coords` falls back to birthParams.
+      const targetCoords = coords !== undefined
+        ? coords
+        : (birthParams.latitude !== '' && birthParams.longitude !== ''
+          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+          : null)
+
+      lastSkyRequestRef.current = {
+        mode,
+        coords: targetCoords,
+        confidence,
+        engine,
+      }
 
       let computedAngles = null
-      if (!isHelio && targetCoords && Number.isFinite(Number(targetCoords.latitude)) && Number.isFinite(Number(targetCoords.longitude)) && confidence !== 'unknown') {
+      if (
+        !isHelio
+        && targetCoords
+        && targetCoords.latitude !== ''
+        && targetCoords.longitude !== ''
+        && Number.isFinite(Number(targetCoords.latitude))
+        && Number.isFinite(Number(targetCoords.longitude))
+        && confidence !== 'unknown'
+      ) {
         computedAngles = chartAngles(
           instantDate,
           Number(targetCoords.latitude),
@@ -483,7 +523,32 @@ export function CodexProvider({ children }) {
       }
 
       setActiveHistoricalId(null)
-      setCompanionSkyOverride(null)
+
+      const companionPersp = isHelio ? 'geocentric' : 'heliocentric'
+      const cachedCompanion = horizonsCacheRef.current.get(`${instant}|${companionPersp}`)
+      if (cachedCompanion) {
+        setCompanionSkyOverride({
+          timestamp: instant,
+          perspective: companionPersp,
+          glyphPlacements: cachedCompanion.glyphPlacements,
+          majorPlacements: cachedCompanion.majorPlacements,
+        })
+      } else {
+        setCompanionSkyOverride(null)
+      }
+
+      const horizonsCacheKey = `${instant}|${persp}`
+      const cachedHorizons = engine === 'horizons' ? horizonsCacheRef.current.get(horizonsCacheKey) : null
+      if (cachedHorizons) {
+        commitPlacements(cachedHorizons.glyphPlacements, cachedHorizons.majorPlacements, cachedHorizons.source)
+        if (activeControllerRef.current === controller) {
+          activeControllerRef.current = null
+          setAbortController(null)
+          setProgressMsg('')
+          setIsCalculating(false)
+        }
+        return
+      }
 
       // Step 1: Commit <1ms offline Keplerian / exact standard-epoch anchor placements immediately
       const instantResult = computeInstantSky({ glyphs, instant, perspective: persp })
@@ -532,7 +597,17 @@ export function CodexProvider({ children }) {
             const meta = majorBodies.find(b => b.command === p.command)
             return { ...p, symbol: meta?.symbol || '✦' }
           })
-        commitPlacements(refinedGlyphs, refinedMajors, 'NASA/JPL Horizons Ephemeris')
+        const refinedSource = 'NASA/JPL Horizons Ephemeris'
+        if (horizonsCacheRef.current.size >= 24) {
+          const oldestKey = horizonsCacheRef.current.keys().next().value
+          if (oldestKey) horizonsCacheRef.current.delete(oldestKey)
+        }
+        horizonsCacheRef.current.set(horizonsCacheKey, {
+          glyphPlacements: refinedGlyphs,
+          majorPlacements: refinedMajors,
+          source: refinedSource,
+        })
+        commitPlacements(refinedGlyphs, refinedMajors, refinedSource)
       } catch (horizonsErr) {
         if (horizonsErr?.name === 'AbortError') throw horizonsErr
         // Keep the already-rendered multi-epoch Keplerian chart without alarming error banners
@@ -617,8 +692,8 @@ export function CodexProvider({ children }) {
     return true
   }, [glyphs])
 
-  // Load any of the 20 verified historical figures in 0ms with zero network calls
-  const loadHistoricalChart = useCallback((id, perspOverride = null) => {
+  // Load any of the 40 verified historical figures in 0ms with zero network calls
+  const loadHistoricalChart = useCallback((id, perspOverride = null, { turningPointId = null } = {}) => {
     const targetPersp = perspOverride || perspective
     lastPerspectiveRef.current = targetPersp
     if (activeControllerRef.current) {
@@ -634,11 +709,35 @@ export function CodexProvider({ children }) {
     if (!ok) return false
 
     setActiveHistoricalId(id)
+    setActiveTurningPointId(turningPointId)
     if (perspOverride && perspOverride !== perspective) {
       setPerspective(perspOverride)
     }
     return true
   }, [perspective, hydrateHistoricalSky])
+
+  // Switch between Earth (geocentric) and Solar (heliocentric) while preserving the
+  // displayed archival figure, turning point, or custom/live timestamp + Horizons refinement.
+  const switchPerspective = useCallback((nextPersp) => {
+    if (!nextPersp || nextPersp === perspective) return
+    if (activeHistoricalId) {
+      loadHistoricalChart(activeHistoricalId, nextPersp, { turningPointId: activeTurningPointId })
+      return
+    }
+    setPerspective(nextPersp)
+    const { skyTimestamp: currentTimestamp, skyMode: currentMode } = skySnapshotRef.current
+    if (!currentTimestamp) return
+    const { mode: activeMode, coords, confidence, engine } = lastSkyRequestRef.current
+    calculateSky({
+      mode: activeMode || currentMode,
+      momentIso: currentTimestamp,
+      ianaTimezone: 'UTC',
+      coords,
+      confidence: confidence ?? 'exact',
+      persp: nextPersp,
+      engine: engine === 'instant' ? 'horizons' : (engine || 'horizons'),
+    })
+  }, [perspective, activeHistoricalId, activeTurningPointId, loadHistoricalChart, calculateSky])
 
   // Instant 0ms Geo <-> Helio re-hydration when toggling Reference Frame on a historical figure
   // Deliberately depends only on historical ID & perspective so switching skyMode ('live') is preserved.
@@ -648,67 +747,188 @@ export function CodexProvider({ children }) {
     hydrateHistoricalSky(activeHistoricalId, perspective, { updateBirthForm: false })
   }, [activeHistoricalId, perspective, hydrateHistoricalSky])
 
-  // Instant 0ms Geo <-> Helio re-hydration for custom charts when a control calls only setPerspective()
-  // (e.g. CastingForm). Callers that dispatch calculateSky() in the same event already sync
-  // lastPerspectiveRef.current = persp so newly dispatched Horizons requests are never aborted.
+  // Re-calculate custom/live charts when a control calls only setPerspective() directly,
+  // preserving the displayed UTC timestamp, coordinates, and background Horizons refinement
+  // (or restoring cached Horizons placements in 0ms). Callers that dispatch calculateSky()
+  // or switchPerspective() already sync lastPerspectiveRef.current so requests are never duplicated.
   useEffect(() => {
     if (activeHistoricalId) return
     if (lastPerspectiveRef.current === perspective) return
     lastPerspectiveRef.current = perspective
 
-    const { skyTimestamp: currentTimestamp, skyMode: currentMode, birthParams: currentBirth } = skySnapshotRef.current
+    const { skyTimestamp: currentTimestamp, skyMode: currentMode } = skySnapshotRef.current
     if (!currentTimestamp) return
 
-    if (activeControllerRef.current) {
-      activeControllerRef.current.abort()
-      activeControllerRef.current = null
-    }
-    setAbortController(null)
-    setIsCalculating(false)
-    setProgressMsg('')
+    const { mode: activeMode, coords, confidence, engine } = lastSkyRequestRef.current
+    calculateSky({
+      mode: activeMode || currentMode,
+      momentIso: currentTimestamp,
+      ianaTimezone: 'UTC',
+      coords,
+      confidence: confidence ?? 'exact',
+      persp: perspective,
+      engine: engine === 'instant' ? 'horizons' : (engine || 'horizons'),
+    })
+  }, [perspective, activeHistoricalId, calculateSky])
 
-    const instantResult = computeInstantSky({ glyphs, instant: currentTimestamp, perspective })
-    setSkyPlacements(instantResult.glyphPlacements)
-    setMajorPlacements(instantResult.majorPlacements)
-    setEphemerisSource(instantResult.source)
-
-    const isHelio = perspective === 'heliocentric'
-    const lat = Number(currentBirth?.latitude)
-    const lon = Number(currentBirth?.longitude)
-    let computedAngles = null
-    if (!isHelio && currentBirth?.latitude !== '' && currentBirth?.longitude !== '' && Number.isFinite(lat) && Number.isFinite(lon) && currentBirth?.confidence !== 'unknown') {
-      computedAngles = chartAngles(new Date(currentTimestamp), lat, lon)
-      setChartAnglesState(computedAngles)
-      setAngleConfidence(currentBirth.confidence || 'exact')
-      setHouses(computedAngles.ascendant != null ? wholeSignHouses(computedAngles.ascendant) : null)
-    } else {
-      setChartAnglesState(null)
-      setAngleConfidence(null)
-      setHouses(null)
-    }
-
-    if (currentMode === 'birth') {
-      setNatalField({
-        instant: currentTimestamp,
-        placements: instantResult.glyphPlacements,
-        planets: instantResult.majorPlacements,
-        angles: computedAngles,
-      })
-    }
-  }, [perspective, activeHistoricalId, glyphs])
-
-  // Auto-calculate initial reference chart on mount (Standard Greenwich J2000.0 epoch)
+  // Hydrate initial chart on mount from share deep-link (?figure=..., ?mode=live, or ?moment=...) or Greenwich J2000.0
+  const hasMountedRef = useRef(false)
   useEffect(() => {
+    hasMountedRef.current = true
+    if (initialShare.kind === 'historical') {
+      loadHistoricalChart(initialShare.figureId, initialShare.frame, {
+        turningPointId: initialShare.turningPointId,
+      })
+      return
+    }
+    if (initialShare.kind === 'live') {
+      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      if (!hasCoords) {
+        setBirthParams(prev => ({
+          ...prev,
+          city: '',
+          latitude: '',
+          longitude: '',
+          placeResolved: null,
+        }))
+      } else {
+        setBirthParams(prev => ({
+          ...prev,
+          latitude: initialShare.latitude,
+          longitude: initialShare.longitude,
+        }))
+      }
+      calculateSky({
+        mode: 'live',
+        momentIso: initialShare.instant || new Date().toISOString(),
+        ianaTimezone: 'UTC',
+        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        confidence: hasCoords ? 'exact' : 'unknown',
+        persp: initialShare.frame,
+        engine: 'horizons',
+      })
+      return
+    }
+    if (initialShare.kind === 'natal') {
+      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      const labelCity = initialShare.city || (hasCoords ? `${initialShare.latitude.toFixed(2)}, ${initialShare.longitude.toFixed(2)}` : '')
+      setBirthParams({
+        name: 'SHARED SKY',
+        moment: initialShare.moment,
+        confidence: initialShare.confidence,
+        city: labelCity,
+        latitude: hasCoords ? initialShare.latitude : '',
+        longitude: hasCoords ? initialShare.longitude : '',
+        timezone: initialShare.timezone,
+        placeResolved: hasCoords
+          ? {
+              name: labelCity,
+              displayName: labelCity,
+              latitude: initialShare.latitude,
+              longitude: initialShare.longitude,
+              timezone: initialShare.timezone,
+            }
+          : null,
+      })
+      calculateSky({
+        mode: 'birth',
+        momentIso: initialShare.moment,
+        ianaTimezone: initialShare.timezone,
+        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        confidence: initialShare.confidence,
+        persp: initialShare.frame,
+        engine: 'horizons',
+      })
+      return
+    }
     calculateSky({
       mode: 'birth',
       momentIso: '2000-01-01T12:00',
       ianaTimezone: 'UTC',
       coords: { latitude: 51.4769, longitude: -0.0005 },
       confidence: 'exact',
-      persp: 'geocentric',
+      persp: initialShare.frame || 'geocentric',
       engine: 'instant',
     })
   }, [])
+
+  // Keep shareable query string gently synchronized for public historical archive specimens
+  // without ever writing private personal birth timestamps into browser history automatically.
+  useEffect(() => {
+    if (!hasMountedRef.current || typeof window === 'undefined') return
+    try {
+      const url = new URL(window.location.href)
+      if (activeHistoricalId) {
+        url.searchParams.set('tab', activeTab)
+        url.searchParams.set('frame', perspective)
+        url.searchParams.set('figure', activeHistoricalId)
+        if (activeTurningPointId) {
+          url.searchParams.set('tp', activeTurningPointId)
+        } else {
+          url.searchParams.delete('tp')
+        }
+        if (
+          activeCompareTarget?.mode === 'historical'
+          && activeCompareTarget.figureId
+          && activeCompareTarget.figureId !== activeHistoricalId
+        ) {
+          url.searchParams.set('compare', activeCompareTarget.figureId)
+          url.searchParams.delete('compareMoment')
+        } else {
+          url.searchParams.delete('compare')
+          const incomingMoment = url.searchParams.get('compareMoment')
+          if (!(activeCompareTarget?.mode === 'custom' && incomingMoment && incomingMoment === activeCompareTarget.moment)) {
+            url.searchParams.delete('compareMoment')
+          }
+        }
+        url.searchParams.delete('mode')
+        url.searchParams.delete('instant')
+        url.searchParams.delete('moment')
+        url.searchParams.delete('lat')
+        url.searchParams.delete('lon')
+        url.searchParams.delete('tz')
+        url.searchParams.delete('city')
+        url.searchParams.delete('conf')
+        window.history.replaceState(null, '', url.toString())
+      } else if (
+        url.searchParams.has('figure')
+        || url.searchParams.has('tp')
+        || (!activeCompareTarget && (url.searchParams.has('compare') || url.searchParams.has('compareMoment')))
+      ) {
+        url.searchParams.delete('figure')
+        url.searchParams.delete('tp')
+        if (!activeCompareTarget) {
+          url.searchParams.delete('compare')
+          url.searchParams.delete('compareMoment')
+        }
+        window.history.replaceState(null, '', url.toString())
+      }
+    } catch {
+      // Ignore history API restrictions in sandboxed environments
+    }
+  }, [activeHistoricalId, activeTurningPointId, activeCompareTarget, perspective, activeTab])
+
+  const getShareUrl = useCallback((overrides = {}) => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+    const liveCoords = skyMode === 'live' && chartAnglesState && birthParams.latitude !== '' && birthParams.longitude !== ''
+      ? { latitude: birthParams.latitude, longitude: birthParams.longitude }
+      : null
+    return buildShareUrl({
+      origin,
+      pathname,
+      tab: overrides.tab || activeTab,
+      perspective: overrides.perspective || perspective,
+      activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : activeHistoricalId,
+      turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
+      compareFigureId: overrides.compareFigureId !== undefined ? overrides.compareFigureId : null,
+      compareMoment: overrides.compareMoment !== undefined ? overrides.compareMoment : null,
+      skyMode,
+      skyTimestamp,
+      liveCoords,
+      birthParams,
+    })
+  }, [activeTab, perspective, activeHistoricalId, activeTurningPointId, skyMode, skyTimestamp, chartAnglesState, birthParams])
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
@@ -718,6 +938,22 @@ export function CodexProvider({ children }) {
     if (!activeHistoricalId) return null
     return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
   }, [activeHistoricalId])
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    if (activeTab === 'atlas') {
+      document.title = '40-Chart Verification Atlas — Galactic Astrology Codex'
+      return
+    }
+    const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
+    if (activeHistoricalSubject) {
+      document.title = `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${frameTag} — Galactic Astrology Codex`
+    } else if (skyMode === 'live') {
+      document.title = `Live Sky · ${frameTag} — Galactic Astrology Codex`
+    } else {
+      document.title = 'Galactic Astrology Codex — 108-Seat Celestial Instrument'
+    }
+  }, [activeTab, activeHistoricalSubject, perspective, skyMode])
 
   const value = {
     glyphs,
@@ -730,6 +966,7 @@ export function CodexProvider({ children }) {
     setActiveTab,
     perspective,
     setPerspective,
+    switchPerspective,
     selectedSeat,
     setSelectedSeat,
     selectedGlyph,
@@ -756,11 +993,17 @@ export function CodexProvider({ children }) {
     setBirthParams,
     natalField,
     readingData,
+    historicalResonances,
     calculateSky,
     historicalCohort: ALL_HISTORICAL_COHORTS,
     activeHistoricalId,
     activeHistoricalSubject,
+    activeTurningPointId,
+    setActiveTurningPointId,
+    activeCompareTarget,
+    setActiveCompareTarget,
     loadHistoricalChart,
+    getShareUrl,
     isSynthesizingAi,
     aiEnginePreference,
     setAiEnginePreference,
