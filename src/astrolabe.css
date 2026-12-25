@@ -535,6 +535,9 @@
   .astrolabe-lenses { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; justify-content: center; }
   .astrolabe-status { display: none; }
 }
+@media (max-width: 900px) {
+  .sky-calibration { grid-template-columns: 1fr; gap: 16px; }
+}
 @media (max-width: 600px) {
   .astrolabe-header { position: static; grid-template-columns: minmax(0, 1fr) auto; padding: 11px 12px 9px; }
   .astrolabe-seal { width: 32px; height: 32px; }
@@ -554,7 +557,7 @@
   .chamber-paging { gap: 6px; }
   .chamber-paging button { gap: 4px; padding: 0 8px; font-size: 9px; }
   .chamber-paging > span { font-size: 9px; }
-  .sky-calibration { grid-template-columns: 1fr; gap: 14px; margin-top: 0; }
+  .sky-calibration { gap: 14px; margin-top: 0; }
   .sky-calibration-form, .bearing-panel, .daily-sky-panel { padding: 18px; }
 }
 

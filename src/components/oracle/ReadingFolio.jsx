@@ -13,6 +13,7 @@ import {
   ChevronUp,
   Check,
   Orbit,
+  AlertCircle,
   ArrowUpRight,
   Link2,
   Download,
@@ -38,6 +39,7 @@ export default function ReadingFolio() {
     activeHighlight,
     isSynthesizingAi,
     aiSynthesisEnabled,
+    aiSynthesisError,
     triggerStage2Alchemy,
   } = useCodex()
 
@@ -192,7 +194,7 @@ export default function ReadingFolio() {
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
             onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
                 ? 'Send chart-derived patterns to the configured AI provider for synthesis'
@@ -227,13 +229,35 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={handleCopySummary}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-[38px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Copy reading summary"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
             <span>{copied ? 'Copied' : 'Copy Text'}</span>
           </button>
         </div>
+
+        {aiSynthesisError && (
+          <div
+            role="alert"
+            className="w-full flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 px-3 py-2 rounded-lg bg-[#FEF2F2] border border-[#FECACA]"
+          >
+            <div className="flex items-start sm:items-center gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 shrink-0 text-[#991B1B] mt-0.5 sm:mt-0" aria-hidden="true" />
+              <p className="font-mono text-[11px] text-[#991B1B] leading-snug break-words">
+                AI synthesis unavailable. Showing Stage 1 seed. ({aiSynthesisError})
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={isSynthesizingAi}
+              onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
+              className="shrink-0 min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded border border-[#991B1B]/30 bg-white hover:bg-[#FEF2F2] text-[#991B1B] font-mono text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-wait"
+            >
+              {isSynthesizingAi ? 'Retrying…' : 'Retry AI synthesis'}
+            </button>
+          </div>
+        )}
 
         {aiSynthesisEnabled && (
           <p className="w-full text-[10.5px] font-mono text-[#5e606e]">

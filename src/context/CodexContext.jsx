@@ -120,6 +120,7 @@ export function CodexProvider({ children }) {
   const [houses, setHouses] = useState(null)
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
+  const [calculationError, setCalculationError] = useState(null)
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
@@ -468,6 +469,7 @@ export function CodexProvider({ children }) {
     const controller = new AbortController()
     activeControllerRef.current = controller
     setAbortController(controller)
+    setCalculationError(null)
 
     try {
       const isHelio = persp === 'heliocentric'
@@ -571,9 +573,10 @@ export function CodexProvider({ children }) {
           activeControllerRef.current = null
           setAbortController(null)
           setProgressMsg('')
+          setCalculationError(null)
           setIsCalculating(false)
         }
-        return
+        return true
       }
 
       setActiveHistoricalId(null)
@@ -599,9 +602,10 @@ export function CodexProvider({ children }) {
           activeControllerRef.current = null
           setAbortController(null)
           setProgressMsg('')
+          setCalculationError(null)
           setIsCalculating(false)
         }
-        return
+        return true
       }
 
       // Step 1: Commit <1ms offline Keplerian / exact standard-epoch anchor placements immediately
@@ -620,9 +624,10 @@ export function CodexProvider({ children }) {
           activeControllerRef.current = null
           setAbortController(null)
           setProgressMsg('')
+          setCalculationError(null)
           setIsCalculating(false)
         }
-        return
+        return true
       }
 
       // Step 2: Quietly refine off-anchor charts with live NASA/JPL Horizons in the background.
@@ -643,7 +648,7 @@ export function CodexProvider({ children }) {
             }
           },
         })
-        if (activeControllerRef.current !== controller) return
+        if (activeControllerRef.current !== controller) return false
         const refinedGlyphs = placementsBySeat(result.placements, glyphs)
         const refinedMajors = result.placements
           .filter(p => majorBodies.some(b => b.command === p.command))
@@ -671,19 +676,23 @@ export function CodexProvider({ children }) {
         activeControllerRef.current = null
         setAbortController(null)
         setProgressMsg('')
+        setCalculationError(null)
         setIsCalculating(false)
       }
+      return true
     } catch (err) {
-      if (activeControllerRef.current !== controller) return
+      if (activeControllerRef.current !== controller) return false
       activeControllerRef.current = null
       setAbortController(null)
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
         console.error('Ephemeris error:', err)
-        setProgressMsg(`Ephemeris error: ${err.message || 'Check connection.'}`)
+        setProgressMsg('')
+        setCalculationError(`Ephemeris error: ${err.message || 'Check connection.'}`)
       }
       setIsCalculating(false)
+      return false
     }
   }, [glyphs, perspective, birthParams.latitude, birthParams.longitude])
 
@@ -757,6 +766,7 @@ export function CodexProvider({ children }) {
     setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
+    setCalculationError(null)
     setStage2Cache(null)
 
     const ok = hydrateHistoricalSky(id, targetPersp, { updateBirthForm: true })
@@ -1014,6 +1024,7 @@ export function CodexProvider({ children }) {
     houses,
     isCalculating,
     progressMsg,
+    calculationError,
     ephemerisSource,
     birthParams,
     setBirthParams,
