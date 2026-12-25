@@ -59,10 +59,10 @@ export default function FeaturedArchiveBar() {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('reading')}
+            onClick={() => setActiveTab('atlas')}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--rule-soft)] bg-[var(--paper-card)] text-[11px] font-mono text-[var(--ink)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] transition-colors cursor-pointer"
           >
-            <span>Browse all {historicalCohort.length}</span>
+            <span>{historicalCohort.length}-Chart Atlas</span>
             <ArrowRight className="w-3 h-3" />
           </button>
           <button
