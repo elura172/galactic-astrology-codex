@@ -71,6 +71,7 @@ export default function RadialMandala({
     chartAngles,
     houses,
     activeHighlight,
+    masterMuted,
     soundingEnabled,
     setSoundingEnabled,
   } = useCodex()
@@ -133,7 +134,16 @@ export default function RadialMandala({
     return new Set(activeChords.map(c => c.glyph.number))
   }, [showChords, activeChords])
 
-  // Cancel any active chord arpeggio on unmount or seat change
+  // Cancel any active chord arpeggio on unmount, seat change, or global mute
+  useEffect(() => {
+    if (masterMuted && cancelArpeggioRef.current) {
+      cancelArpeggioRef.current()
+      cancelArpeggioRef.current = null
+      setIsArpeggiating(false)
+      setActiveSoundingChord(null)
+    }
+  }, [masterMuted])
+
   useEffect(() => {
     return () => {
       if (cancelArpeggioRef.current) {
@@ -175,9 +185,8 @@ export default function RadialMandala({
       setActiveSoundingChord(null)
       return
     }
-    if (!selectedGlyph || activeChords.length === 0) return
+    if (masterMuted || !selectedGlyph || activeChords.length === 0) return
 
-    setSoundingEnabled(true)
     setIsArpeggiating(true)
     const profile = seatAcousticProfile(selectedGlyph, groups)
     triggerRipple(getSeatPos(selectedGlyph), '#0037b0')
@@ -201,8 +210,7 @@ export default function RadialMandala({
   }
 
   const handleStrikeSingleChord = (chordName) => {
-    if (!selectedGlyph) return
-    setSoundingEnabled(true)
+    if (masterMuted || !selectedGlyph) return
     const profile = seatAcousticProfile(selectedGlyph, groups)
     playChordInterval(profile.rootHz, chordName)
     setActiveSoundingChord(chordName)

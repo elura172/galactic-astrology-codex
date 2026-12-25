@@ -3,9 +3,11 @@ import { useCodex } from '../../context/CodexContext'
 import { GATES } from '../../gates'
 import { zodiacLabel } from '../../sky'
 import { CHAMBER_MAP, playGateWalkTone } from '../../sound-field'
+import useReducedMotion from '../../hooks/useReducedMotion'
 import {
   Play,
   Square,
+  SkipForward,
   Volume2,
   VolumeX,
   ArrowLeftRight,
@@ -50,6 +52,7 @@ export default function InitiatoryWalk({ compact = false }) {
   const [hoveredGateNum, setHoveredGateNum] = useState(null)
   const [isWalking, setIsWalking] = useState(false)
   const walkTimerRef = useRef(null)
+  const prefersReducedMotion = useReducedMotion()
 
   // Default selection to where the sky first speaks when a chart loads
   useEffect(() => {
@@ -72,7 +75,27 @@ export default function InitiatoryWalk({ compact = false }) {
     setIsWalking(false)
   }
 
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      stopWalk()
+    }
+  }, [prefersReducedMotion])
+
+  const stepNextGate = () => {
+    stopWalk()
+    const currentIdx = walkSteps.findIndex(s => s.gate === activeGateNum)
+    const nextIdx = (currentIdx + 1) % walkSteps.length
+    const nextStep = walkSteps[nextIdx]
+    if (!nextStep) return
+    setActiveGateNum(nextStep.gate)
+    if (soundingEnabled) playGateWalkTone(nextStep)
+  }
+
   const startWalk = () => {
+    if (prefersReducedMotion) {
+      stepNextGate()
+      return
+    }
     if (isWalking) {
       stopWalk()
       return
@@ -213,14 +236,27 @@ export default function InitiatoryWalk({ compact = false }) {
             <button
               type="button"
               onClick={startWalk}
+              title={prefersReducedMotion ? 'Reduced motion active — step manually through the 10 gates' : 'Walk sequentially through all 10 gates'}
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded border text-xs font-mono font-medium transition-colors cursor-pointer ${
                 isWalking
                   ? 'border-[#b51d04] bg-[#b51d04] text-white'
                   : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
               }`}
             >
-              {isWalking ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-              <span>{isWalking ? `Walking Gate ${activeGateNum}/10` : 'Walk the 10 Gates'}</span>
+              {prefersReducedMotion ? (
+                <SkipForward className="w-3.5 h-3.5" />
+              ) : isWalking ? (
+                <Square className="w-3.5 h-3.5 fill-current" />
+              ) : (
+                <Play className="w-3.5 h-3.5 fill-current" />
+              )}
+              <span>
+                {prefersReducedMotion
+                  ? `Next Gate (${activeGateNum}/10)`
+                  : isWalking
+                  ? `Walking Gate ${activeGateNum}/10`
+                  : 'Walk the 10 Gates'}
+              </span>
             </button>
           </div>
         </div>

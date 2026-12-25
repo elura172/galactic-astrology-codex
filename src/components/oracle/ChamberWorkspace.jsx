@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, createChamberDrone } from '../../sound-field'
-import { ArrowLeft, ArrowRight, Bookmark, Sparkles, Volume2, Radio, Download, Link2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bookmark, Sparkles, Volume2, VolumeX, Radio, Download, Link2 } from 'lucide-react'
 
 export default function ChamberWorkspace() {
   const {
@@ -13,6 +13,7 @@ export default function ChamberWorkspace() {
     selectedGlyph,
     chamberNotes,
     setChamberNotes,
+    masterMuted,
   } = useCodex()
 
   const [note, setNote] = useState('')
@@ -36,6 +37,15 @@ export default function ChamberWorkspace() {
     setSaved(Boolean(existing))
   }, [selectedSeat, chamberNotes])
 
+  // Release held drone immediately when global mute engages
+  useEffect(() => {
+    if (masterMuted && droneRef.current) {
+      droneRef.current.stop()
+      droneRef.current = null
+      setIsHoldingTone(false)
+    }
+  }, [masterMuted])
+
   // Fade out any active chamber drone when switching chambers or leaving the Astral Chamber
   useEffect(() => {
     return () => {
@@ -56,6 +66,7 @@ export default function ChamberWorkspace() {
   const sealedCount = Object.values(chamberNotes || {}).filter(v => String(v || '').trim().length > 0).length
 
   const handleStrikeBell = () => {
+    if (masterMuted) return
     const counterpartHz = seamSeat ? seatAcousticProfile(seamSeat, groups).seatHz : null
     playSeatBell(acoustic, { isSeam: selectedGlyph.seam, counterpartHz })
   }
@@ -68,7 +79,13 @@ export default function ChamberWorkspace() {
       }
       setIsHoldingTone(false)
     } else {
-      droneRef.current = createChamberDrone(acoustic)
+      if (masterMuted) return
+      droneRef.current = createChamberDrone(acoustic, {
+        onStop: () => {
+          droneRef.current = null
+          setIsHoldingTone(false)
+        },
+      })
       setIsHoldingTone(true)
     }
   }
@@ -132,10 +149,14 @@ export default function ChamberWorkspace() {
           <button
             type="button"
             onClick={handleStrikeBell}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
-            title={`Strike ${acoustic.chamber} bell (${acoustic.seatHz} Hz)`}
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
+              masterMuted
+                ? 'border-[#dfdcd4] bg-[#f3f0ea] text-[#5e606e]'
+                : 'border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-[#141413]'
+            }`}
+            title={masterMuted ? 'Audio is muted in the top bar' : `Strike ${acoustic.chamber} bell (${acoustic.seatHz} Hz)`}
           >
-            <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
+            {masterMuted ? <VolumeX className="w-3.5 h-3.5 text-[#b51d04]" /> : <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />}
             <span>{acoustic.chamber} · {acoustic.rootHz} Hz</span>
           </button>
 
@@ -146,9 +167,11 @@ export default function ChamberWorkspace() {
             className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
               isHoldingTone
                 ? 'border-[#5800c0] bg-[#5800c0] text-white font-medium'
+                : masterMuted
+                ? 'border-[#dfdcd4] bg-[#f3f0ea] text-[#5e606e]'
                 : 'border-[#c9c6be] bg-white hover:border-[#5800c0] hover:text-[#5800c0] text-[#5e606e]'
             }`}
-            title={`Hold continuous ${acoustic.rootHz} Hz binaural chamber tone (+${acoustic.binauralHz} Hz)`}
+            title={masterMuted ? 'Audio is muted in the top bar' : `Hold continuous ${acoustic.rootHz} Hz binaural chamber tone (+${acoustic.binauralHz} Hz)`}
           >
             <Radio className="w-3.5 h-3.5" />
             <span>{isHoldingTone ? 'Release Tone' : 'Hold Tone'}</span>
