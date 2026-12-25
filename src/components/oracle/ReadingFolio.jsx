@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
+import { downloadSpecimenCard } from '../../specimen-card'
 import {
   Sparkles,
   Flame,
@@ -13,17 +14,23 @@ import {
   Check,
   Orbit,
   ArrowUpRight,
+  Link2,
+  Download,
 } from 'lucide-react'
 import TransitTimeline from './TransitTimeline'
+import HistoricalResonanceCard from './HistoricalResonanceCard'
 
 export default function ReadingFolio() {
   const {
     readingData,
+    historicalResonances,
     skyMode,
     setSkyMode,
     birthParams,
     activeHistoricalSubject,
+    ephemerisSource,
     perspective,
+    getShareUrl,
     setSelectedSeat,
     setActiveTab,
     setActiveHighlight,
@@ -34,6 +41,8 @@ export default function ReadingFolio() {
   } = useCodex()
 
   const [copied, setCopied] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
+  const [downloadingCard, setDownloadingCard] = useState(false)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
     courts: true,
@@ -69,10 +78,58 @@ export default function ReadingFolio() {
   } = readingData
 
   const handleCopySummary = () => {
-    const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"`
+    const shareLink = getShareUrl({ tab: 'reading' })
+    const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : activeHistoricalSubject ? activeHistoricalSubject.name : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"\n\nLink: ${shareLink}`
     navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  const handleCopyLink = () => {
+    const shareLink = getShareUrl({ tab: 'reading' })
+    navigator.clipboard.writeText(shareLink)
+    setLinkCopied(true)
+    setTimeout(() => setLinkCopied(false), 2200)
+  }
+
+  const handleDownloadCard = async () => {
+    setDownloadingCard(true)
+    try {
+      const shareLink = getShareUrl({ tab: 'reading' })
+      const title = activeHistoricalSubject
+        ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan})`
+        : skyMode === 'live'
+          ? 'Live Sky Specimen'
+          : birthParams.city
+            ? `Natal Sky · ${birthParams.city}`
+            : 'Natal Sky Specimen'
+      const subtitle = activeHistoricalSubject
+        ? `${activeHistoricalSubject.birthLocal} · ${activeHistoricalSubject.birthPlace} · ${activeHistoricalSubject.domain}`
+        : skyMode === 'live'
+          ? 'Real-time Celestial Field'
+          : `${birthParams.moment || ''} · ${birthParams.timezone || 'UTC'}`
+      const fileSlug = activeHistoricalSubject
+        ? `codex-${activeHistoricalSubject.id}-${perspective}`
+        : `codex-specimen-${perspective}`
+      await downloadSpecimenCard(
+        {
+          title,
+          subtitle,
+          perspective,
+          roddenRating: activeHistoricalSubject?.roddenRating || null,
+          ephemerisSource,
+          sentence,
+          seedVow: readingData.deepSynthesis?.starlineSeedVow || '',
+          courts: readingData.deepSynthesis?.synthesizedCourts || [],
+          invariants: readingData.deepSynthesis?.crossFrameInvariants || [],
+          resonances: historicalResonances?.matches || [],
+          shareUrl: shareLink,
+        },
+        fileSlug
+      )
+    } finally {
+      setDownloadingCard(false)
+    }
   }
 
   const inspectSeatOnWheel = (seatNumber) => {
@@ -136,12 +193,33 @@ export default function ReadingFolio() {
 
           <button
             type="button"
+            onClick={handleCopyLink}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            title="Copy direct shareable deep link (astronomical parameters only, no personal names)"
+          >
+            {linkCopied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Link2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            <span>{linkCopied ? 'Link Copied' : 'Share Link'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={downloadingCard}
+            onClick={handleDownloadCard}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#5800c0] hover:text-[#5800c0] hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+            title="Download archival Specimen Card image (PNG/SVG)"
+          >
+            <Download className="w-3.5 h-3.5 text-[#5800c0]" />
+            <span>{downloadingCard ? 'Saving…' : 'Specimen Card'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleCopySummary}
             className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Copy reading summary"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
-            <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy Summary'}</span>
+            <span>{copied ? 'Copied' : 'Copy Text'}</span>
           </button>
         </div>
 
@@ -244,6 +322,9 @@ export default function ReadingFolio() {
           )}
         </section>
       )}
+
+      {/* "Who Shares Your Sky?" — Top 3 Historical Resonances across 40 Verified Horizons Charts */}
+      <HistoricalResonanceCard onInspectSeat={inspectSeatOnWheel} />
 
       {/* Layer I-A: The Populated Planetary Courts */}
       {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
