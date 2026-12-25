@@ -16,6 +16,7 @@
     "build:anchors": "node scripts/build-ephemeris-anchors.js",
     "build:elements": "node scripts/build-asteroid-elements.js",
     "test": "node --test tests/*.test.js",
+    "build:web": "vite build",
     "build": "npm run build:phone && npm run build:bundle && vite build",
     "preview": "vite preview"
   },

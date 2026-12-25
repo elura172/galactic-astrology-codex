@@ -3,7 +3,6 @@
 
 # Private applied readings remain local. Commit only sanitized templates.
 natal_resonance_pass.md
-files/natal_resonance_pass.md
 
 # Local build products and dependencies
 node_modules/
@@ -15,5 +14,6 @@ public/
 graphify-out/graph.html
 graphify-out/.graphify_python
 graphify-out/.graphify_root
+graphify-out/cache/
 .vercel
 .env*.local
