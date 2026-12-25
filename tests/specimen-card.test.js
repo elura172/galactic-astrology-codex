@@ -60,6 +60,45 @@ test('parseShareParams rejects unknown figures/turning points and round-trips cu
   assert.equal(invalid.frame, null)
 })
 
+test('parseShareParams and buildShareUrl round-trip displayed live-sky instants and omit empty natal coordinates', () => {
+  const liveUrl = buildShareUrl({
+    origin: 'https://example.org',
+    tab: 'reading',
+    perspective: 'geocentric',
+    skyMode: 'live',
+    skyTimestamp: '2026-12-25T01:34:12.000Z',
+    liveCoords: { latitude: 43.6532, longitude: -79.3832 },
+  })
+  assert.match(liveUrl, /mode=live/)
+  assert.match(liveUrl, /instant=2026-12-25T01%3A34Z/)
+
+  const parsedLive = parseShareParams(new URL(liveUrl).search)
+  assert.equal(parsedLive.kind, 'live')
+  assert.equal(parsedLive.instant, '2026-12-25T01:34:00.000Z')
+  assert.equal(parsedLive.frame, 'geocentric')
+  assert.ok(Math.abs(parsedLive.latitude - 43.6532) < 0.001)
+  assert.ok(Math.abs(parsedLive.longitude - (-79.3832)) < 0.001)
+
+  const coordlessNatalUrl = buildShareUrl({
+    origin: 'https://example.org',
+    tab: 'reading',
+    perspective: 'geocentric',
+    skyMode: 'birth',
+    birthParams: {
+      moment: '1991-09-24T12:00',
+      timezone: 'UTC',
+      latitude: '',
+      longitude: '',
+      confidence: 'exact',
+    },
+  })
+  assert.ok(!coordlessNatalUrl.includes('lat='), 'Empty string latitude must not serialize as 0.0000')
+  const parsedCoordless = parseShareParams(new URL(coordlessNatalUrl).search)
+  assert.equal(parsedCoordless.kind, 'natal')
+  assert.equal(parsedCoordless.latitude, null)
+  assert.equal(parsedCoordless.longitude, null)
+})
+
 test('renderSpecimenCardSvg outputs valid, XML-escaped archival SVG with courts, invariants, and provenance', () => {
   const svg = renderSpecimenCardSvg({
     title: 'John Lennon (1940–1980)',

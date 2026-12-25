@@ -40,6 +40,27 @@ export function parseShareParams(search) {
     }
   }
 
+  if (params.get('mode') === 'live') {
+    const rawInstant = params.get('instant')
+    const parsedInstant = rawInstant ? new Date(rawInstant) : null
+    const instant = parsedInstant && Number.isFinite(parsedInstant.getTime())
+      ? parsedInstant.toISOString()
+      : null
+    const rawLat = params.get('lat')
+    const rawLon = params.get('lon')
+    const lat = rawLat !== null && rawLat !== '' ? Number(rawLat) : NaN
+    const lon = rawLon !== null && rawLon !== '' ? Number(rawLon) : NaN
+    const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
+    return {
+      kind: 'live',
+      tab: tab || 'reading',
+      frame: frame || 'geocentric',
+      instant,
+      latitude: hasValidCoords ? lat : null,
+      longitude: hasValidCoords ? lon : null,
+    }
+  }
+
   const rawMoment = params.get('moment')
   const rawLat = params.get('lat')
   const rawLon = params.get('lon')
@@ -72,8 +93,8 @@ export function parseShareParams(search) {
 }
 
 /**
- * Builds a clean shareable deep-link URL for either an archived historical specimen
- * or a custom natal/live sky (omitting any personal name for privacy).
+ * Builds a clean shareable deep-link URL for an archived historical specimen,
+ * a displayed live sky instant, or a custom natal sky (omitting personal names).
  */
 export function buildShareUrl({
   origin = 'https://galactic-astrology-codex.vercel.app',
@@ -83,6 +104,8 @@ export function buildShareUrl({
   activeHistoricalId = null,
   turningPointId = null,
   skyMode = 'birth',
+  skyTimestamp = null,
+  liveCoords = null,
   birthParams = null,
 }) {
   const url = new URL(pathname || '/', origin || 'https://galactic-astrology-codex.vercel.app')
@@ -97,10 +120,36 @@ export function buildShareUrl({
     return url.toString()
   }
 
+  if (skyMode === 'live') {
+    url.searchParams.set('mode', 'live')
+    if (skyTimestamp) {
+      const parsed = new Date(skyTimestamp)
+      if (Number.isFinite(parsed.getTime())) {
+        url.searchParams.set('instant', `${parsed.toISOString().slice(0, 16)}Z`)
+      }
+    }
+    if (
+      liveCoords
+      && liveCoords.latitude !== ''
+      && liveCoords.longitude !== ''
+      && Number.isFinite(Number(liveCoords.latitude))
+      && Number.isFinite(Number(liveCoords.longitude))
+    ) {
+      url.searchParams.set('lat', Number(liveCoords.latitude).toFixed(4))
+      url.searchParams.set('lon', Number(liveCoords.longitude).toFixed(4))
+    }
+    return url.toString()
+  }
+
   if (skyMode === 'birth' && birthParams?.moment) {
     url.searchParams.set('moment', String(birthParams.moment).slice(0, 16))
     if (birthParams.timezone) url.searchParams.set('tz', birthParams.timezone)
-    if (Number.isFinite(Number(birthParams.latitude)) && Number.isFinite(Number(birthParams.longitude))) {
+    if (
+      birthParams.latitude !== ''
+      && birthParams.longitude !== ''
+      && Number.isFinite(Number(birthParams.latitude))
+      && Number.isFinite(Number(birthParams.longitude))
+    ) {
       url.searchParams.set('lat', Number(birthParams.latitude).toFixed(4))
       url.searchParams.set('lon', Number(birthParams.longitude).toFixed(4))
     }

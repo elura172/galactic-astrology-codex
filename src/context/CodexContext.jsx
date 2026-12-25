@@ -451,7 +451,7 @@ export function CodexProvider({ children }) {
   const calculateSky = useCallback(async ({
     mode = 'birth',
     momentIso,
-    coords = null,
+    coords = undefined,
     ianaTimezone = null,
     confidence = 'exact',
     persp = perspective,
@@ -493,13 +493,25 @@ export function CodexProvider({ children }) {
       setSkyTimestamp(instant)
       setSkyMode(mode)
 
-      // Compute angles and houses for geocentric charts with coordinates
-      const targetCoords = coords || (birthParams.latitude !== '' && birthParams.longitude !== ''
-        ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-        : null)
+      // Compute angles and houses for geocentric charts with coordinates.
+      // Explicit `coords: null` intentionally suppresses location-dependent angles/houses
+      // (e.g. location-free deep links), whereas omitted `coords` falls back to birthParams.
+      const targetCoords = coords !== undefined
+        ? coords
+        : (birthParams.latitude !== '' && birthParams.longitude !== ''
+          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
+          : null)
 
       let computedAngles = null
-      if (!isHelio && targetCoords && Number.isFinite(Number(targetCoords.latitude)) && Number.isFinite(Number(targetCoords.longitude)) && confidence !== 'unknown') {
+      if (
+        !isHelio
+        && targetCoords
+        && targetCoords.latitude !== ''
+        && targetCoords.longitude !== ''
+        && Number.isFinite(Number(targetCoords.latitude))
+        && Number.isFinite(Number(targetCoords.longitude))
+        && confidence !== 'unknown'
+      ) {
         computedAngles = chartAngles(
           instantDate,
           Number(targetCoords.latitude),
@@ -771,7 +783,7 @@ export function CodexProvider({ children }) {
     }
   }, [perspective, activeHistoricalId, glyphs])
 
-  // Hydrate initial chart on mount from share deep-link (?figure=... or ?moment=...) or Greenwich J2000.0
+  // Hydrate initial chart on mount from share deep-link (?figure=..., ?mode=live, or ?moment=...) or Greenwich J2000.0
   const hasMountedRef = useRef(false)
   useEffect(() => {
     hasMountedRef.current = true
@@ -781,9 +793,37 @@ export function CodexProvider({ children }) {
       })
       return
     }
+    if (initialShare.kind === 'live') {
+      const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
+      if (!hasCoords) {
+        setBirthParams(prev => ({
+          ...prev,
+          city: '',
+          latitude: '',
+          longitude: '',
+          placeResolved: null,
+        }))
+      } else {
+        setBirthParams(prev => ({
+          ...prev,
+          latitude: initialShare.latitude,
+          longitude: initialShare.longitude,
+        }))
+      }
+      calculateSky({
+        mode: 'live',
+        momentIso: initialShare.instant || new Date().toISOString(),
+        ianaTimezone: 'UTC',
+        coords: hasCoords ? { latitude: initialShare.latitude, longitude: initialShare.longitude } : null,
+        confidence: hasCoords ? 'exact' : 'unknown',
+        persp: initialShare.frame,
+        engine: 'horizons',
+      })
+      return
+    }
     if (initialShare.kind === 'natal') {
       const hasCoords = Number.isFinite(initialShare.latitude) && Number.isFinite(initialShare.longitude)
-      const labelCity = initialShare.city || (hasCoords ? `${initialShare.latitude.toFixed(2)}, ${initialShare.longitude.toFixed(2)}` : 'Shared Coordinates')
+      const labelCity = initialShare.city || (hasCoords ? `${initialShare.latitude.toFixed(2)}, ${initialShare.longitude.toFixed(2)}` : '')
       setBirthParams({
         name: 'SHARED SKY',
         moment: initialShare.moment,
@@ -839,6 +879,8 @@ export function CodexProvider({ children }) {
         } else {
           url.searchParams.delete('tp')
         }
+        url.searchParams.delete('mode')
+        url.searchParams.delete('instant')
         url.searchParams.delete('moment')
         url.searchParams.delete('lat')
         url.searchParams.delete('lon')
@@ -859,6 +901,9 @@ export function CodexProvider({ children }) {
   const getShareUrl = useCallback((overrides = {}) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '/'
+    const liveCoords = skyMode === 'live' && chartAnglesState && birthParams.latitude !== '' && birthParams.longitude !== ''
+      ? { latitude: birthParams.latitude, longitude: birthParams.longitude }
+      : null
     return buildShareUrl({
       origin,
       pathname,
@@ -867,9 +912,11 @@ export function CodexProvider({ children }) {
       activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : activeHistoricalId,
       turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
       skyMode,
+      skyTimestamp,
+      liveCoords,
       birthParams,
     })
-  }, [activeTab, perspective, activeHistoricalId, activeTurningPointId, skyMode, birthParams])
+  }, [activeTab, perspective, activeHistoricalId, activeTurningPointId, skyMode, skyTimestamp, chartAnglesState, birthParams])
 
   const selectedGlyph = useMemo(() => {
     return glyphByNumber.get(selectedSeat) || glyphs[0]
