@@ -38,7 +38,7 @@ function MainContent() {
   }, [isCalculating, ephemerisError])
 
   return (
-    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-28">
+    <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-6 pb-32">
       {ephemerisError && !bannerDismissed && (
         <EphemerisStatusBanner
           ephemerisError={ephemerisError}
@@ -102,7 +102,7 @@ function MainContent() {
           </div>
         )}
 
-        {/* 2b. 40-Chart Verification Atlas (Empirical Corpus) */}
+        {/* 2b. Empirical Verification Atlas */}
         {activeTab === 'atlas' && <CorpusAtlas />}
 
         {activeTab === 'sky' && <SkyCalibration />}
