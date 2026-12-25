@@ -10,10 +10,15 @@ import {
   HORIZONS_ENDPOINT,
   fixtureLongitudes,
   horizonsUrl,
+  keplerianGlyphLongitudes,
   parseHorizonsPlacement,
   uniqueBodies,
 } from '../src-phone/ephemeris.js'
-import { moonLongitude, planetLongitudes } from '../src-phone/keplerian.js'
+import {
+  keplerianAsteroidPosition,
+  moonLongitude,
+  planetLongitudes,
+} from '../src-phone/keplerian.js'
 import { parseLineages } from '../src-phone/lineages.js'
 import {
   knownPlaceCount,
@@ -73,19 +78,21 @@ test('src-phone/places.js resolves offline and async cities directly', async () 
   assert.equal(asyncMatch?.country, 'Canada')
 })
 
-test('src-phone/keplerian.js computes heliocentric, geocentric, and lunar longitudes directly', () => {
+test('src-phone/keplerian.js computes heliocentric, geocentric, lunar, and asteroid longitudes directly', () => {
   const helio = planetLongitudes(INSTANT)
   const geo = planetLongitudes(INSTANT, 'geocentric')
   const moon = moonLongitude(INSTANT)
+  const ceres = keplerianAsteroidPosition('1;', 2451545)
 
   assert.equal(helio.length, 8)
   assert.equal(geo.length, 9)
   assert.ok(helio.every(p => Number.isFinite(p.longitude)))
   assert.ok(geo.every(p => Number.isFinite(p.longitude)))
   assert.ok(Number.isFinite(moon) && moon >= 0 && moon < 360)
+  assert.ok(ceres && Number.isFinite(ceres.longitude) && Number.isFinite(ceres.latitude))
 })
 
-test('src-phone/ephemeris.js builds Horizons URLs and fixture longitudes directly', () => {
+test('src-phone/ephemeris.js builds Horizons URLs, fixtures, and Keplerian glyph longitudes directly', () => {
   const url = horizonsUrl('1;', INSTANT)
   assert.ok(url.startsWith(HORIZONS_ENDPOINT))
   assert.ok(url.includes('TLIST='))
@@ -96,6 +103,10 @@ test('src-phone/ephemeris.js builds Horizons URLs and fixture longitudes directl
   const fixtures = fixtureLongitudes(glyphs)
   assert.ok(fixtures instanceof Map)
   assert.equal(fixtures.placements.length, bodies.length)
+
+  const keplerian = keplerianGlyphLongitudes(glyphs, INSTANT)
+  assert.ok(keplerian instanceof Map)
+  assert.equal(keplerian.placements.length, bodies.length)
 
   const parsed = parseHorizonsPlacement({
     result: '$$SOE\n2026-Jan-01 00:00, , , 123.45, -1.25\n$$EOE',

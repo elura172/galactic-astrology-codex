@@ -18,6 +18,7 @@ export * from '../src/gates.js'
 export * from '../src/reading.js'
 export * from '../src/synthesis.js'
 export * from '../src/synthesis-packet.js'
+export * from '../src/asteroid-elements.js'
 
 export * from './display.js'
 export * from './places.js'
