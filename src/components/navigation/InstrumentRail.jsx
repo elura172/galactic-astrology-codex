@@ -7,6 +7,7 @@ import {
   Orbit,
   Printer,
   Sparkles,
+  Telescope,
   Waypoints,
   X,
 } from 'lucide-react'
@@ -35,6 +36,7 @@ const RAIL_BANKS = [
     id: 'archive',
     title: 'Archive',
     items: [
+      { id: 'atlas', label: 'Atlas', icon: Telescope },
       { id: 'codex', label: 'Library', icon: BookOpen },
       { id: 'vending', label: 'Print folio', icon: Printer },
     ],
