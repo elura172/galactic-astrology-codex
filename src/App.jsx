@@ -77,7 +77,7 @@ function MainContent() {
           </div>
         )}
 
-        {/* 2b. 40-Chart Verification Atlas (Empirical Corpus) */}
+        {/* 2b. Empirical Verification Atlas */}
         {activeTab === 'atlas' && <CorpusAtlas />}
 
         {activeTab === 'sky' && <SkyCalibration />}

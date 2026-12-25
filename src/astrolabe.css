@@ -1,3 +1,8 @@
+html {
+  scroll-padding-top: 84px;
+  scroll-padding-bottom: 96px;
+}
+
 .astrolabe-shell {
   --paper: #faf8f4;
   --paper-card: #ffffff;

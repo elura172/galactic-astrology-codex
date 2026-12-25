@@ -12,14 +12,14 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const codexText = readFileSync(resolve(__dirname, '../codex_of_celestial_glyphs.md'), 'utf8')
 const glyphs = parseCodex(codexText)
 
-test('buildCorpusAtlas computes all 40 Horizons figures with seam deduplication and frame split metrics', () => {
+test('buildCorpusAtlas computes all 41 Horizons figures with seam deduplication and frame split metrics', () => {
   const atlas = buildCorpusAtlas(glyphs)
-  assert.equal(atlas.subjects.length, 40)
-  assert.equal(atlas.summary.totalSubjects, 40)
+  assert.equal(atlas.subjects.length, 41)
+  assert.equal(atlas.summary.totalSubjects, 41)
   assert.equal(atlas.summary.minYear, 1749)
   assert.equal(atlas.summary.maxYear, 1967)
   assert.equal(atlas.summary.highPrecisionCount, atlas.summary.aaCount + atlas.summary.aCount)
-  assert.ok(atlas.summary.highPrecisionCount >= 35)
+  assert.ok(atlas.summary.highPrecisionCount >= 36)
 
   const domainSum =
     atlas.summary.domainCounts.music
@@ -27,7 +27,7 @@ test('buildCorpusAtlas computes all 40 Horizons figures with seam deduplication 
     + atlas.summary.domainCounts.literature
     + atlas.summary.domainCounts.artfilm
     + atlas.summary.domainCounts.mind
-  assert.equal(domainSum, 40)
+  assert.equal(domainSum, 41)
 
   // Seam Voices must be deduplicated by physical body (no duplicate planet|bodyKey in a subject's invariants)
   for (const subject of atlas.subjects) {
@@ -50,10 +50,22 @@ test('buildCorpusAtlas computes all 40 Horizons figures with seam deduplication 
   const ramanujan = atlas.subjects.find(s => s.id === 'ramanujan')
   assert.equal(ramanujan.geoExactCount, 5)
 
+  // Curated addition Frank Herbert appears with exact Horizons hits, cross-frame invariant, and 2 turning points
+  const herbert = atlas.subjects.find(s => s.id === 'herbert')
+  assert.ok(herbert, 'Frank Herbert must be included in Corpus Atlas')
+  assert.equal(herbert.roddenRating, 'AA')
+  assert.equal(herbert.domainBucket, 'literature')
+  assert.ok(herbert.crossFrameInvariants.some(i => i.glyph === 'Ixion' && i.planet === 'Saturn'))
+  assert.equal(herbert.turningPoints.length, 2)
+  assert.deepEqual(
+    herbert.turningPoints.map(tp => tp.id),
+    ['herbert-dunes', 'herbert-dune-published']
+  )
+
   // Earth vs Solar split partitions the cohort cleanly
   assert.equal(
     atlas.summary.subjectsWithInvariants + atlas.summary.subjectsPureDivergence,
-    40
+    41
   )
   assert.ok(atlas.frameSplit.pureDivergenceSubjects.some(s => s.id === 'vangogh'))
   assert.ok(atlas.frameSplit.topRecurringSeats.length === 12)
