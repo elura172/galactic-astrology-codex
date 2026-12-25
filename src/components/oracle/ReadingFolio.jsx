@@ -19,6 +19,7 @@ import {
 } from 'lucide-react'
 import TransitTimeline from './TransitTimeline'
 import HistoricalResonanceCard from './HistoricalResonanceCard'
+import ChartComparison from './ChartComparison'
 
 export default function ReadingFolio() {
   const {
@@ -45,6 +46,7 @@ export default function ReadingFolio() {
   const copyTimeoutRef = useRef(null)
   const [linkCopied, setLinkCopied] = useState(false)
   const [downloadingCard, setDownloadingCard] = useState(false)
+  const [compareRequestId, setCompareRequestId] = useState(null)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
     courts: true,
@@ -60,6 +62,16 @@ export default function ReadingFolio() {
       if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
     }
   }, [])
+
+  const handleCompareSubject = (subjectId) => {
+    setCompareRequestId(subjectId)
+    if (typeof document !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById('chart-comparison-panel')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }
 
   const toggleSection = (key) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -360,7 +372,17 @@ export default function ReadingFolio() {
       )}
 
       {/* "Who Shares Your Sky?" — Top 3 Historical Resonances across 40 Verified Horizons Charts */}
-      <HistoricalResonanceCard onInspectSeat={inspectSeatOnWheel} />
+      <HistoricalResonanceCard
+        onInspectSeat={inspectSeatOnWheel}
+        onCompareSubject={handleCompareSubject}
+      />
+
+      {/* Side-by-Side Synastry & Chart Comparison (40 Figures + Custom Second Sky) */}
+      <ChartComparison
+        onInspectSeat={inspectSeatOnWheel}
+        requestedTargetId={compareRequestId}
+        onClearRequest={() => setCompareRequestId(null)}
+      />
 
       {/* Layer I-A: The Populated Planetary Courts */}
       {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
