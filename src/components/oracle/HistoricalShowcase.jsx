@@ -176,7 +176,7 @@ export default function HistoricalShowcase() {
             type="button"
             onClick={() => setActiveTab('atlas')}
             className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#c5d6f5] bg-[#eef3fc] text-[10.5px] font-mono text-[#0037b0] hover:bg-[#dfe9fb] transition-colors cursor-pointer"
-            title="Open the full 40-Chart Verification Atlas & 54-vs-54 Timing Study"
+            title={`Open the full ${sortedCohort.length}-Chart Verification Atlas & 54-vs-54 Timing Study`}
           >
             <span>Atlas</span>
             <ArrowUpRight className="w-3 h-3" />
@@ -217,7 +217,7 @@ export default function HistoricalShowcase() {
           <div className="px-3 pb-3 pt-2 border-t border-[#d8e8de] space-y-2 text-[11px] text-[#2c3a32] leading-relaxed">
             <p>
               <strong className="font-mono text-[10px] uppercase tracking-wider text-[#166534]">Zero Cherry-Picking:</strong>{' '}
-              All {sortedCohort.length} figures were registered across 3 cohorts before ephemeris evaluation. Quieter charts, unmanifested gifts, and unknown-time records remain in the public archive.
+              The core 40-figure study was pre-registered across 3 cohorts before ephemeris evaluation (curated archive additions remain separate from the 54-vs-54 statistical benchmark). Quieter charts, unmanifested gifts, and unknown-time records stay in the public archive.
             </p>
             <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
               <div className="rounded border border-[#d8e8de] bg-white px-2 py-1.5">
