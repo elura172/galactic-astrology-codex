@@ -971,6 +971,10 @@ export function CodexProvider({ children }) {
 
   useEffect(() => {
     if (typeof document === 'undefined') return
+    if (activeTab === 'atlas') {
+      document.title = '40-Chart Verification Atlas — Galactic Astrology Codex'
+      return
+    }
     const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
     if (activeHistoricalSubject) {
       document.title = `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${frameTag} — Galactic Astrology Codex`
@@ -979,7 +983,7 @@ export function CodexProvider({ children }) {
     } else {
       document.title = 'Galactic Astrology Codex — 108-Seat Celestial Instrument'
     }
-  }, [activeHistoricalSubject, perspective, skyMode])
+  }, [activeTab, activeHistoricalSubject, perspective, skyMode])
 
   const value = {
     glyphs,

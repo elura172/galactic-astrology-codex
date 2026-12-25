@@ -9,7 +9,7 @@ import { findHistoricalById } from './historical-skies.js'
 import { ALL_TURNING_POINTS } from './transit-backtest.js'
 
 const VALID_FRAMES = new Set(['geocentric', 'heliocentric'])
-const VALID_TABS = new Set(['mandala', 'chords', 'chamber', 'reading', 'sky', 'walk', 'vending', 'lineages', 'codex', 'orrery'])
+const VALID_TABS = new Set(['mandala', 'chords', 'chamber', 'reading', 'atlas', 'sky', 'walk', 'vending', 'lineages', 'codex', 'orrery'])
 
 /**
  * Parses deep-link query params into a clean, validated initial hydration descriptor.
@@ -109,7 +109,13 @@ export function buildShareUrl({
   birthParams = null,
 }) {
   const url = new URL(pathname || '/', origin || 'https://galactic-astrology-codex.vercel.app')
-  url.searchParams.set('tab', VALID_TABS.has(tab) ? tab : 'reading')
+  const resolvedTab = VALID_TABS.has(tab) ? tab : 'reading'
+  url.searchParams.set('tab', resolvedTab)
+
+  if (resolvedTab === 'atlas' && !activeHistoricalId) {
+    return url.toString()
+  }
+
   url.searchParams.set('frame', VALID_FRAMES.has(perspective) ? perspective : 'geocentric')
 
   if (activeHistoricalId && findHistoricalById(activeHistoricalId)) {
