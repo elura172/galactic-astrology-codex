@@ -17,10 +17,7 @@ export default function TopBar() {
     isCalculating,
     skyMode,
     perspective,
-    setPerspective,
-    activeHistoricalId,
-    activeTurningPointId,
-    loadHistoricalChart,
+    switchPerspective,
   } = useCodex()
 
   const dateLabel = React.useMemo(() => {
@@ -33,11 +30,7 @@ export default function TopBar() {
 
   const handleTogglePerspective = () => {
     const next = perspective === 'heliocentric' ? 'geocentric' : 'heliocentric'
-    if (activeHistoricalId) {
-      loadHistoricalChart(activeHistoricalId, next, { turningPointId: activeTurningPointId })
-      return
-    }
-    setPerspective(next)
+    switchPerspective(next)
   }
 
   return (
