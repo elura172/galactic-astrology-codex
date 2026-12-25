@@ -129,8 +129,8 @@ export default function TransitTimeline({ onInspectSeat }) {
   const currentYear = Number(transitDate.slice(0, 4))
   const currentAge = Number.isFinite(currentYear) ? currentYear - birthYear : null
   const isHelio = perspective === 'heliocentric'
-  const accentText = isHelio ? 'text-[#5800c0]' : 'text-[#0037b0]'
-  const accentBar = isHelio ? 'bg-[#5800c0]' : 'bg-[#0037b0]'
+  const accentText = isHelio ? 'text-[var(--violet)]' : 'text-[var(--gold-ink)]'
+  const accentBar = isHelio ? 'bg-[var(--violet)]' : 'bg-[var(--gold-ink)]'
 
   const jumpToNextPeak = () => {
     if (!timeline.peakYears.length) return
@@ -143,7 +143,7 @@ export default function TransitTimeline({ onInspectSeat }) {
   return (
     <section
       id="transit-timeline-panel"
-      className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+      className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
     >
       <button
         type="button"
@@ -152,28 +152,28 @@ export default function TransitTimeline({ onInspectSeat }) {
       >
         <div className="min-w-0 flex-1 flex items-center gap-2.5 flex-wrap">
           <Activity className={`w-4 h-4 shrink-0 ${accentText}`} />
-          <h3 className="font-serif text-xl font-medium text-[#141413]">
+          <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
             Life-Year Transit Scrubber &amp; Turning Points
           </h3>
-          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+          <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]">
             {transitDate}
             {currentAge !== null && currentAge >= 0 ? ` · Age ${currentAge}` : ''}
           </span>
           {evaluation.summary.intensity >= 5 && (
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#e0c389] bg-[#fdf6e7] text-[#8f671e] font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--paper-card)] text-[var(--gold-ink)] font-semibold">
               High Activation · {evaluation.summary.intensity.toFixed(1)}
             </span>
           )}
         </div>
-        {isOpen ? <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />}
+        {isOpen ? <ChevronUp className="w-4 h-4 shrink-0 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 shrink-0 text-[var(--quiet)]" />}
       </button>
 
       {isOpen && (
-        <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
+        <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-4">
           {/* Documented Historical Turning Points (when viewing a verified figure with turning points) */}
           {documentedTurningPoints.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e]">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)]">
                 Documented Turning Points · {activeHistoricalSubject?.name}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -190,12 +190,12 @@ export default function TransitTimeline({ onInspectSeat }) {
                       }}
                       className={`px-2.5 py-1.5 rounded border text-left transition-colors cursor-pointer ${
                         selected
-                          ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
-                          : 'border-[#dfdcd4] bg-[#faf8f4] text-[#141413] hover:border-[#0037b0]/60'
+                          ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)] text-[var(--gold-ink)]'
+                          : 'border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--gold-ink)]'
                       }`}
                     >
                       <span className="block text-[11px] font-serif font-medium leading-tight">{tp.title}</span>
-                      <span className="block text-[10px] font-mono text-[#5e606e] mt-0.5">
+                      <span className="block text-[11px] font-mono text-[var(--quiet)] mt-0.5">
                         {tp.date} · {tp.category}
                       </span>
                     </button>
@@ -207,9 +207,9 @@ export default function TransitTimeline({ onInspectSeat }) {
 
           {/* 85-Year Life Activation Sparkline */}
           {timeline.years.length > 0 && (
-            <div className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-3 space-y-2">
+            <div className="rounded border border-[var(--rule-soft)] bg-[var(--paper)] p-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e]">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)]">
                   85-Year Outer-Planet &amp; Lattice Intensity (click any year)
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -223,10 +223,10 @@ export default function TransitTimeline({ onInspectSeat }) {
                         setTransitDate(pk.date)
                       }}
                       title={`Age ${pk.age} (${pk.year}): ${pk.headline}`}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono border cursor-pointer transition-colors ${
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-mono border cursor-pointer transition-colors ${
                         currentYear === pk.year
-                          ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0] font-semibold'
-                          : 'border-[#dfdcd4] bg-white text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
+                          ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
+                          : 'border-[var(--rule-soft)] bg-white text-[var(--quiet)] hover:border-[var(--gold-ink)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {pk.year} (a{pk.age})
@@ -250,16 +250,16 @@ export default function TransitTimeline({ onInspectSeat }) {
                         setTransitDate(y.date)
                       }}
                       title={`${y.year} (Age ${y.age}) · Intensity ${y.intensity.toFixed(1)} · ${y.headline}`}
-                      className="flex-1 h-full flex items-end group cursor-pointer focus:outline-none"
+                      className="flex-1 h-full flex items-end group cursor-pointer"
                     >
                       <span
                         style={{ height: `${pct}%` }}
                         className={`w-full rounded-t-[1px] transition-all ${
                           isSelected
-                            ? 'bg-[#c2410c]'
+                            ? 'bg-[var(--coral)]'
                             : isPeak
                               ? `${accentBar} opacity-85 group-hover:opacity-100`
-                              : 'bg-[#94a3b8]/55 group-hover:bg-[#0037b0]/70'
+                              : 'bg-[var(--rule)] group-hover:bg-[var(--gold-ink)]/70'
                         }`}
                       />
                     </button>
@@ -267,7 +267,7 @@ export default function TransitTimeline({ onInspectSeat }) {
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-[#5e606e] whitespace-nowrap">
+              <div className="flex items-center justify-between gap-1 text-[11px] font-mono text-[var(--quiet)] whitespace-nowrap">
                 <span>
                   {birthYear} <span className="hidden sm:inline">(Age 0)</span>
                 </span>
@@ -287,8 +287,8 @@ export default function TransitTimeline({ onInspectSeat }) {
           {/* Scrubber Controls */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413]">
-                <Calendar className="w-3.5 h-3.5 text-[#5e606e]" />
+              <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)]">
+                <Calendar className="w-3.5 h-3.5 text-[var(--quiet)]" />
                 <input
                   type="date"
                   value={transitDate}
@@ -298,7 +298,7 @@ export default function TransitTimeline({ onInspectSeat }) {
                     setActiveTpId(null)
                     setTransitDate(e.target.value)
                   }}
-                  className="bg-transparent focus:outline-none text-xs font-mono"
+                  className="bg-transparent text-xs font-mono text-[var(--ink)]"
                 />
               </label>
 
@@ -317,7 +317,7 @@ export default function TransitTimeline({ onInspectSeat }) {
                       setActiveTpId(null)
                       setTransitDate(prev => shiftIsoDate(prev, btn.delta))
                     }}
-                    className="px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] text-[11px] font-mono text-[#141413] cursor-pointer transition-colors"
+                    className="px-2 py-1 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] text-[11px] font-mono text-[var(--ink)] cursor-pointer transition-colors"
                   >
                     {btn.label}
                   </button>
@@ -329,7 +329,7 @@ export default function TransitTimeline({ onInspectSeat }) {
               <button
                 type="button"
                 onClick={() => setIsPlaying(prev => !prev)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-medium cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] hover:bg-[var(--paper-mid)] text-[11px] font-mono text-[var(--gold-ink)] font-medium cursor-pointer transition-colors"
               >
                 {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                 <span>{isPlaying ? 'Pause' : 'Scrub'}</span>
@@ -339,7 +339,7 @@ export default function TransitTimeline({ onInspectSeat }) {
                 <button
                   type="button"
                   onClick={jumpToNextPeak}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#e0c389] bg-[#fdf6e7] hover:bg-[#faeccd] text-[11px] font-mono text-[#8f671e] font-medium cursor-pointer transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--gold-border)] bg-[var(--paper-card)] hover:bg-[var(--gold-soft)] text-[11px] font-mono text-[var(--gold-ink)] font-medium cursor-pointer transition-colors"
                 >
                   <Zap className="w-3 h-3" />
                   <span>Next Peak</span>
@@ -353,7 +353,7 @@ export default function TransitTimeline({ onInspectSeat }) {
                   setActiveTpId(null)
                   setTransitDate(new Date().toISOString().slice(0, 10))
                 }}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] text-[11px] font-mono text-[#5e606e] hover:text-[#141413] cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] text-[11px] font-mono text-[var(--quiet)] hover:text-[var(--ink)] cursor-pointer transition-colors"
                 title="Jump to today"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -363,24 +363,24 @@ export default function TransitTimeline({ onInspectSeat }) {
           </div>
 
           {/* Calibrated Activation Synthesis Transmission */}
-          <div className="rounded border border-[#dfdcd4] bg-[#faf8f4] p-4 space-y-2">
+          <div className="rounded border border-[var(--rule-soft)] bg-[var(--paper)] p-4 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className={`text-[10px] font-mono uppercase tracking-wider font-semibold flex items-center gap-1.5 ${accentText}`}>
+              <span className={`text-[11px] font-mono uppercase tracking-wider font-semibold flex items-center gap-1.5 ${accentText}`}>
                 <Sparkles className="w-3.5 h-3.5" />
                 Transit Activation Transmission · {evaluation.summary.headline}
               </span>
-              <span className="text-[10px] font-mono text-[#5e606e]">
+              <span className="text-[11px] font-mono text-[var(--quiet)]">
                 {evaluation.summary.latticeCount} lattice chords · {evaluation.summary.outerGlyphCount} outer-planet glyph hits
               </span>
             </div>
             <div className="space-y-1.5">
               {evaluation.transmission.passages.map((passage, idx) => (
-                <p key={idx} className="font-serif text-[13.5px] leading-relaxed text-[#141413]">
+                <p key={idx} className="font-serif text-[13.5px] leading-relaxed text-[var(--ink)]">
                   {passage}
                 </p>
               ))}
             </div>
-            <p className="text-[11px] font-mono text-[#5e606e] italic">
+            <p className="text-[11px] font-mono text-[var(--quiet)] italic">
               {evaluation.transmission.closing}
             </p>
           </div>
@@ -388,8 +388,8 @@ export default function TransitTimeline({ onInspectSeat }) {
           {/* Detailed Lattice Chords & Glyph Contacts */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {/* Planetary Lattice Chords */}
-            <div className="rounded border border-[#dfdcd4] bg-white p-3 space-y-2">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] font-semibold">
+            <div className="rounded border border-[var(--rule-soft)] bg-white p-3 space-y-2">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] font-semibold">
                 Cross-Chart Planetary Chords ({evaluation.activations.planetaryChords.length})
               </div>
               {evaluation.topChords.length > 0 ? (
@@ -397,27 +397,27 @@ export default function TransitTimeline({ onInspectSeat }) {
                   {evaluation.topChords.slice(0, 6).map((ch, idx) => (
                     <div
                       key={`${ch.live.name}-${ch.natal.name}-${ch.aspect}-${idx}`}
-                      className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-[#faf8f4] border border-[#ebe8e0]"
+                      className="flex items-center justify-between text-xs px-2 py-1.5 rounded bg-[var(--paper)] border border-[var(--rule-soft)]"
                     >
-                      <span className="font-serif text-[#141413]">
+                      <span className="font-serif text-[var(--ink)]">
                         <strong className={ch.isOuter ? accentText : ''}>{ch.live.symbol} {ch.live.name}</strong>
-                        {' '}<span className="font-mono text-[10px] uppercase text-[#5e606e]">{ch.aspect}</span>{' '}
+                        {' '}<span className="font-mono text-[11px] uppercase text-[var(--quiet)]">{ch.aspect}</span>{' '}
                         Natal {ch.natal.symbol} {ch.natal.name}
                       </span>
-                      <span className={`font-mono text-[10px] ${ch.tier === 'lattice' ? 'text-[#8f671e] font-semibold' : 'text-[#5e606e]'}`}>
+                      <span className={`font-mono text-[11px] ${ch.tier === 'lattice' ? 'text-[var(--gold-ink)] font-semibold' : 'text-[var(--quiet)]'}`}>
                         {ch.orb.toFixed(2)}° · {ch.tier}
                       </span>
                     </div>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs font-mono text-[#5e606e]">No decagonal planetary chords within orb.</p>
+                <p className="text-xs font-mono text-[var(--quiet)]">No decagonal planetary chords within orb.</p>
               )}
             </div>
 
             {/* Activated Natal Glyph Seats */}
-            <div className="rounded border border-[#dfdcd4] bg-white p-3 space-y-2">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] font-semibold">
+            <div className="rounded border border-[var(--rule-soft)] bg-white p-3 space-y-2">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] font-semibold">
                 Activated Natal Glyph Seats ({evaluation.activations.glyphContacts.length})
               </div>
               {evaluation.topGlyphHits.length > 0 ? (
@@ -427,21 +427,21 @@ export default function TransitTimeline({ onInspectSeat }) {
                       key={`${hit.live.name}-${hit.natal.glyph.number}-${idx}`}
                       type="button"
                       onClick={() => onInspectSeat?.(hit.natal.glyph.number)}
-                      className="w-full flex items-center justify-between text-left text-xs px-2 py-1.5 rounded bg-[#faf8f4] border border-[#ebe8e0] hover:border-[#0037b0] transition-colors cursor-pointer"
+                      className="w-full flex items-center justify-between text-left text-xs px-2 py-1.5 rounded bg-[var(--paper)] border border-[var(--rule-soft)] hover:border-[var(--gold-ink)] transition-colors cursor-pointer"
                     >
-                      <span className="font-serif text-[#141413]">
+                      <span className="font-serif text-[var(--ink)]">
                         <strong className={hit.isOuter ? accentText : ''}>{hit.live.symbol} {hit.live.name}</strong>
                         {' ☌ '}#{String(hit.natal.glyph.number).padStart(3, '0')} {hit.natal.glyph.name}
-                        <span className="text-[10px] font-mono text-[#5e606e] ml-1.5">({hit.lineage})</span>
+                        <span className="text-[11px] font-mono text-[var(--quiet)] ml-1.5">({hit.lineage})</span>
                       </span>
-                      <span className={`font-mono text-[10px] ${hit.tier === 'exact' ? 'text-[#8f671e] font-semibold' : 'text-[#5e606e]'}`}>
+                      <span className={`font-mono text-[11px] ${hit.tier === 'exact' ? 'text-[var(--gold-ink)] font-semibold' : 'text-[var(--quiet)]'}`}>
                         {hit.orb.toFixed(2)}° · {hit.tier}
                       </span>
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-xs font-mono text-[#5e606e]">No natal glyph conjunctions within orb.</p>
+                <p className="text-xs font-mono text-[var(--quiet)]">No natal glyph conjunctions within orb.</p>
               )}
             </div>
           </div>

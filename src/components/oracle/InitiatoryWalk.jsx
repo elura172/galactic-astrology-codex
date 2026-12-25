@@ -159,30 +159,30 @@ export default function InitiatoryWalk({ compact = false }) {
       className={compact ? 'space-y-4' : 'max-w-6xl mx-auto space-y-5'}
     >
       {/* Header Plate */}
-      <div className="rounded-md border border-[#c9c6be] bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfdcd4]">
+      <div className="rounded-md border border-[var(--rule)] bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[var(--rule-soft)]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+              <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
                 Ten-Gate Initiatory Walk
               </span>
-              <span className="text-[11px] font-mono text-[#5e606e]">
+              <span className="text-[11px] font-mono text-[var(--quiet)]">
                 27° Sagittarius Anchor · {courseCrossings} Course Crossings
               </span>
               {hasMeasuredSky ? (
-                <span className="text-[10.5px] font-mono px-2 py-0.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#141413]">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--ink)]">
                   {speakingCount} Speaking · {silentCount} Measured Silence
                 </span>
               ) : (
-                <span className="text-[10.5px] font-mono px-2 py-0.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]">
                   Canonical Architecture · Cast sky to measure occupancy
                 </span>
               )}
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[#141413] mt-2">
+            <h2 className="font-serif text-2xl sm:text-3xl font-medium text-[var(--ink)] mt-2">
               The Spiral Breathing Between Root and Crown
             </h2>
-            <p className="text-xs sm:text-sm font-sans text-[#5e606e] mt-1 max-w-2xl">
+            <p className="text-xs sm:text-sm font-sans text-[var(--quiet)] mt-1 max-w-2xl">
               {hasMeasuredSky
                 ? `${skyMode === 'live' ? 'Live sky' : (birthParams.city || 'Natal chart')} (${perspective === 'heliocentric' ? 'Solar' : 'Earth'} frame). ${
                     speakingCount > 0
@@ -201,8 +201,8 @@ export default function InitiatoryWalk({ compact = false }) {
               aria-pressed={soundingEnabled}
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded border text-xs font-mono transition-colors cursor-pointer ${
                 soundingEnabled
-                  ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
-                  : 'border-[#c9c6be] bg-[#faf8f4] text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
+                  ? 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
+                  : 'border-[var(--rule)] bg-[var(--paper)] text-[var(--quiet)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)]'
               }`}
               title="Toggle harmonic tones during the gate walk"
             >
@@ -215,8 +215,8 @@ export default function InitiatoryWalk({ compact = false }) {
               onClick={startWalk}
               className={`inline-flex items-center gap-1.5 min-h-[38px] px-3.5 rounded border text-xs font-mono font-medium transition-colors cursor-pointer ${
                 isWalking
-                  ? 'border-[#b51d04] bg-[#b51d04] text-white'
-                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
+                  ? 'border-[var(--coral)] bg-[var(--coral)] text-white'
+                  : 'border-[var(--gold-ink)] bg-[var(--gold-ink)] text-white hover:bg-[var(--blue-hover)]'
               }`}
             >
               {isWalking ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
@@ -234,15 +234,15 @@ export default function InitiatoryWalk({ compact = false }) {
             className="w-full min-w-[680px] h-auto block"
           >
             {/* Subtle Course Bands */}
-            <rect x="16" y="16" width={W - 32} height={MID_Y - 16} rx="4" fill="#faf8f4" stroke="#e4e0d7" strokeWidth="0.8" />
+            <rect x="16" y="16" width={W - 32} height={MID_Y - 16} rx="4" fill="#e7dfca" stroke="#e4e0d7" strokeWidth="0.8" />
             <rect x="16" y={MID_Y} width={W - 32} height={H - MID_Y - 16} rx="4" fill="#ffffff" stroke="#e4e0d7" strokeWidth="0.8" />
 
             {/* Course Labels */}
             <text
               x="28"
               y="34"
-              fill="#5800c0"
-              fontSize="9"
+              fill="#554668"
+              fontSize="11"
               fontFamily="'Spline Sans Mono', monospace"
               letterSpacing="1.2"
               fontWeight="600"
@@ -253,7 +253,7 @@ export default function InitiatoryWalk({ compact = false }) {
               x="28"
               y={H - 26}
               fill="#8f671e"
-              fontSize="9"
+              fontSize="11"
               fontFamily="'Spline Sans Mono', monospace"
               letterSpacing="1.2"
               fontWeight="600"
@@ -274,8 +274,8 @@ export default function InitiatoryWalk({ compact = false }) {
             <text
               x={W - 28}
               y="34"
-              fill="#8b8d99"
-              fontSize="8.5"
+              fill="#595b68"
+              fontSize="11"
               fontFamily="'Spline Sans Mono', monospace"
               textAnchor="end"
               letterSpacing="1"
@@ -288,7 +288,7 @@ export default function InitiatoryWalk({ compact = false }) {
               <path
                 d={mirrorArcPath}
                 fill="none"
-                stroke="#5800c0"
+                stroke="#554668"
                 strokeWidth="1.35"
                 strokeDasharray="4 3"
                 opacity="0.65"
@@ -300,7 +300,7 @@ export default function InitiatoryWalk({ compact = false }) {
             <path
               d={ribbonPath}
               fill="none"
-              stroke="#0037b0"
+              stroke="#7a5514"
               strokeWidth="1.6"
               opacity="0.55"
               pointerEvents="none"
@@ -315,8 +315,8 @@ export default function InitiatoryWalk({ compact = false }) {
                 <polygon
                   key={`cross-${pt.step.gate}`}
                   points={`${mx},${MID_Y - 4} ${mx + 4},${MID_Y} ${mx},${MID_Y + 4} ${mx - 4},${MID_Y}`}
-                  fill="#faf8f4"
-                  stroke="#0037b0"
+                  fill="#e7dfca"
+                  stroke="#7a5514"
                   strokeWidth="1"
                   pointerEvents="none"
                 />
@@ -350,7 +350,7 @@ export default function InitiatoryWalk({ compact = false }) {
                       cy={y}
                       r="17"
                       fill="rgba(0, 55, 176, 0.08)"
-                      stroke="#0037b0"
+                      stroke="#7a5514"
                       strokeWidth="1.4"
                     />
                   )}
@@ -362,7 +362,7 @@ export default function InitiatoryWalk({ compact = false }) {
                       cy={y}
                       r="15"
                       fill="rgba(88, 0, 192, 0.06)"
-                      stroke="#5800c0"
+                      stroke="#554668"
                       strokeWidth="1.2"
                       strokeDasharray="2.5 2.5"
                     />
@@ -374,7 +374,7 @@ export default function InitiatoryWalk({ compact = false }) {
                       cx={x}
                       cy={y}
                       r="10.5"
-                      fill={isSelected ? '#0037b0' : '#141413'}
+                      fill={isSelected ? '#7a5514' : '#20201d'}
                       stroke="#ffffff"
                       strokeWidth="2"
                     />
@@ -385,7 +385,7 @@ export default function InitiatoryWalk({ compact = false }) {
                         cy={y}
                         r="10.5"
                         fill="#ffffff"
-                        stroke={isSelected ? '#0037b0' : '#8b8d99'}
+                        stroke={isSelected ? '#7a5514' : '#595b68'}
                         strokeWidth={isSelected ? 1.8 : 1.3}
                         strokeDasharray={hasMeasuredSky ? '2.5 2' : 'none'}
                       />
@@ -396,8 +396,8 @@ export default function InitiatoryWalk({ compact = false }) {
                   <text
                     x={x}
                     y={y}
-                    fill={isSpeaking ? '#ffffff' : isSelected ? '#0037b0' : '#5e606e'}
-                    fontSize="9.5"
+                    fill={isSpeaking ? '#ffffff' : isSelected ? '#7a5514' : '#595b68'}
+                    fontSize="11"
                     fontFamily="'Spline Sans Mono', monospace"
                     fontWeight="600"
                     textAnchor="middle"
@@ -411,8 +411,8 @@ export default function InitiatoryWalk({ compact = false }) {
                   <text
                     x={x}
                     y={labelY}
-                    fill={isSelected ? '#0037b0' : '#141413'}
-                    fontSize="10"
+                    fill={isSelected ? '#7a5514' : '#20201d'}
+                    fontSize="11"
                     fontFamily="'Spline Sans Mono', monospace"
                     fontWeight={isSelected || isSpeaking ? '600' : '400'}
                     textAnchor="middle"
@@ -424,8 +424,8 @@ export default function InitiatoryWalk({ compact = false }) {
                   <text
                     x={x}
                     y={subY}
-                    fill={isSpeaking ? '#0037b0' : '#8b8d99'}
-                    fontSize="8.5"
+                    fill={isSpeaking ? '#7a5514' : '#595b68'}
+                    fontSize="11"
                     fontFamily="'Spline Sans Mono', monospace"
                     textAnchor="middle"
                     dominantBaseline="central"
@@ -443,31 +443,31 @@ export default function InitiatoryWalk({ compact = false }) {
 
         {/* Selected Gate Detail Folio */}
         {selectedGate && (
-          <div className="mt-5 pt-5 border-t border-[#dfdcd4] grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="mt-5 pt-5 border-t border-[var(--rule-soft)] grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-5 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10.5px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+                <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
                   Gate {selectedGate.gate} · Ring {selectedGate.ring}
                 </span>
-                <span className="text-[10.5px] font-mono px-2 py-0.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]">
                   {selectedGate.course === 'upper' ? 'Upper Course' : 'Lower Course'}
                 </span>
-                <span className="text-[10.5px] font-mono text-[#5e606e]">
+                <span className="text-[11px] font-mono text-[var(--quiet)]">
                   {zodiacLabel(selectedGate.longitude)} ({selectedGate.anchor})
                 </span>
               </div>
 
               <div>
-                <h3 className="font-serif text-2xl font-medium text-[#141413]">
+                <h3 className="font-serif text-2xl font-medium text-[var(--ink)]">
                   {selectedGate.name} · {selectedGate.lineage}
                 </h3>
-                <p className="text-sm font-serif italic text-[#5e606e] mt-0.5">
+                <p className="text-sm font-serif italic text-[var(--quiet)] mt-0.5">
                   {selectedGate.phase}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-mono px-2.5 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#343438]">
+                <span className="text-[11px] font-mono px-2.5 py-1 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--ink-soft)]">
                   {chamberInfo.chamber} · {chamberInfo.hz} Hz
                 </span>
 
@@ -475,7 +475,7 @@ export default function InitiatoryWalk({ compact = false }) {
                   <button
                     type="button"
                     onClick={() => handleSelectGate(mirrorGate)}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-[#d7c2f3] bg-[#f3ecfc] text-[#5800c0] hover:bg-[#e8d9fa] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded border border-[#d7c2f3] bg-[var(--violet-soft)] text-[var(--violet)] hover:bg-[#e8d9fa] transition-colors cursor-pointer"
                   >
                     <ArrowLeftRight className="w-3 h-3" />
                     <span>Mirror: Gate {mirrorGate.gate} ({mirrorGate.name})</span>
@@ -487,7 +487,7 @@ export default function InitiatoryWalk({ compact = false }) {
             <div className="lg:col-span-7">
               {selectedGate.contacts && selectedGate.contacts.length > 0 ? (
                 <div className="space-y-2">
-                  <div className="text-[10.5px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold flex items-center gap-1.5">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5" />
                     Speaking Voices at Gate {selectedGate.gate} ({selectedGate.contacts.length})
                   </div>
@@ -504,17 +504,17 @@ export default function InitiatoryWalk({ compact = false }) {
                           type="button"
                           disabled={!isGlyph}
                           onClick={() => isGlyph && jumpToSeat(contact.glyph.number, 'mandala')}
-                          className="p-3 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-left transition-colors cursor-pointer disabled:cursor-default disabled:hover:border-[#dfdcd4]"
+                          className="p-3 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white text-left transition-colors cursor-pointer disabled:cursor-default disabled:hover:border-[var(--rule-soft)]"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-serif text-sm font-medium text-[#141413] truncate">
+                            <span className="font-serif text-sm font-medium text-[var(--ink)] truncate">
                               {name}
                             </span>
-                            <span className="text-[10.5px] font-mono text-[#0037b0] font-semibold shrink-0">
+                            <span className="text-[11px] font-mono text-[var(--gold-ink)] font-semibold shrink-0">
                               {contact.orb.toFixed(2)}° · {contact.tier}
                             </span>
                           </div>
-                          <p className="text-[11px] font-sans text-[#5e606e] line-clamp-1 mt-1">
+                          <p className="text-[11px] font-sans text-[var(--quiet)] line-clamp-1 mt-1">
                             {subtitle}
                           </p>
                         </button>
@@ -523,22 +523,22 @@ export default function InitiatoryWalk({ compact = false }) {
                   </div>
                 </div>
               ) : (
-                <div className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-2">
+                <div className="p-4 rounded border border-[var(--rule-soft)] bg-[var(--paper)] space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#5e606e] font-semibold flex items-center gap-1.5">
-                      <Compass className="w-3.5 h-3.5 text-[#5800c0]" />
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] font-semibold flex items-center gap-1.5">
+                      <Compass className="w-3.5 h-3.5 text-[var(--violet)]" />
                       {hasMeasuredSky ? 'Measured Silence' : 'Unmeasured Threshold'}
                     </span>
                     <button
                       type="button"
                       onClick={() => setActiveTab('sky')}
-                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[#0037b0] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--gold-ink)] hover:underline cursor-pointer"
                     >
                       <span>{hasMeasuredSky ? 'Recalibrate Sky' : 'Set the Sky'}</span>
                       <ArrowUpRight className="w-3 h-3" />
                     </button>
                   </div>
-                  <p className="text-sm font-serif italic text-[#343438] leading-relaxed">
+                  <p className="text-sm font-serif italic text-[var(--ink-soft)] leading-relaxed">
                     {hasMeasuredSky
                       ? `This sky does not speak from ${selectedGate.name}. Silence is a finding, not missing data: the phase of ${selectedGate.phase.toLowerCase()} rests open in stillness.`
                       : `Cast a Live Sky or Natal Chart to measure which voices speak at ${selectedGate.name} (${selectedGate.ringName}) and which gates hold silence.`}

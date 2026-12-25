@@ -44,11 +44,11 @@ const FACE_COLORS = [
 ]
 
 const CHORD_STYLES = {
-  Step: { stroke: '#0037b0', width: 1.2, dash: 'none', opacity: 0.72, angle: '36°', ratio: '10:9' },
+  Step: { stroke: '#7a5514', width: 1.2, dash: 'none', opacity: 0.72, angle: '36°', ratio: '10:9' },
   Gift: { stroke: '#1d4ed8', width: 1.45, dash: '6 3', opacity: 0.78, angle: '72°', ratio: '5:4' },
-  Vow: { stroke: '#b51d04', width: 2.2, dash: 'none', opacity: 0.94, angle: '108°', ratio: '4:3' },
+  Vow: { stroke: '#8a3d2b', width: 2.2, dash: 'none', opacity: 0.94, angle: '108°', ratio: '4:3' },
   Spiral: { stroke: '#712edd', width: 1.45, dash: '4 3', opacity: 0.78, angle: '144°', ratio: '8:5' },
-  Mirror: { stroke: '#5800c0', width: 1.55, dash: '8 3 2 3', opacity: 0.84, angle: '180°', ratio: '3:2' },
+  Mirror: { stroke: '#554668', width: 1.55, dash: '8 3 2 3', opacity: 0.84, angle: '180°', ratio: '3:2' },
 }
 
 const FACE_ROMANS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
@@ -143,7 +143,7 @@ export default function RadialMandala({
     }
   }, [selectedSeat, showChords])
 
-  const triggerRipple = (pos, color = '#0037b0') => {
+  const triggerRipple = (pos, color = '#7a5514') => {
     setRipple({ x: pos.x, y: pos.y, color, key: Date.now() + Math.random() })
   }
 
@@ -156,7 +156,7 @@ export default function RadialMandala({
       if (other) counterpartHz = seatAcousticProfile(other, groups).seatHz
     }
     playSeatBell(profile, { isSeam: glyph.seam, counterpartHz })
-    triggerRipple(getSeatPos(glyph), glyph.seam ? '#b51d04' : '#0037b0')
+    triggerRipple(getSeatPos(glyph), glyph.seam ? '#8a3d2b' : '#7a5514')
   }
 
   const toggleSounding = () => {
@@ -180,7 +180,7 @@ export default function RadialMandala({
     setSoundingEnabled(true)
     setIsArpeggiating(true)
     const profile = seatAcousticProfile(selectedGlyph, groups)
-    triggerRipple(getSeatPos(selectedGlyph), '#0037b0')
+    triggerRipple(getSeatPos(selectedGlyph), '#7a5514')
 
     cancelArpeggioRef.current = playFiveChordArpeggio(profile.rootHz, {
       stepDelayMs: 480,
@@ -188,7 +188,7 @@ export default function RadialMandala({
         setActiveSoundingChord(chordName)
         const match = activeChords.find(c => c.chord.name === chordName)
         if (match) {
-          const stroke = CHORD_STYLES[chordName]?.stroke || '#0037b0'
+          const stroke = CHORD_STYLES[chordName]?.stroke || '#7a5514'
           triggerRipple(match.to, stroke)
         }
       },
@@ -207,7 +207,7 @@ export default function RadialMandala({
     playChordInterval(profile.rootHz, chordName)
     setActiveSoundingChord(chordName)
     const match = activeChords.find(c => c.chord.name === chordName)
-    if (match) triggerRipple(match.to, CHORD_STYLES[chordName]?.stroke || '#0037b0')
+    if (match) triggerRipple(match.to, CHORD_STYLES[chordName]?.stroke || '#7a5514')
     setTimeout(() => {
       setActiveSoundingChord(prev => (prev === chordName ? null : prev))
     }, 1100)
@@ -304,7 +304,7 @@ export default function RadialMandala({
 
   return (
     <div
-      className="relative w-full h-[64vh] sm:h-[74vh] lg:h-[80vh] min-h-[480px] rounded-md border border-[#c9c6be] bg-white overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+      className="relative w-full h-[64vh] sm:h-[74vh] lg:h-[80vh] min-h-[480px] rounded-md border border-[var(--rule)] bg-white overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing select-none shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -318,12 +318,12 @@ export default function RadialMandala({
         className="absolute top-3.5 left-3.5 z-20 flex flex-wrap items-center gap-1.5 max-w-[70%]"
         onPointerDown={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+        <div className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-[var(--rule)] bg-[var(--paper)]/95 backdrop-blur-sm">
           <span
             className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: isHelio ? '#5800c0' : '#0037b0' }}
+            style={{ backgroundColor: isHelio ? '#554668' : '#7a5514' }}
           />
-          <span className="text-[11px] font-mono text-[#141413] tracking-tight">
+          <span className="text-[11px] font-mono text-[var(--ink)] tracking-tight">
             {isHelio ? 'Heliocentric · 10 Gates' : 'Geocentric · Whole-Sign'}
           </span>
         </div>
@@ -334,8 +334,8 @@ export default function RadialMandala({
           aria-pressed={showNineSeams}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
             showNineSeams
-              ? 'border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold'
-              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#b51d04] hover:text-[#b51d04]'
+              ? 'border-[#e7b5ab] bg-[var(--coral-soft)] text-[var(--coral)] font-semibold'
+              : 'border-[var(--rule)] bg-white/95 text-[var(--quiet)] hover:border-[var(--coral)] hover:text-[var(--coral)]'
           }`}
           title="Illuminate the Nine Seams where repeated voices stitch across the wheel"
         >
@@ -349,8 +349,8 @@ export default function RadialMandala({
           aria-pressed={soundingEnabled}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
             soundingEnabled
-              ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold'
-              : 'border-[#c9c6be] bg-white/95 text-[#5e606e] hover:border-[#0037b0] hover:text-[#0037b0]'
+              ? 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
+              : 'border-[var(--rule)] bg-white/95 text-[var(--quiet)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)]'
           }`}
           title="Toggle harmonic astrolabe sounding (sevenfold chamber frequencies & seam echoes)"
         >
@@ -364,8 +364,8 @@ export default function RadialMandala({
             onClick={handleToggleFiveChordArpeggio}
             className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
               isArpeggiating
-                ? 'border-[#b51d04] bg-[#b51d04] text-white font-medium'
-                : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a] font-medium'
+                ? 'border-[var(--coral)] bg-[var(--coral)] text-white font-medium'
+                : 'border-[var(--gold-ink)] bg-[var(--gold-ink)] text-white hover:bg-[var(--blue-hover)] font-medium'
             }`}
             title="Play the five decagonal chord ratios sequentially while illuminating each beam"
           >
@@ -384,30 +384,30 @@ export default function RadialMandala({
           <button
             type="button"
             onClick={onShowInspector}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-[var(--rule)] bg-white hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] text-[11px] font-mono text-[var(--ink)] transition-colors cursor-pointer"
           >
             <PanelRightOpen className="w-3.5 h-3.5" />
             <span>Inspector</span>
           </button>
         )}
 
-        <div className="flex items-center gap-0.5 p-1 rounded border border-[#c9c6be] bg-[#faf8f4]/95 backdrop-blur-sm">
+        <div className="flex items-center gap-0.5 p-1 rounded border border-[var(--rule)] bg-[var(--paper)]/95 backdrop-blur-sm">
           <button
             type="button"
             onClick={() => adjustZoom(0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+            className="p-1.5 rounded hover:bg-[var(--gold-soft)] text-[var(--quiet)] hover:text-[var(--gold-ink)] transition-colors cursor-pointer"
             title="Zoom in"
             aria-label="Zoom in"
           >
             <ZoomIn className="w-4 h-4" />
           </button>
-          <span className="px-1.5 text-[10px] font-mono text-[#5e606e] tabular-nums min-w-[38px] text-center">
+          <span className="px-1.5 text-[11px] font-mono text-[var(--quiet)] tabular-nums min-w-[38px] text-center">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
             onClick={() => adjustZoom(-0.25)}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+            className="p-1.5 rounded hover:bg-[var(--gold-soft)] text-[var(--quiet)] hover:text-[var(--gold-ink)] transition-colors cursor-pointer"
             title="Zoom out"
             aria-label="Zoom out"
           >
@@ -416,7 +416,7 @@ export default function RadialMandala({
           <button
             type="button"
             onClick={resetView}
-            className="p-1.5 rounded hover:bg-[#e9eefb] text-[#5e606e] hover:text-[#0037b0] transition-colors cursor-pointer"
+            className="p-1.5 rounded hover:bg-[var(--gold-soft)] text-[var(--quiet)] hover:text-[var(--gold-ink)] transition-colors cursor-pointer"
             title="Reset perspective"
             aria-label="Reset view"
           >
@@ -439,11 +439,11 @@ export default function RadialMandala({
         }}
       >
         {/* Warm Archival Plate Ground */}
-        <circle cx={CX} cy={CY} r="414" fill="#faf8f4" stroke="#c9c6be" strokeWidth="1.2" />
+        <circle cx={CX} cy={CY} r="414" fill="#e7dfca" stroke="#c9c6be" strokeWidth="1.2" />
         <circle cx={CX} cy={CY} r="408" fill="none" stroke="#e4e0d7" strokeWidth="0.6" />
         <circle cx={CX} cy={CY} r="368" fill="#ffffff" stroke="#c9c6be" strokeWidth="1" />
         <circle cx={CX} cy={CY} r="336" fill="none" stroke="#e4e0d7" strokeWidth="0.8" />
-        <circle cx={CX} cy={CY} r="204" fill="#faf8f4" stroke="#b8c8ef" strokeWidth="1" strokeDasharray="3 3" />
+        <circle cx={CX} cy={CY} r="204" fill="#e7dfca" stroke="#b8c8ef" strokeWidth="1" strokeDasharray="3 3" />
         <circle cx={CX} cy={CY} r="127" fill="none" stroke="#d5cce6" strokeWidth="1" strokeDasharray="2 3" />
 
         {/* Subtle 10 Decagonal Face Sector Dividers & Roman Numerals */}
@@ -459,8 +459,8 @@ export default function RadialMandala({
               <text
                 x={labelPos.x}
                 y={labelPos.y}
-                fill={isSelectedFace ? '#0037b0' : '#8b8d99'}
-                fontSize="9.5"
+                fill={isSelectedFace ? '#7a5514' : '#595b68'}
+                fontSize="11"
                 fontFamily="'Spline Sans Mono', monospace"
                 fontWeight={isSelectedFace ? '600' : '400'}
                 textAnchor="middle"
@@ -477,7 +477,7 @@ export default function RadialMandala({
           x={CX}
           y={CY + 162}
           fill="#6c5985"
-          fontSize="7.5"
+          fontSize="11"
           fontFamily="'Spline Sans Mono', monospace"
           letterSpacing="1.2"
           textAnchor="middle"
@@ -489,7 +489,7 @@ export default function RadialMandala({
           x={CX}
           y={CY + 98}
           fill="#6c5985"
-          fontSize="7.5"
+          fontSize="11"
           fontFamily="'Spline Sans Mono', monospace"
           letterSpacing="1.2"
           textAnchor="middle"
@@ -548,7 +548,7 @@ export default function RadialMandala({
               <path
                 d={`M ${a.x} ${a.y} Q ${ctrlX} ${ctrlY} ${b.x} ${b.y}`}
                 fill="none"
-                stroke="#b51d04"
+                stroke="#8a3d2b"
                 strokeWidth={isPairActive ? 1.85 : 1.05}
                 strokeDasharray={isPairActive ? 'none' : '3 3'}
                 opacity={isPairActive ? 0.88 : 0.42}
@@ -584,7 +584,7 @@ export default function RadialMandala({
                 y1={inner.y}
                 x2={outer.x}
                 y2={outer.y}
-                stroke={isNodeHighlighted ? '#b51d04' : '#8f671e'}
+                stroke={isNodeHighlighted ? '#8a3d2b' : '#8f671e'}
                 strokeWidth={isNodeHighlighted ? 2.2 : 1.15}
                 strokeDasharray={isNodeHighlighted ? 'none' : '2 2'}
               />
@@ -592,15 +592,15 @@ export default function RadialMandala({
                 cx={dot.x}
                 cy={dot.y}
                 r={isNodeHighlighted ? 5 : 3.2}
-                fill={isNodeHighlighted ? '#b51d04' : '#8f671e'}
+                fill={isNodeHighlighted ? '#8a3d2b' : '#8f671e'}
                 stroke="#ffffff"
                 strokeWidth="1"
               />
               <text
                 x={label.x}
                 y={label.y}
-                fill={isNodeHighlighted ? '#b51d04' : '#8f671e'}
-                fontSize="9.5"
+                fill={isNodeHighlighted ? '#8a3d2b' : '#8f671e'}
+                fontSize="11"
                 fontFamily="'Spline Sans Mono', monospace"
                 fontWeight="600"
                 textAnchor="middle"
@@ -624,7 +624,7 @@ export default function RadialMandala({
                 x={label.x}
                 y={label.y}
                 fill="#8f671e"
-                fontSize="8.5"
+                fontSize="11"
                 fontFamily="'Spline Sans Mono', monospace"
                 fontWeight="500"
                 textAnchor="middle"
@@ -664,7 +664,7 @@ export default function RadialMandala({
                 x={pill.x}
                 y={pill.y}
                 fill="#275878"
-                fontSize="8.5"
+                fontSize="11"
                 fontFamily="'Spline Sans Mono', monospace"
                 fontWeight="600"
                 textAnchor="middle"
@@ -761,21 +761,21 @@ export default function RadialMandala({
               onMouseLeave={() => setHoveredInfo(null)}
             >
               {isHighlighted && (
-                <circle cx={pt.x} cy={pt.y} r="13.5" fill="none" stroke="#b51d04" strokeWidth="1.5" />
+                <circle cx={pt.x} cy={pt.y} r="13.5" fill="none" stroke="#8a3d2b" strokeWidth="1.5" />
               )}
               <circle
                 cx={pt.x}
                 cy={pt.y}
                 r="9.5"
-                fill={isPrimary ? '#0037b0' : '#141413'}
+                fill={isPrimary ? '#7a5514' : '#20201d'}
                 stroke="#ffffff"
                 strokeWidth="1.8"
               />
               <text
                 x={pt.x}
                 y={pt.y}
-                fill="#faf8f4"
-                fontSize="10.5"
+                fill="#e7dfca"
+                fontSize="11"
                 textAnchor="middle"
                 dominantBaseline="central"
                 pointerEvents="none"
@@ -825,7 +825,7 @@ export default function RadialMandala({
                     cy={pos.y}
                     r={isSelected ? 13.5 : 11.5}
                     fill={isSelected ? 'rgba(0, 55, 176, 0.08)' : 'rgba(181, 29, 4, 0.08)'}
-                    stroke={isSelected ? '#0037b0' : '#b51d04'}
+                    stroke={isSelected ? '#7a5514' : '#8a3d2b'}
                     strokeWidth="1.4"
                   />
                   {isSelected && (
@@ -834,7 +834,7 @@ export default function RadialMandala({
                       cy={pos.y}
                       r="17"
                       fill="none"
-                      stroke="#0037b0"
+                      stroke="#7a5514"
                       strokeWidth="0.7"
                       strokeDasharray="2 2.5"
                       opacity="0.65"
@@ -850,7 +850,7 @@ export default function RadialMandala({
                   cy={pos.y}
                   r="10.5"
                   fill="rgba(0, 55, 176, 0.07)"
-                  stroke="#0037b0"
+                  stroke="#7a5514"
                   strokeWidth="1.2"
                   pointerEvents="none"
                 />
@@ -863,7 +863,7 @@ export default function RadialMandala({
                   cy={pos.y}
                   r="8.5"
                   fill="none"
-                  stroke="#b51d04"
+                  stroke="#8a3d2b"
                   strokeWidth={showNineSeams ? 1.25 : 1}
                   strokeDasharray="2 2"
                   pointerEvents="none"
@@ -875,7 +875,7 @@ export default function RadialMandala({
                 cx={pos.x}
                 cy={pos.y}
                 r={isSelected ? 6.2 : isHovered ? 5.8 : isChordTarget ? 5.2 : 4.3}
-                fill={isSelected ? '#0037b0' : color}
+                fill={isSelected ? '#7a5514' : color}
                 stroke="#ffffff"
                 strokeWidth={isSelected || isHovered ? 1.8 : 1.3}
                 className="mandala-seat-node"
@@ -888,11 +888,11 @@ export default function RadialMandala({
         {/* Printed-Folio Center Sanctuary Seal */}
         <g pointerEvents="none">
           <circle cx={CX} cy={CY} r="31" fill="#ffffff" stroke="#c9c6be" strokeWidth="1.2" />
-          <circle cx={CX} cy={CY} r="25" fill="#faf8f4" stroke="#0037b0" strokeWidth="0.8" strokeOpacity="0.45" />
+          <circle cx={CX} cy={CY} r="25" fill="#e7dfca" stroke="#7a5514" strokeWidth="0.8" strokeOpacity="0.45" />
           <text
             x={CX}
             y={CY}
-            fill="#0037b0"
+            fill="#7a5514"
             fontFamily="Georgia, serif"
             fontSize="18"
             textAnchor="middle"
@@ -906,18 +906,18 @@ export default function RadialMandala({
       {/* Bottom-Left Live Hover / Selection Telemetry */}
       <div className="absolute bottom-3.5 left-3.5 z-20 pointer-events-none max-w-[55%]">
         {hoveredInfo ? (
-          <div className="px-3 py-1.5 rounded border border-[#0037b0]/40 bg-white/95 backdrop-blur-sm shadow-xs">
-            <div className="text-[11px] font-mono font-semibold text-[#141413] truncate">
+          <div className="px-3 py-1.5 rounded border border-[var(--gold-ink)]/40 bg-white/95 backdrop-blur-sm shadow-xs">
+            <div className="text-[11px] font-mono font-semibold text-[var(--ink)] truncate">
               {hoveredInfo.title}
             </div>
-            <div className="text-[10px] font-mono text-[#5e606e] truncate">
+            <div className="text-[11px] font-mono text-[var(--quiet)] truncate">
               {hoveredInfo.sub}
             </div>
           </div>
         ) : selectedGlyph ? (
-          <div className="px-3 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4]/90 backdrop-blur-sm">
-            <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
-              Selected: <span className="text-[#141413] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span>
+          <div className="px-3 py-1.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)]/90 backdrop-blur-sm">
+            <div className="text-[11px] font-mono text-[var(--quiet)] truncate">
+              Selected: <span className="text-[var(--ink)] font-medium">#{String(selectedGlyph.number).padStart(3, '0')} {selectedGlyph.name}</span>
               {showNineSeams ? ' · 9 Seams visible' : ' · Drag to pan'}
             </div>
           </div>
@@ -927,7 +927,7 @@ export default function RadialMandala({
       {/* Bottom-Right Interactive Chord Legend (in Chords mode) */}
       {showChords && (
         <div
-          className="hidden sm:flex absolute bottom-3.5 right-3.5 z-20 items-center gap-1 p-1 rounded border border-[#c9c6be] bg-white/95 backdrop-blur-sm text-[10px] font-mono"
+          className="hidden sm:flex absolute bottom-3.5 right-3.5 z-20 items-center gap-1 p-1 rounded border border-[var(--rule)] bg-white/95 backdrop-blur-sm text-[11px] font-mono"
           onPointerDown={(e) => e.stopPropagation()}
         >
           {Object.entries(CHORD_STYLES).map(([name, style]) => {
@@ -940,16 +940,16 @@ export default function RadialMandala({
                 title={`Sound ${name} (${style.angle} · ${style.ratio})`}
                 className={`inline-flex items-center gap-1.5 px-2 py-1 rounded transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
-                    : 'text-[#5e606e] hover:bg-[#faf8f4] hover:text-[#141413]'
+                    ? 'bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
+                    : 'text-[var(--quiet)] hover:bg-[var(--paper)] hover:text-[var(--ink)]'
                 }`}
               >
                 <span
                   className="inline-block w-3 h-0.5 rounded-full"
                   style={{ backgroundColor: style.stroke }}
                 />
-                <span className="text-[#141413]">{name}</span>
-                <span className="text-[#8b8d99]">{style.angle}</span>
+                <span className="text-[var(--ink)]">{name}</span>
+                <span className="text-[#595b68]">{style.angle}</span>
               </button>
             )
           })}

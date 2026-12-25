@@ -121,7 +121,7 @@ export default function ChamberWorkspace() {
 
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-5">
         <div>
-          <h2 id="chamber-title" className="m-0 font-serif text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05] text-[#141413]">
+          <h2 id="chamber-title" className="m-0 font-serif text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05] text-[#e7dfca]">
             {selectedGlyph.name}
           </h2>
           <p className="chamber-subtitle mt-1.5">{selectedGlyph.catalogue}</p>
@@ -132,10 +132,10 @@ export default function ChamberWorkspace() {
           <button
             type="button"
             onClick={handleStrikeBell}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb] hover:text-[#0037b0] text-[11px] font-mono text-[#141413] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border border-[#2b2822] bg-[#141517] hover:border-[#b68b3a] hover:bg-[#1c1b18] text-[11px] font-mono text-[#e7dfca] transition-colors cursor-pointer"
             title={`Strike ${acoustic.chamber} bell (${acoustic.seatHz} Hz)`}
           >
-            <Volume2 className="w-3.5 h-3.5 text-[#0037b0]" />
+            <Volume2 className="w-3.5 h-3.5 text-[#b68b3a]" />
             <span>{acoustic.chamber} · {acoustic.rootHz} Hz</span>
           </button>
 
@@ -145,12 +145,12 @@ export default function ChamberWorkspace() {
             aria-pressed={isHoldingTone}
             className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded border text-[11px] font-mono transition-colors cursor-pointer ${
               isHoldingTone
-                ? 'border-[#5800c0] bg-[#5800c0] text-white font-medium'
-                : 'border-[#c9c6be] bg-white hover:border-[#5800c0] hover:text-[#5800c0] text-[#5e606e]'
+                ? 'border-[#b68b3a] bg-[#b68b3a] text-[#090a0a] font-semibold'
+                : 'border-[#2b2822] bg-[#141517] hover:border-[#b68b3a] hover:text-[#e7dfca] text-[#e7dfca]'
             }`}
             title={`Hold continuous ${acoustic.rootHz} Hz binaural chamber tone (+${acoustic.binauralHz} Hz)`}
           >
-            <Radio className="w-3.5 h-3.5" />
+            <Radio className={`w-3.5 h-3.5 ${isHoldingTone ? 'text-[#090a0a]' : 'text-[#b68b3a]'}`} />
             <span>{isHoldingTone ? 'Release Tone' : 'Hold Tone'}</span>
           </button>
         </div>
@@ -161,12 +161,12 @@ export default function ChamberWorkspace() {
       )}
 
       {seamSeat && (
-        <div className="mb-6 px-3.5 py-2.5 rounded border border-[#e7b5ab] bg-[#fdf0ed] flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-mono text-[#b51d04]">
+        <div className="mb-6 px-4 py-3 rounded border border-[#5e2b24] bg-[#1d1414] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-mono text-[#e07b6b]">
             <Link2 className="w-3.5 h-3.5 shrink-0" />
             <span>
               Nine Seam voice · mirrored at{' '}
-              <strong className="text-[#141413]">
+              <strong className="text-[#e7dfca] font-semibold">
                 Seat {String(seamSeat.number).padStart(3, '0')} ({groups[seamSeat.groupIndex]?.name})
               </strong>
             </span>
@@ -174,7 +174,7 @@ export default function ChamberWorkspace() {
           <button
             type="button"
             onClick={() => setSelectedSeat(seamSeat.number)}
-            className="text-[11px] font-mono text-[#b51d04] hover:underline shrink-0 cursor-pointer"
+            className="text-[11px] font-mono font-semibold text-[#e07b6b] hover:text-[#e7dfca] hover:underline shrink-0 cursor-pointer"
           >
             Cross Seam →
           </button>
@@ -192,7 +192,7 @@ export default function ChamberWorkspace() {
 
       <section className="chamber-note" aria-labelledby="field-note-title">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-[#5800c0]">
+          <div className="flex items-center gap-2 text-[#b68b3a]">
             <Bookmark size={15} />
             <h3 id="field-note-title">Field note</h3>
           </div>
@@ -200,9 +200,9 @@ export default function ChamberWorkspace() {
             <button
               type="button"
               onClick={handleExportNotes}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#5e606e] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded border border-[#2b2822] bg-[#141517] hover:border-[#b68b3a] hover:text-[#e7dfca] text-[11px] font-mono text-[#e7dfca] transition-colors cursor-pointer"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-3.5 h-3.5 text-[#b68b3a]" />
               <span>Export {sealedCount} {sealedCount === 1 ? 'Note' : 'Notes'} (.md)</span>
             </button>
           )}

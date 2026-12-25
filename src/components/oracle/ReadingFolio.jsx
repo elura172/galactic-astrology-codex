@@ -72,10 +72,10 @@ export default function ReadingFolio() {
 
   if (!readingData) {
     return (
-      <div className="rounded-md border border-[#c9c6be] bg-white p-10 text-center shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <Sparkles className="w-7 h-7 text-[#0037b0]/50 mx-auto mb-3" />
-        <h3 className="font-serif text-xl font-medium text-[#141413]">Awaiting Celestial Field</h3>
-        <p className="text-xs font-mono text-[#5e606e] mt-1.5 max-w-sm mx-auto leading-relaxed">
+      <div className="rounded-md border border-[var(--rule)] bg-white p-10 text-center shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <Sparkles className="w-7 h-7 text-[var(--gold-ink)]/50 mx-auto mb-3" />
+        <h3 className="font-serif text-xl font-medium text-[var(--ink)]">Awaiting Celestial Field</h3>
+        <p className="text-xs font-mono text-[var(--quiet)] mt-1.5 max-w-sm mx-auto leading-relaxed">
           Cast the Live Sky or enter birth parameters to reveal the canonical reading folio.
         </p>
       </div>
@@ -156,22 +156,22 @@ export default function ReadingFolio() {
   return (
     <div className="space-y-4">
       {/* Folio Banner */}
-      <div className="p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
+      <div className="p-5 rounded-md border border-[var(--rule)] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
               Canonical Synthesis Folio
             </span>
-            <span className="text-xs font-mono text-[#5e606e]">
+            <span className="text-xs font-mono text-[var(--quiet)]">
               {perspective === 'heliocentric' ? 'Heliocentric · Solar Root' : 'Geocentric · Earth Vessel'}
             </span>
             <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
+              className={`text-[11px] font-mono px-2 py-0.5 rounded border font-medium ${
                 isSynthesizingAi
                   ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
                   : readingData.deepSynthesis?.stage === 2
                     ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
-                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
+                    : 'border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]'
               }`}
             >
               {isSynthesizingAi
@@ -179,7 +179,7 @@ export default function ReadingFolio() {
                 : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
             </span>
           </div>
-          <p className="text-xs font-mono text-[#5e606e] mt-1.5">
+          <p className="text-xs font-mono text-[var(--quiet)] mt-1.5">
             {skyMode === 'live'
               ? 'Current sky instant'
               : activeHistoricalSubject
@@ -193,7 +193,7 @@ export default function ReadingFolio() {
             type="button"
             disabled={isSynthesizingAi || !aiSynthesisEnabled}
             onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-xs font-mono text-[var(--gold-ink)] font-medium hover:bg-[var(--paper-mid)] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title={
               aiSynthesisEnabled
                 ? 'Send chart-derived patterns to the configured AI provider for synthesis'
@@ -207,10 +207,10 @@ export default function ReadingFolio() {
           <button
             type="button"
             onClick={handleCopyLink}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[var(--rule)] bg-[var(--paper)] text-xs font-mono text-[var(--ink)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] hover:bg-white transition-colors cursor-pointer"
             title="Copy direct shareable deep link (astronomical parameters only, no personal names)"
           >
-            {linkCopied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Link2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            {linkCopied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Link2 className="w-3.5 h-3.5 text-[var(--gold-ink)]" />}
             <span>{linkCopied ? 'Link Copied' : 'Share Link'}</span>
           </button>
 
@@ -218,26 +218,26 @@ export default function ReadingFolio() {
             type="button"
             disabled={downloadingCard}
             onClick={handleDownloadCard}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#5800c0] hover:text-[#5800c0] hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[var(--rule)] bg-[var(--paper)] text-xs font-mono text-[var(--ink)] hover:border-[var(--violet)] hover:text-[var(--violet)] hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
             title="Download archival Specimen Card image (PNG/SVG)"
           >
-            <Download className="w-3.5 h-3.5 text-[#5800c0]" />
+            <Download className="w-3.5 h-3.5 text-[var(--violet)]" />
             <span>{downloadingCard ? 'Saving…' : 'Specimen Card'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleCopySummary}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[var(--rule)] bg-[var(--paper)] text-xs font-mono text-[var(--ink)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] hover:bg-white transition-colors cursor-pointer"
             title="Copy reading summary"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[var(--gold-ink)]" />}
             <span>{copied ? 'Copied' : 'Copy Text'}</span>
           </button>
         </div>
 
         {aiSynthesisEnabled && (
-          <p className="w-full text-[10.5px] font-mono text-[#5e606e]">
+          <p className="w-full text-[11px] font-mono text-[var(--quiet)]">
             Chart-derived placements and aspect patterns are sent to the configured AI provider.
           </p>
         )}
@@ -245,58 +245,58 @@ export default function ReadingFolio() {
 
       {/* Layer VI: The Received Synthesis Transmission */}
       {sentence && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('synthesis')}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <Sparkles className="w-4 h-4 text-[var(--gold-ink)]" />
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 The Received Synthesis Transmission
               </h3>
             </div>
-            {openSections.synthesis ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.synthesis ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.synthesis && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
-              <blockquote className="p-4 rounded border border-[#e7b5ab] bg-[#fdf0ed] font-serif italic text-base sm:text-lg text-[#141413] leading-relaxed">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-4">
+              <blockquote className="p-4 rounded border border-[#e7b5ab] bg-[var(--coral-soft)] font-serif italic text-base sm:text-lg text-[var(--ink)] leading-relaxed">
                 “{sentence}”
               </blockquote>
 
               {readingData.deepSynthesis?.alchemicalCrucible && (
-                <div className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed">
+                <div className="p-4 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-sm font-sans text-[#242423] leading-relaxed">
                   {readingData.deepSynthesis.alchemicalCrucible}
                 </div>
               )}
 
               {readingData.deepSynthesis?.starlineSeedVow && (
-                <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/60">
+                <div className="p-4 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)]/60">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold">
                       ✦ The Starline Seed Vow
                     </div>
                     {readingData.deepSynthesis?.topVow?.planetAnchored && (
-                      <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#b8c8ef] bg-white text-[#0037b0]">
+                      <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--gold-border)] bg-white text-[var(--gold-ink)]">
                         Planet-Anchored · {readingData.deepSynthesis.topVow.orbLabel}
                       </span>
                     )}
                   </div>
-                  <div className="font-serif italic text-base text-[#141413] leading-relaxed">
+                  <div className="font-serif italic text-base text-[var(--ink)] leading-relaxed">
                     “{readingData.deepSynthesis.starlineSeedVow}”
                   </div>
                 </div>
               )}
 
               {readingData.deepSynthesis?.crossFrameInvariants?.length > 0 && (
-                <div className="p-3.5 rounded border border-[#d8c499] bg-[#faf6ec] space-y-2">
+                <div className="p-3.5 rounded border border-[var(--gold-border)] bg-[var(--paper-card)] space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f671e] font-semibold">
+                    <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold">
                       ◈ Cross-Frame Invariants (Both Earth Vessel &amp; Solar Root)
                     </span>
-                    <span className="text-[10px] font-mono text-[#5e606e]">
+                    <span className="text-[11px] font-mono text-[var(--quiet)]">
                       {readingData.deepSynthesis.crossFrameInvariants.length} invariant{readingData.deepSynthesis.crossFrameInvariants.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -306,12 +306,12 @@ export default function ReadingFolio() {
                         key={`inv-${inv.planetName}-${inv.seatNumber}`}
                         type="button"
                         onClick={() => inspectSeatOnWheel(Number(inv.seatNumber))}
-                        className="px-2.5 py-1 rounded border border-[#d8c499] bg-white hover:border-[#8f671e] text-xs font-mono text-[#141413] cursor-pointer transition-colors"
+                        className="px-2.5 py-1 rounded border border-[var(--gold-border)] bg-white hover:border-[var(--gold-ink)] text-xs font-mono text-[var(--ink)] cursor-pointer transition-colors"
                         title={inv.epithet}
                       >
                         <span className="font-serif font-semibold">{inv.glyphName}</span>{' '}
-                        <span className="text-[#8f671e]">☌ {inv.planetName}</span>{' '}
-                        <span className="text-[10px] text-[#5e606e]">
+                        <span className="text-[var(--gold-ink)]">☌ {inv.planetName}</span>{' '}
+                        <span className="text-[11px] text-[var(--quiet)]">
                           ({inv.primaryOrb.toFixed(2)}° / {inv.companionOrb.toFixed(2)}°)
                         </span>
                       </button>
@@ -320,14 +320,14 @@ export default function ReadingFolio() {
                 </div>
               )}
 
-              <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
+              <div className="space-y-3 font-sans text-sm text-[var(--ink-soft)] leading-relaxed max-w-[68ch]">
                 {transmission?.passages?.map((passage, idx) => (
                   <p key={idx}>{passage}</p>
                 ))}
               </div>
 
               {transmission?.closing && (
-                <div className="pt-3 font-serif italic text-sm text-[#0037b0] border-t border-[#dfdcd4]">
+                <div className="pt-3 font-serif italic text-sm text-[var(--gold-ink)] border-t border-[var(--rule-soft)]">
                   {transmission.closing}
                 </div>
               )}
@@ -354,51 +354,51 @@ export default function ReadingFolio() {
 
       {/* Layer I-A: The Populated Planetary Courts */}
       {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('courts')}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Crown className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <Crown className="w-4 h-4 text-[var(--gold-ink)]" />
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 The Populated Planetary Courts
-                <span className="text-xs font-mono text-[#0037b0] ml-2 font-normal">
+                <span className="text-xs font-mono text-[var(--gold-ink)] ml-2 font-normal">
                   ({readingData.deepSynthesis.synthesizedCourts.length} active)
                 </span>
               </h3>
             </div>
-            {openSections.courts ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.courts ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.courts && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-4">
               {readingData.deepSynthesis.synthesizedCourts.map((court) => (
                 <div
                   key={court.planetName}
-                  className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
+                  className="p-4 rounded border border-[var(--rule-soft)] bg-[var(--paper)] space-y-3"
                 >
-                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#dfdcd4] pb-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--rule-soft)] pb-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-serif text-base font-semibold text-[#141413]">
+                      <span className="font-serif text-base font-semibold text-[var(--ink)]">
                         {court.planetSymbol} {court.planetName}’s Court
                       </span>
-                      <span className="text-xs font-mono text-[#5e606e]">
+                      <span className="text-xs font-mono text-[var(--quiet)]">
                         ({court.planetSubtitle})
                       </span>
                       {court.hasCazimi && (
-                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#d8c499] bg-[#fdf7e7] text-[#8f671e] font-semibold">
+                        <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--paper-card)] text-[var(--gold-ink)] font-semibold">
                           ✦ Cazimi
                         </span>
                       )}
                       {court.isSolarRootEarth && (
-                        <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+                        <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
                           ⊕ Solar Root
                         </span>
                       )}
                     </div>
-                    <span className="text-xs font-mono text-[#0037b0] font-semibold">
+                    <span className="text-xs font-mono text-[var(--gold-ink)] font-semibold">
                       {court.focusTitle}
                     </span>
                   </div>
@@ -409,30 +409,30 @@ export default function ReadingFolio() {
                         key={`${court.planetName}-${ct.seatNumber}`}
                         type="button"
                         onClick={() => inspectSeatOnWheel(ct.seatNumber)}
-                        className="flex items-center justify-between p-2.5 rounded border border-[#dfdcd4] bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
+                        className="flex items-center justify-between p-2.5 rounded border border-[var(--rule-soft)] bg-white hover:border-[var(--gold-ink)] text-left transition-colors cursor-pointer"
                       >
                         <div className="min-w-0">
-                          <div className="font-serif text-xs text-[#141413] font-semibold truncate flex items-center gap-1.5">
+                          <div className="font-serif text-xs text-[var(--ink)] font-semibold truncate flex items-center gap-1.5">
                             <span className="truncate">{ct.name} ({ct.cat})</span>
                             {ct.cazimi && (
-                              <span className="text-[9.5px] font-mono uppercase px-1 py-0.2 rounded bg-[#fdf7e7] border border-[#d8c499] text-[#8f671e] shrink-0">
+                              <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--paper-card)] border border-[var(--gold-border)] text-[var(--gold-ink)] shrink-0">
                                 Cazimi
                               </span>
                             )}
                           </div>
-                          <div className="text-[10.5px] font-mono text-[#5e606e] truncate">
+                          <div className="text-[11px] font-mono text-[var(--quiet)] truncate">
                             {ct.epithet}
                           </div>
                         </div>
-                        <span className="text-[10.5px] font-mono text-[#0037b0] font-medium shrink-0 ml-2">
+                        <span className="text-[11px] font-mono text-[var(--gold-ink)] font-medium shrink-0 ml-2">
                           {ct.orbLabel} ({ct.tier})
                         </span>
                       </button>
                     ))}
                   </div>
 
-                  <p className="text-sm font-sans text-[#343438] leading-relaxed pt-1">
-                    <strong className="text-[#141413]">{court.focusTitle}:</strong> {court.narrative}
+                  <p className="text-sm font-sans text-[var(--ink-soft)] leading-relaxed pt-1">
+                    <strong className="text-[var(--ink)]">{court.focusTitle}:</strong> {court.narrative}
                   </p>
                 </div>
               ))}
@@ -443,58 +443,58 @@ export default function ReadingFolio() {
 
       {/* Layer I-B: The Ecliptic Lattice */}
       {readingData.deepSynthesis?.eclipticLattice?.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('lattice')}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Layers className="w-4 h-4 text-[#5800c0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <Layers className="w-4 h-4 text-[var(--violet)]" />
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 The Ecliptic Lattice (Structural Geometry)
               </h3>
             </div>
-            {openSections.lattice ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.lattice ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.lattice && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-4">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-4">
               {readingData.deepSynthesis.eclipticLattice.map((group) => (
                 <div
                   key={group.family}
-                  className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-3"
+                  className="p-4 rounded border border-[var(--rule-soft)] bg-[var(--paper)] space-y-3"
                 >
                   <div>
-                    <h4 className="font-serif text-base text-[#141413] font-semibold">
+                    <h4 className="font-serif text-base text-[var(--ink)] font-semibold">
                       {group.title}
                     </h4>
-                    <p className="text-xs font-mono text-[#5e606e] mt-0.5">
+                    <p className="text-xs font-mono text-[var(--quiet)] mt-0.5">
                       {group.subtitle}
                     </p>
                   </div>
 
                   <div className="space-y-2.5 pt-1">
                     {group.aspects.map((asp, idx) => (
-                      <div key={`${group.family}-${idx}`} className="p-3 rounded border border-[#dfdcd4] bg-white">
+                      <div key={`${group.family}-${idx}`} className="p-3 rounded border border-[var(--rule-soft)] bg-white">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <div className="text-xs sm:text-sm font-serif text-[#141413]">
-                            <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
+                          <div className="text-xs sm:text-sm font-serif text-[var(--ink)]">
+                            <strong className="text-[var(--gold-ink)]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
                             <span className="font-semibold">{asp.headline}</span>
                           </div>
                           {typeof asp.planetAnchored === 'boolean' && (
                             <span
-                              className={`text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${
+                              className={`text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border shrink-0 ${
                                 asp.planetAnchored
-                                  ? 'border-[#b8c8ef] bg-[#e9eefb]/60 text-[#0037b0]'
-                                  : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
+                                  ? 'border-[var(--gold-border)] bg-[var(--gold-soft)]/60 text-[var(--gold-ink)]'
+                                  : 'border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]'
                               }`}
                             >
                               {asp.planetAnchored ? 'Planet-Anchored' : 'Asteroid Lattice'}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                        <p className="text-xs sm:text-sm font-sans text-[var(--ink-soft)] mt-1 leading-relaxed">
                           {asp.bodyText}
                         </p>
                       </div>
@@ -510,26 +510,26 @@ export default function ReadingFolio() {
       {/* Layer I-C: Tightest & Working Conjunctions */}
       {(readingData.deepSynthesis?.tightConjunctions?.length > 0 ||
         readingData.deepSynthesis?.workingConjunctions?.length > 0) && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('asteroidConjunctions')}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Orbit className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <Orbit className="w-4 h-4 text-[var(--gold-ink)]" />
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 Tightest &amp; Working Asteroid Conjunctions
               </h3>
             </div>
-            {openSections.asteroidConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.asteroidConjunctions ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.asteroidConjunctions && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-5">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-5">
               {readingData.deepSynthesis?.tightConjunctions?.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#b51d04] font-semibold">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--coral)] font-semibold">
                     Tightest Orbs (Under 1° · High Resonance)
                   </div>
                   {readingData.deepSynthesis.tightConjunctions.map((c) => (
@@ -537,26 +537,26 @@ export default function ReadingFolio() {
                       key={`folio-tight-${c.seatNumber}-${c.hostName}`}
                       type="button"
                       onClick={() => inspectSeatOnWheel(c.seatNumber)}
-                      className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+                      className="w-full text-left p-3.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white transition-colors cursor-pointer"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="font-serif text-sm font-semibold text-[#0037b0]">
+                        <div className="font-serif text-sm font-semibold text-[var(--gold-ink)]">
                           {c.title}
                         </div>
                         <div className="flex items-center gap-1.5">
                           {c.cazimi && (
-                            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#d8c499] bg-[#fdf7e7] text-[#8f671e] font-semibold">
+                            <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--paper-card)] text-[var(--gold-ink)] font-semibold">
                               ✦ Cazimi
                             </span>
                           )}
                           {!c.cazimi && c.coreExact && (
-                            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#e7b5ab] bg-[#fdf0ed] text-[#b51d04] font-semibold">
+                            <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border border-[#e7b5ab] bg-[var(--coral-soft)] text-[var(--coral)] font-semibold">
                               Core-Exact ≤0.25°
                             </span>
                           )}
                         </div>
                       </div>
-                      <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                      <p className="text-xs sm:text-sm font-sans text-[var(--ink-soft)] mt-1 leading-relaxed">
                         {c.prose}
                       </p>
                     </button>
@@ -566,7 +566,7 @@ export default function ReadingFolio() {
 
               {readingData.deepSynthesis?.workingConjunctions?.length > 0 && (
                 <div className="space-y-2.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold">
                     Working Orbs (1° to 2.6° · Active Themes)
                   </div>
                   {readingData.deepSynthesis.workingConjunctions.map((c) => (
@@ -574,12 +574,12 @@ export default function ReadingFolio() {
                       key={`folio-work-${c.seatNumber}-${c.hostName}`}
                       type="button"
                       onClick={() => inspectSeatOnWheel(c.seatNumber)}
-                      className="w-full text-left p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+                      className="w-full text-left p-3.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white transition-colors cursor-pointer"
                     >
-                      <div className="font-serif text-sm font-semibold text-[#141413]">
+                      <div className="font-serif text-sm font-semibold text-[var(--ink)]">
                         {c.title}
                       </div>
-                      <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                      <p className="text-xs sm:text-sm font-sans text-[var(--ink-soft)] mt-1 leading-relaxed">
                         {c.prose}
                       </p>
                     </button>
@@ -593,26 +593,26 @@ export default function ReadingFolio() {
 
       {/* Layer II: The 10 Decagonal Lineage Nodes */}
       {populatedNodes && populatedNodes.length > 0 && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('nodes')}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Flame className="w-4 h-4 text-[#b51d04]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <Flame className="w-4 h-4 text-[var(--coral)]" />
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 The 10 Decagonal Nodes
-                <span className="text-xs font-mono text-[#0037b0] ml-2 font-normal">
+                <span className="text-xs font-mono text-[var(--gold-ink)] ml-2 font-normal">
                   ({populatedNodes.length} active)
                 </span>
               </h3>
             </div>
-            {openSections.nodes ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.nodes ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.nodes && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {populatedNodes.map(({ node, contacts }) => {
                 const top = contacts[0]
                 const contactLabel = top.kind === 'planet' ? top.name : (top.glyph?.name || 'A glyph')
@@ -630,22 +630,22 @@ export default function ReadingFolio() {
                     onMouseLeave={() => setActiveHighlight(null)}
                     className={`p-3 rounded border text-left transition-colors cursor-pointer ${
                       isHighlighted
-                        ? 'border-[#0037b0] bg-[#e9eefb]'
-                        : 'border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white'
+                        ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)]'
+                        : 'border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white'
                     }`}
                   >
                     <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-xs font-mono font-semibold text-[#0037b0]">
+                      <span className="text-xs font-mono font-semibold text-[var(--gold-ink)]">
                         Node {node.index} · {node.gate}
                       </span>
-                      <span className="text-[10px] font-mono text-[#5e606e]">
+                      <span className="text-[11px] font-mono text-[var(--quiet)]">
                         {node.sign} {node.angle % 30}°
                       </span>
                     </div>
-                    <div className="mt-1 font-serif text-sm text-[#141413]">
+                    <div className="mt-1 font-serif text-sm text-[var(--ink)]">
                       {contactLabel} conjunct ({top.orb.toFixed(2)}° · {top.tier})
                     </div>
-                    <div className="text-[11px] font-mono text-[#5e606e] mt-0.5">
+                    <div className="text-[11px] font-mono text-[var(--quiet)] mt-0.5">
                       Face {node.face} · {node.lineage}
                     </div>
                   </button>
@@ -658,7 +658,7 @@ export default function ReadingFolio() {
 
       {/* Layer I: The Exact Conjunctions */}
       {readingData?.courts && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('exactConjunctions')}
@@ -666,23 +666,23 @@ export default function ReadingFolio() {
           >
             <div className="flex items-center gap-2.5">
               <Crown className="w-4 h-4 text-[#8f671e]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 The Exact Conjunctions &amp; Planetary Courts
               </h3>
             </div>
-            {openSections.exactConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.exactConjunctions ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.exactConjunctions && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-3">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-3">
               {populatedCourts.length > 0 ? (
                 populatedCourts.map((court) => (
-                  <div key={court.body.command} className="p-3.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                    <div className="flex items-center justify-between text-xs font-mono text-[#0037b0] border-b border-[#dfdcd4] pb-2 mb-2.5">
+                  <div key={court.body.command} className="p-3.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)]">
+                    <div className="flex items-center justify-between text-xs font-mono text-[var(--gold-ink)] border-b border-[var(--rule-soft)] pb-2 mb-2.5">
                       <span className="font-semibold">
                         {court.body.symbol} {court.body.name}’s Court ({zodiacLabel(court.planet.longitude)})
                       </span>
-                      <span className="text-[#5e606e]">{court.contacts.length} within orb</span>
+                      <span className="text-[var(--quiet)]">{court.contacts.length} within orb</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {court.contacts.map((c) => (
@@ -692,13 +692,13 @@ export default function ReadingFolio() {
                           onClick={() => inspectSeatOnWheel(c.glyph.number)}
                           onMouseEnter={() => setActiveHighlight({ type: 'seat', id: c.glyph.number })}
                           onMouseLeave={() => setActiveHighlight(null)}
-                          className="flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-white hover:border-[#0037b0] text-left transition-colors cursor-pointer"
+                          className="flex items-center justify-between p-2 rounded border border-[var(--rule-soft)] bg-white hover:border-[var(--gold-ink)] text-left transition-colors cursor-pointer"
                         >
                           <div>
-                            <span className="font-serif text-xs text-[#141413] font-medium block">
+                            <span className="font-serif text-xs text-[var(--ink)] font-medium block">
                               Seat {String(c.glyph.number).padStart(3, '0')} · {c.glyph.name}
                             </span>
-                            <span className="text-[10px] font-mono text-[#5e606e]">
+                            <span className="text-[11px] font-mono text-[var(--quiet)]">
                               orb {c.orb.toFixed(3)}° · {c.tier}
                             </span>
                           </div>
@@ -708,7 +708,7 @@ export default function ReadingFolio() {
                   </div>
                 ))
               ) : (
-                <p className="text-xs font-mono text-[#5e606e]">
+                <p className="text-xs font-mono text-[var(--quiet)]">
                   No exact conjunctions within the declared 3° threshold.
                 </p>
               )}
@@ -719,30 +719,30 @@ export default function ReadingFolio() {
 
       {/* Layer IV: The Densest Cluster */}
       {cluster && (
-        <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <section className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
           <button
             type="button"
             onClick={() => toggleSection('cluster')}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
             <div className="flex items-center gap-2.5">
-              <Compass className="w-4 h-4 text-[#0037b0]" />
-              <h3 className="font-serif text-xl font-medium text-[#141413]">
+              <Compass className="w-4 h-4 text-[var(--gold-ink)]" />
+              <h3 className="font-serif text-xl font-medium text-[var(--ink)]">
                 The Densest Cluster
               </h3>
             </div>
-            {openSections.cluster ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+            {openSections.cluster ? <ChevronUp className="w-4 h-4 text-[var(--quiet)]" /> : <ChevronDown className="w-4 h-4 text-[var(--quiet)]" />}
           </button>
 
           {openSections.cluster && (
-            <div className="mt-4 pt-4 border-t border-[#dfdcd4] space-y-2.5">
+            <div className="mt-4 pt-4 border-t border-[var(--rule-soft)] space-y-2.5">
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5e606e]">Cluster Anchor:</span>
-                <span className="text-[#0037b0] font-semibold">{zodiacLabel(cluster.center)}</span>
+                <span className="text-[var(--quiet)]">Cluster Anchor:</span>
+                <span className="text-[var(--gold-ink)] font-semibold">{zodiacLabel(cluster.center)}</span>
               </div>
               <div className="flex items-center justify-between text-xs font-mono">
-                <span className="text-[#5e606e]">Cluster Span:</span>
-                <span className="text-[#141413]">
+                <span className="text-[var(--quiet)]">Cluster Span:</span>
+                <span className="text-[var(--ink)]">
                   {cluster.span.toFixed(2)}° across {cluster.members.length} bodies
                 </span>
               </div>
@@ -752,7 +752,7 @@ export default function ReadingFolio() {
                     key={seatNum}
                     type="button"
                     onClick={() => inspectSeatOnWheel(seatNum)}
-                    className="px-2.5 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] text-xs font-serif text-[#141413] cursor-pointer hover:border-[#0037b0] hover:bg-white transition-colors"
+                    className="px-2.5 py-1 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-xs font-serif text-[var(--ink)] cursor-pointer hover:border-[var(--gold-ink)] hover:bg-white transition-colors"
                   >
                     #{String(seatNum).padStart(3, '0')} {cluster.members[idx]?.name || 'Seat'}
                   </button>
@@ -767,15 +767,15 @@ export default function ReadingFolio() {
 
       {/* Historical Specimen → Cast Your Own Sky Bridge CTA */}
       {activeHistoricalSubject && (
-        <section className="rounded-md border border-[#b8c8ef] bg-[#f4f7fd] p-5 flex flex-wrap items-center justify-between gap-4">
+        <section className="rounded-md border border-[var(--gold-border)] bg-[var(--paper-card)] p-5 flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0 space-y-1">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold">
               From Archive to Your Own Sky
             </div>
-            <h3 className="font-serif text-lg font-medium text-[#141413]">
+            <h3 className="font-serif text-lg font-medium text-[var(--ink)]">
               Curious which starlines, courts, and turning points anchor your birth chart?
             </h3>
-            <p className="text-xs font-mono text-[#5e606e]">
+            <p className="text-xs font-mono text-[var(--quiet)]">
               Casts both Geocentric (Earth Vessel) and Heliocentric (Solar Root) skies in &lt;1ms offline, refined against NASA/JPL Horizons.
             </p>
           </div>
@@ -792,7 +792,7 @@ export default function ReadingFolio() {
                 })
               }
             }}
-            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded border border-[#0037b0] bg-[#0037b0] text-white text-xs font-mono font-medium hover:bg-[#002a8a] transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded border border-[var(--gold-ink)] bg-[var(--gold-ink)] text-white text-xs font-mono font-medium hover:bg-[var(--blue-hover)] transition-colors cursor-pointer shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Cast Your Own Sky</span>

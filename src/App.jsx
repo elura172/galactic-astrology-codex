@@ -103,7 +103,7 @@ function MainContent() {
 export default function App() {
   return (
     <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
+      <div className="astrolabe-shell min-h-screen relative selection:bg-[#b68b3a] selection:text-[#090a0a]">
         <CelestialBackground />
         <TopBar />
         <MainContent />

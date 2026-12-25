@@ -1216,28 +1216,28 @@ export default function HeliocentricOrrery3D() {
   return (
     <section
       aria-label="3D Heliocentric Solar System, Vow Nodes, and Dodecahedral Lattice"
-      className="space-y-5 text-[#141413]"
+      className="space-y-5 text-[var(--ink)]"
     >
       {/* Top Command Deck: Sky Presets + Vow Crown Beacon + Time Scrubber */}
-      <div className="rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-[#dfdcd4]">
+      <div className="rounded-md border border-[var(--rule)] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-[var(--rule-soft)]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono uppercase tracking-wider border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
-                <Orbit className="w-3.5 h-3.5 text-[#0037b0]" />
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono uppercase tracking-wider border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
+                <Orbit className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                 Heliocentric 3D Solar System &amp; Dodecahedral Vow Lattice
               </span>
               <button
                 type="button"
                 onClick={inspectVowCrown}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono border border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5] font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono border border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5] font-medium transition-colors cursor-pointer"
                 title="Focus Vow Crown (Vega · Ring I · 160.5 Hz)"
               >
                 <Radio className="w-3 h-3" />
                 Vow Crown · Vega · Ring I · 160.5 Hz
               </button>
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-medium text-[#141413] mt-2">
+            <h1 className="font-serif text-2xl sm:text-3xl font-medium text-[var(--ink)] mt-2">
               Solar Soul Root Orrery &amp; Twelve-Faced Star Lineage Cage
             </h1>
           </div>
@@ -1253,15 +1253,15 @@ export default function HeliocentricOrrery3D() {
                   onClick={() => applySkyPreset(preset)}
                   className={`px-3 py-2 rounded border text-left transition-colors cursor-pointer ${
                     isActive
-                      ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
-                      : 'border-[#c9c6be] bg-[#faf8f4] text-[#343438] hover:border-[#0037b0] hover:bg-white'
+                      ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)] text-[var(--gold-ink)]'
+                      : 'border-[var(--rule)] bg-[var(--paper)] text-[var(--ink-soft)] hover:border-[var(--gold-ink)] hover:bg-white'
                   }`}
                 >
                   <div className="text-xs font-mono font-semibold flex items-center gap-1.5">
-                    <Sparkles className={`w-3.5 h-3.5 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`} />
+                    <Sparkles className={`w-3.5 h-3.5 ${isActive ? 'text-[var(--gold-ink)]' : 'text-[var(--quiet)]'}`} />
                     {preset.label}
                   </div>
-                  <div className={`text-[10px] font-mono mt-0.5 ${isActive ? 'text-[#0037b0]/85' : 'text-[#5e606e]'}`}>
+                  <div className={`text-[11px] font-mono mt-0.5 ${isActive ? 'text-[var(--gold-ink)]/85' : 'text-[var(--quiet)]'}`}>
                     {preset.badge}
                   </div>
                 </button>
@@ -1279,7 +1279,7 @@ export default function HeliocentricOrrery3D() {
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
                 isPlayingTime
                   ? 'border-[#0e7490] bg-[#0e7490] text-white'
-                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
+                  : 'border-[var(--gold-ink)] bg-[var(--gold-ink)] text-white hover:bg-[var(--blue-hover)]'
               }`}
             >
               {isPlayingTime ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -1287,16 +1287,16 @@ export default function HeliocentricOrrery3D() {
             </button>
 
             {/* Speed Selector */}
-            <div className="inline-flex items-center rounded border border-[#c9c6be] bg-[#f3f0ea] p-0.5">
+            <div className="inline-flex items-center rounded border border-[var(--rule)] bg-[var(--paper-low)] p-0.5">
               {SPEED_OPTIONS.map((opt, idx) => (
                 <button
                   key={opt.label}
                   type="button"
                   onClick={() => setSpeedIndex(idx)}
-                  className={`px-2 py-1 rounded-xs text-[10.5px] font-mono transition-colors cursor-pointer ${
+                  className={`px-2 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                     speedIndex === idx
-                      ? 'bg-[#0037b0] text-white font-semibold'
-                      : 'text-[#5e606e] hover:text-[#141413]'
+                      ? 'bg-[var(--gold-ink)] text-white font-semibold'
+                      : 'text-[var(--quiet)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {opt.label}
@@ -1309,28 +1309,28 @@ export default function HeliocentricOrrery3D() {
               <button
                 type="button"
                 onClick={() => stepTimeByDays(-30)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 rounded border border-[var(--rule)] bg-white hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] text-[11px] font-mono text-[var(--ink)] transition-colors cursor-pointer"
               >
                 -30d
               </button>
               <button
                 type="button"
                 onClick={() => stepTimeByDays(-1)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 rounded border border-[var(--rule)] bg-white hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] text-[11px] font-mono text-[var(--ink)] transition-colors cursor-pointer"
               >
                 -1d
               </button>
               <button
                 type="button"
                 onClick={() => stepTimeByDays(1)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 rounded border border-[var(--rule)] bg-white hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] text-[11px] font-mono text-[var(--ink)] transition-colors cursor-pointer"
               >
                 +1d
               </button>
               <button
                 type="button"
                 onClick={() => stepTimeByDays(30)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                className="px-2.5 py-1.5 rounded border border-[var(--rule)] bg-white hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] text-[11px] font-mono text-[var(--ink)] transition-colors cursor-pointer"
               >
                 +30d
               </button>
@@ -1339,8 +1339,8 @@ export default function HeliocentricOrrery3D() {
 
           {/* Continuous Time Scrubber Slider */}
           <div className="flex-1 max-w-xl flex items-center gap-3">
-            <span className="text-[11px] font-mono text-[#5e606e] whitespace-nowrap flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
+            <span className="text-[11px] font-mono text-[var(--quiet)] whitespace-nowrap flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
               Scrub Epoch:
             </span>
             <input
@@ -1351,14 +1351,14 @@ export default function HeliocentricOrrery3D() {
               value={scrubDaysOffset}
               onChange={handleScrubberChange}
               aria-label="Orbital Time Scrubber"
-              className="w-full accent-[#0037b0] cursor-pointer"
+              className="w-full accent-[var(--gold-ink)] cursor-pointer"
             />
-            <span className="text-xs font-mono text-[#0037b0] font-medium whitespace-nowrap px-2.5 py-1 rounded border border-[#b8c8ef] bg-[#e9eefb]">
+            <span className="text-xs font-mono text-[var(--gold-ink)] font-medium whitespace-nowrap px-2.5 py-1 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)]">
               {formatUtcTimestamp(orreryIso)}
             </span>
           </div>
         </div>
-        <p className="text-[11px] font-mono text-[#5e606e] mt-2.5">
+        <p className="text-[11px] font-mono text-[var(--quiet)] mt-2.5">
           Timeline scrubbing shows planets between epochs; minor-body markers appear only at stored JPL anchors. Use Set the Sky for measured positions.
         </p>
       </div>
@@ -1401,7 +1401,7 @@ export default function HeliocentricOrrery3D() {
                   onClick={() => selectCameraPreset(preset.id)}
                   className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
                     activeCameraPreset === preset.id
-                      ? 'border-[#e0b84c] bg-[#e0b84c]/25 text-[#faf8f4] font-semibold'
+                      ? 'border-[#e0b84c] bg-[#e0b84c]/25 text-[var(--paper)] font-semibold'
                       : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30'
                   }`}
                 >
@@ -1540,7 +1540,7 @@ export default function HeliocentricOrrery3D() {
 
               {/* Live Hover Telemetry Pill */}
               {hoveredTarget && (
-                <div className="px-3 py-1.5 rounded border border-[#e0b84c]/50 bg-[#0a0d14]/92 backdrop-blur-md text-xs font-mono text-[#faf8f4] shadow-md">
+                <div className="px-3 py-1.5 rounded border border-[#e0b84c]/50 bg-[#0a0d14]/92 backdrop-blur-md text-xs font-mono text-[var(--paper)] shadow-md">
                   {hoveredTarget.type === 'planet' && (
                     <span>
                       {hoveredTarget.item.symbol} <strong>{hoveredTarget.item.name}</strong> ·{' '}
@@ -1572,9 +1572,9 @@ export default function HeliocentricOrrery3D() {
           {/* Decagonal Chord Filter Bar + 12 Dodecahedral Face Selector */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Five Chords Filter Card */}
-            <div className="rounded-md border border-[#c9c6be] bg-white p-4">
+            <div className="rounded-md border border-[var(--rule)] bg-white p-4">
               <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold flex items-center gap-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Decagonal Chord Lattice ({visibleChords.length})
                 </span>
@@ -1582,7 +1582,7 @@ export default function HeliocentricOrrery3D() {
                   value={maxChordOrb}
                   onChange={e => setMaxChordOrb(Number(e.target.value))}
                   aria-label="Maximum Chord Orb"
-                  className="bg-[#faf8f4] border border-[#c9c6be] rounded px-2 py-1 text-[11px] font-mono text-[#141413] cursor-pointer"
+                  className="bg-[var(--paper)] border border-[var(--rule)] rounded px-2 py-1 text-[11px] font-mono text-[var(--ink)] cursor-pointer"
                 >
                   <option value={0.15}>Orb ≤ 0.15° (Ultra-Laser)</option>
                   <option value={0.5}>Orb ≤ 0.50° (Canonical)</option>
@@ -1602,8 +1602,8 @@ export default function HeliocentricOrrery3D() {
                       }}
                       className={`px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
                         active
-                          ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0] font-semibold'
-                          : 'border-[#dfdcd4] bg-[#faf8f4] text-[#4a4c57] hover:border-[#0037b0] hover:text-[#141413]'
+                          ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold'
+                          : 'border-[var(--rule-soft)] bg-[var(--paper)] text-[#4a4c57] hover:border-[var(--gold-ink)] hover:text-[var(--ink)]'
                       }`}
                     >
                       <span
@@ -1618,16 +1618,16 @@ export default function HeliocentricOrrery3D() {
 
               {/* Top Ultra-Tight Chords Quick List */}
               {visibleChords.length > 0 && (
-                <div className="mt-3 pt-2.5 border-t border-[#dfdcd4] flex flex-wrap gap-1.5">
+                <div className="mt-3 pt-2.5 border-t border-[var(--rule-soft)] flex flex-wrap gap-1.5">
                   {visibleChords.slice(0, 4).map(chord => (
                     <button
                       key={chord.id}
                       type="button"
                       onClick={() => setSelectedTarget({ type: 'chord', item: chord })}
-                      className="text-[10.5px] font-mono px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-[#141413] transition-colors cursor-pointer"
+                      className="text-[11px] font-mono px-2 py-1 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white text-[var(--ink)] transition-colors cursor-pointer"
                     >
                       {chord.first.name} × {chord.second.name}{' '}
-                      <span className="text-[#0037b0] font-semibold">
+                      <span className="text-[var(--gold-ink)] font-semibold">
                         {chord.aspect} {chord.orbLabel}
                       </span>
                     </button>
@@ -1637,13 +1637,13 @@ export default function HeliocentricOrrery3D() {
             </div>
 
             {/* 12 Dodecahedral Star Lineage Faces Quick Matrix */}
-            <div className="rounded-md border border-[#c9c6be] bg-white p-4">
+            <div className="rounded-md border border-[var(--rule)] bg-white p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-[#0e7490] font-semibold flex items-center gap-1.5">
                   <Hexagon className="w-3.5 h-3.5" />
                   12-Face Dodecahedral Lineages
                 </span>
-                <span className="text-[10px] font-mono text-[#5e606e]">
+                <span className="text-[11px] font-mono text-[var(--quiet)]">
                   20 Vertices · 30 Edges
                 </span>
               </div>
@@ -1659,10 +1659,10 @@ export default function HeliocentricOrrery3D() {
                       onClick={() => inspectDodecaFace(face)}
                       className={`px-2 py-1.5 rounded border text-left transition-colors cursor-pointer truncate ${
                         isSel
-                          ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
+                          ? 'border-[var(--gold-ink)] bg-[var(--gold-soft)] text-[var(--gold-ink)]'
                           : face.isVowCrown
                           ? 'border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5]'
-                          : 'border-[#dfdcd4] bg-[#faf8f4] text-[#141413] hover:border-[#0037b0] hover:bg-white'
+                          : 'border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--gold-ink)] hover:bg-white'
                       }`}
                       title={`Face ${face.ring}: ${face.lineage} (${face.gate})`}
                     >
@@ -1670,7 +1670,7 @@ export default function HeliocentricOrrery3D() {
                         className="inline-block w-1.5 h-1.5 rounded-full mr-1"
                         style={{ backgroundColor: face.color }}
                       />
-                      <span className="text-[10px] font-mono font-semibold">
+                      <span className="text-[11px] font-mono font-semibold">
                         {face.ring}: {face.lineage}
                       </span>
                     </button>
@@ -1687,7 +1687,7 @@ export default function HeliocentricOrrery3D() {
           className="lg:col-span-4 space-y-4"
         >
           {/* Selected Entity Inspector Card */}
-          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+          <div className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
             {resolvedSelectedTarget ? (
               <InspectorContent
                 target={resolvedSelectedTarget}
@@ -1701,20 +1701,20 @@ export default function HeliocentricOrrery3D() {
                 }}
               />
             ) : (
-              <div className="text-xs font-mono text-[#5e606e]">
+              <div className="text-xs font-mono text-[var(--quiet)]">
                 Click any Planet, Vow Node, Dodecahedral Face, or Codex Glyph in the 3D scene to inspect.
               </div>
             )}
           </div>
 
           {/* Tightest Heliocentric Planet × Glyph Conjunctions (Orbital Tethers) */}
-          <div className="rounded-md border border-[#c9c6be] bg-white p-5">
+          <div className="rounded-md border border-[var(--rule)] bg-white p-5">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-[11px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold flex items-center gap-1.5">
+              <h3 className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold flex items-center gap-1.5">
                 <Orbit className="w-3.5 h-3.5" />
                 Planet × Glyph Tethers (≤ 3°)
               </h3>
-              <span className="text-[10px] font-mono text-[#5e606e]">
+              <span className="text-[11px] font-mono text-[var(--quiet)]">
                 {sceneData.conjunctions.length} Active
               </span>
             </div>
@@ -1731,18 +1731,18 @@ export default function HeliocentricOrrery3D() {
                       setSelectedSeat(glyphItem.seat)
                     }
                   }}
-                  className="w-full flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center justify-between p-2 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white transition-colors text-left cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="text-xs font-mono text-[#141413] font-medium truncate">
+                    <div className="text-xs font-mono text-[var(--ink)] font-medium truncate">
                       {conj.planetSymbol} {conj.planetName} ×{' '}
-                      <span className="text-[#0037b0] font-semibold">{conj.glyphName}</span>
+                      <span className="text-[var(--gold-ink)] font-semibold">{conj.glyphName}</span>
                     </div>
-                    <div className="text-[10px] font-mono text-[#5e606e] truncate">
+                    <div className="text-[11px] font-mono text-[var(--quiet)] truncate">
                       Ring {conj.ring} ({conj.lineage} · {conj.gate}) · {conj.function}
                     </div>
                   </div>
-                  <span className="ml-2 shrink-0 text-[10.5px] font-mono font-semibold px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0]">
+                  <span className="ml-2 shrink-0 text-[11px] font-mono font-semibold px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)]">
                     {conj.orbLabel}
                   </span>
                 </button>
@@ -1765,37 +1765,37 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
     return (
       <div className="space-y-4">
-        <div className="border-b border-[#dfdcd4] pb-3.5">
+        <div className="border-b border-[var(--rule-soft)] pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${
+              className={`text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border font-semibold ${
                 isVow
                   ? 'border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490]'
-                  : 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0]'
+                  : 'border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)]'
               }`}
             >
               {type === 'gate' ? `Canonical Gate ${item.gate}` : `Decagonal Node ${item.index}`}
             </span>
             {isVow && (
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-medium">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-medium">
                 Vow Crown · 160.5 Hz ({chamber.chamber})
               </span>
             )}
           </div>
 
-          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2">
+          <h2 className="font-serif text-2xl font-medium text-[var(--ink)] mt-2">
             {item.gate || item.name} · {item.lineage}
           </h2>
-          <p className="text-xs font-mono text-[#5e606e] mt-0.5">
+          <p className="text-xs font-mono text-[var(--quiet)] mt-0.5">
             Ring {item.ring} ({item.ringName}) · Ecliptic Anchor:{' '}
-            <span className="text-[#0037b0] font-medium">{item.zodiacLabel}</span>
+            <span className="text-[var(--gold-ink)] font-medium">{item.zodiacLabel}</span>
           </p>
         </div>
 
         {/* Vow Crown / Vega 160.5 Hz Special Breakdown */}
         {isVow && (
           <div className="p-3.5 rounded border border-[#a5d8e0] bg-[#edf8fa] space-y-1.5">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#0e7490] font-semibold">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[#0e7490] font-semibold">
               Vow Crown · Vega · Ring I Resonance
             </div>
             <p className="text-xs font-sans text-[#1f3b44] leading-relaxed">
@@ -1806,24 +1806,24 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
         {item.essence && (
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] block">
               Lineage Essence
             </span>
-            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">
+            <p className="text-xs font-sans text-[var(--ink-soft)] mt-1 leading-relaxed">
               {item.essence}
             </p>
           </div>
         )}
 
         {item.mantra && (
-          <blockquote className="p-3 rounded border border-[#dfdcd4] bg-[#faf8f4] italic font-serif text-sm text-[#141413]">
+          <blockquote className="p-3 rounded border border-[var(--rule-soft)] bg-[var(--paper)] italic font-serif text-sm text-[var(--ink)]">
             “{item.mantra.replace(/^["“]+|["”]+$/g, '')}”
           </blockquote>
         )}
 
         {/* Active Contacts at this Vow Node / Gate */}
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold block mb-2">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold block mb-2">
             Active Heliocentric Contacts ({item.contacts?.length || 0})
           </span>
           {item.contacts && item.contacts.length > 0 ? (
@@ -1841,22 +1841,22 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                       if (g) onSelectTarget({ type: 'glyph', item: g })
                     }
                   }}
-                  className="w-full flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-left transition-colors cursor-pointer"
+                  className="w-full flex items-center justify-between p-2 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white text-left transition-colors cursor-pointer"
                 >
                   <div>
-                    <div className="text-xs font-mono text-[#141413] font-medium">
+                    <div className="text-xs font-mono text-[var(--ink)] font-medium">
                       {c.kind === 'planet' ? `${c.symbol} ${c.name}` : `✦ ${c.name} (#${c.seat})`}
                     </div>
                     {c.function && (
-                      <div className="text-[10px] font-mono text-[#5e606e]">{c.function}</div>
+                      <div className="text-[11px] font-mono text-[var(--quiet)]">{c.function}</div>
                     )}
                   </div>
-                  <span className="text-[11px] font-mono text-[#0037b0] font-semibold">{c.orbLabel}</span>
+                  <span className="text-[11px] font-mono text-[var(--gold-ink)] font-semibold">{c.orbLabel}</span>
                 </button>
               ))}
             </div>
           ) : (
-            <p className="text-xs font-mono text-[#5e606e] italic">
+            <p className="text-xs font-mono text-[var(--quiet)] italic">
               Silent threshold in this instant (no body within 3° orb).
             </p>
           )}
@@ -1866,7 +1866,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
           <button
             type="button"
             onClick={() => onSelectTarget({ type: 'face', item: matchingFace })}
-            className="w-full py-2 px-3 rounded border border-[#c9c6be] bg-[#f3f0ea] hover:border-[#0037b0] hover:bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium flex items-center justify-between transition-colors cursor-pointer"
+            className="w-full py-2 px-3 rounded border border-[var(--rule)] bg-[var(--paper-low)] hover:border-[var(--gold-ink)] hover:bg-[var(--gold-soft)] text-xs font-mono text-[var(--gold-ink)] font-medium flex items-center justify-between transition-colors cursor-pointer"
           >
             <span>Inspect Dodecahedral Face {matchingFace.ring} ({matchingFace.lineage})</span>
             <ChevronRight className="w-4 h-4" />
@@ -1882,49 +1882,49 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
     return (
       <div className="space-y-4">
-        <div className="border-b border-[#dfdcd4] pb-3.5">
+        <div className="border-b border-[var(--rule-soft)] pb-3.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold inline-flex items-center gap-1.5">
+            <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
               Dodecahedral Face {item.ring} · {item.course.toUpperCase()}
             </span>
-            <span className="text-[10px] font-mono text-[#5e606e]">
+            <span className="text-[11px] font-mono text-[var(--quiet)]">
               {chamber.hz} Hz ({chamber.chamber})
             </span>
           </div>
-          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2">
+          <h2 className="font-serif text-2xl font-medium text-[var(--ink)] mt-2">
             {item.lineage} · {item.ringName}
           </h2>
-          <p className="text-xs font-mono text-[#0037b0] mt-0.5">
+          <p className="text-xs font-mono text-[var(--gold-ink)] mt-0.5">
             Gate Axis: {item.gate} · Seats {item.seatRange[0]}–{item.seatRange[1]}
           </p>
         </div>
 
         {item.essence && (
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] block">
               Star Lineage Transmission
             </span>
-            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">
+            <p className="text-xs font-sans text-[var(--ink-soft)] mt-1 leading-relaxed">
               {item.essence}
             </p>
           </div>
         )}
 
         {item.crystals && (
-          <div className="text-xs font-mono text-[#343438]">
-            <span className="text-[#5e606e]">Crystal Allies:</span> {item.crystals}
+          <div className="text-xs font-mono text-[var(--ink-soft)]">
+            <span className="text-[var(--quiet)]">Crystal Allies:</span> {item.crystals}
           </div>
         )}
 
         {item.mantra && (
-          <blockquote className="p-3 rounded border border-[#dfdcd4] bg-[#faf8f4] italic font-serif text-sm text-[#141413]">
+          <blockquote className="p-3 rounded border border-[var(--rule-soft)] bg-[var(--paper)] italic font-serif text-sm text-[var(--ink)]">
             “{item.mantra.replace(/^["“]+|["”]+$/g, '')}”
           </blockquote>
         )}
 
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold block mb-2">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold block mb-2">
             Codex Voices on Face {item.ring} ({faceGlyphs.length} Measured)
           </span>
           <div className="space-y-1.5 max-h-52 overflow-y-auto pr-1">
@@ -1933,22 +1933,22 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                 key={g.seat}
                 type="button"
                 onClick={() => onSelectTarget({ type: 'glyph', item: g })}
-                className="w-full flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-left transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between p-2 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white text-left transition-colors cursor-pointer"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-mono text-[#141413] truncate">
+                  <div className="text-xs font-mono text-[var(--ink)] truncate">
                     #{String(g.seat).padStart(3, '0')} <strong>{g.name}</strong>
                     {g.hostPlanet && (
-                      <span className="ml-1.5 text-[#0037b0]">
+                      <span className="ml-1.5 text-[var(--gold-ink)]">
                         (× {g.hostPlanet} {g.hostOrbLabel})
                       </span>
                     )}
                   </div>
-                  <div className="text-[10px] font-mono text-[#5e606e] truncate">
+                  <div className="text-[11px] font-mono text-[var(--quiet)] truncate">
                     {g.function}
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-[#5e606e] ml-2 shrink-0">
+                <span className="text-[11px] font-mono text-[var(--quiet)] ml-2 shrink-0">
                   {g.zodiacLabel}
                 </span>
               </button>
@@ -1963,16 +1963,16 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
     const isSun = type === 'sun'
     return (
       <div className="space-y-4">
-        <div className="border-b border-[#dfdcd4] pb-3.5">
-          <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+        <div className="border-b border-[var(--rule-soft)] pb-3.5">
+          <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
             {isSun ? 'Heliocentric Sovereign Center' : `${item.kingLabel} · ${item.radiusAU} AU`}
           </span>
-          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2 flex items-center gap-2">
+          <h2 className="font-serif text-2xl font-medium text-[var(--ink)] mt-2 flex items-center gap-2">
             <span>{item.symbol}</span>
             <span>{item.name}</span>
           </h2>
           {!isSun && (
-            <p className="text-xs font-mono text-[#0037b0] mt-0.5">
+            <p className="text-xs font-mono text-[var(--gold-ink)] mt-0.5">
               Heliocentric Longitude: {item.zodiacLabel} · Inclination Lat:{' '}
               {item.latitude >= 0 ? `+${item.latitude}°` : `${item.latitude}°`}
             </p>
@@ -1981,10 +1981,10 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
         {!isSun && (
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] block">
               Planetary Court Domain
             </span>
-            <p className="text-xs font-sans text-[#343438] mt-1 leading-relaxed">
+            <p className="text-xs font-sans text-[var(--ink-soft)] mt-1 leading-relaxed">
               <strong>{item.subtitle}</strong>: governs {item.psych}.
             </p>
           </div>
@@ -1992,7 +1992,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
         {!isSun && (
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold block mb-2">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold block mb-2">
               Conjunct Codex Courtiers ({item.contacts?.length || 0})
             </span>
             {item.contacts && item.contacts.length > 0 ? (
@@ -2005,24 +2005,24 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                       const g = sceneData.glyphs.find(gl => gl.seat === c.glyphSeat)
                       if (g) onSelectTarget({ type: 'glyph', item: g })
                     }}
-                    className="w-full flex items-center justify-between p-2 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-left transition-colors cursor-pointer"
+                    className="w-full flex items-center justify-between p-2 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-white text-left transition-colors cursor-pointer"
                   >
                     <div>
-                      <div className="text-xs font-mono text-[#141413]">
+                      <div className="text-xs font-mono text-[var(--ink)]">
                         ✦ <strong>{c.glyphName}</strong> (Seat #{c.glyphSeat} · Ring {c.ring})
                       </div>
-                      <div className="text-[10px] font-mono text-[#5e606e]">
+                      <div className="text-[11px] font-mono text-[var(--quiet)]">
                         {c.lineage} · {c.function}
                       </div>
                     </div>
-                    <span className="text-xs font-mono text-[#0037b0] font-semibold">
+                    <span className="text-xs font-mono text-[var(--gold-ink)] font-semibold">
                       {c.orbLabel}
                     </span>
                   </button>
                 ))}
               </div>
             ) : (
-              <p className="text-xs font-mono text-[#5e606e] italic">
+              <p className="text-xs font-mono text-[var(--quiet)] italic">
                 Unattended court in this sky (no glyph within 3°).
               </p>
             )}
@@ -2039,30 +2039,30 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
 
     return (
       <div className="space-y-4">
-        <div className="border-b border-[#dfdcd4] pb-3.5">
+        <div className="border-b border-[var(--rule-soft)] pb-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
               Seat #{String(item.seat).padStart(3, '0')} · Ring {item.ring}
             </span>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]">
               {item.lineage} · {item.gate}
             </span>
           </div>
-          <h2 className="font-serif text-2xl font-medium text-[#141413] mt-2">
+          <h2 className="font-serif text-2xl font-medium text-[var(--ink)] mt-2">
             {item.name}
           </h2>
-          <p className="text-xs font-mono text-[#0037b0] mt-0.5">
+          <p className="text-xs font-mono text-[var(--gold-ink)] mt-0.5">
             {item.zodiacLabel} · Inclination: {item.latitude >= 0 ? `+${item.latitude}°` : `${item.latitude}°`} · ~{item.radiusAU} AU
           </p>
         </div>
 
         {item.hostPlanet && (
-          <div className="p-3 rounded border border-[#b8c8ef] bg-[#e9eefb] flex items-center justify-between gap-2">
+          <div className="p-3 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] flex items-center justify-between gap-2">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold block">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold block">
                 Active Orbital Conjunction Tether
               </span>
-              <span className="text-xs font-mono text-[#141413]">
+              <span className="text-xs font-mono text-[var(--ink)]">
                 {item.hostSymbol} {item.hostPlanet} × {item.name} ({item.hostOrbLabel})
               </span>
             </div>
@@ -2072,7 +2072,7 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
                 const p = sceneData.planets.find(pl => pl.name === item.hostPlanet)
                 if (p) onSelectTarget({ type: 'planet', item: p })
               }}
-              className="px-2.5 py-1 rounded bg-[#0037b0] text-white text-[10px] font-mono hover:bg-[#002b8a] transition-colors cursor-pointer shrink-0"
+              className="px-2.5 py-1 rounded bg-[var(--gold-ink)] text-white text-[11px] font-mono hover:bg-[var(--blue-hover)] transition-colors cursor-pointer shrink-0"
             >
               Inspect {item.hostPlanet}
             </button>
@@ -2080,10 +2080,10 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
         )}
 
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] block">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--quiet)] block">
             Office &amp; Archetypal Function
           </span>
-          <p className="text-xs font-sans text-[#141413] mt-1 leading-relaxed">
+          <p className="text-xs font-sans text-[var(--ink)] mt-1 leading-relaxed">
             <strong>{item.epithet}</strong>: {item.function}
           </p>
           {item.lore && (
@@ -2094,26 +2094,26 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
         </div>
 
         {item.mirror && (
-          <blockquote className="p-3 rounded border border-[#dfdcd4] bg-[#faf8f4] italic font-serif text-sm text-[#141413]">
+          <blockquote className="p-3 rounded border border-[var(--rule-soft)] bg-[var(--paper)] italic font-serif text-sm text-[var(--ink)]">
             “{item.mirror.replace(/^["“]+|["”]+$/g, '')}”
           </blockquote>
         )}
 
         {glyphChords.length > 0 && (
           <div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#0e7490] font-semibold block mb-1.5">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-[#0e7490] font-semibold block mb-1.5">
               Active 3D Decagonal Chords ({glyphChords.length})
             </span>
             <div className="space-y-1 max-h-36 overflow-y-auto">
               {glyphChords.map(c => (
                 <div
                   key={c.id}
-                  className="text-[11px] font-mono px-2.5 py-1.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#141413] flex items-center justify-between"
+                  className="text-[11px] font-mono px-2.5 py-1.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--ink)] flex items-center justify-between"
                 >
                   <span>
                     {c.first.name} × {c.second.name}
                   </span>
-                  <span className="text-[#0037b0] font-semibold">
+                  <span className="text-[var(--gold-ink)] font-semibold">
                     {c.aspect} ({c.angle}°) · {c.orbLabel}
                   </span>
                 </div>
@@ -2128,13 +2128,13 @@ function InspectorContent({ target, sceneData, dodecahedron, onSelectTarget }) {
   if (type === 'chord') {
     return (
       <div className="space-y-3">
-        <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+        <span className="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-semibold">
           Decagonal {item.aspect} Chord · {item.angle}°
         </span>
-        <h2 className="font-serif text-xl font-medium text-[#141413]">
+        <h2 className="font-serif text-xl font-medium text-[var(--ink)]">
           {item.first.name} × {item.second.name}
         </h2>
-        <p className="text-xs font-mono text-[#0037b0]">
+        <p className="text-xs font-mono text-[var(--gold-ink)]">
           Exact Separation: {item.separation}° · Orb: {item.orbLabel}
         </p>
       </div>

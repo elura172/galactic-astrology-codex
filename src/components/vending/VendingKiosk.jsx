@@ -177,7 +177,7 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
               textAnchor="middle"
               dominantBaseline="central"
               fill={strokeColor}
-              fontSize="10"
+              fontSize="11"
               fontFamily="'Apple Symbols', 'Segoe UI Symbol', 'Noto Sans Symbols 2', Georgia, serif"
             >
               {sym}
@@ -247,7 +247,7 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
               textAnchor="middle"
               dominantBaseline="central"
               fill={strokeColor}
-              fontSize="8.5"
+              fontSize="11"
               fontWeight="bold"
               fontFamily="monospace"
             >
@@ -265,7 +265,7 @@ function ThermalNatalWheel({ majorPlacements, skyPlacements, chartAngles, stroke
         textAnchor="middle"
         dominantBaseline="central"
         fill={strokeColor}
-        fontSize="7.5"
+        fontSize="11"
         fontWeight="bold"
         fontFamily="monospace"
       >
@@ -750,23 +750,23 @@ export default function VendingKiosk() {
   }
 
   return (
-    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}>
+    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[var(--paper)] p-4 sm:p-8' : ''}`}>
       {/* Top Kiosk Marquee Banner */}
-      <div className="mb-6 rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <div className="mb-6 rounded-md border border-[var(--rule)] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded border border-[#b8c8ef] bg-[#e9eefb] flex items-center justify-center text-[#0037b0]">
+          <div className="w-11 h-11 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] flex items-center justify-center text-[var(--gold-ink)]">
             <Printer className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded bg-[#0037b0] text-white font-semibold">
+              <span className="text-[11px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded bg-[var(--gold-ink)] text-white font-semibold">
                 Public Kiosk Prototype
               </span>
-              <span className="text-xs font-mono text-[#5e606e]">
+              <span className="text-xs font-mono text-[var(--quiet)]">
                 UNIT #0172 · WATERWORKS TORONTO (505 BRANT ST)
               </span>
             </div>
-            <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#141413] mt-1">
+            <h2 className="font-serif text-xl sm:text-2xl font-medium text-[var(--ink)] mt-1">
               Galactic Ephemeris &amp; Sound Field Dispenser
             </h2>
           </div>
@@ -776,17 +776,17 @@ export default function VendingKiosk() {
           <button
             type="button"
             onClick={() => setSoundEffectsMuted(m => !m)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[var(--rule)] bg-[var(--paper)] text-xs font-mono text-[var(--ink)] hover:border-[var(--gold-ink)] hover:bg-white transition-colors cursor-pointer"
             title="Toggle mechanical printer stepper sound"
           >
-            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[#b51d04]" /> : <Volume2 className="w-4 h-4 text-[#0037b0]" />}
+            {soundEffectsMuted ? <VolumeX className="w-4 h-4 text-[var(--coral)]" /> : <Volume2 className="w-4 h-4 text-[var(--gold-ink)]" />}
             <span className="hidden sm:inline">{soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setKioskFullscreen(f => !f)}
-            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-xs font-mono text-[var(--gold-ink)] font-medium hover:bg-[var(--paper-mid)] transition-colors cursor-pointer"
             title="Toggle dedicated Kiosk installation screen"
           >
             {kioskFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -799,15 +799,15 @@ export default function VendingKiosk() {
         {/* LEFT COLUMN: THE ARCHIVAL VENDING MACHINE CONSOLE */}
         <div className="lg:col-span-5 space-y-5 print:hidden">
           {/* 1. Token Slot & Quick Demo Tokens */}
-          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] relative">
-            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3 mb-4">
+          <div className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] relative">
+            <div className="flex items-center justify-between border-b border-[var(--rule-soft)] pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-[#166534]" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
+                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--gold-ink)] font-semibold">
                   01 · Quick Tokens (Demo Presets)
                 </span>
               </div>
-              <span className="text-[10px] font-mono text-[#5e606e]">NO COIN REQUIRED</span>
+              <span className="text-[11px] font-mono text-[var(--quiet)]">NO COIN REQUIRED</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
@@ -816,14 +816,14 @@ export default function VendingKiosk() {
                   key={token.id}
                   type="button"
                   onClick={() => handleSelectPreset(token)}
-                  className="group p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-[#e9eefb]/55 text-left transition-colors cursor-pointer"
+                  className="group p-2.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)] hover:border-[var(--gold-ink)] hover:bg-[var(--gold-soft)]/55 text-left transition-colors cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-mono font-semibold text-[#141413] group-hover:text-[#0037b0]">
+                    <span className="text-xs font-mono font-semibold text-[var(--ink)] group-hover:text-[var(--gold-ink)]">
                       {token.label}
                     </span>
                   </div>
-                  <div className="text-[10px] font-mono text-[#5e606e] mt-0.5 truncate">
+                  <div className="text-[11px] font-mono text-[var(--quiet)] mt-0.5 truncate">
                     {token.sub}
                   </div>
                 </button>
@@ -834,19 +834,19 @@ export default function VendingKiosk() {
           {/* 2. Birth Moment Keypad & Controls */}
           <form
             onSubmit={handleDispense}
-            className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4"
+            className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3">
-              <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
+            <div className="flex items-center justify-between border-b border-[var(--rule-soft)] pb-3">
+              <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--gold-ink)] font-semibold">
                 02 · Enter Natal Coordinates
               </span>
-              <span className="text-[10px] font-mono text-[#5e606e]">108-SEAT EPHEMERIS</span>
+              <span className="text-[11px] font-mono text-[var(--quiet)]">108-SEAT EPHEMERIS</span>
             </div>
 
             {/* Seeker Stamp */}
             <div>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-[#0037b0]" />
+              <label className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                 Seeker Name / Receipt Stamp
               </label>
               <input
@@ -855,15 +855,15 @@ export default function VendingKiosk() {
                 value={seekerName}
                 onChange={(e) => setSeekerName(e.target.value)}
                 placeholder="e.g. WANDERER #0172"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] uppercase tracking-wider focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] uppercase tracking-wider focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors"
               />
             </div>
 
             {/* Date & Time Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
+                <label className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                   Birth Date
                 </label>
                 <input
@@ -871,13 +871,13 @@ export default function VendingKiosk() {
                   required
                   value={momentDate}
                   onChange={(e) => setMomentDate(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
+                <label className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                   Exact Local Time
                 </label>
                 <input
@@ -885,15 +885,15 @@ export default function VendingKiosk() {
                   required
                   value={momentTime}
                   onChange={(e) => setMomentTime(e.target.value)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                  className="w-full min-h-[42px] px-3 py-2 rounded border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors"
                 />
               </div>
             </div>
 
             {/* Birthplace City Search */}
             <div className="relative" ref={dropdownRef}>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#0037b0]" />
+              <label className="text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                 Birthplace City
               </label>
               <input
@@ -906,26 +906,26 @@ export default function VendingKiosk() {
                   setDropdownOpen(true)
                 }}
                 placeholder="Search city (e.g. Toronto, Kyoto, Paris)"
-                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
+                className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] placeholder:text-[#595b68] focus:outline-none focus:border-[var(--gold-ink)] focus:ring-2 focus:ring-[var(--gold-ink)]/15 transition-colors"
               />
 
               {dropdownOpen && citySuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]">
+                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[var(--rule)] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]">
                   {citySuggestions.map((city, idx) => (
                     <button
                       key={`${city.name}-${idx}`}
                       type="button"
                       onClick={() => handleSelectCity(city)}
-                      className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
+                      className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[var(--gold-soft)] hover:text-[var(--gold-ink)] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
                     >
-                      <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
-                      <span className="text-[10.5px] text-[#5e606e] shrink-0">{city.timezone}</span>
+                      <span className="text-[var(--ink)] font-medium truncate">{city.displayName || city.name}</span>
+                      <span className="text-[11px] text-[var(--quiet)] shrink-0">{city.timezone}</span>
                     </button>
                   ))}
                 </div>
               )}
 
-              <div className="mt-1.5 flex items-center justify-between text-[10.5px] font-mono text-[#5e606e]">
+              <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-[var(--quiet)]">
                 <span>Coords: {receipt.coordsDisplay}</span>
                 <span>TZ: {receipt.timezoneDisplay}</span>
               </div>
@@ -934,10 +934,10 @@ export default function VendingKiosk() {
             {/* Frame & Paper Stock Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5">
                   Celestial Frame
                 </label>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]">
+                <div className="grid grid-cols-2 gap-1 p-1 rounded border border-[var(--rule)] bg-[var(--paper-low)]">
                   <button
                     type="button"
                     onClick={() => {
@@ -956,8 +956,8 @@ export default function VendingKiosk() {
                     }}
                     className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                       perspective === 'geocentric'
-                        ? 'bg-[#0037b0] text-white font-semibold'
-                        : 'text-[#5e606e] hover:text-[#141413]'
+                        ? 'bg-[var(--gold-ink)] text-white font-semibold'
+                        : 'text-[var(--quiet)] hover:text-[var(--ink)]'
                     }`}
                   >
                     ⊕ Earth
@@ -980,8 +980,8 @@ export default function VendingKiosk() {
                     }}
                     className={`py-1.5 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                       perspective === 'heliocentric'
-                        ? 'bg-[#5800c0] text-white font-semibold'
-                        : 'text-[#5e606e] hover:text-[#141413]'
+                        ? 'bg-[var(--violet)] text-white font-semibold'
+                        : 'text-[var(--quiet)] hover:text-[var(--ink)]'
                     }`}
                   >
                     ☉ Solar
@@ -990,13 +990,13 @@ export default function VendingKiosk() {
               </div>
 
               <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
+                <label className="block text-[11px] font-mono text-[var(--quiet)] uppercase tracking-wider mb-1.5">
                   Thermal Paper Roll
                 </label>
                 <select
                   value={paperStockId}
                   onChange={(e) => setPaperStockId(e.target.value)}
-                  className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
+                  className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[var(--rule)] bg-white text-xs font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--gold-ink)] cursor-pointer"
                 >
                   {PAPER_STOCKS.map(stock => (
                     <option key={stock.id} value={stock.id}>
@@ -1011,7 +1011,7 @@ export default function VendingKiosk() {
             <button
               type="submit"
               disabled={isCalculating || isPrintingReceipt || isCalibratingHold}
-              className="w-full min-h-[48px] py-3.5 px-5 rounded-md border border-[#002b8a] bg-[#0037b0] hover:bg-[#002b8a] active:translate-y-0.5 text-white font-mono text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase shadow-[0_4px_0_#001e63] active:shadow-[0_1px_0_#001e63] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
+              className="w-full min-h-[48px] py-3.5 px-5 rounded-md border border-[var(--blue-hover)] bg-[var(--gold-ink)] hover:bg-[var(--blue-hover)] active:translate-y-0.5 text-white font-mono text-xs sm:text-sm font-semibold tracking-[0.12em] uppercase shadow-[0_4px_0_#001e63] active:shadow-[0_1px_0_#001e63] transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-60"
             >
               <Printer className={`w-4 h-4 ${isPrintingReceipt || isCalibratingHold ? 'animate-bounce' : ''}`} />
               <span>
@@ -1024,21 +1024,21 @@ export default function VendingKiosk() {
             </button>
 
             {/* 2-STAGE HYBRID AI ALCHEMIST CONSOLE */}
-            <div className="pt-3 border-t border-[#dfdcd4] space-y-2.5">
+            <div className="pt-3 border-t border-[var(--rule-soft)] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5">
                   <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'text-[#8f671e] animate-spin' : 'text-[#166534]'}`} />
-                  <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--gold-ink)] font-semibold">
                     2-Stage Hybrid Alchemist
                   </span>
                 </div>
                 <span
-                  className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
+                  className={`text-[11px] font-mono px-2 py-0.5 rounded border font-medium ${
                     isSynthesizingAi
                       ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
                       : receipt.deepSynthesis?.stage === 2
                         ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
-                        : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
+                        : 'border-[var(--rule-soft)] bg-[var(--paper)] text-[var(--quiet)]'
                   }`}
                 >
                   {isSynthesizingAi
@@ -1058,7 +1058,7 @@ export default function VendingKiosk() {
                     setAiEnginePreference(nextEngine)
                     triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
                   }}
-                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-2.5 py-2 rounded border border-[var(--rule)] bg-white text-[11px] font-mono text-[var(--ink)] focus:outline-none focus:border-[var(--gold-ink)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="auto">Auto · Gemini 3 Flash</option>
                   <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
@@ -1074,7 +1074,7 @@ export default function VendingKiosk() {
                     triggerReceiptFeed()
                     triggerStage2Alchemy({ bypassCache: true, manual: true })
                   }}
-                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-3 py-2 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] hover:bg-[var(--paper-mid)] text-[11px] font-mono text-[var(--gold-ink)] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   title={
                     aiSynthesisEnabled
                       ? 'Generate a brand-new set of improvised metaphors for this chart'
@@ -1087,7 +1087,7 @@ export default function VendingKiosk() {
               </div>
 
               {aiSynthesisError && (
-                <div className="text-[10.5px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">
+                <div className="text-[11px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">
                   Stage-1 Deterministic Seed active ({aiSynthesisError.slice(0, 90)})
                 </div>
               )}
@@ -1095,44 +1095,44 @@ export default function VendingKiosk() {
           </form>
 
           {/* 3. Built-In Headphone / Handset Sound Field Station */}
-          <div className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4">
-            <div className="flex items-center justify-between border-b border-[#dfdcd4] pb-3">
+          <div className="rounded-md border border-[var(--rule)] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-4">
+            <div className="flex items-center justify-between border-b border-[var(--rule-soft)] pb-3">
               <div className="flex items-center gap-2">
-                <Headphones className="w-4 h-4 text-[#0037b0]" />
-                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0] font-semibold">
+                <Headphones className="w-4 h-4 text-[var(--gold-ink)]" />
+                <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--gold-ink)] font-semibold">
                   03 · Sound Field Station
                 </span>
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-medium">
+              <span className="text-[11px] font-mono px-2 py-0.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] font-medium">
                 {receipt.soundPrescription.signatureCode}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                <div className="text-[9.5px] font-mono text-[#5e606e]">CHAMBER</div>
-                <div className="font-serif text-sm text-[#0037b0] font-semibold mt-0.5">
+              <div className="p-2.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)]">
+                <div className="text-[11px] font-mono text-[var(--quiet)]">CHAMBER</div>
+                <div className="font-serif text-sm text-[var(--gold-ink)] font-semibold mt-0.5">
                   {receipt.soundPrescription.chamber}
                 </div>
-                <div className="text-[10px] font-mono text-[#5e606e]">
+                <div className="text-[11px] font-mono text-[var(--quiet)]">
                   {receipt.soundPrescription.lineage}
                 </div>
               </div>
-              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                <div className="text-[9.5px] font-mono text-[#5e606e]">CARRIER ROOT</div>
-                <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
+              <div className="p-2.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)]">
+                <div className="text-[11px] font-mono text-[var(--quiet)]">CARRIER ROOT</div>
+                <div className="font-mono text-sm text-[var(--ink)] font-bold mt-0.5">
                   {receipt.soundPrescription.rootHz} Hz
                 </div>
-                <div className="text-[10px] font-mono text-[#166534] font-medium">
+                <div className="text-[11px] font-mono text-[#166534] font-medium">
                   +{receipt.soundPrescription.binauralHz} Hz Binaural
                 </div>
               </div>
-              <div className="p-2.5 rounded border border-[#dfdcd4] bg-[#faf8f4]">
-                <div className="text-[9.5px] font-mono text-[#5e606e]">PARTIALS</div>
-                <div className="font-mono text-sm text-[#141413] font-bold mt-0.5">
+              <div className="p-2.5 rounded border border-[var(--rule-soft)] bg-[var(--paper)]">
+                <div className="text-[11px] font-mono text-[var(--quiet)]">PARTIALS</div>
+                <div className="font-mono text-sm text-[var(--ink)] font-bold mt-0.5">
                   {receipt.soundPrescription.overtones.length} Voices
                 </div>
-                <div className="text-[10px] font-mono text-[#5e606e]">
+                <div className="text-[11px] font-mono text-[var(--quiet)]">
                   + Planetary Bells
                 </div>
               </div>
@@ -1142,7 +1142,7 @@ export default function VendingKiosk() {
             <div className="relative h-16 rounded border border-[#1f2433] bg-[#0a0e17] overflow-hidden flex items-center justify-center">
               <canvas ref={canvasRef} width={360} height={64} className="w-full h-full" />
               {!isListening && (
-                <div className="absolute inset-0 flex items-center justify-center text-[10.5px] font-mono text-[#a6a39a] gap-2 px-3 text-center">
+                <div className="absolute inset-0 flex items-center justify-center text-[11px] font-mono text-[#a6a39a] gap-2 px-3 text-center">
                   <Radio className="w-3.5 h-3.5 text-[#f5d77f] shrink-0" />
                   <span>PUT ON HEADPHONES TO MONITOR LIVE SOUND FIELD</span>
                 </div>
@@ -1155,8 +1155,8 @@ export default function VendingKiosk() {
                 onClick={toggleHeadphoneListen}
                 className={`min-h-[42px] py-2.5 px-3 rounded font-mono text-xs font-semibold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   isListening
-                    ? 'bg-[#b51d04] border border-[#b51d04] text-white hover:bg-[#961703]'
-                    : 'bg-[#e9eefb] border border-[#b8c8ef] text-[#0037b0] hover:bg-[#dce5f9]'
+                    ? 'bg-[var(--coral)] border border-[var(--coral)] text-white hover:bg-[#961703]'
+                    : 'bg-[var(--gold-soft)] border border-[var(--gold-border)] text-[var(--gold-ink)] hover:bg-[var(--paper-mid)]'
                 }`}
               >
                 <Headphones className="w-4 h-4" />
@@ -1167,16 +1167,16 @@ export default function VendingKiosk() {
                 type="button"
                 onClick={handleDownloadWav}
                 disabled={isRenderingWav}
-                className="min-h-[42px] py-2.5 px-3 rounded border border-[#c9c6be] bg-[#faf8f4] hover:bg-white hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-xs text-[#141413] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-[42px] py-2.5 px-3 rounded border border-[var(--rule)] bg-[var(--paper)] hover:bg-white hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] font-mono text-xs text-[var(--ink)] uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {isRenderingWav ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-[#0037b0]" />
+                    <Loader2 className="w-4 h-4 animate-spin text-[var(--gold-ink)]" />
                     <span>Synthesizing…</span>
                   </>
                 ) : (
                   <>
-                    <Download className="w-4 h-4 text-[#0037b0]" />
+                    <Download className="w-4 h-4 text-[var(--gold-ink)]" />
                     <span>Download .WAV</span>
                   </>
                 )}
@@ -1189,7 +1189,7 @@ export default function VendingKiosk() {
         <div className="lg:col-span-7 flex flex-col items-center">
           {/* Recessed Machined Thermal Printer Mouth */}
           <div className="w-full max-w-[430px] rounded-t-lg border border-[#2d2e33] bg-[#1c1d21] p-3.5 shadow-[0_10px_24px_rgba(20,20,19,0.22)] relative z-20 print:hidden">
-            <div className="flex items-center justify-between text-[10px] font-mono text-[#c5c2b9] mb-2 px-1">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[#c5c2b9] mb-2 px-1">
               <span className="flex items-center gap-1.5">
                 <span className={`w-2 h-2 rounded-full ${isPrintingReceipt || isCalibratingHold ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
                 {isCalibratingHold
@@ -1214,7 +1214,7 @@ export default function VendingKiosk() {
                   : '14000px',
               transition: isPrintingReceipt || isCalibratingHold ? 'none' : 'max-height 0.4s ease-out',
             }}
-            className="w-full max-w-[424px] overflow-hidden -mt-1.5 relative z-10 shadow-[0_18px_48px_rgba(20,20,19,0.16)] border-x border-[#c9c6be]/60 print:max-w-none print:w-[80mm] print:shadow-none print:border-0 print:m-0"
+            className="w-full max-w-[424px] overflow-hidden -mt-1.5 relative z-10 shadow-[0_18px_48px_rgba(20,20,19,0.16)] border-x border-[var(--rule)]/60 print:max-w-none print:w-[80mm] print:shadow-none print:border-0 print:m-0"
           >
             <article
               id="galactic-thermal-receipt"
@@ -1231,13 +1231,13 @@ export default function VendingKiosk() {
 
               {/* Receipt Header */}
               <header className={`text-center border-b-2 border-dashed ${paperStock.border} pb-3`}>
-                <div className="text-[10px] tracking-[0.25em] uppercase font-bold">
+                <div className="text-[11px] tracking-[0.25em] uppercase font-bold">
                   ✦ GALACTIC ASTROLOGY CODEX ✦
                 </div>
                 <h3 className="text-base font-extrabold tracking-widest uppercase mt-0.5">
                   CELESTIAL EPHEMERIS RECEIPT
                 </h3>
-                <div className={`text-[10px] ${paperStock.muted} mt-0.5`}>
+                <div className={`text-[11px] ${paperStock.muted} mt-0.5`}>
                   DISPENSER: {receipt.kioskId}
                 </div>
 
@@ -1249,7 +1249,7 @@ export default function VendingKiosk() {
                   strokeColor={paperStock.svgStroke}
                 />
 
-                <div className="grid grid-cols-2 text-left text-[10px] gap-y-0.5 pt-2 border-t border-dotted border-current/25">
+                <div className="grid grid-cols-2 text-left text-[11px] gap-y-0.5 pt-2 border-t border-dotted border-current/25">
                   <div><span className={paperStock.muted}>RECEIPT:</span> <b>{receipt.serialNumber}</b></div>
                   <div className="text-right"><span className={paperStock.muted}>JD:</span> <b>{receipt.julianDay}</b></div>
                   <div className="col-span-2"><span className={paperStock.muted}>SEEKER:</span> <b>{receipt.recipientName}</b></div>
@@ -1270,21 +1270,21 @@ export default function VendingKiosk() {
 
               {/* SECTION I: THE POPULATED PLANETARY COURTS */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
+                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[11px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
                   🏛️ I. THE POPULATED PLANETARY COURTS
                 </div>
-                <p className={`text-[9.5px] ${paperStock.muted} mb-2 leading-tight`}>
+                <p className={`text-[11px] ${paperStock.muted} mb-2 leading-tight`}>
                   The Courts group your asteroids by the major planet they answer to via proximity, showing which archetypal King or Queen directs their specialized labor.
                 </p>
 
                 {/* Compact Ecliptic Coordinate Ledger */}
                 <div className={`p-2 mb-2.5 border border-dotted ${paperStock.border} space-y-0.5`}>
-                  <div className={`flex justify-between text-[9px] font-bold uppercase ${paperStock.muted} pb-0.5 border-b border-dotted ${paperStock.border}`}>
+                  <div className={`flex justify-between text-[11px] font-bold uppercase ${paperStock.muted} pb-0.5 border-b border-dotted ${paperStock.border}`}>
                     <span>PLANETARY LONGITUDE</span>
                     <span>LEADING COURTIER (ORB)</span>
                   </div>
                   {receipt.planetaryRows.map((row) => (
-                    <div key={row.name} className="flex items-baseline justify-between text-[10px]">
+                    <div key={row.name} className="flex items-baseline justify-between text-[11px]">
                       <span className="font-bold">
                         {row.symbol} {row.name.padEnd(7, '\u00A0')} <span className="font-normal">{row.degree}</span>
                       </span>
@@ -1302,7 +1302,7 @@ export default function VendingKiosk() {
                   {receipt.angleRows.length > 0 && (
                     <div className={`pt-1 mt-1 border-t border-dotted ${paperStock.border} space-y-0.5`}>
                       {receipt.angleRows.map((ang) => (
-                        <div key={ang.name} className="flex items-baseline justify-between text-[10px]">
+                        <div key={ang.name} className="flex items-baseline justify-between text-[11px]">
                           <span className="font-bold">
                             ⌖ {ang.name.padEnd(7, '\u00A0')} <span className="font-normal">{ang.degree}</span>
                           </span>
@@ -1333,11 +1333,11 @@ export default function VendingKiosk() {
                           <div className="font-extrabold text-[11px] uppercase tracking-wide">
                             {court.planetSymbol} {court.planetName}’s Court
                           </div>
-                          <div className={`text-[9.5px] ${paperStock.muted}`}>
+                          <div className={`text-[11px] ${paperStock.muted}`}>
                             ({court.planetSubtitle})
                           </div>
                         </div>
-                        <span className="text-[9.5px] font-bold uppercase">
+                        <span className="text-[11px] font-bold uppercase">
                           {court.courtiers.length} {court.courtiers.length === 1 ? 'Voice' : 'Voices'}
                         </span>
                       </div>
@@ -1348,7 +1348,7 @@ export default function VendingKiosk() {
                           <div
                             key={`${court.planetName}-${ct.seatNumber}`}
                             onClick={() => setSelectedSeat(Number(ct.seatNumber))}
-                            className="flex items-baseline justify-between text-[10px] cursor-pointer hover:opacity-70"
+                            className="flex items-baseline justify-between text-[11px] cursor-pointer hover:opacity-70"
                             title="Inspect Seat in Codex"
                           >
                             <span className="font-bold">
@@ -1362,11 +1362,11 @@ export default function VendingKiosk() {
                       </div>
 
                       {/* Core Archetypal Focus & Unified Synthesis */}
-                      <div className={`pt-1 border-t border-dotted ${paperStock.border} text-[10px] leading-relaxed`}>
+                      <div className={`pt-1 border-t border-dotted ${paperStock.border} text-[11px] leading-relaxed`}>
                         <div className="font-extrabold uppercase tracking-wide mb-0.5">
                           ▸ {court.focusTitle}
                         </div>
-                        <p className="font-sans text-[10.5px] leading-snug">
+                        <p className="font-sans text-[11px] leading-snug">
                           {court.narrative}
                         </p>
                       </div>
@@ -1377,11 +1377,11 @@ export default function VendingKiosk() {
                 {/* DUAL-MIRROR BRIDGE: EARTH VESSEL <-> SOLAR SOUL ROOT */}
                 {receipt.deepSynthesis?.companionCourts?.length > 0 && (
                   <div className={`mt-3 pt-2.5 border-t-2 border-dotted ${paperStock.border} space-y-1.5`}>
-                    <div className="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider">
+                    <div className="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider">
                       <span>🪞 DUAL-MIRROR: {receipt.deepSynthesis.companionFrameLabel}</span>
                       <span className={paperStock.muted}>COMPANION COURTS</span>
                     </div>
-                    <div className="space-y-1 text-[9.5px]">
+                    <div className="space-y-1 text-[11px]">
                       {receipt.deepSynthesis.companionCourts.map((cc) => (
                         <div key={`comp-${cc.planetName}`} className="flex items-baseline justify-between">
                           <span className="font-bold">
@@ -1394,7 +1394,7 @@ export default function VendingKiosk() {
                       ))}
                     </div>
                     {receipt.deepSynthesis.dualMirrorBridge && (
-                      <p className="font-sans text-[10px] leading-snug pt-0.5 italic">
+                      <p className="font-sans text-[11px] leading-snug pt-0.5 italic">
                         {receipt.deepSynthesis.dualMirrorBridge}
                       </p>
                     )}
@@ -1405,26 +1405,26 @@ export default function VendingKiosk() {
               {/* SECTION II: THE ECLIPTIC LATTICE (STRUCTURAL IRONWORK) */}
               {receipt.deepSynthesis?.eclipticLattice?.length > 0 && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
+                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[11px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-1.5`}>
                     🕸️ II. THE ECLIPTIC LATTICE (STRUCTURAL IRON)
                   </div>
-                  <p className={`text-[9.5px] ${paperStock.muted} mb-2.5 leading-tight`}>
+                  <p className={`text-[11px] ${paperStock.muted} mb-2.5 leading-tight`}>
                     The Lattice maps the tightest decagonal geometry in your chart (36° · 72° · 108° · 144° · 180°). These are not passing themes; they are structural ironwork.
                   </p>
 
                   <div className="space-y-3">
                     {receipt.deepSynthesis.eclipticLattice.map((group) => (
                       <div key={group.family} className={`pb-2.5 border-b border-dotted ${paperStock.border} last:border-0 last:pb-0`}>
-                        <div className="font-extrabold text-[10.5px] uppercase tracking-wide">
+                        <div className="font-extrabold text-[11px] uppercase tracking-wide">
                           {group.icon} {group.title}
                         </div>
-                        <div className={`text-[9.5px] ${paperStock.muted} mb-1.5 leading-tight`}>
+                        <div className={`text-[11px] ${paperStock.muted} mb-1.5 leading-tight`}>
                           {group.subtitle}
                         </div>
 
                         <div className="space-y-2 pl-1">
                           {group.aspects.map((asp, idx) => (
-                            <div key={`${group.family}-${idx}`} className="text-[10px] leading-snug">
+                            <div key={`${group.family}-${idx}`} className="text-[11px] leading-snug">
                               <div>
                                 <span className="font-extrabold">
                                   • {asp.pairTitle} ({asp.orbLabel}):
@@ -1433,7 +1433,7 @@ export default function VendingKiosk() {
                                   {asp.headline}
                                 </span>
                               </div>
-                              <p className="font-sans text-[10px] mt-0.5 leading-snug opacity-95">
+                              <p className="font-sans text-[11px] mt-0.5 leading-snug opacity-95">
                                 {asp.bodyText}
                               </p>
                             </div>
@@ -1449,14 +1449,14 @@ export default function VendingKiosk() {
               {(receipt.deepSynthesis?.tightConjunctions?.length > 0 ||
                 receipt.deepSynthesis?.workingConjunctions?.length > 0) && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-2`}>
+                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[11px] font-bold tracking-[0.16em] uppercase px-2 py-0.5 text-center mb-2`}>
                     🪐 III. TIGHTEST &amp; WORKING CONJUNCTIONS
                   </div>
 
                   {/* Under 1° — Highly Potent */}
                   {receipt.deepSynthesis?.tightConjunctions?.length > 0 && (
                     <div className="mb-3">
-                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
+                      <div className={`font-extrabold text-[11px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
                         🪐 The Tightest Orbs (&lt; 1° — Highly Potent)
                       </div>
                       <div className="space-y-2.5">
@@ -1464,12 +1464,12 @@ export default function VendingKiosk() {
                           <div
                             key={`tight-${c.seatNumber}-${c.hostName}`}
                             onClick={() => setSelectedSeat(Number(c.seatNumber))}
-                            className="text-[10px] leading-snug cursor-pointer hover:opacity-80"
+                            className="text-[11px] leading-snug cursor-pointer hover:opacity-80"
                           >
-                            <div className="font-extrabold text-[10.5px]">
+                            <div className="font-extrabold text-[11px]">
                               • {c.title}
                             </div>
-                            <p className="font-sans text-[10px] mt-0.5 leading-snug">
+                            <p className="font-sans text-[11px] mt-0.5 leading-snug">
                               {c.prose}
                             </p>
                           </div>
@@ -1481,7 +1481,7 @@ export default function VendingKiosk() {
                   {/* 1° to 2.6° — Active Themes */}
                   {receipt.deepSynthesis?.workingConjunctions?.length > 0 && (
                     <div>
-                      <div className={`font-extrabold text-[10.5px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
+                      <div className={`font-extrabold text-[11px] uppercase border-b border-dotted ${paperStock.border} pb-1 mb-1.5`}>
                         ⚡ The Working Orbs (1° to 2.6° — Active Themes)
                       </div>
                       <div className="space-y-2.5">
@@ -1489,12 +1489,12 @@ export default function VendingKiosk() {
                           <div
                             key={`work-${c.seatNumber}-${c.hostName}`}
                             onClick={() => setSelectedSeat(Number(c.seatNumber))}
-                            className="text-[10px] leading-snug cursor-pointer hover:opacity-80"
+                            className="text-[11px] leading-snug cursor-pointer hover:opacity-80"
                           >
-                            <div className="font-extrabold text-[10.5px]">
+                            <div className="font-extrabold text-[11px]">
                               • {c.title}
                             </div>
-                            <p className="font-sans text-[10px] mt-0.5 leading-snug">
+                            <p className="font-sans text-[11px] mt-0.5 leading-snug">
                               {c.prose}
                             </p>
                           </div>
@@ -1507,11 +1507,11 @@ export default function VendingKiosk() {
 
               {/* SECTION IV: THE 10-GATE WALK & STAR LINEAGE BRAID */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}>
+                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[11px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}>
                   IV. 10-GATE WALK ({receipt.speakingGatesCount}/10 SPEAKING)
                 </div>
 
-                <div className="space-y-1 text-[10px]">
+                <div className="space-y-1 text-[11px]">
                   {receipt.gateWalkRows.map((g) => (
                     <div key={g.gate} className="flex items-center justify-between">
                       <span>
@@ -1528,15 +1528,15 @@ export default function VendingKiosk() {
                 </div>
 
                 {receipt.deepSynthesis?.braidLineage && (
-                  <div className={`mt-2.5 pt-2 border-t border-dotted ${paperStock.border} space-y-1.5 text-[10px]`}>
+                  <div className={`mt-2.5 pt-2 border-t border-dotted ${paperStock.border} space-y-1.5 text-[11px]`}>
                     <div className="flex justify-between">
                       <span className={paperStock.muted}>STAR LINEAGE BRAID:</span>
                       <b>{receipt.deepSynthesis.braidLineageName.toUpperCase()} · RING {receipt.deepSynthesis.braidLineage.ring}</b>
                     </div>
-                    <div className="italic text-[10px]">
+                    <div className="italic text-[11px]">
                       “{receipt.deepSynthesis.braidLineage.quote}”
                     </div>
-                    <div className={`text-[9.5px] ${paperStock.muted}`}>
+                    <div className={`text-[11px] ${paperStock.muted}`}>
                       <b>TALISMANS:</b> {receipt.deepSynthesis.braidLineage.crystals}
                     </div>
                   </div>
@@ -1545,11 +1545,11 @@ export default function VendingKiosk() {
 
               {/* SECTION V: ACOUSTIC SOUND FIELD PRESCRIPTION */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}>
+                <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[11px] font-bold tracking-[0.18em] uppercase px-2 py-0.5 text-center mb-2`}>
                   V. DISPENSED SOUND FIELD RECIPE
                 </div>
 
-                <div className="space-y-1 text-[10px]">
+                <div className="space-y-1 text-[11px]">
                   <div className="flex justify-between">
                     <span className={paperStock.muted}>CHAMBER / LINEAGE:</span>
                     <b>{receipt.soundPrescription.chamber.toUpperCase()} · {receipt.soundPrescription.lineage.toUpperCase()}</b>
@@ -1560,7 +1560,7 @@ export default function VendingKiosk() {
                   </div>
                   <div className={`pt-1 mt-1 border-t border-dotted ${paperStock.border}`}>
                     {receipt.soundPrescription.overtones.map((ov) => (
-                      <div key={ov.name} className="flex justify-between text-[9.5px]">
+                      <div key={ov.name} className="flex justify-between text-[11px]">
                         <span>▸ {ov.name}</span>
                         <span><b>{ov.hz} Hz</b> ({ov.ratioLabel.split('·')[0].trim()})</span>
                       </div>
@@ -1571,23 +1571,23 @@ export default function VendingKiosk() {
 
               {/* SECTION VI: STARLINE SEED VOW & MIRROR CONSECRATION */}
               <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                <div className="text-center text-[10px] font-bold uppercase tracking-widest mb-1.5">
+                <div className="text-center text-[11px] font-bold uppercase tracking-widest mb-1.5">
                   ✦ VI. STARLINE VOW &amp; CONSECRATION ✦
                 </div>
 
-                <blockquote className={`p-2.5 border ${paperStock.border} text-[10.5px] font-bold italic text-center leading-relaxed mb-2`}>
+                <blockquote className={`p-2.5 border ${paperStock.border} text-[11px] font-bold italic text-center leading-relaxed mb-2`}>
                   “{receipt.sentence}”
                 </blockquote>
 
                 {receipt.deepSynthesis?.alchemicalCrucible && (
-                  <div className="font-sans text-[10px] leading-snug mb-2.5 px-1">
+                  <div className="font-sans text-[11px] leading-snug mb-2.5 px-1">
                     {receipt.deepSynthesis.alchemicalCrucible}
                   </div>
                 )}
 
                 {receipt.deepSynthesis?.starlineSeedVow && (
-                  <div className={`p-2 border border-dotted ${paperStock.border} text-[10px] leading-snug mb-2`}>
-                    <div className={`text-[9px] uppercase tracking-widest font-bold ${paperStock.muted} mb-0.5`}>
+                  <div className={`p-2 border border-dotted ${paperStock.border} text-[11px] leading-snug mb-2`}>
+                    <div className={`text-[11px] uppercase tracking-widest font-bold ${paperStock.muted} mb-0.5`}>
                       THE STARLINE SEED VOW
                     </div>
                     <div className="font-serif italic font-semibold">
@@ -1598,10 +1598,10 @@ export default function VendingKiosk() {
 
                 {receipt.primaryMirrorSeat?.mirror && (
                   <div className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} text-center`}>
-                    <div className={`text-[9px] uppercase tracking-widest ${paperStock.muted}`}>
+                    <div className={`text-[11px] uppercase tracking-widest ${paperStock.muted}`}>
                       SEAT #{receipt.primaryMirrorSeat.seatNumber} ({receipt.primaryMirrorSeat.name.toUpperCase()}) MIRROR CONSECRATION
                     </div>
-                    <div className="text-[10.5px] font-bold mt-0.5">
+                    <div className="text-[11px] font-bold mt-0.5">
                       “{receipt.primaryMirrorSeat.mirror}”
                     </div>
                   </div>
@@ -1611,10 +1611,10 @@ export default function VendingKiosk() {
               {/* SECTION VII: INTERACTIVE "DEEPEN THIS THREAD" ADDENDUM DISPENSER */}
               {receipt.deepSynthesis?.followUpThreads?.length > 0 && (
                 <section className={`py-3 border-b-2 border-dashed ${paperStock.border}`}>
-                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[10px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 text-center mb-1.5`}>
+                  <div className={`${paperStock.accentBg} ${paperStock.accentText} text-[11px] font-bold tracking-[0.14em] uppercase px-2 py-0.5 text-center mb-1.5`}>
                     ✦ VII. LOOK CLOSER · DEEPEN THIS THREAD ✦
                   </div>
-                  <p className={`text-[9.5px] ${paperStock.muted} mb-2 leading-tight text-center`}>
+                  <p className={`text-[11px] ${paperStock.muted} mb-2 leading-tight text-center`}>
                     Tap any question below to dispense an Alchemical Addendum Slip for this layer:
                   </p>
 
@@ -1629,21 +1629,21 @@ export default function VendingKiosk() {
                             className="w-full text-left flex items-start justify-between gap-2 cursor-pointer"
                           >
                             <div>
-                              <div className="font-extrabold text-[10px] uppercase tracking-wide">
+                              <div className="font-extrabold text-[11px] uppercase tracking-wide">
                                 [{idx + 1}] {thread.label}
                               </div>
-                              <div className={`text-[9.5px] ${paperStock.muted} leading-tight mt-0.5`}>
+                              <div className={`text-[11px] ${paperStock.muted} leading-tight mt-0.5`}>
                                 {thread.promptQuestion}
                               </div>
                             </div>
-                            <span className="text-[10px] font-extrabold shrink-0 px-1.5 py-0.5 border border-current">
+                            <span className="text-[11px] font-extrabold shrink-0 px-1.5 py-0.5 border border-current">
                               {isExpanded ? '−' : '+ PRINT'}
                             </span>
                           </button>
 
                           {isExpanded && (
-                            <div className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} font-sans text-[10px] leading-snug space-y-1 animate-in fade-in duration-200`}>
-                              <div className={`font-mono text-[9px] uppercase font-bold ${paperStock.muted}`}>
+                            <div className={`mt-2 pt-2 border-t border-dotted ${paperStock.border} font-sans text-[11px] leading-snug space-y-1 animate-in fade-in duration-200`}>
+                              <div className={`font-mono text-[11px] uppercase font-bold ${paperStock.muted}`}>
                                 ▸ DISPENSED ADDENDUM TRANSMISSION:
                               </div>
                               <p>{thread.transmission}</p>
@@ -1679,7 +1679,7 @@ export default function VendingKiosk() {
                     </svg>
                   </div>
 
-                  <div className="text-left text-[9.5px] space-y-1 flex-1">
+                  <div className="text-left text-[11px] space-y-1 flex-1">
                     <div className="font-bold uppercase tracking-wider">
                       🎧 AUDIO VIAL UNSEALED
                     </div>
@@ -1711,7 +1711,7 @@ export default function VendingKiosk() {
                       ) : null
                     })}
                   </svg>
-                  <div className={`text-[9px] tracking-[0.28em] uppercase mt-1 ${paperStock.muted}`}>
+                  <div className={`text-[11px] tracking-[0.28em] uppercase mt-1 ${paperStock.muted}`}>
                     *{receipt.serialNumber}-{receipt.soundPrescription.signatureCode}*
                   </div>
                 </div>
@@ -1734,7 +1734,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handlePrintThermal}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] hover:bg-[#dce5f9] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[var(--gold-border)] bg-[var(--gold-soft)] text-[var(--gold-ink)] hover:bg-[var(--paper-mid)] font-mono text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 title="Standard 80mm OS Print Dialog"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -1744,7 +1744,7 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleHardwareEscPosPrint}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[10.5px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534] hover:bg-[#dff0e5] font-mono text-[11px] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                 title="Direct WebUSB / WebSerial ESC/POS Hardware Thermal Printer (Epson / Star)"
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1754,33 +1754,33 @@ export default function VendingKiosk() {
               <button
                 type="button"
                 onClick={handleDownloadTxt}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[var(--rule)] bg-white text-[var(--ink)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] font-mono text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <FileText className="w-3.5 h-3.5 text-[#0037b0]" />
+                <FileText className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                 <span>.TXT Slip</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleCopyTxt}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[var(--rule)] bg-white text-[var(--ink)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] font-mono text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                {copiedSlip ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 text-[#0037b0]" />}
+                {copiedSlip ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Copy className="w-3.5 h-3.5 text-[var(--gold-ink)]" />}
                 <span>{copiedSlip ? 'Copied!' : 'Copy'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={triggerReceiptFeed}
-                className="min-h-[38px] py-2 px-2.5 rounded border border-[#c9c6be] bg-white text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] font-mono text-[10.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="min-h-[38px] py-2 px-2.5 rounded border border-[var(--rule)] bg-white text-[var(--ink)] hover:border-[var(--gold-ink)] hover:text-[var(--gold-ink)] font-mono text-[11px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#0037b0]" />
+                <RotateCcw className="w-3.5 h-3.5 text-[var(--gold-ink)]" />
                 <span>Re-Feed</span>
               </button>
             </div>
 
             {printerStatusMsg && (
-              <div className="text-center text-[10.5px] font-mono text-[#0037b0] bg-[#e9eefb] border border-[#b8c8ef] rounded py-1.5 px-3">
+              <div className="text-center text-[11px] font-mono text-[var(--gold-ink)] bg-[var(--gold-soft)] border border-[var(--gold-border)] rounded py-1.5 px-3">
                 {printerStatusMsg}
               </div>
             )}

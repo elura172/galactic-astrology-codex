@@ -35,7 +35,7 @@ export default function SkyCalibration() {
             <div>
               <dt>Observatory</dt>
               <dd>
-                <MapPin size={13} className="text-[#0037b0] shrink-0" />
+                <MapPin size={13} className="text-[var(--gold-ink)] shrink-0" />
                 <span>{birthParams.city || 'Coordinates not set'}</span>
               </dd>
             </div>
