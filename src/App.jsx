@@ -16,6 +16,7 @@ const HeliocentricOrrery3D = lazy(() => import('./components/orrery/Heliocentric
 const ChamberWorkspace = lazy(() => import('./components/oracle/ChamberWorkspace'))
 const SkyCalibration = lazy(() => import('./components/oracle/SkyCalibration'))
 const InitiatoryWalk = lazy(() => import('./components/oracle/InitiatoryWalk'))
+const CorpusAtlas = lazy(() => import('./components/atlas/CorpusAtlas'))
 
 const MainContent = React.memo(function MainContent() {
   const { activeTab } = useCodexNavigation()
@@ -77,6 +78,9 @@ const MainContent = React.memo(function MainContent() {
             </div>
           </div>
         )}
+
+        {/* 2b. 40-Chart Verification Atlas (Empirical Corpus) */}
+        {activeTab === 'atlas' && <CorpusAtlas />}
 
         {activeTab === 'sky' && <SkyCalibration />}
 
