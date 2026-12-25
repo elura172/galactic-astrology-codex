@@ -1,3 +1,6 @@
+import { julianDate } from '../src/chart.js'
+import { PLANET_ELEMENTS, julianDayFromIso, helioXYZ, keplerianAsteroidPosition } from './keplerian.js'
+
 // Fixture glyph longitudes (golden-angle spread) — used when the ephemeris service is unreachable.
 // Keyed by catalogue command, not name, so seam seats stay distinct downstream.
 export function fixtureLongitudes(glyphs) {

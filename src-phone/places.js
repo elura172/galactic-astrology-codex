@@ -1,3 +1,5 @@
+import { MAJOR_CITIES, searchCities } from '../src/cities.js'
+
 // Birthplace → coordinates, for the Four Angles.
 //
 // The angles are the one layer that cannot be derived from the instant alone:
@@ -323,7 +325,7 @@ PLACES.forEach(place => {
 })
 
 // Integrate the expanded offline world cities register if available
-if (typeof MAJOR_CITIES !== 'undefined' && Array.isArray(MAJOR_CITIES)) {
+if (Array.isArray(MAJOR_CITIES)) {
   MAJOR_CITIES.forEach(city => {
     const existing = INDEX.get(fold(city.name))
     const alreadyKnown = existing && existing.some(p => fold(p.country) === fold(city.country))
@@ -394,24 +396,22 @@ export async function resolveBirthplaceAsync(input, options = {}) {
   const syncMatch = resolveBirthplace(input)
   if (syncMatch) return syncMatch
 
-  if (typeof searchCities === 'function') {
-    try {
-      const results = await searchCities(input, options)
-      if (results && results.length > 0) {
-        const top = results[0]
-        return {
-          city: top.name,
-          admin: top.admin1 || '',
-          country: top.country || '',
-          latitude: top.latitude,
-          longitude: top.longitude,
-          timeZone: top.timezone || 'UTC',
-          label: top.displayName || [top.name, top.admin1, top.country].filter(Boolean).join(', '),
-          source: 'remote-geocoding',
-        }
+  try {
+    const results = await searchCities(input, options)
+    if (results && results.length > 0) {
+      const top = results[0]
+      return {
+        city: top.name,
+        admin: top.admin1 || '',
+        country: top.country || '',
+        latitude: top.latitude,
+        longitude: top.longitude,
+        timeZone: top.timezone || 'UTC',
+        label: top.displayName || [top.name, top.admin1, top.country].filter(Boolean).join(', '),
+        source: 'remote-geocoding',
       }
-    } catch {}
-  }
+    }
+  } catch {}
 
   return null
 }

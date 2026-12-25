@@ -1,3 +1,26 @@
+import { conjunction } from '../src/astrology.js'
+import { GROUPS, CHORDS } from '../src/codex.js'
+import { MAJOR_BODIES, chartAngles, DECAGONAL_NODES } from '../src/chart.js'
+import { placementsBySeat } from '../src/sky.js'
+import { gateOccupancy, loudestGates, silentGates, initiatoryWalk, officeBraid } from '../src/gates.js'
+import {
+  planetaryCourts,
+  populatedCourts,
+  densestCluster,
+  angleContacts,
+  strongestChords,
+  crossChartActivations,
+  decagonalNodeContacts,
+} from '../src/reading.js'
+import {
+  chordTransmission,
+  composeTransmission,
+  composeActivationTransmission,
+  finalSentence,
+} from '../src/synthesis.js'
+import { buildSynthesisPacket } from '../src/synthesis-packet.js'
+import { resolveBirthplace } from './places.js'
+
 // The full reading pass for the phone app.
 //
 // The shipped phone build computed four things — conjunctions, courts, chords,
@@ -347,9 +370,7 @@ export function computeReading(glyphs, source, natal, live, options = {}) {
   const activationTransmission = composeActivationTransmission(activationSet, 3, { natalCourtSeats })
 
   // Decagonal Lineage Nodes — 10 decagonal gates around the solar lineage wheel.
-  const nodeResults = typeof decagonalNodeContacts === 'function' && typeof DECAGONAL_NODES !== 'undefined'
-    ? decagonalNodeContacts(glyphs, seated, natalWithCommands, DECAGONAL_NODES)
-    : []
+  const nodeResults = decagonalNodeContacts(glyphs, seated, natalWithCommands, DECAGONAL_NODES)
   const populatedNodes = nodeResults.filter(item => item.contacts && item.contacts.length > 0)
 
   // vii. Synthesis — ranked evidence, never exceeding what the chart supports.

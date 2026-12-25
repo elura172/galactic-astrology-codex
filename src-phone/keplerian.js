@@ -1,5 +1,9 @@
+import { julianDate } from '../src/chart.js'
+import { normalizeLongitude } from '../src/astrology.js'
+import { ASTEROID_ELEMENTS, ASTEROID_EPOCH_JDS } from '../src/asteroid-elements.js'
+
 // --- Real planetary positions: JPL approximate Keplerian elements (1800-2050), geocentric ecliptic of date ---
-const PLANET_ELEMENTS = [
+export const PLANET_ELEMENTS = [
   ['Mercury', 0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.25032350, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
   ['Venus', 0.72333566, 0.00000390, 0.00677672, -0.00004107, 3.39467605, -0.00078890, 181.97909950, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
   ['Earth', 1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
@@ -12,12 +16,12 @@ const PLANET_ELEMENTS = [
 ]
 // Repo `julianDate` (src/chart.js) is canonical and takes a Date; these
 // callers hold ISO strings, so convert at the boundary rather than shadowing it.
-function julianDayFromIso(iso) {
+export function julianDayFromIso(iso) {
   const instant = new Date(iso)
   if (!Number.isFinite(instant.getTime())) throw new TypeError('Invalid instant')
   return julianDate(instant)
 }
-function helioXYZ(el, T) {
+export function helioXYZ(el, T) {
   const D = Math.PI / 180
   const a = el[1] + el[2] * T, e = el[3] + el[4] * T, I = (el[5] + el[6] * T) * D
   const L = el[7] + el[8] * T, w = el[9] + el[10] * T, O = (el[11] + el[12] * T) * D

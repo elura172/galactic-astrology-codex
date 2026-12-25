@@ -8,7 +8,7 @@
     "sky": "node server/server.js",
     "build:phone": "node scripts/build-phone-engine.js",
     "build:bundle": "node scripts/build-phone-bundle.js",
-    "check:phone": "node scripts/build-phone-engine.js --check",
+    "check:phone": "node scripts/build-phone-engine.js --check && node scripts/build-phone-bundle.js --check",
     "audit:reference": "node scripts/audit-reference.js",
     "backtest": "node scripts/backtest.js",
     "backtest:transits": "node scripts/backtest-transits.js",

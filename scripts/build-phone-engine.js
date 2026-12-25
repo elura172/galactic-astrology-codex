@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 // Build the phone app's engine module.
 //
-// The phone build (a Claude Design canvas) loads one flat ES module, so it
-// cannot `import` the repo's `src/` directly. The version that shipped was a
-// hand-reduced copy of `src/codex.js` alone: it named seven reading layers and
-// computed four of them. Hand-copying is what let that drift open, so this
-// script assembles the module instead — `src/` stays canonical, `src-phone/`
-// holds only what is genuinely phone-only (renderers, Keplerian planets, the
-// ephemeris client, the display overlay), and any divergence shows up here as a
-// build failure rather than as prose in the interface.
+// The phone build (a Claude Design canvas) loads one self-contained ES module,
+// so it cannot `import` the repo's `src/` directly at runtime. This script
+// bundles `src-phone/index.js` — which explicitly imports canonical `src/`
+// modules and phone-only `src-phone/` modules — into `dist-phone/codex-data.js`
+// using Vite's ES library mode, and verifies that every required export and
+// every `mod.<symbol>` referenced by `dist-phone/canvas-component.patched.html`
+// is present in the output.
 //
 //   node scripts/build-phone-engine.js [--check]
 //
@@ -16,138 +15,132 @@
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { build } from 'vite'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const entry = join(root, 'src-phone', 'index.js')
 const output = join(root, 'dist-phone', 'codex-data.js')
+const canvasComponent = join(root, 'dist-phone', 'canvas-component.patched.html')
 
-// Dependency order. Concatenation is only safe because every file is an ES
-// module with no side effects at import time except the display overlay, which
-// is invoked explicitly in the footer below.
-const SOURCES = [
-  'src/astrology.js',
-  'src/codex.js',
-  'src/chart.js',
-  'src/cities.js',
-  'src/sky.js',
-  'src/gates.js',
-  'src/reading.js',
-  'src/synthesis.js',
-  'src/synthesis-packet.js',
-  'src/asteroid-elements.js',
-  'src-phone/display.js',
-  'src-phone/places.js',
-  'src-phone/keplerian.js',
-  'src-phone/lineages.js',
-  'src-phone/render.js',
-  'src-phone/ephemeris.js',
-  'src-phone/sample.js',
-  'src-phone/reading-pass.js',
-]
-
-// The exact surface the shipped phone build exposed. The interface calls 17 of
-// these by name; the rest are kept because removing an export is a breaking
+// The exact surface the shipped phone build exposed plus every interface export
+// invoked by the patched canvas component. Removing an export is a breaking
 // change we should have to argue for, not one a refactor can make silently.
-const REQUIRED_EXPORTS = [
+export const REQUIRED_EXPORTS = [
   'GROUPS', 'CHORDS', 'parseCodex', 'seamCounterpart', 'parseLineages',
   'angularSeparation', 'conjunction', 'decagonalChord', 'computeSampleReading',
   'sigilDataUri', 'lineageSigilDataUri', 'wheelDataUri', 'wheelSeatPosition',
-  'julianDate', 'planetLongitudes', 'fixtureLongitudes', 'uniqueBodies',
+  'julianDate', 'planetLongitudes', 'fixtureLongitudes', 'keplerianGlyphLongitudes', 'uniqueBodies',
   'fetchGlyphLongitudes', 'computeReading', 'dodecaFaceDataUri', 'dodecaFaces',
   'chordSigilDataUri', 'latticeDataUri', 'moonLongitude', 'HORIZONS_ENDPOINT',
   'horizonsUrl', 'parseHorizonsPlacement', 'fetchGlyphLongitudesDirect',
-  'chordDestinations',
+  'chordDestinations', 'resolveBirthplace', 'resolveBirthplaceAsync',
 ]
 
-const IMPORT_LINE = /^\s*import\s+[^'"]*from\s*['"][^'"]+['"]\s*;?\s*$/gm
-
-function stripImports(source) {
-  return source.replace(IMPORT_LINE, '')
-}
-
-// Top-level declarations only: a duplicate here is a real collision (two
-// definitions of the same name in one module scope), which JS would reject at
-// parse time with a message that points at the generated file rather than at
-// the source that introduced it.
-function topLevelNames(source) {
-  const names = []
-  const pattern = /^(?:export\s+)?(?:async\s+)?(function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm
+/**
+ * Scan canvas component HTML for all `mod.<symbol>` property references.
+ * Returns a sorted, deduplicated array of referenced export names.
+ */
+export function extractCanvasModExports(html) {
+  const names = new Set()
+  const pattern = /\bmod\.([A-Za-z_$][\w$]*)/g
   let match
-  while ((match = pattern.exec(source))) names.push(match[2])
-  return names
+  while ((match = pattern.exec(html))) names.add(match[1])
+  return [...names].sort()
 }
 
-function exportedNames(source) {
-  const names = []
-  const pattern = /^export\s+(?:async\s+)?(?:function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm
-  let match
-  while ((match = pattern.exec(source))) names.push(match[1])
-  return names
+/**
+ * Bundle `src-phone/index.js` into a single self-contained ES module in memory
+ * using Vite's library mode (`formats: ['es']`).
+ */
+export async function buildPhoneEngine() {
+  if (!existsSync(entry)) {
+    throw new Error(`missing entry module: ${entry}`)
+  }
+
+  const result = await build({
+    root,
+    configFile: false,
+    logLevel: 'silent',
+    build: {
+      write: false,
+      minify: false,
+      sourcemap: false,
+      lib: {
+        entry,
+        formats: ['es'],
+        fileName: () => 'codex-data.js',
+      },
+      rollupOptions: {
+        external: [],
+      },
+    },
+  })
+
+  const outputs = Array.isArray(result) ? result : [result]
+  const chunk = outputs.flatMap(item => item.output || []).find(item => item.type === 'chunk')
+  if (!chunk) {
+    throw new Error('Vite library build produced no JavaScript chunk.')
+  }
+  if (chunk.imports && chunk.imports.length > 0) {
+    throw new Error(`Phone engine bundle must be self-contained, but has external imports: ${chunk.imports.join(', ')}`)
+  }
+
+  const header = [
+    '// GENERATED by scripts/build-phone-engine.js — do not edit.',
+    '//',
+    '// Bundled from src-phone/index.js (canonical src/ plus phone-only src-phone/)',
+    '// via Vite ES library mode.',
+    '// Rebuild with:  node scripts/build-phone-engine.js',
+    '// Verify with:   node scripts/build-phone-engine.js --check',
+    '',
+  ].join('\n')
+
+  return {
+    code: `${header}${chunk.code}`,
+    exports: [...(chunk.exports || [])],
+    modules: Object.keys(chunk.modules || {}),
+  }
 }
 
-const seen = new Map()
-const collisions = []
-const chunks = []
+async function main() {
+  const { code: generated, exports: produced, modules } = await buildPhoneEngine()
 
-for (const relative of SOURCES) {
-  const path = join(root, relative)
-  if (!existsSync(path)) {
-    console.error(`missing source: ${relative}`)
+  const missingRequired = REQUIRED_EXPORTS.filter(name => !produced.includes(name))
+  if (missingRequired.length) {
+    console.error(`export surface regression — required exports missing:\n  ${missingRequired.join(', ')}`)
     process.exit(1)
   }
-  const body = stripImports(readFileSync(path, 'utf8')).trim()
-  for (const name of topLevelNames(body)) {
-    if (seen.has(name)) collisions.push({ name, first: seen.get(name), second: relative })
-    else seen.set(name, relative)
-  }
-  chunks.push(`// ─────────────────────────────────────────────────────────────\n// ${relative}\n// ─────────────────────────────────────────────────────────────\n\n${body}\n`)
-}
 
-if (collisions.length) {
-  console.error('duplicate top-level declarations — the canon and the phone source have drifted:')
-  for (const c of collisions) console.error(`  ${c.name}: ${c.first} and ${c.second}`)
-  process.exit(1)
-}
-
-const header = `// GENERATED by scripts/build-phone-engine.js — do not edit.
-//
-// Assembled from the canon in src/ plus the phone-only modules in src-phone/.
-// Rebuild with:  node scripts/build-phone-engine.js
-// Verify with:   node scripts/build-phone-engine.js --check
-//
-// Sources, in dependency order:
-${SOURCES.map(source => `//   ${source}`).join('\n')}
-`
-
-const footer = `
-// ─────────────────────────────────────────────────────────────
-// phone display overlay (applied once, at module init)
-// ─────────────────────────────────────────────────────────────
-
-applyPhoneDisplay(GROUPS, CHORDS)
-`
-
-const generated = [header, ...chunks, footer].join('\n')
-
-const produced = exportedNames(generated)
-const missing = REQUIRED_EXPORTS.filter(name => !produced.includes(name))
-if (missing.length) {
-  console.error(`export surface regression — the phone interface imports these by name:\n  ${missing.join(', ')}`)
-  process.exit(1)
-}
-
-if (process.argv.includes('--check')) {
-  const current = existsSync(output) ? readFileSync(output, 'utf8') : ''
-  if (current !== generated) {
-    console.error('dist-phone/codex-data.js is stale — run: node scripts/build-phone-engine.js')
+  if (!existsSync(canvasComponent)) {
+    console.error(`missing canvas component: ${canvasComponent}`)
     process.exit(1)
   }
-  console.log(`phone engine current · ${produced.length} exports · ${SOURCES.length} sources`)
-  process.exit(0)
+  const canvasExports = extractCanvasModExports(readFileSync(canvasComponent, 'utf8'))
+  const missingCanvas = canvasExports.filter(name => !produced.includes(name))
+  if (missingCanvas.length) {
+    console.error(`canvas contract regression — dist-phone/canvas-component.patched.html invokes missing mod exports:\n  ${missingCanvas.join(', ')}`)
+    process.exit(1)
+  }
+
+  if (process.argv.includes('--check')) {
+    const current = existsSync(output) ? readFileSync(output, 'utf8') : ''
+    if (current !== generated) {
+      console.error('dist-phone/codex-data.js is stale — run: node scripts/build-phone-engine.js')
+      process.exit(1)
+    }
+    console.log(`phone engine current · ${produced.length} exports · ${modules.length} modules · ${canvasExports.length} canvas bindings verified`)
+    process.exit(0)
+  }
+
+  writeFileSync(output, generated)
+  const added = produced.filter(name => !REQUIRED_EXPORTS.includes(name))
+  console.log(`wrote ${output}`)
+  console.log(`  ${modules.length} modules · ${produced.length} exports · ${(generated.length / 1024).toFixed(1)} KB`)
+  console.log(`  ${canvasExports.length} canvas mod.* bindings verified`)
+  if (added.length) console.log(`  additional exports: ${added.join(', ')}`)
 }
 
-writeFileSync(output, generated)
-const added = produced.filter(name => !REQUIRED_EXPORTS.includes(name))
-console.log(`wrote ${output}`)
-console.log(`  ${SOURCES.length} sources · ${produced.length} exports · ${(generated.length / 1024).toFixed(1)} KB`)
-if (added.length) console.log(`  new since the shipped build: ${added.join(', ')}`)
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main()
+}
