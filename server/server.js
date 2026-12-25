@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
 import { runStage2Alchemist } from './ai-alchemist.js'
+import { ClientError, toSafeErrorResponse } from './http-errors.js'
 
 const port = Number(process.env.SKY_PORT || 8787)
 const cacheDirectory = new URL('../.cache/ephemeris/', import.meta.url)
@@ -52,18 +53,27 @@ async function requestBody(request) {
   let length = 0
   for await (const chunk of request) {
     length += chunk.length
-    if (length > 250000) throw new Error('Request body is too large.')
+    if (length > 250000) throw new ClientError('Request body is too large.', 413)
     chunks.push(chunk)
   }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  let parsed
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw new ClientError('Request body must be valid JSON.', 400)
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ClientError('A JSON object body is required.', 400)
+  }
+  return parsed
 }
 
 function validate(body) {
   const timestamp = new Date(body.timestamp)
-  if (!Number.isFinite(timestamp.getTime())) throw new Error('A valid ISO timestamp is required.')
-  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new Error('Supply between 1 and 110 bodies.')
+  if (!Number.isFinite(timestamp.getTime())) throw new ClientError('A valid ISO timestamp is required.', 400)
+  if (!Array.isArray(body.bodies) || !body.bodies.length || body.bodies.length > 110) throw new ClientError('Supply between 1 and 110 bodies.', 400)
   body.bodies.forEach(item => {
-    if (!/^\d+;?$/.test(item.command)) throw new Error('Every body requires a numeric Horizons command.')
+    if (!/^\d+;?$/.test(item?.command)) throw new ClientError('Every body requires a numeric Horizons command.', 400)
   })
   const center = (body.center || body.frame) === 'heliocentric' ? 'heliocentric' : 'geocentric'
   return { timestamp: timestamp.toISOString(), bodies: body.bodies, center }
@@ -98,20 +108,32 @@ createServer(async (request, response) => {
       const results = await geocodeCity(query)
       return json(response, 200, { query, results })
     } catch (error) {
-      return json(response, 200, { query, results: [], error: error.message })
+      if (!(error instanceof ClientError)) {
+        console.error('[server /api/geocode]', error)
+      }
+      const { status, message } = toSafeErrorResponse(error, 'Geocoding service is temporarily unavailable.', 502)
+      return json(response, status, { query, results: [], error: message })
     }
   }
   if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
     try {
       const body = await requestBody(request)
+      const packet = body.packet !== undefined ? body.packet : body
+      if (!packet || typeof packet !== 'object' || Array.isArray(packet)) {
+        throw new ClientError('A valid synthesis packet is required.', 400)
+      }
       const result = await runStage2Alchemist({
-        packet: body.packet || body,
+        packet,
         preferredEngine: body.preferredEngine || 'auto',
         bypassCache: Boolean(body.bypassCache),
       })
       return json(response, 200, result)
     } catch (error) {
-      return json(response, 500, { ok: false, error: error.message })
+      if (!(error instanceof ClientError)) {
+        console.error('[server /api/synthesize]', error)
+      }
+      const { status, message } = toSafeErrorResponse(error, 'AI synthesis is temporarily unavailable.', 502)
+      return json(response, status, { ok: false, error: message })
     }
   }
   if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
@@ -120,6 +142,10 @@ createServer(async (request, response) => {
     const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
     return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
-    return json(response, 400, { error: error.message })
+    if (!(error instanceof ClientError)) {
+      console.error('[server /api/ephemeris]', error)
+    }
+    const { status, message } = toSafeErrorResponse(error, 'Ephemeris service is temporarily unavailable.', 502)
+    return json(response, status, { error: message })
   }
 }).listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))

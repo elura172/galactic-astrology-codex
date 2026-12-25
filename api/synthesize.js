@@ -1,4 +1,5 @@
 import { runStage2Alchemist } from '../server/ai-alchemist.js'
+import { ClientError, toSafeErrorResponse } from '../server/http-errors.js'
 
 const WINDOW_MS = 10 * 60_000
 const LIMIT = 10
@@ -43,16 +44,32 @@ export default async function handler(request, response) {
     return respond(response, 429, { ok: false, error: 'Synthesis limit reached. Try again later.' })
   }
 
-  const body = typeof request.body === 'string' ? (() => { try { return JSON.parse(request.body) } catch { return null } })() : request.body
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return respond(response, 400, { ok: false, error: 'A JSON synthesis packet is required.' })
-  if (Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_BODY_BYTES) return respond(response, 413, { ok: false, error: 'The synthesis packet is too large.' })
-  const packet = body.packet || body
-  if (!packet || typeof packet !== 'object' || Array.isArray(packet)) return respond(response, 400, { ok: false, error: 'A valid synthesis packet is required.' })
-
-  const hasRemoteProvider = Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY)
-  if (!hasRemoteProvider) return respond(response, 503, { ok: false, error: 'AI synthesis is not configured for this deployment.' })
-
   try {
+    if (typeof request.body === 'string' && Buffer.byteLength(request.body, 'utf8') > MAX_BODY_BYTES) {
+      throw new ClientError('The synthesis packet is too large.', 413)
+    }
+    let body
+    try {
+      body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
+    } catch {
+      throw new ClientError('A JSON synthesis packet is required.', 400)
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ClientError('A JSON synthesis packet is required.', 400)
+    }
+    if (Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_BODY_BYTES) {
+      throw new ClientError('The synthesis packet is too large.', 413)
+    }
+    const packet = body.packet !== undefined ? body.packet : body
+    if (!packet || typeof packet !== 'object' || Array.isArray(packet)) {
+      throw new ClientError('A valid synthesis packet is required.', 400)
+    }
+
+    const hasRemoteProvider = Boolean(process.env.GEMINI_API_KEY || process.env.OPENROUTER_API_KEY)
+    if (!hasRemoteProvider) {
+      throw new ClientError('AI synthesis is not configured for this deployment.', 503)
+    }
+
     const result = await runStage2Alchemist({
       packet,
       preferredEngine: body.preferredEngine === 'openrouter' ? 'openrouter' : 'auto',
@@ -60,6 +77,10 @@ export default async function handler(request, response) {
     })
     return respond(response, 200, result)
   } catch (error) {
-    return respond(response, 502, { ok: false, error: error.message || 'The configured AI provider could not complete synthesis.' })
+    if (!(error instanceof ClientError)) {
+      console.error('[api/synthesize]', error)
+    }
+    const { status, message } = toSafeErrorResponse(error, 'AI synthesis is temporarily unavailable.', 502)
+    return respond(response, status, { ok: false, error: message })
   }
 }

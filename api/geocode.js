@@ -1,12 +1,15 @@
+import { ClientError, toSafeErrorResponse } from '../server/http-errors.js'
+
 const memo = new Map()
 const WINDOW_MS = 60_000
 const LIMIT = 40
 const requests = new Map()
 
 function json(response, status, value) {
+  const cacheable = status === 200 && !value?.error
   response.setHeader(
     'cache-control',
-    status === 200 ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
+    cacheable ? 'public, s-maxage=3600, stale-while-revalidate=86400' : 'no-store'
   )
   return response.status(status).json(value)
 }
@@ -14,27 +17,32 @@ function json(response, status, value) {
 export default async function handler(request, response) {
   if (request.method !== 'GET') return json(response, 405, { error: 'Method not allowed.' })
   const query = String(request.query?.q || request.query?.name || '').trim()
-  if (query.length < 2) return json(response, 200, { query, results: [] })
-  if (query.length > 100) return json(response, 400, { error: 'Query is too long.' })
 
-  const now = Date.now()
-  const address = String(request.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim()
-  const bucket = requests.get(address)
-  if (bucket && now - bucket.start < WINDOW_MS && bucket.count >= LIMIT) {
-    response.setHeader('retry-after', String(Math.ceil((WINDOW_MS - (now - bucket.start)) / 1000)))
-    return json(response, 429, { error: 'City search limit reached. Try again shortly.' })
-  }
-  requests.set(address, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
-  if (requests.size > 2000) {
-    for (const [key, value] of requests) if (now - value.start >= WINDOW_MS) requests.delete(key)
-  }
-
-  const cacheKey = query.toLocaleLowerCase()
-  if (memo.has(cacheKey)) return json(response, 200, { query, results: memo.get(cacheKey) })
   try {
+    if (query.length < 2) return json(response, 200, { query, results: [] })
+    if (query.length > 100) throw new ClientError('Query is too long.', 400)
+
+    const now = Date.now()
+    const address = String(request.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim()
+    const bucket = requests.get(address)
+    if (bucket && now - bucket.start < WINDOW_MS && bucket.count >= LIMIT) {
+      response.setHeader('retry-after', String(Math.ceil((WINDOW_MS - (now - bucket.start)) / 1000)))
+      return json(response, 429, { error: 'City search limit reached. Try again shortly.' })
+    }
+    requests.set(address, !bucket || now - bucket.start >= WINDOW_MS ? { start: now, count: 1 } : { ...bucket, count: bucket.count + 1 })
+    if (requests.size > 2000) {
+      for (const [key, value] of requests) if (now - value.start >= WINDOW_MS) requests.delete(key)
+    }
+
+    const cacheKey = query.toLocaleLowerCase()
+    if (memo.has(cacheKey)) return json(response, 200, { query, results: memo.get(cacheKey) })
+
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=10&language=en&format=json`
     const upstream = await fetch(url, { signal: AbortSignal.timeout(6000) })
-    if (!upstream.ok) return json(response, 502, { query, results: [], error: `Geocoding unavailable (HTTP ${upstream.status}).` })
+    if (!upstream.ok) {
+      console.error(`[api/geocode] Upstream geocoding failed with HTTP ${upstream.status}.`)
+      return json(response, 502, { query, results: [], error: 'Geocoding service is temporarily unavailable.' })
+    }
     const data = await upstream.json()
     const results = (data.results || []).map(item => ({
       id: item.id,
@@ -52,6 +60,10 @@ export default async function handler(request, response) {
     memo.set(cacheKey, results)
     return json(response, 200, { query, results })
   } catch (error) {
-    return json(response, 502, { query, results: [], error: error.message || 'Geocoding unavailable.' })
+    if (!(error instanceof ClientError)) {
+      console.error('[api/geocode]', error)
+    }
+    const { status, message } = toSafeErrorResponse(error, 'Geocoding service is temporarily unavailable.', 502)
+    return json(response, status, status === 400 ? { error: message } : { query, results: [], error: message })
   }
 }
