@@ -1,6 +1,6 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Orbit, Sun } from 'lucide-react'
+import { Compass, Globe, Sun } from 'lucide-react'
 
 const lenses = [
   { id: 'mandala', label: 'Rings', number: '01' },
@@ -28,8 +28,8 @@ export default function TopBar() {
     }
   }, [skyTimestamp])
 
-  const handleTogglePerspective = () => {
-    const next = perspective === 'heliocentric' ? 'geocentric' : 'heliocentric'
+  const handleSelectPerspective = (next) => {
+    if (next === perspective) return
     switchPerspective(next)
   }
 
@@ -68,15 +68,33 @@ export default function TopBar() {
           <span>{isCalculating ? 'Measuring sky' : skyMode === 'live' ? 'Live sky' : 'Natal sky'}</span>
         </div>
         <span className="status-date">{dateLabel}</span>
-        <button
-          type="button"
-          className="status-frame"
-          onClick={handleTogglePerspective}
-          title="Switch between Earth (Geocentric) and Solar (Heliocentric) frame"
+        <div
+          className="frame-switch"
+          role="group"
+          aria-label="Cosmological frame"
+          data-perspective={perspective}
         >
-          <Orbit size={13} />
-          <span>{perspective === 'heliocentric' ? 'Solar' : 'Earth'}</span>
-        </button>
+          <button
+            type="button"
+            className={`frame-switch-option frame-switch-earth ${perspective === 'geocentric' ? 'is-active' : ''}`}
+            aria-pressed={perspective === 'geocentric'}
+            onClick={() => handleSelectPerspective('geocentric')}
+            title="Switch to Earth (Geocentric) frame"
+          >
+            <Globe size={12} strokeWidth={1.7} aria-hidden="true" />
+            <span>Earth</span>
+          </button>
+          <button
+            type="button"
+            className={`frame-switch-option frame-switch-solar ${perspective === 'heliocentric' ? 'is-active' : ''}`}
+            aria-pressed={perspective === 'heliocentric'}
+            onClick={() => handleSelectPerspective('heliocentric')}
+            title="Switch to Solar (Heliocentric) frame"
+          >
+            <Sun size={12} strokeWidth={1.7} aria-hidden="true" />
+            <span>Solar</span>
+          </button>
+        </div>
       </div>
 
       <button
