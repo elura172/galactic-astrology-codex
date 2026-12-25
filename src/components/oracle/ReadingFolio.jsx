@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { zodiacLabel } from '../../sky'
+import { getFriendlyStage2Error } from '../../stage2-client'
 import { downloadSpecimenCard } from '../../specimen-card'
 import {
   Sparkles,
@@ -13,6 +14,7 @@ import {
   ChevronUp,
   Check,
   Orbit,
+  AlertCircle,
   ArrowUpRight,
   Link2,
   Download,
@@ -39,6 +41,7 @@ export default function ReadingFolio() {
     activeHighlight,
     isSynthesizingAi,
     aiSynthesisEnabled,
+    aiSynthesisError,
     triggerStage2Alchemy,
   } = useCodex()
 
@@ -240,6 +243,36 @@ export default function ReadingFolio() {
           <p className="w-full text-[10.5px] font-mono text-[#5e606e]">
             Chart-derived placements and aspect patterns are sent to the configured AI provider.
           </p>
+        )}
+
+        {aiSynthesisError && !isSynthesizingAi && (
+          <div
+            role="alert"
+            className="w-full flex flex-wrap items-center justify-between gap-3 rounded border border-[#e0c389] bg-[#fdf6e7] px-3.5 py-2.5 text-xs font-mono text-[#6b4d16]"
+          >
+            <div className="flex items-start gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 text-[#8f671e] shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <p className="font-semibold text-[#5a3f10]">
+                  Stage-2 AI synthesis unavailable — Stage-1 deterministic reading active
+                </p>
+                <p className="text-[11px] text-[#7a5a1b] leading-relaxed">
+                  {getFriendlyStage2Error(aiSynthesisError)}
+                </p>
+              </div>
+            </div>
+            {aiSynthesisEnabled && (
+              <button
+                type="button"
+                disabled={isSynthesizingAi}
+                onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
+                className="inline-flex items-center gap-1.5 min-h-[32px] px-3 py-1 rounded border border-[#d6b16a] bg-white text-[11px] font-mono font-semibold text-[#6b4d16] hover:bg-[#faf3e0] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Retry AI Synthesis</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 

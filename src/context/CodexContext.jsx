@@ -27,6 +27,7 @@ import { chordTransmission, composeTransmission, finalSentence } from '../synthe
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { STAGE2_TIMEOUT_MS, formatStage2Error } from '../stage2-client.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 import { matchHistoricalResonances } from '../historical-resonance.js'
@@ -160,6 +161,27 @@ export function CodexProvider({ children }) {
   const [aiEnginePreference, setAiEnginePreference] = useState('auto')
   const [aiSynthesisError, setAiSynthesisError] = useState(null)
   const aiSynthesisEnabled = import.meta.env.DEV || import.meta.env.VITE_ENABLE_AI_SYNTHESIS === 'true'
+  const stage2AbortRef = useRef(null)
+  const stage2RequestIdRef = useRef(0)
+  const activeChartKeyRef = useRef(null)
+  const aiEnginePreferenceRef = useRef(aiEnginePreference)
+  const isMountedRef = useRef(true)
+
+  useEffect(() => {
+    aiEnginePreferenceRef.current = aiEnginePreference
+  }, [aiEnginePreference])
+
+  useEffect(() => {
+    isMountedRef.current = true
+    return () => {
+      isMountedRef.current = false
+      if (stage2AbortRef.current) {
+        stage2AbortRef.current.abort()
+        stage2AbortRef.current = null
+      }
+      stage2RequestIdRef.current += 1
+    }
+  }, [])
 
   // Calculate Stage-1 deterministic canonical reading derived from placements
   const stage1ReadingData = useMemo(() => {
@@ -375,16 +397,50 @@ export function CodexProvider({ children }) {
     return stage1ReadingData
   }, [stage1ReadingData, stage2Cache])
 
-  const latestChartKeyRef = useRef(null)
-  latestChartKeyRef.current = stage1ReadingData?.chartKey || null
   const aiServiceUnavailableRef = useRef(false)
+
+  // Cancel any in-flight Stage-2 request whenever the active chart changes
+  useEffect(() => {
+    activeChartKeyRef.current = stage1ReadingData?.chartKey || null
+    setAiSynthesisError(null)
+    return () => {
+      if (stage2AbortRef.current) {
+        stage2AbortRef.current.abort()
+        stage2AbortRef.current = null
+      }
+      stage2RequestIdRef.current += 1
+      setIsSynthesizingAi(false)
+    }
+  }, [stage1ReadingData?.chartKey])
 
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
     if (!stage1ReadingData?.deepSynthesis) return null
     if (!manual && aiServiceUnavailableRef.current) return null
     const targetKey = stage1ReadingData.chartKey
-    const engine = engineOverride || aiEnginePreference
+    const engine = engineOverride || aiEnginePreferenceRef.current
+
+    if (stage2AbortRef.current) {
+      stage2AbortRef.current.abort()
+      stage2AbortRef.current = null
+    }
+
+    const controller = new AbortController()
+    stage2AbortRef.current = controller
+    const requestId = ++stage2RequestIdRef.current
+    activeChartKeyRef.current = targetKey
+
+    let timedOut = false
+    const timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, STAGE2_TIMEOUT_MS)
+
+    const isCurrentRequest = () => (
+      isMountedRef.current &&
+      stage2RequestIdRef.current === requestId &&
+      activeChartKeyRef.current === targetKey
+    )
 
     setIsSynthesizingAi(true)
     setAiSynthesisError(null)
@@ -405,40 +461,94 @@ export function CodexProvider({ children }) {
       const res = await fetch('/api/synthesize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           packet,
           preferredEngine: engine,
           bypassCache,
         }),
       })
-      const data = await res.json().catch(() => null)
-      if (!res.ok || !data?.ok) {
+      const contentType = String(res.headers?.get('content-type') || '').toLowerCase()
+      const isJson = contentType.includes('application/json')
+
+      if (!res.ok) {
         if (res.status === 404 || res.status === 503) {
           aiServiceUnavailableRef.current = true
         }
-        const message = data?.error || (
-          res.status === 404 || res.status === 503
-            ? 'AI synthesis is not configured for this deployment.'
-            : `AI synthesis unavailable (HTTP ${res.status}).`
-        )
-        throw new Error(message)
+        let serverMessage = ''
+        if (isJson) {
+          try {
+            const errorPayload = await res.json()
+            if (typeof errorPayload?.error === 'string') {
+              serverMessage = errorPayload.error
+            }
+          } catch {
+            // Non-JSON or malformed error body; handled via status fallback
+          }
+        }
+        if (isCurrentRequest()) {
+          setAiSynthesisError(formatStage2Error({ status: res.status, serverMessage }))
+        }
+        return null
       }
+
+      if (!isJson) {
+        if (isCurrentRequest()) {
+          setAiSynthesisError(formatStage2Error({ invalidResponse: true }))
+        }
+        return null
+      }
+
+      let data = null
+      try {
+        data = await res.json()
+      } catch {
+        if (isCurrentRequest()) {
+          setAiSynthesisError(formatStage2Error({ invalidResponse: true }))
+        }
+        return null
+      }
+
+      if (!isCurrentRequest()) return null
+
+      if (!data?.ok) {
+        setAiSynthesisError(formatStage2Error({
+          status: res.status,
+          serverMessage: typeof data?.error === 'string' ? data.error : '',
+        }))
+        return null
+      }
+
       aiServiceUnavailableRef.current = false
-      if (latestChartKeyRef.current !== targetKey) return null
       setStage2Cache({
         chartKey: targetKey,
         response: data,
       })
       return data
     } catch (err) {
-      if (latestChartKeyRef.current === targetKey) {
-        setAiSynthesisError(err.message || 'AI synthesis unavailable.')
+      if (timedOut) {
+        if (isCurrentRequest()) {
+          setAiSynthesisError(formatStage2Error({ timedOut: true }))
+        }
+        return null
+      }
+      if (err?.name === 'AbortError' || controller.signal.aborted) {
+        return null
+      }
+      if (isCurrentRequest()) {
+        setAiSynthesisError(formatStage2Error({ error: err }))
       }
       return null
     } finally {
-      setIsSynthesizingAi(false)
+      clearTimeout(timeoutId)
+      if (stage2AbortRef.current === controller) {
+        stage2AbortRef.current = null
+      }
+      if (isCurrentRequest()) {
+        setIsSynthesizingAi(false)
+      }
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [stage1ReadingData, perspective, skyMode])
 
   // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
