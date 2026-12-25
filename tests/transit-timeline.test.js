@@ -62,11 +62,12 @@ test('scanLifeYearTimeline produces 85 yearly points and non-adjacent adult peak
   }
 })
 
-test('turningPointsForSubject returns documented turning points across all 40 archive figures or empty list cleanly', async () => {
+test('turningPointsForSubject returns documented turning points across all archive figures or empty list cleanly', async () => {
   const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
   assert.ok(turningPointsForSubject('einstein').length >= 2)
   assert.ok(turningPointsForSubject('coltrane').length >= 1)
   assert.ok(turningPointsForSubject('lynch').length >= 1)
+  assert.equal(turningPointsForSubject('herbert').length, 2)
   for (const subject of ALL_HISTORICAL_COHORTS) {
     const tps = turningPointsForSubject(subject.id)
     assert.ok(tps.length >= 1, `Expected at least 1 turning point shortcut for ${subject.id}`)

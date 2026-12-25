@@ -658,10 +658,33 @@ export const HISTORICAL_COHORT_BATCH_3 = [
   },
 ]
 
+// Curated archive additions inspected outside the 40-figure pre-registered cohort.
+// expectedLineages stays empty so pre-registered lineage hit-rate benchmarks remain uncontaminated.
+export const CURATED_ARCHIVE_ADDITIONS = [
+  {
+    id: 'herbert',
+    name: 'Frank Herbert',
+    lifespan: '1920–1986',
+    domain: 'Literature & Ecological Myth',
+    expectedLineages: [],
+    curatedAddition: true,
+    birthLocal: '1920-10-08 07:30 PST',
+    birthPlace: 'Tacoma, Washington, USA',
+    timestamp: '1920-10-08T15:30:00.000Z',
+    latitude: 47.2529,
+    longitude: -122.4443,
+    roddenRating: 'AA',
+    angleConfidence: 'exact',
+    notes:
+      'Contemporary American Horoscopes / AstroDatabank birth certificate, 7:30 AM PST; author of Dune, pioneering ecological world-building and political myth.',
+  },
+]
+
 export const ALL_HISTORICAL_COHORTS = [
   ...HISTORICAL_COHORT,
   ...HISTORICAL_COHORT_BATCH_2,
   ...HISTORICAL_COHORT_BATCH_3,
+  ...CURATED_ARCHIVE_ADDITIONS,
 ]
 
 // Matched null-control timestamps drawn across the same century (1810–1910)

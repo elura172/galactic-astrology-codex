@@ -273,6 +273,8 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   const {
     HISTORICAL_TURNING_POINTS,
     WITHIN_LIFE_CONTROLS,
+    PRE_REGISTERED_TURNING_POINTS,
+    ARCHIVE_TURNING_POINT_ADDITIONS,
     ALL_TURNING_POINTS,
     ALL_WITHIN_LIFE_CONTROLS,
     evaluateTransitEvent,
@@ -283,24 +285,39 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
 
   assert.equal(HISTORICAL_TURNING_POINTS.length, 20)
   assert.equal(WITHIN_LIFE_CONTROLS.length, 20)
-  assert.equal(ALL_TURNING_POINTS.length, 54)
+  assert.equal(PRE_REGISTERED_TURNING_POINTS.length, 54)
   assert.equal(ALL_WITHIN_LIFE_CONTROLS.length, 54)
+  assert.equal(ARCHIVE_TURNING_POINT_ADDITIONS.length, 2)
+  assert.equal(ALL_TURNING_POINTS.length, 56)
 
   const allSubjectIds = new Set(ALL_HISTORICAL_COHORTS.map((s) => s.id))
-  const tpBySubject = new Map()
+  const preRegTpBySubject = new Map()
+  const allTpBySubject = new Map()
   const ctrlBySubject = new Map()
   ALL_TURNING_POINTS.forEach((ev) => {
     assert.ok(allSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
     assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
-    tpBySubject.set(ev.subjectId, (tpBySubject.get(ev.subjectId) || 0) + 1)
+    allTpBySubject.set(ev.subjectId, (allTpBySubject.get(ev.subjectId) || 0) + 1)
+  })
+  PRE_REGISTERED_TURNING_POINTS.forEach((ev) => {
+    preRegTpBySubject.set(ev.subjectId, (preRegTpBySubject.get(ev.subjectId) || 0) + 1)
   })
   ALL_WITHIN_LIFE_CONTROLS.forEach((ev) => {
     assert.ok(allSubjectIds.has(ev.subjectId), `Unknown subjectId ${ev.subjectId}`)
     assert.ok(Number.isFinite(new Date(ev.timestamp).getTime()), `Invalid timestamp for ${ev.id}`)
     ctrlBySubject.set(ev.subjectId, (ctrlBySubject.get(ev.subjectId) || 0) + 1)
   })
-  assert.equal(tpBySubject.size, 40, 'Every archived figure must have >=1 turning point')
-  for (const [id, count] of tpBySubject.entries()) {
+  assert.equal(
+    allTpBySubject.size,
+    ALL_HISTORICAL_COHORTS.length,
+    'Every archived figure must have >=1 turning point',
+  )
+  assert.equal(
+    preRegTpBySubject.size,
+    40,
+    'Pre-registered 54-vs-54 timing cohort must remain 40 subjects',
+  )
+  for (const [id, count] of preRegTpBySubject.entries()) {
     assert.equal(ctrlBySubject.get(id), count, `Control count mismatch for ${id}`)
   }
 
@@ -340,7 +357,7 @@ test('turning-point transit cohort and matched controls are balanced and evaluat
   assert.match(md, /Turning-Point Transit Backtest Report/)
 })
 
-test('historical-skies archive resolves all 40 figures with exact geo/helio + companion frames and matches timestamps', async () => {
+test('historical-skies archive resolves all 41 figures with exact geo/helio + companion frames and matches timestamps', async () => {
   const { ALL_HISTORICAL_COHORTS } = await import('../src/backtest-cohort.js')
   const { HISTORICAL_SKIES, findHistoricalById, findHistoricalByTimestamp, resolveHistoricalSky } =
     await import('../src/historical-skies.js')
@@ -349,7 +366,7 @@ test('historical-skies archive resolves all 40 figures with exact geo/helio + co
   const { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } = await import('../src/chart.js')
 
   assert.equal(Object.keys(HISTORICAL_SKIES).length, ALL_HISTORICAL_COHORTS.length)
-  assert.equal(ALL_HISTORICAL_COHORTS.length, 40)
+  assert.equal(ALL_HISTORICAL_COHORTS.length, 41)
 
   for (const subject of ALL_HISTORICAL_COHORTS) {
     assert.equal(findHistoricalById(subject.id)?.id, subject.id)
@@ -519,16 +536,71 @@ test('historical-skies archive resolves all 40 figures with exact geo/helio + co
   assert.ok(
     jlDeep.crossFrameInvariants.some((i) => i.glyphName === 'Quaoar' && i.planetName === 'Neptune'),
   )
+
+  // End-to-end smoke check 5: Curated archive addition Frank Herbert surfaces Quaoar ☌ Moon,
+  // Osiris + Polyhymnia ☌ Sun, and Ixion ☌ Saturn cross-frame invariant
+  const herbert = resolveHistoricalSky('herbert', glyphs, 'geocentric')
+  const fhGeoCourts = populatedCourts(
+    planetaryCourts(glyphs, herbert.glyphPlacements, herbert.majorPlacements, MAJOR_BODIES),
+  )
+  const fhHelioCourts = populatedCourts(
+    planetaryCourts(
+      glyphs,
+      herbert.companionGlyphPlacements,
+      herbert.companionMajorPlacements,
+      HELIOCENTRIC_MAJOR_BODIES,
+    ),
+  )
+  const fhDeep = buildDeepSynthesis({
+    readingData: {
+      populatedCourts: fhGeoCourts,
+      populatedNodes: [],
+      gatesOcc: [],
+      silent: [],
+      angles: [],
+    },
+    glyphs,
+    majorPlacements: herbert.majorPlacements,
+    skyPlacements: herbert.glyphPlacements,
+    perspective: 'geocentric',
+    companionPopulatedCourts: fhHelioCourts,
+  })
+  const fhSun = fhDeep.synthesizedCourts.find((c) => c.planetName === 'Sun')
+  const fhMoon = fhDeep.synthesizedCourts.find((c) => c.planetName === 'Moon')
+  assert.ok(
+    fhSun?.courtiers.some((c) => c.name === 'Osiris'),
+    'Frank Herbert Sun court must include Osiris',
+  )
+  assert.ok(
+    fhSun?.courtiers.some((c) => c.name === 'Polyhymnia'),
+    'Frank Herbert Sun court must include Polyhymnia',
+  )
+  assert.ok(
+    fhMoon?.courtiers.some((c) => c.name === 'Quaoar' && c.orb < 0.3),
+    'Frank Herbert Moon court must include exact Quaoar (<0.3°)',
+  )
+  assert.ok(
+    fhDeep.crossFrameInvariants.some((i) => i.glyphName === 'Ixion' && i.planetName === 'Saturn'),
+    'Frank Herbert must surface Ixion ☌ Saturn cross-frame invariant',
+  )
 })
 
-test('Batch 2 and Batch 3 cohorts have valid unique subjects, 100% AA/A in Batch 3, and silence angles when unknown', async () => {
-  const { HISTORICAL_COHORT_BATCH_2, HISTORICAL_COHORT_BATCH_3, ALL_HISTORICAL_COHORTS } =
-    await import('../src/backtest-cohort.js')
+test('Batch 2, Batch 3, and curated additions have valid unique subjects, 100% AA/A in Batch 3, and silence angles when unknown', async () => {
+  const {
+    HISTORICAL_COHORT_BATCH_2,
+    HISTORICAL_COHORT_BATCH_3,
+    CURATED_ARCHIVE_ADDITIONS,
+    ALL_HISTORICAL_COHORTS,
+  } = await import('../src/backtest-cohort.js')
   assert.equal(HISTORICAL_COHORT_BATCH_2.length, 10)
   assert.equal(HISTORICAL_COHORT_BATCH_3.length, 20)
+  assert.equal(CURATED_ARCHIVE_ADDITIONS.length, 1)
   assert.equal(
     ALL_HISTORICAL_COHORTS.length,
-    HISTORICAL_COHORT.length + HISTORICAL_COHORT_BATCH_2.length + HISTORICAL_COHORT_BATCH_3.length,
+    HISTORICAL_COHORT.length +
+      HISTORICAL_COHORT_BATCH_2.length +
+      HISTORICAL_COHORT_BATCH_3.length +
+      CURATED_ARCHIVE_ADDITIONS.length,
   )
   assert.ok(
     HISTORICAL_COHORT_BATCH_3.every((s) => s.roddenRating === 'AA' || s.roddenRating === 'A'),

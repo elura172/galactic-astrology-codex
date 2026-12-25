@@ -10,7 +10,7 @@ const glyphs = parseCodex(
   await readFile(new URL('../codex_of_celestial_glyphs.md', import.meta.url), 'utf8'),
 )
 
-test('matchHistoricalResonances evaluates all 40 verified figures for a custom sky and ranks Top 3 cleanly', () => {
+test('matchHistoricalResonances evaluates all 41 verified figures for a custom sky and ranks Top 3 cleanly', () => {
   const geo = computeInstantSky({
     glyphs,
     instant: '2000-01-01T12:00:00.000Z',
@@ -32,7 +32,7 @@ test('matchHistoricalResonances evaluates all 40 verified figures for a custom s
     topN: 3,
   })
 
-  assert.equal(res.evaluatedCount, 40)
+  assert.equal(res.evaluatedCount, 41)
   assert.equal(res.matches.length, 3)
   assert.ok(res.matches[0].score >= res.matches[1].score)
   assert.ok(res.matches[1].score >= res.matches[2].score)
@@ -62,7 +62,7 @@ test('matchHistoricalResonances excludes the active historical figure itself and
       topN: 3,
     })
 
-    assert.equal(res.evaluatedCount, 39)
+    assert.equal(res.evaluatedCount, 40)
     assert.equal(res.matches.length, 3)
     assert.ok(
       res.matches.every((m) => m.subject.id !== 'lennon'),

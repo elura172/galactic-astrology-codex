@@ -25,10 +25,30 @@ test('resolves a confirmed IANA timezone at the historical instant', () => {
 
 test('derives four internally consistent chart angles', () => {
   const angles = chartAngles(new Date('2000-01-01T12:00:00.000Z'), 0, 0)
-  assert.ok(Math.abs(angles.ascendant - 11.37) < 0.05)
-  assert.ok(Math.abs(angles.midheaven - 281.38) < 0.05)
+  assert.ok(Math.abs(angles.ascendant - 11.38) < 0.05)
+  // RAMC ≈ 280.4606°, eps ≈ 23.4393° -> tan(MC) = tan(RAMC)/cos(eps) => MC ≈ 279.615° (9°37' Cap)
+  assert.ok(Math.abs(angles.midheaven - 279.62) < 0.05)
   assert.equal(angles.descendant, (angles.ascendant + 180) % 360)
   assert.equal(angles.imumCoeli, (angles.midheaven + 180) % 360)
+})
+
+test('matches Swiss Ephemeris / AstroDatabank Ascendant and Midheaven across quadrants', () => {
+  // Frank Herbert: 1920-10-08 07:30 PST, Tacoma WA -> ASC 27°22' Libra (207.37°), MC 4°40' Leo (124.67°)
+  const herbert = chartAngles(new Date('1920-10-08T15:30:00.000Z'), 47.2529, -122.4443)
+  assert.ok(Math.abs(herbert.ascendant - 207.37) < 0.08, `Herbert ASC ${herbert.ascendant}`)
+  assert.ok(Math.abs(herbert.midheaven - 124.67) < 0.08, `Herbert MC ${herbert.midheaven}`)
+
+  // Albert Einstein: 1879-03-14 11:30 LMT, Ulm -> ASC 11°38' Cancer (101.63°), MC 12°50' Pisces (342.83°)
+  const einstein = chartAngles(new Date('1879-03-14T10:50:02.000Z'), 48.4011, 9.9876)
+  assert.ok(Math.abs(einstein.midheaven - 342.83) < 0.12, `Einstein MC ${einstein.midheaven}`)
+
+  // Frida Kahlo: 1907-07-06 08:30 LMT, Coyoacán -> MC ~23°19' Taurus (53.32°)
+  const kahlo = chartAngles(new Date('1907-07-06T15:06:34.000Z'), 19.35, -99.162)
+  assert.ok(Math.abs(kahlo.midheaven - 53.32) < 0.15, `Kahlo MC ${kahlo.midheaven}`)
+
+  // John Lennon: 1940-10-09 18:30 BST, Liverpool -> MC ~7°04' Capricorn (277.06°)
+  const lennon = chartAngles(new Date('1940-10-09T17:30:00.000Z'), 53.4084, -2.9916)
+  assert.ok(Math.abs(lennon.midheaven - 277.06) < 0.1, `Lennon MC ${lennon.midheaven}`)
 })
 
 test('declares the ten major-body ephemeris targets', () => {

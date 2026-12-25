@@ -420,8 +420,9 @@ export function chartAngles(date, latitude, longitude) {
   const theta = radians(sidereal)
   const epsilon = radians(obliquity)
   const phi = radians(latitude)
+  // Meridian–ecliptic intersection: tan(RAMC) = tan(MC) * cos(epsilon) => tan(MC) = sin(theta) / (cos(theta) * cos(epsilon)).
   const midheaven = normalizeLongitude(
-    degrees(Math.atan2(Math.sin(theta) * Math.cos(epsilon), Math.cos(theta))),
+    degrees(Math.atan2(Math.sin(theta), Math.cos(theta) * Math.cos(epsilon))),
   )
   // atan2 first yields the western horizon intersection; 180° selects the eastern, rising point.
   const ascendant = normalizeLongitude(

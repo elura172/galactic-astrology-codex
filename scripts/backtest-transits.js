@@ -18,6 +18,7 @@ import { ALL_HISTORICAL_COHORTS } from '../src/backtest-cohort.js'
 import {
   HISTORICAL_TURNING_POINTS,
   WITHIN_LIFE_CONTROLS,
+  PRE_REGISTERED_TURNING_POINTS,
   ALL_TURNING_POINTS,
   ALL_WITHIN_LIFE_CONTROLS,
   evaluateTransitEvent,
@@ -127,9 +128,10 @@ const glyphs = parseCodex(
 const uniqueGlyphBodies = uniqueMeasuredBodies(glyphs)
 const subjectById = new Map(ALL_HISTORICAL_COHORTS.map((s) => [s.id, s]))
 
-const eventPool =
-  options.all || options.only
-    ? [...ALL_TURNING_POINTS, ...ALL_WITHIN_LIFE_CONTROLS]
+const eventPool = options.only
+  ? [...ALL_TURNING_POINTS, ...ALL_WITHIN_LIFE_CONTROLS]
+  : options.all
+    ? [...PRE_REGISTERED_TURNING_POINTS, ...ALL_WITHIN_LIFE_CONTROLS]
     : [...HISTORICAL_TURNING_POINTS, ...WITHIN_LIFE_CONTROLS]
 const allEvents = eventPool.filter((ev) => !options.only || options.only.has(ev.subjectId))
 
