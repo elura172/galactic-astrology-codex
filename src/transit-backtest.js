@@ -513,7 +513,38 @@ export const EXTENDED_TURNING_POINTS = [
   },
 ]
 
-export const ALL_TURNING_POINTS = [...HISTORICAL_TURNING_POINTS, ...EXTENDED_TURNING_POINTS]
+export const PRE_REGISTERED_TURNING_POINTS = [
+  ...HISTORICAL_TURNING_POINTS,
+  ...EXTENDED_TURNING_POINTS,
+]
+
+// Curated turning-point shortcuts for post-cohort archive additions (kept separate
+// from the 54-vs-54 pre-registered statistical benchmark to avoid post-hoc contamination).
+export const ARCHIVE_TURNING_POINT_ADDITIONS = [
+  {
+    id: 'herbert-dunes',
+    subjectId: 'herbert',
+    date: '1957-11-15',
+    timestamp: '1957-11-15T12:00:00.000Z',
+    category: 'initiation',
+    title: 'Florence, Oregon Sand Dunes Research Trip',
+    notes: 'Surveys USDA grass-stabilization projects on Oregon’s moving dunes, sparking the ecological vision of Arrakis and Dune.',
+  },
+  {
+    id: 'herbert-dune-published',
+    subjectId: 'herbert',
+    date: '1965-08-01',
+    timestamp: '1965-08-01T12:00:00.000Z',
+    category: 'breakthrough',
+    title: 'First Publication of Dune (Chilton Books)',
+    notes: 'After more than twenty rejections, Chilton releases Dune, which goes on to win the inaugural Nebula Award and the Hugo Award.',
+  },
+]
+
+export const ALL_TURNING_POINTS = [
+  ...PRE_REGISTERED_TURNING_POINTS,
+  ...ARCHIVE_TURNING_POINT_ADDITIONS,
+]
 
 // 20 matched within-life control dates (2 ordinary dates per figure inside their own adult life,
 // separated from their turning points so each figure serves as their own baseline).
