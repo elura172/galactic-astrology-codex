@@ -27,6 +27,7 @@ import { chordTransmission, composeTransmission, finalSentence } from '../synthe
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
 import { computeInstantSky } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { buildDraftSignature, computeSightingPreview } from '../sighting-preview.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 import { matchHistoricalResonances } from '../historical-resonance.js'
@@ -152,6 +153,52 @@ export function CodexProvider({ children }) {
 
   // Retained natal field for live-sky comparison
   const [natalField, setNatalField] = useState(null)
+  const [liveNow, setLiveNow] = useState(() => new Date())
+  const [lastCalculatedSignature, setLastCalculatedSignature] = useState(null)
+
+  const handleSetSkyMode = useCallback((nextMode) => {
+    setSkyMode(nextMode)
+    if (nextMode === 'live') {
+      setLiveNow(new Date())
+    }
+  }, [])
+
+  const updateDraftMoment = useCallback((nextDate, nextTime) => {
+    setBirthParams(prev => {
+      const current = prev.moment || new Date().toISOString().slice(0, 16)
+      const datePart = nextDate != null ? nextDate : current.slice(0, 10)
+      const timePart = nextTime != null ? nextTime : (current.slice(11, 16) || '12:00')
+      return {
+        ...prev,
+        moment: `${datePart}T${timePart}`,
+      }
+    })
+  }, [])
+
+  const setDraftNow = useCallback(() => {
+    const now = new Date()
+    const yyyy = now.getFullYear()
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    const dd = String(now.getDate()).padStart(2, '0')
+    const hhmm = now.toTimeString().slice(0, 5)
+    setLiveNow(now)
+    setBirthParams(prev => ({
+      ...prev,
+      moment: `${yyyy}-${mm}-${dd}T${hhmm}`,
+    }))
+  }, [])
+
+  // Synchronous client-only sighting preview (zero network calls)
+  const sightingPreview = useMemo(() => {
+    return computeSightingPreview({
+      skyMode,
+      birthParams,
+      perspective,
+      nowDate: liveNow,
+    })
+  }, [skyMode, birthParams, perspective, liveNow])
+
+  const isLivePreview = !lastCalculatedSignature || lastCalculatedSignature !== sightingPreview.draftSignature || !skyPlacements.size
 
   // Stage-2 Live AI Alchemist state
   const [stage2Cache, setStage2Cache] = useState(null) // { chartKey, response }
@@ -671,6 +718,14 @@ export function CodexProvider({ children }) {
         activeControllerRef.current = null
         setAbortController(null)
         setProgressMsg('')
+        setLastCalculatedSignature(buildDraftSignature({
+          skyMode: mode,
+          instantIso: instant,
+          latitude: targetCoords?.latitude ?? '',
+          longitude: targetCoords?.longitude ?? '',
+          confidence: mode === 'live' ? 'exact' : confidence,
+          perspective: persp,
+        }))
         setIsCalculating(false)
       }
     } catch (err) {
@@ -743,6 +798,14 @@ export function CodexProvider({ children }) {
       planets: resolved.majorPlacements,
       angles: computedAngles,
     })
+    setLastCalculatedSignature(buildDraftSignature({
+      skyMode: 'birth',
+      instantIso: subject.timestamp,
+      latitude: subject.latitude,
+      longitude: subject.longitude,
+      confidence: subject.angleConfidence || 'exact',
+      perspective: targetPersp,
+    }))
     return true
   }, [glyphs])
 
@@ -1005,7 +1068,7 @@ export function CodexProvider({ children }) {
     chamberNotes,
     setChamberNotes,
     skyMode,
-    setSkyMode,
+    setSkyMode: handleSetSkyMode,
     skyTimestamp,
     skyPlacements,
     majorPlacements,
@@ -1017,6 +1080,10 @@ export function CodexProvider({ children }) {
     ephemerisSource,
     birthParams,
     setBirthParams,
+    updateDraftMoment,
+    setDraftNow,
+    sightingPreview,
+    isLivePreview,
     natalField,
     readingData,
     historicalResonances,
