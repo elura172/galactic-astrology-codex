@@ -10,9 +10,9 @@ const lenses = [
 ]
 
 const TopBar = React.memo(function TopBar() {
-  const { setActiveTab, setPerspective, calculateSky } = useCodexActions()
+  const { setActiveTab, switchPerspective } = useCodexActions()
   const { activeTab, perspective } = useCodexNavigation()
-  const { skyTimestamp, isCalculating, skyMode, birthParams } = useCodexSky()
+  const { skyTimestamp, isCalculating, skyMode } = useCodexSky()
 
   const dateLabel = React.useMemo(() => {
     try {
@@ -24,18 +24,7 @@ const TopBar = React.memo(function TopBar() {
 
   const handleTogglePerspective = () => {
     const next = perspective === 'heliocentric' ? 'geocentric' : 'heliocentric'
-    setPerspective(next)
-    calculateSky({
-      mode: skyMode,
-      momentIso: skyMode === 'live' ? new Date().toISOString() : (birthParams.moment || skyTimestamp),
-      ianaTimezone: skyMode === 'live' ? null : (birthParams.timezone || null),
-      coords:
-        skyMode === 'birth' && birthParams.latitude !== '' && birthParams.longitude !== ''
-          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-          : null,
-      confidence: birthParams.confidence || 'exact',
-      persp: next,
-    })
+    switchPerspective(next)
   }
 
   return (

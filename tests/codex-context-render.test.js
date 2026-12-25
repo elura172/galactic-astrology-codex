@@ -273,6 +273,7 @@ const EXPECTED_CODEX_KEYS = [
   'setActiveTab',
   'perspective',
   'setPerspective',
+  'switchPerspective',
   'selectedSeat',
   'setSelectedSeat',
   'selectedGlyph',
@@ -768,7 +769,7 @@ test('SeatInspector memoizes seamCounterpart and chordDestinations when selected
   }
 })
 
-test('useCodex() returns all 51 expected properties and calculateSky/loadHistoricalChart keep stable references across calls', async () => {
+test('useCodex() returns all 52 expected properties and calculateSky/loadHistoricalChart/switchPerspective keep stable references across calls', async () => {
   const { CodexProvider, useCodex } = modules
 
   const snapshots = []
@@ -796,10 +797,11 @@ test('useCodex() returns all 51 expected properties and calculateSky/loadHistori
 
     const initial = snapshots[snapshots.length - 1]
     assert.deepEqual(Object.keys(initial).sort(), EXPECTED_CODEX_KEYS)
-    assert.equal(Object.keys(initial).length, 51)
+    assert.equal(Object.keys(initial).length, 52)
 
     const initialCalcSky = initial.calculateSky
     const initialLoadHistorical = initial.loadHistoricalChart
+    const initialSwitchPerspective = initial.switchPerspective
 
     // Trigger another calculateSky call (which aborts previous AbortController via useRef) and toggle perspective
     await React.act(async () => {
@@ -810,6 +812,7 @@ test('useCodex() returns all 51 expected properties and calculateSky/loadHistori
     const after = snapshots[snapshots.length - 1]
     assert.equal(after.calculateSky, initialCalcSky, 'calculateSky must keep a stable function reference across calls')
     assert.equal(after.loadHistoricalChart, initialLoadHistorical, 'loadHistoricalChart must keep a stable function reference across perspective changes')
+    assert.equal(after.switchPerspective, initialSwitchPerspective, 'switchPerspective must keep a stable function reference across perspective changes')
   } finally {
     await React.act(async () => { root.unmount() })
     container.parentNode?.removeChild(container)
