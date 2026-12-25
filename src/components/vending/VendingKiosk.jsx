@@ -295,9 +295,9 @@ export default function VendingKiosk() {
     setSelectedSeat,
     setActiveTab,
     isSynthesizingAi,
-    aiSynthesisEnabled,
     aiEnginePreference,
     setAiEnginePreference,
+    aiSynthesisEnabled,
     aiSynthesisError,
     triggerStage2Alchemy,
   } = useCodex()
@@ -325,6 +325,8 @@ export default function VendingKiosk() {
   })
   const [printerStatusMsg, setPrinterStatusMsg] = useState('')
   const pendingPrintAfterAiRef = useRef(false)
+  const isSynthesizingAiRef = useRef(isSynthesizingAi)
+  const stage2HoldTimerRef = useRef(null)
   const stopCalibrationTicksRef = useRef(null)
 
   // Headphone / Sound Field state
@@ -409,6 +411,9 @@ export default function VendingKiosk() {
       if (stopCalibrationTicksRef.current) {
         stopCalibrationTicksRef.current()
       }
+      if (stage2HoldTimerRef.current) {
+        clearTimeout(stage2HoldTimerRef.current)
+      }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
       }
@@ -482,6 +487,7 @@ export default function VendingKiosk() {
 
   // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
   useEffect(() => {
+    isSynthesizingAiRef.current = isSynthesizingAi
     if (!pendingPrintAfterAiRef.current) return
     if (isSynthesizingAi) return
     pendingPrintAfterAiRef.current = false
@@ -544,8 +550,12 @@ export default function VendingKiosk() {
       muted: soundEffectsMuted,
     })
     // Safety release if Stage 2 was already cached or finishes in <500ms
-    setTimeout(() => {
-      if (pendingPrintAfterAiRef.current && !isSynthesizingAi) {
+    if (stage2HoldTimerRef.current) {
+      clearTimeout(stage2HoldTimerRef.current)
+    }
+    stage2HoldTimerRef.current = setTimeout(() => {
+      stage2HoldTimerRef.current = null
+      if (pendingPrintAfterAiRef.current && !isSynthesizingAiRef.current) {
         pendingPrintAfterAiRef.current = false
         triggerReceiptFeed()
       }
@@ -1056,7 +1066,9 @@ export default function VendingKiosk() {
                   onChange={(e) => {
                     const nextEngine = e.target.value
                     setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
+                    if (aiSynthesisEnabled) {
+                      triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
+                    }
                   }}
                   className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -1071,6 +1083,7 @@ export default function VendingKiosk() {
                   type="button"
                   disabled={isSynthesizingAi || !aiSynthesisEnabled}
                   onClick={() => {
+                    if (!aiSynthesisEnabled) return
                     triggerReceiptFeed()
                     triggerStage2Alchemy({ bypassCache: true, manual: true })
                   }}

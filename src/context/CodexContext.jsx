@@ -121,7 +121,6 @@ export function CodexProvider({ children }) {
   const [isCalculating, setIsCalculating] = useState(false)
   const [progressMsg, setProgressMsg] = useState('')
   const [ephemerisSource, setEphemerisSource] = useState('Codex Instant Keplerian + JPL Epoch Anchors')
-  const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
   const [activeCompareTarget, setActiveCompareTarget] = useState(() => initialShare.compare || null)
@@ -381,7 +380,7 @@ export function CodexProvider({ children }) {
 
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
-    if (!stage1ReadingData?.deepSynthesis) return null
+    if (!aiSynthesisEnabled || !stage1ReadingData?.deepSynthesis) return null
     if (!manual && aiServiceUnavailableRef.current) return null
     const targetKey = stage1ReadingData.chartKey
     const engine = engineOverride || aiEnginePreference
@@ -438,7 +437,7 @@ export function CodexProvider({ children }) {
     } finally {
       setIsSynthesizingAi(false)
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [aiSynthesisEnabled, stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
   // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
   useEffect(() => {
@@ -468,7 +467,6 @@ export function CodexProvider({ children }) {
     }
     const controller = new AbortController()
     activeControllerRef.current = controller
-    setAbortController(controller)
 
     try {
       const isHelio = persp === 'heliocentric'
@@ -570,7 +568,6 @@ export function CodexProvider({ children }) {
         commitPlacements(archivedResolved.glyphPlacements, archivedResolved.majorPlacements, archivedResolved.source)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -598,7 +595,6 @@ export function CodexProvider({ children }) {
         commitPlacements(cachedHorizons.glyphPlacements, cachedHorizons.majorPlacements, cachedHorizons.source)
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -619,7 +615,6 @@ export function CodexProvider({ children }) {
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
-          setAbortController(null)
           setProgressMsg('')
           setIsCalculating(false)
         }
@@ -670,14 +665,12 @@ export function CodexProvider({ children }) {
 
       if (activeControllerRef.current === controller) {
         activeControllerRef.current = null
-        setAbortController(null)
         setProgressMsg('')
         setIsCalculating(false)
       }
     } catch (err) {
       if (activeControllerRef.current !== controller) return
       activeControllerRef.current = null
-      setAbortController(null)
       if (err.name === 'AbortError') {
         setProgressMsg('Calculation paused.')
       } else {
@@ -755,7 +748,6 @@ export function CodexProvider({ children }) {
       activeControllerRef.current.abort()
       activeControllerRef.current = null
     }
-    setAbortController(null)
     setIsCalculating(false)
     setProgressMsg('')
     setStage2Cache(null)
