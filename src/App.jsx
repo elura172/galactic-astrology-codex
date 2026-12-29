@@ -1,10 +1,12 @@
 import React, { lazy, Suspense, useCallback, useRef, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
+import { AccountProvider, useAccount } from './context/AccountContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
 import InstrumentRail from './components/navigation/InstrumentRail'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
+import AccountDrawerModal from './components/account/AccountDrawerModal'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
 const HistoricalShowcase = lazy(() => import('./components/oracle/HistoricalShowcase'))
 const FeaturedArchiveBar = lazy(() => import('./components/oracle/FeaturedArchiveBar'))
@@ -100,6 +102,25 @@ function MainContent() {
   )
 }
 
+function CheckoutBanner() {
+  const { checkoutBanner, setCheckoutBanner } = useAccount()
+  if (!checkoutBanner) return null
+  return (
+    <div className="relative z-20 max-w-4xl mx-auto px-4 pt-3">
+      <div className="flex items-center justify-between gap-3 rounded-md border border-[#b9dfc7] bg-[#eef7f1] px-4 py-2.5 text-xs font-mono text-[#166534]">
+        <span>{checkoutBanner}</span>
+        <button
+          type="button"
+          onClick={() => setCheckoutBanner(null)}
+          className="text-[#166534] hover:underline cursor-pointer"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
   const [railCollapsed, setRailCollapsed] = useState(false)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
@@ -118,25 +139,29 @@ export default function App() {
   }, [])
 
   return (
-    <CodexProvider>
-      <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
-        <CelestialBackground />
-        <TopBar
-          mobileNavOpen={mobileNavOpen}
-          onToggleMobileNav={handleToggleMobileNav}
-          menuButtonRef={menuButtonRef}
-        />
-        <div className={`astrolabe-body ${railCollapsed ? 'is-rail-collapsed' : ''}`}>
-          <InstrumentRail
-            collapsed={railCollapsed}
-            onToggleCollapse={handleToggleCollapse}
-            mobileOpen={mobileNavOpen}
-            onCloseMobile={handleCloseMobileNav}
+    <AccountProvider>
+      <CodexProvider>
+        <div className="astrolabe-shell min-h-screen relative selection:bg-[#d7e2f8] selection:text-[#141413]">
+          <CelestialBackground />
+          <TopBar
+            mobileNavOpen={mobileNavOpen}
+            onToggleMobileNav={handleToggleMobileNav}
             menuButtonRef={menuButtonRef}
           />
-          <MainContent />
+          <CheckoutBanner />
+          <div className={`astrolabe-body ${railCollapsed ? 'is-rail-collapsed' : ''}`}>
+            <InstrumentRail
+              collapsed={railCollapsed}
+              onToggleCollapse={handleToggleCollapse}
+              mobileOpen={mobileNavOpen}
+              onCloseMobile={handleCloseMobileNav}
+              menuButtonRef={menuButtonRef}
+            />
+            <MainContent />
+          </div>
+          <AccountDrawerModal />
         </div>
-      </div>
-    </CodexProvider>
+      </CodexProvider>
+    </AccountProvider>
   )
 }

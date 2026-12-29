@@ -1,6 +1,7 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Menu, Orbit, Sun } from 'lucide-react'
+import { useAccount } from '../../context/AccountContext'
+import { Compass, KeyRound, Menu, Orbit, Sun } from 'lucide-react'
 
 export default function TopBar({ mobileNavOpen = false, onToggleMobileNav, menuButtonRef }) {
   const {
@@ -12,6 +13,7 @@ export default function TopBar({ mobileNavOpen = false, onToggleMobileNav, menuB
     perspective,
     switchPerspective,
   } = useCodex()
+  const { configured: vaultConfigured, user, credits, openVaultModal } = useAccount()
 
   const dateLabel = React.useMemo(() => {
     try {
@@ -69,6 +71,18 @@ export default function TopBar({ mobileNavOpen = false, onToggleMobileNav, menuB
           <Orbit size={14} aria-hidden="true" />
           <span>{perspective === 'heliocentric' ? 'Solar' : 'Earth'}</span>
         </button>
+
+        {vaultConfigured && (
+          <button
+            type="button"
+            className="astrolabe-sky-button"
+            onClick={openVaultModal}
+            title={user ? `Signed in as ${user.email} (${credits} credits)` : 'Sign in to your Celestial Vault'}
+          >
+            <KeyRound size={14} strokeWidth={1.6} aria-hidden="true" />
+            <span>{user ? `Vault · ${credits}` : 'Vault'}</span>
+          </button>
+        )}
 
         <button
           type="button"
