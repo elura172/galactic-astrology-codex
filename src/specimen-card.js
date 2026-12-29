@@ -9,7 +9,42 @@ import { findHistoricalById } from './historical-skies.js'
 import { ALL_TURNING_POINTS } from './transit-backtest.js'
 
 const VALID_FRAMES = new Set(['geocentric', 'heliocentric'])
-const VALID_TABS = new Set(['mandala', 'chords', 'chamber', 'reading', 'sky', 'walk', 'vending', 'lineages', 'codex', 'orrery'])
+const VALID_TABS = new Set(['mandala', 'chords', 'chamber', 'reading', 'atlas', 'sky', 'walk', 'vending', 'lineages', 'codex', 'orrery'])
+const MINUTE_MOMENT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+
+function parseCompareTarget(params, primaryFigureId = null) {
+  const rawCompare = params.get('compare')
+  if (rawCompare) {
+    const compareSubject = findHistoricalById(rawCompare.trim().toLowerCase())
+    if (compareSubject && compareSubject.id !== primaryFigureId) {
+      return { mode: 'historical', figureId: compareSubject.id }
+    }
+  }
+  const rawCompareMoment = params.get('compareMoment')
+  if (rawCompareMoment && MINUTE_MOMENT_RE.test(rawCompareMoment)) {
+    const parsed = Date.parse(`${rawCompareMoment}:00.000Z`)
+    if (Number.isFinite(parsed)) {
+      return { mode: 'custom', moment: rawCompareMoment }
+    }
+  }
+  return null
+}
+
+function appendCompareParams(url, { compareFigureId = null, compareMoment = null, activeHistoricalId = null } = {}) {
+  if (compareFigureId) {
+    const compareSubject = findHistoricalById(String(compareFigureId).trim().toLowerCase())
+    if (compareSubject && compareSubject.id !== activeHistoricalId) {
+      url.searchParams.set('compare', compareSubject.id)
+      return
+    }
+  }
+  if (compareMoment && MINUTE_MOMENT_RE.test(String(compareMoment))) {
+    const parsed = Date.parse(`${compareMoment}:00.000Z`)
+    if (Number.isFinite(parsed)) {
+      url.searchParams.set('compareMoment', String(compareMoment))
+    }
+  }
+}
 
 /**
  * Parses deep-link query params into a clean, validated initial hydration descriptor.
@@ -30,15 +65,19 @@ export function parseShareParams(search) {
       const turningPoint = rawTp
         ? ALL_TURNING_POINTS.find(tp => tp.id === rawTp && tp.subjectId === subject.id) || null
         : null
+      const compare = parseCompareTarget(params, subject.id)
       return {
         kind: 'historical',
         tab: tab || 'reading',
         figureId: subject.id,
         frame: frame || 'geocentric',
         turningPointId: turningPoint ? turningPoint.id : null,
+        compare,
       }
     }
   }
+
+  const compare = parseCompareTarget(params, null)
 
   if (params.get('mode') === 'live') {
     const rawInstant = params.get('instant')
@@ -58,13 +97,14 @@ export function parseShareParams(search) {
       instant,
       latitude: hasValidCoords ? lat : null,
       longitude: hasValidCoords ? lon : null,
+      compare,
     }
   }
 
   const rawMoment = params.get('moment')
   const rawLat = params.get('lat')
   const rawLon = params.get('lon')
-  if (rawMoment && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(rawMoment)) {
+  if (rawMoment && MINUTE_MOMENT_RE.test(rawMoment)) {
     const lat = rawLat !== null && rawLat !== '' ? Number(rawLat) : NaN
     const lon = rawLon !== null && rawLon !== '' ? Number(rawLon) : NaN
     const hasValidCoords = Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
@@ -82,19 +122,22 @@ export function parseShareParams(search) {
       city,
       confidence,
       frame: frame || 'geocentric',
+      compare,
     }
   }
 
   return {
     kind: 'default',
-    tab,
+    tab: tab || (compare ? 'reading' : null),
     frame,
+    compare,
   }
 }
 
 /**
  * Builds a clean shareable deep-link URL for an archived historical specimen,
- * a displayed live sky instant, or a custom natal sky (omitting personal names).
+ * a displayed live sky instant, a custom natal sky, or a two-chart comparison
+ * (omitting personal names).
  */
 export function buildShareUrl({
   origin = 'https://galactic-astrology-codex.vercel.app',
@@ -103,13 +146,21 @@ export function buildShareUrl({
   perspective = 'geocentric',
   activeHistoricalId = null,
   turningPointId = null,
+  compareFigureId = null,
+  compareMoment = null,
   skyMode = 'birth',
   skyTimestamp = null,
   liveCoords = null,
   birthParams = null,
 }) {
   const url = new URL(pathname || '/', origin || 'https://galactic-astrology-codex.vercel.app')
-  url.searchParams.set('tab', VALID_TABS.has(tab) ? tab : 'reading')
+  const resolvedTab = VALID_TABS.has(tab) ? tab : 'reading'
+  url.searchParams.set('tab', resolvedTab)
+
+  if (resolvedTab === 'atlas' && !activeHistoricalId) {
+    return url.toString()
+  }
+
   url.searchParams.set('frame', VALID_FRAMES.has(perspective) ? perspective : 'geocentric')
 
   if (activeHistoricalId && findHistoricalById(activeHistoricalId)) {
@@ -117,6 +168,7 @@ export function buildShareUrl({
     if (turningPointId) {
       url.searchParams.set('tp', turningPointId)
     }
+    appendCompareParams(url, { compareFigureId, compareMoment, activeHistoricalId })
     return url.toString()
   }
 
@@ -138,6 +190,7 @@ export function buildShareUrl({
       url.searchParams.set('lat', Number(liveCoords.latitude).toFixed(4))
       url.searchParams.set('lon', Number(liveCoords.longitude).toFixed(4))
     }
+    appendCompareParams(url, { compareFigureId, compareMoment })
     return url.toString()
   }
 
@@ -159,6 +212,7 @@ export function buildShareUrl({
     }
   }
 
+  appendCompareParams(url, { compareFigureId, compareMoment })
   return url.toString()
 }
 
@@ -312,10 +366,138 @@ export function renderSpecimenCardSvg({
 }
 
 /**
- * Triggers a browser download of the Specimen Card as high-DPI PNG (falling back to SVG).
+ * Renders a crisp, print-quality 1200×675 archival Synastry Specimen Card SVG
+ * for any two-chart comparison (Historical ↔ Historical or Personal ↔ Historical/Custom).
+ * Self-contained (zero external assets).
  */
-export async function downloadSpecimenCard(options, filenameBase = 'galactic-codex-specimen') {
-  const svgString = renderSpecimenCardSvg(options)
+export function renderSynastrySpecimenCardSvg(
+  comparison,
+  {
+    ephemerisSource = 'NASA/JPL Horizons + Offline Keplerian',
+    shareUrl = '',
+  } = {}
+) {
+  const perspective = comparison?.perspective === 'heliocentric' ? 'heliocentric' : 'geocentric'
+  const isHelio = perspective === 'heliocentric'
+  const accent = isHelio ? '#5800c0' : '#0037b0'
+  const accentSoft = isHelio ? '#f3ecfc' : '#e9eefb'
+  const accentBorder = isHelio ? '#cdb4f3' : '#b8c8ef'
+  const frameLabel = isHelio ? '☉ HELIOCENTRIC · SOLAR ROOT SYNASTRY' : '⊕ GEOCENTRIC · EARTH VESSEL SYNASTRY'
+
+  const labelA = comparison?.chartA?.label || 'Chart A'
+  const labelB = comparison?.chartB?.label || 'Chart B'
+  const titleRaw = `${labelA}  ↔  ${labelB}`
+  const titleSize = titleRaw.length > 42 ? 28 : titleRaw.length > 32 ? 32 : 36
+  const safeTitle = escapeXml(titleRaw.slice(0, 62))
+
+  const subParts = [comparison?.chartA?.subtitle, comparison?.chartB?.subtitle].filter(Boolean)
+  const safeSubtitle = escapeXml(subParts.join('   |   ').slice(0, 96))
+
+  const summaryLines = wrapLines(
+    comparison?.summaryLine || 'Side-by-side dual-frame synastry comparison recorded.',
+    78,
+    2
+  )
+
+  const leftItems = []
+  for (const inv of (comparison?.sharedInvariants || []).slice(0, 3)) {
+    const aOrb = isHelio ? inv.aHelioOrb : inv.aGeoOrb
+    const bOrb = isHelio ? inv.bHelioOrb : inv.bGeoOrb
+    const frameTag = isHelio ? '☉' : '⊕'
+    leftItems.push(`[⊕+☉] ${inv.planetName} ☌ ${inv.glyphName} (${frameTag} ${Number(aOrb).toFixed(2)}° / ${Number(bOrb).toFixed(2)}°)`)
+  }
+  for (const sc of (comparison?.sharedCourts || []).slice(0, 6)) {
+    if (leftItems.length >= 5) break
+    const line = `${sc.planetName} ☌ ${sc.glyphName} · A ${Number(sc.orbA).toFixed(2)}° / B ${Number(sc.orbB).toFixed(2)}°`
+    if (!leftItems.some(l => l.includes(`${sc.planetName} ☌ ${sc.glyphName}`))) {
+      leftItems.push(line)
+    }
+  }
+
+  const rightItems = []
+  for (const pc of (comparison?.planetConjunctions || []).slice(0, 3)) {
+    rightItems.push(`A ${pc.planetA} ☌ B ${pc.planetB} (${Number(pc.orb).toFixed(2)}°)`)
+  }
+  for (const lc of (comparison?.planetaryLatticeChords || []).slice(0, 2)) {
+    if (rightItems.length >= 5) break
+    rightItems.push(`Lattice: ${lc.planetA} ${lc.aspect} ${lc.planetB} (${Number(lc.orb).toFixed(2)}°)`)
+  }
+  for (const act of (comparison?.mutualCourtActivations?.aIntoB || []).slice(0, 2)) {
+    if (rightItems.length >= 5) break
+    rightItems.push(`A ${act.sourcePlanet} → B ${act.glyphName} (${Number(act.orb).toFixed(2)}°)`)
+  }
+  for (const act of (comparison?.mutualCourtActivations?.bIntoA || []).slice(0, 2)) {
+    if (rightItems.length >= 5) break
+    rightItems.push(`B ${act.sourcePlanet} → A ${act.glyphName} (${Number(act.orb).toFixed(2)}°)`)
+  }
+
+  const leftSvg = leftItems.length
+    ? leftItems.map((line, i) => `<text x="76" y="${376 + i * 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`).join('\n  ')
+    : '<text x="76" y="376" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#5e606e">Distinct planetary courts (complementary geometry)</text>'
+
+  const rightSvg = rightItems.length
+    ? rightItems.map((line, i) => `<text x="634" y="${376 + i * 28}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#242423">• ${escapeXml(line.slice(0, 56))}</text>`).join('\n  ')
+    : '<text x="634" y="376" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#5e606e">No tight inter-chart planetary locks within orb</text>'
+
+  const lin = comparison?.lineageComparison || {}
+  const sharedLinText = lin.sharedLineages?.length
+    ? `SHARED BRIDGE: ${lin.sharedLineages.join(' · ')}`
+    : 'COMPLEMENTARY STARLINES'
+  const linDetail = `${(lin.lineagesA || []).join(' / ') || '—'}   ↔   ${(lin.lineagesB || []).join(' / ') || '—'}`
+
+  const safeSource = escapeXml(ephemerisSource || 'NASA/JPL Horizons')
+  const safeUrl = escapeXml(shareUrl ? shareUrl.replace(/^https?:\/\//, '').slice(0, 74) : 'galactic-astrology-codex')
+
+  const summarySvg = summaryLines
+    .map((line, i) => `<text x="78" y="${234 + i * 26}" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="20" fill="#141413">${escapeXml(line)}</text>`)
+    .join('\n  ')
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="${safeTitle}">
+  <rect width="1200" height="675" fill="#f7f4ee"/>
+  <rect x="24" y="24" width="1152" height="627" rx="12" fill="#ffffff" stroke="#c9c6be" stroke-width="1.5"/>
+  <rect x="34" y="34" width="1132" height="607" rx="8" fill="none" stroke="#e8e4dc" stroke-width="1"/>
+
+  <!-- Interlocking Dual-Ring Astrolabe Watermark -->
+  <circle cx="1058" cy="112" r="44" fill="none" stroke="${accentBorder}" stroke-width="1.2" opacity="0.7"/>
+  <circle cx="1096" cy="112" r="44" fill="none" stroke="#d8c499" stroke-width="1.2" opacity="0.75"/>
+  <circle cx="1077" cy="112" r="3.5" fill="${accent}" opacity="0.8"/>
+
+  <!-- Header Badge -->
+  <rect x="56" y="54" width="356" height="26" rx="5" fill="${accentSoft}" stroke="${accentBorder}" stroke-width="1"/>
+  <text x="68" y="71" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" letter-spacing="1.1" fill="${accent}">${frameLabel}</text>
+
+  <!-- Title & Subtitles -->
+  <text x="56" y="128" font-family="Georgia, 'Times New Roman', serif" font-size="${titleSize}" font-weight="500" fill="#141413">${safeTitle}</text>
+  <text x="56" y="158" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="12.5" fill="#5e606e">${safeSubtitle}</text>
+
+  <!-- Harmonic Summary Ribbon -->
+  <rect x="56" y="182" width="1088" height="106" rx="8" fill="${accentSoft}" stroke="${accentBorder}" stroke-width="1"/>
+  <text x="78" y="205" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="600" letter-spacing="1.4" fill="${accent}">◈ SYNASTRY RESONANCE SUMMARY</text>
+  ${summarySvg}
+
+  <!-- Two-Column Geometric Evidence -->
+  <rect x="56" y="314" width="532" height="214" rx="8" fill="#faf8f4" stroke="#dfdcd4" stroke-width="1"/>
+  <text x="76" y="340" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="${accent}">🏛 SHARED COURTS &amp; INVARIANTS</text>
+  ${leftSvg}
+
+  <rect x="612" y="314" width="532" height="214" rx="8" fill="#faf6ec" stroke="#d8c499" stroke-width="1"/>
+  <text x="634" y="340" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600" letter-spacing="1.2" fill="#8f671e">✦ INTER-CHART LOCKS &amp; ACTIVATIONS</text>
+  ${rightSvg}
+
+  <!-- Starline Lineage Bridge Ribbon -->
+  <rect x="56" y="544" width="1088" height="44" rx="6" fill="#eef7f1" stroke="#b9dfc7" stroke-width="1"/>
+  <text x="76" y="570" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="600" fill="#166534">${escapeXml(sharedLinText)}</text>
+  <text x="1124" y="570" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#2c3a32">${escapeXml(linDetail.slice(0, 68))}</text>
+
+  <!-- Footer -->
+  <line x1="56" y1="608" x2="1144" y2="608" stroke="#dfdcd4" stroke-width="1"/>
+  <text x="56" y="630" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="#5e606e">GALACTIC ASTROLOGY CODEX · ${safeSource}</text>
+  <text x="1144" y="630" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" fill="${accent}">${safeUrl}</text>
+</svg>`
+}
+
+async function exportSvgAsPngOrSvg(svgString, filenameBase = 'galactic-codex-specimen') {
   const slug = String(filenameBase || 'galactic-codex-specimen')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -356,4 +538,18 @@ export async function downloadSpecimenCard(options, filenameBase = 'galactic-cod
     setTimeout(() => URL.revokeObjectURL(svgUrl), 4000)
     return { format: 'svg' }
   }
+}
+
+/**
+ * Triggers a browser download of the Specimen Card as high-DPI PNG (falling back to SVG).
+ */
+export async function downloadSpecimenCard(options, filenameBase = 'galactic-codex-specimen') {
+  return exportSvgAsPngOrSvg(renderSpecimenCardSvg(options), filenameBase)
+}
+
+/**
+ * Triggers a browser download of the Synastry Specimen Card as high-DPI PNG (falling back to SVG).
+ */
+export async function downloadSynastrySpecimenCard(comparison, filenameBase = 'galactic-codex-synastry', options = {}) {
+  return exportSvgAsPngOrSvg(renderSynastrySpecimenCardSvg(comparison, options), filenameBase)
 }

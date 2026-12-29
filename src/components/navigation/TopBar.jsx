@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { ChevronDown, Compass, Orbit, Sun, Volume1, Volume2, VolumeX } from 'lucide-react'
+import { useAccount } from '../../context/AccountContext'
+import { ChevronDown, Compass, KeyRound, Orbit, Sun, Volume1, Volume2, VolumeX } from 'lucide-react'
 
 const lenses = [
   { id: 'mandala', label: 'Rings', number: '01' },
@@ -24,6 +25,7 @@ export default function TopBar() {
     setMasterVolume,
     activeAudioCount,
   } = useCodex()
+  const { configured: vaultConfigured, user, credits, openVaultModal } = useAccount()
 
   const [volumeOpen, setVolumeOpen] = useState(false)
   const [muteAnnouncement, setMuteAnnouncement] = useState('')
@@ -190,6 +192,17 @@ export default function TopBar() {
           )}
         </div>
 
+        {vaultConfigured && (
+          <button
+            type="button"
+            className="astrolabe-sky-button"
+            onClick={openVaultModal}
+            title={user ? `Signed in as ${user.email} (${credits} credits)` : 'Sign in to your Celestial Vault'}
+          >
+            <KeyRound size={14} strokeWidth={1.6} />
+            <span>{user ? `Vault · ${credits}` : 'Vault'}</span>
+          </button>
+        )}
         <button
           type="button"
           className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
