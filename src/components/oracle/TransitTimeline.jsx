@@ -36,11 +36,14 @@ export default function TransitTimeline({ onInspectSeat }) {
     perspective,
     activeHistoricalId,
     activeHistoricalSubject,
+    activeTurningPointId,
+    setActiveTurningPointId,
   } = useCodex()
 
   const [isOpen, setIsOpen] = useState(true)
   const [isPlaying, setIsPlaying] = useState(false)
-  const [activeTpId, setActiveTpId] = useState(null)
+  const activeTpId = activeTurningPointId
+  const setActiveTpId = setActiveTurningPointId
 
   const documentedTurningPoints = useMemo(
     () => turningPointsForSubject(activeHistoricalId),
@@ -52,7 +55,7 @@ export default function TransitTimeline({ onInspectSeat }) {
     return Number.isFinite(d.getTime()) ? d.getUTCFullYear() : 2000
   }, [skyTimestamp])
 
-  // Default transit date: first documented turning point if historical, else today (clamped nicely)
+  // Default transit date: requested/first documented turning point if historical, else today
   const [transitDate, setTransitDate] = useState(() => new Date().toISOString().slice(0, 10))
 
   // Scan the 85-year life timeline (~4ms offline) whenever the natal chart or frame changes
@@ -71,15 +74,21 @@ export default function TransitTimeline({ onInspectSeat }) {
     })
   }, [glyphs, skyPlacements, majorPlacements, skyTimestamp, skyMode, perspective])
 
-  // Reset transit date cleanly when switching charts (preserving selected date across Geo <-> Helio toggles)
+  // Reset transit date cleanly when switching charts (honoring deep-linked ?tp= if present)
   useEffect(() => {
     setIsPlaying(false)
     if (documentedTurningPoints.length) {
-      setTransitDate(documentedTurningPoints[0].date)
-      setActiveTpId(documentedTurningPoints[0].id)
+      const requested = activeTurningPointId
+        ? documentedTurningPoints.find(tp => tp.id === activeTurningPointId)
+        : null
+      const chosen = requested || documentedTurningPoints[0]
+      setTransitDate(chosen.date)
+      if (chosen.id !== activeTurningPointId) {
+        setActiveTurningPointId(chosen.id)
+      }
       return
     }
-    setActiveTpId(null)
+    if (activeTurningPointId !== null) setActiveTurningPointId(null)
     if (birthYear < 1945) {
       setTransitDate(`${birthYear + 30}-06-15`)
     } else {
@@ -95,7 +104,7 @@ export default function TransitTimeline({ onInspectSeat }) {
       setTransitDate(prev => shiftIsoDate(prev, { months: 1 }))
     }, 220)
     return () => clearInterval(timer)
-  }, [isPlaying])
+  }, [isPlaying, setActiveTpId])
 
   const activeTurningPoint = useMemo(
     () => (activeTpId ? documentedTurningPoints.find(tp => tp.id === activeTpId) || null : null),
@@ -132,14 +141,17 @@ export default function TransitTimeline({ onInspectSeat }) {
   }
 
   return (
-    <section className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+    <section
+      id="transit-timeline-panel"
+      className="rounded-md border border-[#c9c6be] bg-white p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+    >
       <button
         type="button"
         onClick={() => setIsOpen(prev => !prev)}
-        className="w-full flex items-center justify-between text-left cursor-pointer"
+        className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
       >
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <Activity className={`w-4 h-4 ${accentText}`} />
+        <div className="min-w-0 flex-1 flex items-center gap-2.5 flex-wrap">
+          <Activity className={`w-4 h-4 shrink-0 ${accentText}`} />
           <h3 className="font-serif text-xl font-medium text-[#141413]">
             Life-Year Transit Scrubber &amp; Turning Points
           </h3>
@@ -153,7 +165,7 @@ export default function TransitTimeline({ onInspectSeat }) {
             </span>
           )}
         </div>
-        {isOpen ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+        {isOpen ? <ChevronUp className="w-4 h-4 shrink-0 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 shrink-0 text-[#5e606e]" />}
       </button>
 
       {isOpen && (
@@ -255,11 +267,19 @@ export default function TransitTimeline({ onInspectSeat }) {
                 })}
               </div>
 
-              <div className="flex items-center justify-between text-[10px] font-mono text-[#5e606e]">
-                <span>{birthYear} (Age 0)</span>
-                <span>{birthYear + 28} (Saturn Return)</span>
-                <span>{birthYear + 56} (Age 56)</span>
-                <span>{birthYear + 84} (Uranus Return)</span>
+              <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-[#5e606e] whitespace-nowrap">
+                <span>
+                  {birthYear} <span className="hidden sm:inline">(Age 0)</span>
+                </span>
+                <span>
+                  {birthYear + 28} <span className="hidden sm:inline">(Saturn Return)</span><span className="sm:hidden">· a28</span>
+                </span>
+                <span>
+                  {birthYear + 56} <span className="hidden sm:inline">(Age 56)</span><span className="sm:hidden">· a56</span>
+                </span>
+                <span>
+                  {birthYear + 84} <span className="hidden sm:inline">(Uranus Return)</span><span className="sm:hidden">· a84</span>
+                </span>
               </div>
             </div>
           )}
@@ -282,25 +302,27 @@ export default function TransitTimeline({ onInspectSeat }) {
                 />
               </label>
 
-              {[
-                { label: '-1y', delta: { years: -1 } },
-                { label: '-1m', delta: { months: -1 } },
-                { label: '+1m', delta: { months: 1 } },
-                { label: '+1y', delta: { years: 1 } },
-              ].map(btn => (
-                <button
-                  key={btn.label}
-                  type="button"
-                  onClick={() => {
-                    setIsPlaying(false)
-                    setActiveTpId(null)
-                    setTransitDate(prev => shiftIsoDate(prev, btn.delta))
-                  }}
-                  className="px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] text-[11px] font-mono text-[#141413] cursor-pointer transition-colors"
-                >
-                  {btn.label}
-                </button>
-              ))}
+              <div className="inline-flex items-center gap-1.5">
+                {[
+                  { label: '-1y', delta: { years: -1 } },
+                  { label: '-1m', delta: { months: -1 } },
+                  { label: '+1m', delta: { months: 1 } },
+                  { label: '+1y', delta: { years: 1 } },
+                ].map(btn => (
+                  <button
+                    key={btn.label}
+                    type="button"
+                    onClick={() => {
+                      setIsPlaying(false)
+                      setActiveTpId(null)
+                      setTransitDate(prev => shiftIsoDate(prev, btn.delta))
+                    }}
+                    className="px-2 py-1 rounded border border-[#dfdcd4] bg-[#faf8f4] hover:border-[#0037b0] text-[11px] font-mono text-[#141413] cursor-pointer transition-colors"
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="flex items-center gap-1.5">
