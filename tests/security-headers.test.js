@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const vercelConfig = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'))
 
-function getGlobalHeadersMap() {
-  const globalRule = (vercelConfig.headers || []).find(rule => rule.source === '/(.*)')
-  assert.ok(globalRule, 'vercel.json must define a global /(.*) header rule')
+function getDocumentHeadersMap() {
+  const documentRule = (vercelConfig.headers || []).find(
+    rule => rule.source === '/((?!assets/|api/).*)'
+  )
+  assert.ok(documentRule, 'vercel.json must define the /((?!assets/|api/).*) header rule')
   return Object.fromEntries(
-    (globalRule.headers || []).map(h => [String(h.key).toLowerCase(), String(h.value)])
+    (documentRule.headers || []).map(h => [String(h.key).toLowerCase(), String(h.value)])
   )
 }
 
@@ -27,7 +29,7 @@ function parseDirectives(headerValue) {
 }
 
 test('vercel.json preserves existing cache-control and /phone redirect', () => {
-  const headers = getGlobalHeadersMap()
+  const headers = getDocumentHeadersMap()
   assert.equal(headers['cache-control'], 'public, max-age=0, must-revalidate')
 
   const phoneRedirect = (vercelConfig.redirects || []).find(r => r.source === '/phone')
@@ -35,8 +37,8 @@ test('vercel.json preserves existing cache-control and /phone redirect', () => {
   assert.equal(phoneRedirect.destination, '/')
 })
 
-test('vercel.json defines baseline HTTP security headers on /(.*)', () => {
-  const headers = getGlobalHeadersMap()
+test('vercel.json defines baseline HTTP security headers on /((?!assets/|api/).*)', () => {
+  const headers = getDocumentHeadersMap()
 
   assert.equal(headers['x-content-type-options'], 'nosniff')
   assert.equal(headers['x-frame-options'], 'SAMEORIGIN')
@@ -49,7 +51,7 @@ test('vercel.json defines baseline HTTP security headers on /(.*)', () => {
 })
 
 test('vercel.json Content-Security-Policy allows app and Google Fonts while blocking framing and injection', () => {
-  const headers = getGlobalHeadersMap()
+  const headers = getDocumentHeadersMap()
   const csp = parseDirectives(headers['content-security-policy'])
 
   assert.deepEqual(csp.get('default-src'), ["'self'"])
@@ -64,7 +66,7 @@ test('vercel.json Content-Security-Policy allows app and Google Fonts while bloc
 })
 
 test('vercel.json Permissions-Policy disables unused sensors and preserves WebUSB/WebSerial for thermal printing', () => {
-  const headers = getGlobalHeadersMap()
+  const headers = getDocumentHeadersMap()
   const policy = headers['permissions-policy']
 
   assert.match(policy, /\bcamera=\(\)/)
