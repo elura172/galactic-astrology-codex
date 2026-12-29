@@ -1,18 +1,31 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
+  ci:
+    name: CI
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     steps:
-      - name: Checkout repository
+      - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -30,8 +43,8 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Check phone engine bundle parity
+      - name: Check phone engine sync
         run: npm run check:phone
 
-      - name: Build production bundle
+      - name: Build production bundles
         run: npm run build
