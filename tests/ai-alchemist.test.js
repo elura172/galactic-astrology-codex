@@ -126,6 +126,10 @@ test('computeStage2CacheKey produces distinct 64-char SHA-256 keys when any inte
     computeStage2CacheKey({ packet: BASE_PACKET, preferredEngine: 'openrouter' }),
     baselineKey,
   )
+  assert.notEqual(
+    computeStage2CacheKey({ packet: BASE_PACKET, preferredEngine: 'lmstudio', paidMode: true }),
+    baselineKey,
+  )
 })
 
 test('validateSynthesisPacket accepts legitimate Stage-1 packets with extra fields and rejects invalid inputs', () => {
@@ -202,9 +206,9 @@ test('bypassCache: true returns fresh synthesis without overwriting or creating 
     callCount += 1
 
     const synthesis = {
-      richFinalSentence: `Response #${callCount}`,
-      alchemicalCrucible: 'Crucible text.',
-      starlineSeedVow: 'Seed vow.',
+      richFinalSentence: `Alchemical synthesis response #${callCount}`,
+      alchemicalCrucible: 'Crucible synthesis paragraph text.',
+      starlineSeedVow: 'I am a carrier of lucid starline vows.',
       courts: [],
       lattice: [],
       tightConjunctions: [],
@@ -271,7 +275,7 @@ test('bypassCache: true returns fresh synthesis without overwriting or creating 
       cacheDir: tempCacheDir,
     })
     assert.equal(bypassSame.cached, false)
-    assert.equal(bypassSame.synthesis.richFinalSentence, 'Response #3')
+    assert.equal(bypassSame.synthesis.richFinalSentence, 'Alchemical synthesis response #3')
 
     // 4. Subsequent bypassCache: false caller still receives the original cached baseline response
     const subsequent = await runStage2Alchemist({
@@ -281,7 +285,7 @@ test('bypassCache: true returns fresh synthesis without overwriting or creating 
       cacheDir: tempCacheDir,
     })
     assert.equal(subsequent.cached, true)
-    assert.equal(subsequent.synthesis.richFinalSentence, 'Response #1')
+    assert.equal(subsequent.synthesis.richFinalSentence, 'Alchemical synthesis response #1')
     assert.match(subsequent.synthesis.dualMirrorBridge, /LEGITIMATE_SUMMARY_BASELINE/)
     assert.doesNotMatch(subsequent.synthesis.dualMirrorBridge, /CANARY_MARKER_POISON_TEST/)
     assert.equal(callCount, 3)
