@@ -37,9 +37,10 @@ function createResponse() {
   return res
 }
 
-function cachePathFor(packet, preferredEngine = 'auto') {
+function cachePathFor(packet, preferredEngine = 'auto', paidMode = false) {
   const fingerprintPayload = JSON.stringify({
     engine: preferredEngine,
+    paidMode,
     perspective: packet.perspective,
     courts: (packet.synthesizedCourts || []).map(c => [
       c.planetName,
@@ -68,13 +69,20 @@ function restoreProviderEnv(saved) {
   }
 }
 
-test('rejects non-POST methods with 405 and no-store JSON headers', async () => {
-  const res = createResponse()
-  await handler({ method: 'GET', headers: {} }, res)
-  assert.equal(res.statusCode, 405)
-  assert.deepEqual(res.body, { ok: false, error: 'Method not allowed.' })
-  assert.equal(res.headers.get('content-type'), 'application/json; charset=utf-8')
-  assert.equal(res.headers.get('cache-control'), 'no-store')
+test('returns unlocked false on GET without DB and rejects unsupported methods with 405', async () => {
+  const getRes = createResponse()
+  await handler({ method: 'GET', headers: {} }, getRes)
+  assert.equal(getRes.statusCode, 200)
+  assert.deepEqual(getRes.body, { ok: true, reading: null, unlocked: false })
+  assert.equal(getRes.headers.get('content-type'), 'application/json; charset=utf-8')
+  assert.equal(getRes.headers.get('cache-control'), 'no-store')
+
+  const putRes = createResponse()
+  await handler({ method: 'PUT', headers: {} }, putRes)
+  assert.equal(putRes.statusCode, 405)
+  assert.deepEqual(putRes.body, { ok: false, error: 'Method not allowed.' })
+  assert.equal(putRes.headers.get('content-type'), 'application/json; charset=utf-8')
+  assert.equal(putRes.headers.get('cache-control'), 'no-store')
 })
 
 test('enforces same-origin validation with 403', async () => {
@@ -198,8 +206,10 @@ test('delegates valid synthesis packets to runStage2Alchemist and returns 200 JS
           message: {
             content: JSON.stringify({
               richFinalSentence: 'A crystalline synthesis.',
-              alchemicalCrucible: 'Courts align.',
+              alchemicalCrucible: 'Courts align in harmony.',
               starlineSeedVow: 'I am a carrier of clarity.',
+              courts: [],
+              lattice: [],
             }),
           },
         }],

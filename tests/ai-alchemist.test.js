@@ -21,9 +21,10 @@ const { runStage2Alchemist } = await import('../server/ai-alchemist.js')
 
 const createdCacheFiles = new Set()
 
-function cachePathFor(packet, preferredEngine = 'auto') {
+function cachePathFor(packet, preferredEngine = 'auto', paidMode = false) {
   const fingerprintPayload = JSON.stringify({
     engine: preferredEngine,
+    paidMode,
     perspective: packet.perspective,
     courts: (packet.synthesizedCourts || []).map(c => [
       c.planetName,
@@ -38,10 +39,23 @@ function cachePathFor(packet, preferredEngine = 'auto') {
   return join(synthesisCacheDir, `stage2_${hash}.json`)
 }
 
+function validSynthesis(overrides = {}) {
+  return {
+    richFinalSentence: 'Local alchemy holds across every court.',
+    alchemicalCrucible: 'Council unified under measured geometry.',
+    starlineSeedVow: 'I am a carrier of measured clarity.',
+    courts: [],
+    lattice: [],
+    ...overrides,
+  }
+}
+
 function saveEnv() {
   return {
     GEMINI_API_KEY: process.env.GEMINI_API_KEY,
     OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+    OPENROUTER_PAID_MODEL: process.env.OPENROUTER_PAID_MODEL,
+    OPENROUTER_FALLBACK_MODEL: process.env.OPENROUTER_FALLBACK_MODEL,
     LM_STUDIO_URL: process.env.LM_STUDIO_URL,
   }
 }
@@ -98,12 +112,20 @@ test('falls back from Gemini models to OpenRouter to local LM Studio in exact or
 
   process.env.GEMINI_API_KEY = 'test-gemini-key'
   process.env.OPENROUTER_API_KEY = 'test-openrouter-key'
+  delete process.env.OPENROUTER_PAID_MODEL
+  delete process.env.OPENROUTER_FALLBACK_MODEL
   process.env.LM_STUDIO_URL = 'http://127.0.0.1:1234/v1'
 
+  const expectedSynthesis = validSynthesis()
   const calledUrls = []
-  globalThis.fetch = async (url) => {
-    calledUrls.push(String(url))
-    if (calledUrls.length <= 3) {
+  const openRouterModels = []
+  globalThis.fetch = async (url, init) => {
+    const target = String(url)
+    calledUrls.push(target)
+    if (target.includes('openrouter.ai') && init?.body) {
+      openRouterModels.push(JSON.parse(init.body).model)
+    }
+    if (calledUrls.length <= 4) {
       return { ok: false, status: 500, text: async () => `failure-${calledUrls.length}` }
     }
     return {
@@ -112,7 +134,7 @@ test('falls back from Gemini models to OpenRouter to local LM Studio in exact or
       json: async () => ({
         choices: [{
           message: {
-            content: '```json\n{"richFinalSentence":"Local alchemy holds.","alchemicalCrucible":"Council unified."}\n```',
+            content: `\`\`\`json\n${JSON.stringify(expectedSynthesis)}\n\`\`\``,
           },
         }],
       }),
@@ -122,21 +144,20 @@ test('falls back from Gemini models to OpenRouter to local LM Studio in exact or
   try {
     const result = await runStage2Alchemist({ packet, bypassCache: true })
 
-    assert.equal(calledUrls.length, 4)
+    assert.equal(calledUrls.length, 5)
     assert.match(calledUrls[0], /generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-3-flash-preview:generateContent/)
     assert.match(calledUrls[1], /generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-flash-lite-latest:generateContent/)
     assert.equal(calledUrls[2], 'https://openrouter.ai/api/v1/chat/completions')
-    assert.equal(calledUrls[3], 'http://127.0.0.1:1234/v1/chat/completions')
+    assert.equal(calledUrls[3], 'https://openrouter.ai/api/v1/chat/completions')
+    assert.deepEqual(openRouterModels, ['google/gemini-4-argon', 'google/gemini-3.8-flash'])
+    assert.equal(calledUrls[4], 'http://127.0.0.1:1234/v1/chat/completions')
 
     assert.equal(result.ok, true)
     assert.equal(result.stage, 2)
     assert.equal(result.provider, 'lm-studio-local')
     assert.equal(result.model, 'local-model')
     assert.equal(result.cached, false)
-    assert.deepEqual(result.synthesis, {
-      richFinalSentence: 'Local alchemy holds.',
-      alchemicalCrucible: 'Council unified.',
-    })
+    assert.deepEqual(result.synthesis, expectedSynthesis)
   } finally {
     globalThis.fetch = realFetch
     restoreEnv(saved)
@@ -151,6 +172,8 @@ test('honors preferredEngine openrouter before falling back to Gemini', async ()
 
   process.env.GEMINI_API_KEY = 'test-gemini-key'
   process.env.OPENROUTER_API_KEY = 'test-openrouter-key'
+  delete process.env.OPENROUTER_PAID_MODEL
+  delete process.env.OPENROUTER_FALLBACK_MODEL
 
   const calledUrls = []
   globalThis.fetch = async (url) => {
@@ -164,7 +187,7 @@ test('honors preferredEngine openrouter before falling back to Gemini', async ()
       json: async () => ({
         candidates: [{
           content: {
-            parts: [{ text: JSON.stringify({ richFinalSentence: 'Gemini caught the fallback.' }) }],
+            parts: [{ text: JSON.stringify(validSynthesis({ richFinalSentence: 'Gemini caught the fallback cleanly.' })) }],
           },
         }],
       }),
@@ -204,7 +227,7 @@ test('writes synthesis cache on miss, reads cache on hit, and respects bypassCac
       json: async () => ({
         candidates: [{
           content: {
-            parts: [{ text: JSON.stringify({ richFinalSentence: `Synthesis call #${calls}` }) }],
+            parts: [{ text: JSON.stringify(validSynthesis({ richFinalSentence: `Synthesis call #${calls} succeeded.` })) }],
           },
         }],
       }),
@@ -215,18 +238,18 @@ test('writes synthesis cache on miss, reads cache on hit, and respects bypassCac
     const first = await runStage2Alchemist({ packet, bypassCache: false })
     assert.equal(calls, 1)
     assert.equal(first.cached, false)
-    assert.equal(first.synthesis.richFinalSentence, 'Synthesis call #1')
+    assert.equal(first.synthesis.richFinalSentence, 'Synthesis call #1 succeeded.')
     assert.equal(existsSync(cacheFile), true)
 
     const second = await runStage2Alchemist({ packet, bypassCache: false })
     assert.equal(calls, 1, 'cache hit must not invoke fetch')
     assert.equal(second.cached, true)
-    assert.equal(second.synthesis.richFinalSentence, 'Synthesis call #1')
+    assert.equal(second.synthesis.richFinalSentence, 'Synthesis call #1 succeeded.')
 
     const bypassed = await runStage2Alchemist({ packet, bypassCache: true })
     assert.equal(calls, 2, 'bypassCache should force a fresh provider call')
     assert.equal(bypassed.cached, false)
-    assert.equal(bypassed.synthesis.richFinalSentence, 'Synthesis call #2')
+    assert.equal(bypassed.synthesis.richFinalSentence, 'Synthesis call #2 succeeded.')
   } finally {
     globalThis.fetch = realFetch
     restoreEnv(saved)
@@ -241,6 +264,8 @@ test('aggregates errors from every attempted provider when all engines fail', as
 
   process.env.GEMINI_API_KEY = 'test-gemini-key'
   process.env.OPENROUTER_API_KEY = 'test-openrouter-key'
+  delete process.env.OPENROUTER_PAID_MODEL
+  delete process.env.OPENROUTER_FALLBACK_MODEL
   process.env.LM_STUDIO_URL = 'http://127.0.0.1:1234/v1'
 
   globalThis.fetch = async (url) => {
@@ -258,7 +283,8 @@ test('aggregates errors from every attempted provider when all engines fail', as
         assert.match(error.message, /^All Stage-2 AI engines failed:/)
         assert.match(error.message, /Gemini \(gemini-3-flash-preview\) HTTP 500: flash-preview-err/)
         assert.match(error.message, /Gemini \(gemini-flash-lite-latest\) HTTP 500: flash-lite-err/)
-        assert.match(error.message, /openrouter \(openrouter\/free\) HTTP 502: openrouter-err/)
+        assert.match(error.message, /openrouter \(google\/gemini-4-argon\) HTTP 502: openrouter-err/)
+        assert.match(error.message, /openrouter \(google\/gemini-3\.8-flash\) HTTP 502: openrouter-err/)
         assert.match(error.message, /lm-studio-local \(local-model\) HTTP 500: lm-studio-err/)
         return true
       },
