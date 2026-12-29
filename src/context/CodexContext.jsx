@@ -461,8 +461,10 @@ export function CodexProvider({ children }) {
       const res = await fetch('/api/synthesize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         signal: controller.signal,
         body: JSON.stringify({
+          chartKey: targetKey,
           packet,
           preferredEngine: engine,
           bypassCache,
@@ -472,19 +474,29 @@ export function CodexProvider({ children }) {
       const isJson = contentType.includes('application/json')
 
       if (!res.ok) {
-        if (res.status === 404 || res.status === 503) {
-          aiServiceUnavailableRef.current = true
-        }
+        let errorPayload = null
         let serverMessage = ''
         if (isJson) {
           try {
-            const errorPayload = await res.json()
+            errorPayload = await res.json()
             if (typeof errorPayload?.error === 'string') {
               serverMessage = errorPayload.error
             }
           } catch {
             // Non-JSON or malformed error body; handled via status fallback
           }
+        }
+        if (res.status === 401 || res.status === 402) {
+          return {
+            ok: false,
+            authRequired: res.status === 401,
+            paymentRequired: res.status === 402,
+            code: errorPayload?.code,
+            error: errorPayload?.error,
+          }
+        }
+        if (res.status === 404 || res.status === 503) {
+          aiServiceUnavailableRef.current = true
         }
         if (isCurrentRequest()) {
           setAiSynthesisError(formatStage2Error({ status: res.status, serverMessage }))
@@ -550,15 +562,35 @@ export function CodexProvider({ children }) {
     }
   }, [stage1ReadingData, perspective, skyMode])
 
-  // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
+  // Load any already-purchased Stage-2 reading from Neon Postgres (never auto-spend tokens)
   useEffect(() => {
-    if (!aiSynthesisEnabled) return
     if (isCalculating) return
-    if (aiServiceUnavailableRef.current) return
-    if (!stage1ReadingData?.chartKey) return
-    if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
-    triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+    const targetKey = stage1ReadingData?.chartKey
+    if (!targetKey) return
+    if (stage2Cache?.chartKey === targetKey) return
+
+    let active = true
+    ;(async () => {
+      try {
+        const res = await fetch(
+          `/api/synthesize?chartKey=${encodeURIComponent(targetKey)}&perspective=${encodeURIComponent(perspective)}`,
+          { credentials: 'same-origin' }
+        )
+        const contentType = String(res.headers?.get('content-type') || '').toLowerCase()
+        if (!res.ok || !contentType.includes('application/json')) return
+        const data = await res.json().catch(() => null)
+        if (active && data?.ok && data.reading && activeChartKeyRef.current === targetKey) {
+          setStage2Cache({
+            chartKey: targetKey,
+            response: data.reading,
+          })
+        }
+      } catch {
+        // silent: Stage-1 remains visible
+      }
+    })()
+    return () => { active = false }
+  }, [isCalculating, stage1ReadingData?.chartKey, perspective, stage2Cache?.chartKey])
 
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
@@ -1107,7 +1139,7 @@ export function CodexProvider({ children }) {
   useEffect(() => {
     if (typeof document === 'undefined') return
     if (activeTab === 'atlas') {
-      document.title = '40-Chart Verification Atlas — Galactic Astrology Codex'
+      document.title = `${ALL_HISTORICAL_COHORTS.length}-Chart Verification Atlas — Galactic Astrology Codex`
       return
     }
     const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
