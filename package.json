@@ -26,7 +26,7 @@
     "build:elements": "node scripts/build-asteroid-elements.js",
     "db:migrate": "node scripts/db-migrate.js",
     "test": "node --test tests/*.test.js",
-    "build": "npm run build:phone && npm run build:bundle && vite build",
+    "build": "node scripts/db-migrate.js --if-configured && npm run build:phone && npm run build:bundle && vite build",
     "preview": "vite preview"
   },
   "devDependencies": {
