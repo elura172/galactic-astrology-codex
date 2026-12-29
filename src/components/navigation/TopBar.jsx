@@ -1,6 +1,7 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Orbit, Sun } from 'lucide-react'
+import { useAccount } from '../../context/AccountContext'
+import { Compass, KeyRound, Orbit, Sun } from 'lucide-react'
 
 const lenses = [
   { id: 'mandala', label: 'Rings', number: '01' },
@@ -17,10 +18,9 @@ export default function TopBar() {
     isCalculating,
     skyMode,
     perspective,
-    setPerspective,
-    birthParams,
-    calculateSky,
+    switchPerspective,
   } = useCodex()
+  const { configured: vaultConfigured, user, credits, openVaultModal } = useAccount()
 
   const dateLabel = React.useMemo(() => {
     try {
@@ -32,18 +32,7 @@ export default function TopBar() {
 
   const handleTogglePerspective = () => {
     const next = perspective === 'heliocentric' ? 'geocentric' : 'heliocentric'
-    setPerspective(next)
-    calculateSky({
-      mode: skyMode,
-      momentIso: skyMode === 'live' ? new Date().toISOString() : (birthParams.moment || skyTimestamp),
-      ianaTimezone: skyMode === 'live' ? null : (birthParams.timezone || null),
-      coords:
-        skyMode === 'birth' && birthParams.latitude !== '' && birthParams.longitude !== ''
-          ? { latitude: Number(birthParams.latitude), longitude: Number(birthParams.longitude) }
-          : null,
-      confidence: birthParams.confidence || 'exact',
-      persp: next,
-    })
+    switchPerspective(next)
   }
 
   return (
@@ -92,14 +81,27 @@ export default function TopBar() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
-        aria-current={activeTab === 'sky' ? 'page' : undefined}
-        onClick={() => setActiveTab('sky')}
-      >
-        <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
-      </button>
+      <div className="flex items-center gap-2">
+        {vaultConfigured && (
+          <button
+            type="button"
+            className="astrolabe-sky-button"
+            onClick={openVaultModal}
+            title={user ? `Signed in as ${user.email} (${credits} credits)` : 'Sign in to your Celestial Vault'}
+          >
+            <KeyRound size={14} strokeWidth={1.6} />
+            <span>{user ? `Vault · ${credits}` : 'Vault'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
+          aria-current={activeTab === 'sky' ? 'page' : undefined}
+          onClick={() => setActiveTab('sky')}
+        >
+          <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
+        </button>
+      </div>
     </header>
   )
 }
