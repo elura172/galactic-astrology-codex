@@ -340,6 +340,7 @@ test.before(async () => {
   })
 
   const [
+    accountCtx,
     codexCtx,
     topBarMod,
     dockMod,
@@ -348,6 +349,7 @@ test.before(async () => {
     castingMod,
     folioMod,
   ] = await Promise.all([
+    viteServer.ssrLoadModule('/src/context/AccountContext.jsx'),
     viteServer.ssrLoadModule('/src/context/CodexContext.jsx'),
     viteServer.ssrLoadModule('/src/components/navigation/TopBar.jsx'),
     viteServer.ssrLoadModule('/src/components/navigation/FloatingDock.jsx'),
@@ -358,6 +360,7 @@ test.before(async () => {
   ])
 
   modules = {
+    AccountProvider: accountCtx.AccountProvider,
     ...codexCtx,
     TopBar: topBarMod.default,
     FloatingDock: dockMod.default,
@@ -434,6 +437,7 @@ function installControlledEphemerisFetch() {
 
 test('geocentric Horizons progress batches trigger 0 re-renders in TopBar, MainContent, FloatingDock, RadialMandala, and SeatInspector', async () => {
   const {
+    AccountProvider,
     CodexProvider,
     useCodexActions,
     useCodexNavigation,
@@ -492,13 +496,17 @@ test('geocentric Horizons progress batches trigger 0 re-renders in TopBar, MainC
     await React.act(async () => {
       root.render(
         React.createElement(
-          CodexProvider,
+          AccountProvider,
           null,
-          React.createElement(ActionsCapture),
-          React.createElement(WTopBar),
-          React.createElement(MainContentHarness),
-          React.createElement(WFloatingDock),
-          React.createElement(WCastingForm)
+          React.createElement(
+            CodexProvider,
+            null,
+            React.createElement(ActionsCapture),
+            React.createElement(WTopBar),
+            React.createElement(MainContentHarness),
+            React.createElement(WFloatingDock),
+            React.createElement(WCastingForm)
+          )
         )
       )
     })
@@ -558,6 +566,7 @@ test('geocentric Horizons progress batches trigger 0 re-renders in TopBar, MainC
 
 test('10 sequential setActiveHighlight updates trigger 0 re-renders in TopBar, FloatingDock, and CastingForm', async () => {
   const {
+    AccountProvider,
     CodexProvider,
     useCodexActions,
     TopBar,
@@ -588,13 +597,17 @@ test('10 sequential setActiveHighlight updates trigger 0 re-renders in TopBar, F
     await React.act(async () => {
       root.render(
         React.createElement(
-          CodexProvider,
+          AccountProvider,
           null,
-          React.createElement(HighlightController),
-          React.createElement(WTopBar),
-          React.createElement(WFloatingDock),
-          React.createElement(WCastingForm),
-          React.createElement(WReadingFolio)
+          React.createElement(
+            CodexProvider,
+            null,
+            React.createElement(HighlightController),
+            React.createElement(WTopBar),
+            React.createElement(WFloatingDock),
+            React.createElement(WCastingForm),
+            React.createElement(WReadingFolio)
+          )
         )
       )
     })

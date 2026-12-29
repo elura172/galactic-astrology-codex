@@ -8,6 +8,9 @@
     },
     "api/synthesize.js": {
       "maxDuration": 60
+    },
+    "api/dialogue.js": {
+      "maxDuration": 60
     }
   },
   "redirects": [
