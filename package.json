@@ -21,6 +21,7 @@
     "build:historical": "node scripts/build-historical-skies.js",
     "build:anchors": "node scripts/build-ephemeris-anchors.js",
     "build:elements": "node scripts/build-asteroid-elements.js",
+    "db:migrate": "node scripts/db-migrate.js",
     "test": "node --test tests/*.test.js",
     "build": "npm run build:phone && npm run build:bundle && vite build",
     "preview": "vite preview"
@@ -29,12 +30,14 @@
     "vite": "^8.0.3"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.2",
     "clsx": "^2.1.1",
     "lucide-react": "^1.61.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "stripe": "^23.4.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3"
   }
