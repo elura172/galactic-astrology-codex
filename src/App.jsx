@@ -1,10 +1,12 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { CodexProvider, useCodex } from './context/CodexContext'
+import { AccountProvider, useAccount } from './context/AccountContext'
 import CelestialBackground from './components/background/CelestialBackground'
 import TopBar from './components/navigation/TopBar'
 import FloatingDock from './components/navigation/FloatingDock'
 import RadialMandala from './components/mandala/RadialMandala'
 import SeatInspector from './components/mandala/SeatInspector'
+import AccountDrawerModal from './components/account/AccountDrawerModal'
 const CastingForm = lazy(() => import('./components/oracle/CastingForm'))
 const HistoricalShowcase = lazy(() => import('./components/oracle/HistoricalShowcase'))
 const FeaturedArchiveBar = lazy(() => import('./components/oracle/FeaturedArchiveBar'))
@@ -100,6 +102,25 @@ function MainContent() {
   )
 }
 
+function CheckoutBanner() {
+  const { checkoutBanner, setCheckoutBanner } = useAccount()
+  if (!checkoutBanner) return null
+  return (
+    <div className="relative z-20 max-w-4xl mx-auto px-4 pt-3">
+      <div className="flex items-center justify-between gap-3 rounded-md border border-[#b9dfc7] bg-[#eef7f1] px-4 py-2.5 text-xs font-mono text-[#166534]">
+        <span>{checkoutBanner}</span>
+        <button
+          type="button"
+          onClick={() => setCheckoutBanner(null)}
+          className="text-[#166534] hover:underline cursor-pointer"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  )
+}
+
 function AstrolabeShell() {
   const { activeTab } = useCodex()
   const isChamber = activeTab === 'chamber'
@@ -119,16 +140,20 @@ function AstrolabeShell() {
     >
       {!isChamber && <CelestialBackground />}
       <TopBar />
+      <CheckoutBanner />
       <MainContent />
       <FloatingDock />
+      <AccountDrawerModal />
     </div>
   )
 }
 
 export default function App() {
   return (
-    <CodexProvider>
-      <AstrolabeShell />
-    </CodexProvider>
+    <AccountProvider>
+      <CodexProvider>
+        <AstrolabeShell />
+      </CodexProvider>
+    </AccountProvider>
   )
 }
