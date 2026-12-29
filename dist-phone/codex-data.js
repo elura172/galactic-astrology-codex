@@ -365,30 +365,63 @@ function conjunction(first, second) {
 		tier
 	} : null;
 }
-function decagonalChord(first, second) {
-	const separation = angularSeparation(first, second);
-	const match = CHORD_ANGLES.map((chord) => ({
-		...chord,
-		orb: Math.abs(separation - chord.angle)
-	})).sort((a, b) => a.orb - b.orb)[0];
-	const tier = tierForOrb(match.orb, CHORD_TIERS);
-	return tier ? {
-		aspect: match.name,
-		angle: match.angle,
+function decagonalChordFromSeparation(separation) {
+	const chord = CHORD_ANGLES[Math.max(0, Math.min(CHORD_ANGLES.length - 1, Math.round(separation / 36) - 1))];
+	const orb = Math.abs(separation - chord.angle);
+	if (orb > 2 + Number.EPSILON) return null;
+	const tier = orb <= .25 + Number.EPSILON ? "lattice" : orb <= 1 + Number.EPSILON ? "working" : "whisper";
+	return {
+		aspect: chord.name,
+		angle: chord.angle,
 		separation,
-		orb: match.orb,
+		orb,
 		tier
-	} : null;
+	};
+}
+function decagonalChord(first, second) {
+	return decagonalChordFromSeparation(angularSeparation(first, second));
 }
 function contactsBetween(points, aspect = decagonalChord) {
+	if (points.length < 2) return [];
+	const longitudes = new Float64Array(points.length);
+	for (let i = 0; i < points.length; i += 1) longitudes[i] = normalizeLongitude(points[i].longitude);
 	const contacts = [];
-	for (let first = 0; first < points.length; first += 1) for (let second = first + 1; second < points.length; second += 1) {
-		const result = aspect(points[first].longitude, points[second].longitude);
-		if (result) contacts.push({
-			first: points[first],
-			second: points[second],
-			...result
-		});
+	if (aspect === decagonalChord) {
+		for (let first = 0; first < points.length; first += 1) {
+			const firstLon = longitudes[first];
+			const firstPoint = points[first];
+			for (let second = first + 1; second < points.length; second += 1) {
+				const distance = Math.abs(firstLon - longitudes[second]);
+				const separation = distance <= 180 ? distance : 360 - distance;
+				const chord = CHORD_ANGLES[Math.max(0, Math.min(CHORD_ANGLES.length - 1, Math.round(separation / 36) - 1))];
+				const orb = Math.abs(separation - chord.angle);
+				if (orb <= 2 + Number.EPSILON) {
+					const tier = orb <= .25 + Number.EPSILON ? "lattice" : orb <= 1 + Number.EPSILON ? "working" : "whisper";
+					contacts.push({
+						first: firstPoint,
+						second: points[second],
+						aspect: chord.name,
+						angle: chord.angle,
+						separation,
+						orb,
+						tier
+					});
+				}
+			}
+		}
+		return contacts;
+	}
+	for (let first = 0; first < points.length; first += 1) {
+		const firstLon = longitudes[first];
+		const firstPoint = points[first];
+		for (let second = first + 1; second < points.length; second += 1) {
+			const result = aspect(firstLon, longitudes[second]);
+			if (result) contacts.push({
+				first: firstPoint,
+				second: points[second],
+				...result
+			});
+		}
 	}
 	return contacts;
 }

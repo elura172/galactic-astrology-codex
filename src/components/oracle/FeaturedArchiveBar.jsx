@@ -50,9 +50,12 @@ export default function FeaturedArchiveBar() {
             <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>{historicalCohort.length} Verified Horizons Charts</span>
           </span>
-          <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
+          <span
+            className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]"
+            title="40-chart pre-registered cohort + curated additions · 54-vs-54 turning-point timing verification"
+          >
             <ShieldCheck className="w-3 h-3" />
-            Pre-Registered · Earth + Solar · 0ms
+            54-vs-54 Verified · Earth + Solar · 0ms
           </span>
         </div>
 
