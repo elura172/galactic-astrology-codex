@@ -13,7 +13,7 @@ export default function CastingForm({ embedded = false }) {
     progressMsg,
     calculateSky,
     perspective,
-    setPerspective,
+    switchPerspective,
   } = useCodex()
 
   const [cityQuery, setCityQuery] = useState(birthParams.city || '')
@@ -168,9 +168,14 @@ export default function CastingForm({ embedded = false }) {
   }
 
   const isUnknownTime = birthParams.confidence === 'unknown'
+  const activeOptionId =
+    dropdownOpen && activeIndex >= 0 && activeIndex < citySuggestions.length
+      ? `casting-city-option-${activeIndex}`
+      : undefined
 
   return (
     <form
+      id={embedded ? undefined : 'casting-form-panel'}
       onSubmit={handleCast}
       className={
         embedded
@@ -183,6 +188,7 @@ export default function CastingForm({ embedded = false }) {
         <div className="grid grid-cols-2 gap-1.5 p-1 rounded-md border border-[#c9c6be] bg-[#f3f0ea]">
           <button
             type="button"
+            aria-pressed={skyMode === 'live'}
             onClick={() => setSkyMode('live')}
             className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'live'
@@ -194,6 +200,7 @@ export default function CastingForm({ embedded = false }) {
           </button>
           <button
             type="button"
+            aria-pressed={skyMode === 'birth'}
             onClick={() => setSkyMode('birth')}
             className={`min-h-[38px] px-3 py-2 text-xs font-mono rounded transition-colors cursor-pointer ${
               skyMode === 'birth'
@@ -214,7 +221,8 @@ export default function CastingForm({ embedded = false }) {
           <div className="inline-flex items-center gap-1 p-0.5 rounded border border-[#c9c6be] bg-white">
             <button
               type="button"
-              onClick={() => setPerspective('geocentric')}
+              aria-pressed={perspective === 'geocentric'}
+              onClick={() => switchPerspective('geocentric')}
               className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'geocentric'
                   ? 'bg-[#e9eefb] text-[#0037b0] font-semibold'
@@ -225,7 +233,8 @@ export default function CastingForm({ embedded = false }) {
             </button>
             <button
               type="button"
-              onClick={() => setPerspective('heliocentric')}
+              aria-pressed={perspective === 'heliocentric'}
+              onClick={() => switchPerspective('heliocentric')}
               className={`px-2.5 py-1 rounded-xs text-[11px] font-mono transition-colors cursor-pointer ${
                 perspective === 'heliocentric'
                   ? 'bg-[#f3ecfc] text-[#5800c0] font-semibold'
@@ -326,6 +335,7 @@ export default function CastingForm({ embedded = false }) {
                 aria-expanded={dropdownOpen}
                 aria-autocomplete="list"
                 aria-controls="casting-city-listbox"
+                aria-activedescendant={activeOptionId}
                 placeholder="Search city (e.g. Kyoto, Toronto, Sedona)"
                 value={cityQuery}
                 onChange={(e) => {
@@ -346,6 +356,7 @@ export default function CastingForm({ embedded = false }) {
                     setCityQuery('')
                     setCitySuggestions([])
                     setDropdownOpen(false)
+                    setActiveIndex(-1)
                   }}
                   aria-label="Clear city search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-[#5e606e] hover:text-[#141413] hover:bg-[#f3f0ea] cursor-pointer"
@@ -367,6 +378,7 @@ export default function CastingForm({ embedded = false }) {
                       return (
                         <button
                           key={`${city.name}-${city.latitude}-${idx}`}
+                          id={`casting-city-option-${idx}`}
                           type="button"
                           role="option"
                           aria-selected={isActive}

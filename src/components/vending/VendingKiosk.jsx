@@ -33,30 +33,43 @@ import {
 
 const PRESET_TOKENS = [
   {
-    id: 'natal-1990',
-    label: '1990 Natal Seed',
-    sub: 'May 20, 1990 · 00:56 · Geo',
-    date: '1990-05-20',
-    time: '00:56',
+    id: 'j2000-ref',
+    label: 'J2000 Epoch (Geo)',
+    sub: 'Jan 1, 2000 · 12:00 UTC',
+    date: '2000-01-01',
+    time: '12:00',
     perspective: 'geocentric',
-    name: "ELURA'VETH · 0172",
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    name: 'GREENWICH J2000',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
   },
   {
-    id: 'helio-1990-lattice',
-    label: '1990 Helio Lattice',
-    sub: 'Courts & 0.01° Vows · Solar',
-    date: '1990-06-26',
-    time: '21:32',
+    id: 'j2000-helio',
+    label: 'J2000 Solar Root',
+    sub: 'Jan 1, 2000 · Heliocentric',
+    date: '2000-01-01',
+    time: '12:00',
     perspective: 'heliocentric',
-    name: "ELURA'VETH · SOLAR ROOT",
-    city: 'Toronto, Ontario, Canada',
-    latitude: 43.6479,
-    longitude: -79.4001,
-    timezone: 'America/Toronto',
+    name: 'J2000 SOLAR ROOT',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
+  },
+  {
+    id: 'j2026-epoch',
+    label: '2026 New Year Sky',
+    sub: 'Jan 1, 2026 · 00:00 UTC',
+    date: '2026-01-01',
+    time: '00:00',
+    perspective: 'geocentric',
+    name: 'EPOCH 2026 · UTC',
+    city: 'Greenwich, United Kingdom',
+    latitude: 51.4769,
+    longitude: -0.0005,
+    timezone: 'UTC',
   },
   {
     id: 'waterworks-now',
@@ -69,19 +82,6 @@ const PRESET_TOKENS = [
     latitude: 43.6479,
     longitude: -79.4001,
     timezone: 'America/Toronto',
-  },
-  {
-    id: 'j2000-ref',
-    label: 'J2000 Epoch',
-    sub: 'Jan 1, 2000 · 12:00',
-    date: '2000-01-01',
-    time: '12:00',
-    perspective: 'geocentric',
-    name: 'GREENWICH J2000',
-    city: 'Greenwich, United Kingdom',
-    latitude: 51.4769,
-    longitude: -0.0005,
-    timezone: 'Europe/London',
   },
 ]
 
@@ -295,6 +295,7 @@ export default function VendingKiosk() {
     setSelectedSeat,
     setActiveTab,
     isSynthesizingAi,
+    aiSynthesisEnabled,
     aiEnginePreference,
     setAiEnginePreference,
     aiSynthesisError,
@@ -302,12 +303,13 @@ export default function VendingKiosk() {
   } = useCodex()
 
   // Form state
-  const [seekerName, setSeekerName] = useState(birthParams.name || 'WANDERER #0172')
-  const [momentDate, setMomentDate] = useState(() => (birthParams.moment || '1990-05-20T00:56').slice(0, 10))
-  const [momentTime, setMomentTime] = useState(() => (birthParams.moment || '1990-05-20T00:56').slice(11, 16) || '00:56')
-  const [cityQuery, setCityQuery] = useState(birthParams.city || 'Toronto, Ontario, Canada')
+  const [seekerName, setSeekerName] = useState(birthParams.name || 'GREENWICH J2000')
+  const [momentDate, setMomentDate] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(0, 10))
+  const [momentTime, setMomentTime] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(11, 16) || '12:00')
+  const [cityQuery, setCityQuery] = useState(birthParams.city || 'Greenwich, United Kingdom')
   const [citySuggestions, setCitySuggestions] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [activeCityIndex, setActiveCityIndex] = useState(-1)
   const [paperStockId, setPaperStockId] = useState('bone')
   const [soundEffectsMuted, setSoundEffectsMuted] = useState(false)
   const [kioskFullscreen, setKioskFullscreen] = useState(false)
@@ -333,6 +335,9 @@ export default function VendingKiosk() {
   const canvasRef = useRef(null)
   const animFrameRef = useRef(null)
   const dropdownRef = useRef(null)
+  const fullscreenButtonRef = useRef(null)
+
+  const isCityListboxOpen = dropdownOpen && citySuggestions.length > 0
 
   const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
 
@@ -370,15 +375,20 @@ export default function VendingKiosk() {
   useEffect(() => {
     if (!dropdownOpen || !cityQuery || cityQuery.trim().length < 2) {
       setCitySuggestions([])
+      setActiveCityIndex(-1)
       return
     }
     let cancelled = false
     const trimmed = cityQuery.trim()
     setCitySuggestions(searchOfflineCities(trimmed, { limit: 6 }))
+    setActiveCityIndex(-1)
     const timer = setTimeout(async () => {
       try {
         const results = await searchCities(trimmed, { limit: 6 })
-        if (!cancelled && results?.length) setCitySuggestions(results)
+        if (!cancelled && results?.length) {
+          setCitySuggestions(results)
+          setActiveCityIndex(-1)
+        }
       } catch {
         // Offline suggestions already shown
       }
@@ -393,11 +403,34 @@ export default function VendingKiosk() {
     const handleOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false)
+        setActiveCityIndex(-1)
       }
     }
     document.addEventListener('mousedown', handleOutside)
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
+
+  // Dismiss city dropdown first, otherwise exit fullscreen dialog on Escape and restore focus
+  useEffect(() => {
+    if (!kioskFullscreen) return
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (isCityListboxOpen) {
+        e.preventDefault()
+        setDropdownOpen(false)
+        setActiveCityIndex(-1)
+        return
+      }
+      setDropdownOpen(false)
+      setActiveCityIndex(-1)
+      setKioskFullscreen(false)
+      requestAnimationFrame(() => {
+        fullscreenButtonRef.current?.focus()
+      })
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [kioskFullscreen, isCityListboxOpen])
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -419,12 +452,12 @@ export default function VendingKiosk() {
     if (typeof window === 'undefined') return
     const params = new URLSearchParams(window.location.search)
     if (params.get('souvenir') !== '1') return
-    const qName = params.get('name') || 'WANDERER #0172'
-    const qMoment = params.get('moment') || '1990-05-20T00:56'
-    const qCity = params.get('city') || 'Toronto, Ontario, Canada'
-    const qLat = Number(params.get('lat') ?? 43.6479)
-    const qLon = Number(params.get('lon') ?? -79.4001)
-    const qTz = params.get('tz') || 'America/Toronto'
+    const qName = params.get('name') || 'GREENWICH J2000'
+    const qMoment = params.get('moment') || '2000-01-01T12:00'
+    const qCity = params.get('city') || 'Greenwich, United Kingdom'
+    const qLat = Number(params.get('lat') ?? 51.4769)
+    const qLon = Number(params.get('lon') ?? -0.0005)
+    const qTz = params.get('tz') || 'UTC'
     const qPersp = params.get('persp') === 'heliocentric' ? 'heliocentric' : 'geocentric'
 
     setSeekerName(qName)
@@ -635,6 +668,25 @@ export default function VendingKiosk() {
       placeResolved: city,
     }))
     setDropdownOpen(false)
+    setActiveCityIndex(-1)
+  }
+
+  const handleCityKeyDown = (e) => {
+    if (!isCityListboxOpen) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveCityIndex(prev => (prev < 0 ? 0 : (prev + 1) % citySuggestions.length))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveCityIndex(prev => (prev <= 0 ? citySuggestions.length - 1 : prev - 1))
+    } else if (e.key === 'Enter' && activeCityIndex >= 0 && citySuggestions[activeCityIndex]) {
+      e.preventDefault()
+      handleSelectCity(citySuggestions[activeCityIndex])
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setDropdownOpen(false)
+      setActiveCityIndex(-1)
+    }
   }
 
   // Toggle live Headphone / Handset Sound Field
@@ -749,7 +801,12 @@ export default function VendingKiosk() {
   }
 
   return (
-    <div className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}>
+    <div
+      role={kioskFullscreen ? 'dialog' : undefined}
+      aria-modal={kioskFullscreen ? 'true' : undefined}
+      aria-label={kioskFullscreen ? 'Galactic Ephemeris & Sound Field Dispenser Kiosk' : undefined}
+      className={`${kioskFullscreen ? 'fixed inset-0 z-50 overflow-y-auto bg-[#faf8f4] p-4 sm:p-8' : ''}`}
+    >
       {/* Top Kiosk Marquee Banner */}
       <div className="mb-6 rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div className="flex items-center gap-3.5">
@@ -775,6 +832,8 @@ export default function VendingKiosk() {
           <button
             type="button"
             onClick={() => setSoundEffectsMuted(m => !m)}
+            aria-label={soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}
+            aria-pressed={!soundEffectsMuted}
             className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
             title="Toggle mechanical printer stepper sound"
           >
@@ -783,6 +842,7 @@ export default function VendingKiosk() {
           </button>
 
           <button
+            ref={fullscreenButtonRef}
             type="button"
             onClick={() => setKioskFullscreen(f => !f)}
             className="flex items-center gap-1.5 min-h-[38px] px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer"
@@ -844,11 +904,15 @@ export default function VendingKiosk() {
 
             {/* Seeker Stamp */}
             <div>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <label
+                htmlFor="kiosk-seeker-name"
+                className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+              >
                 <User className="w-3.5 h-3.5 text-[#0037b0]" />
                 Seeker Name / Receipt Stamp
               </label>
               <input
+                id="kiosk-seeker-name"
                 type="text"
                 maxLength={28}
                 value={seekerName}
@@ -861,11 +925,15 @@ export default function VendingKiosk() {
             {/* Date & Time Row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <label
+                  htmlFor="kiosk-birth-date"
+                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+                >
                   <Calendar className="w-3.5 h-3.5 text-[#0037b0]" />
                   Birth Date
                 </label>
                 <input
+                  id="kiosk-birth-date"
                   type="date"
                   required
                   value={momentDate}
@@ -875,11 +943,15 @@ export default function VendingKiosk() {
               </div>
 
               <div>
-                <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                <label
+                  htmlFor="kiosk-local-time"
+                  className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+                >
                   <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
                   Exact Local Time
                 </label>
                 <input
+                  id="kiosk-local-time"
                   type="time"
                   required
                   value={momentTime}
@@ -891,36 +963,69 @@ export default function VendingKiosk() {
 
             {/* Birthplace City Search */}
             <div className="relative" ref={dropdownRef}>
-              <label className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+              <label
+                htmlFor="kiosk-birthplace-city"
+                className="text-[11px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5 flex items-center gap-1.5"
+              >
                 <MapPin className="w-3.5 h-3.5 text-[#0037b0]" />
                 Birthplace City
               </label>
               <input
+                id="kiosk-birthplace-city"
                 type="text"
                 autoComplete="off"
+                role="combobox"
+                aria-expanded={isCityListboxOpen}
+                aria-autocomplete="list"
+                aria-controls="kiosk-city-listbox"
+                aria-activedescendant={
+                  isCityListboxOpen && activeCityIndex >= 0
+                    ? `kiosk-city-option-${activeCityIndex}`
+                    : undefined
+                }
                 value={cityQuery}
                 onFocus={() => cityQuery.trim().length >= 2 && setDropdownOpen(true)}
                 onChange={(e) => {
                   setCityQuery(e.target.value)
                   setDropdownOpen(true)
+                  setActiveCityIndex(-1)
                 }}
+                onKeyDown={handleCityKeyDown}
                 placeholder="Search city (e.g. Toronto, Kyoto, Paris)"
                 className="w-full min-h-[42px] px-3.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0037b0] focus:ring-2 focus:ring-[#0037b0]/15 transition-colors"
               />
 
-              {dropdownOpen && citySuggestions.length > 0 && (
-                <div className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]">
-                  {citySuggestions.map((city, idx) => (
-                    <button
-                      key={`${city.name}-${idx}`}
-                      type="button"
-                      onClick={() => handleSelectCity(city)}
-                      className="w-full px-3.5 py-2.5 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
-                    >
-                      <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
-                      <span className="text-[10.5px] text-[#5e606e] shrink-0">{city.timezone}</span>
-                    </button>
-                  ))}
+              {isCityListboxOpen && (
+                <div
+                  id="kiosk-city-listbox"
+                  role="listbox"
+                  aria-label="Birthplace city suggestions"
+                  className="absolute left-0 right-0 top-full mt-1.5 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-52 overflow-y-auto divide-y divide-[#ece8e0]"
+                >
+                  {citySuggestions.map((city, idx) => {
+                    const isActive = idx === activeCityIndex
+                    return (
+                      <button
+                        key={`${city.name}-${idx}`}
+                        id={`kiosk-city-option-${idx}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        onMouseEnter={() => setActiveCityIndex(idx)}
+                        onClick={() => handleSelectCity(city)}
+                        className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[#e9eefb] text-[#0037b0]'
+                            : 'bg-white text-[#141413] hover:bg-[#e9eefb] hover:text-[#0037b0]'
+                        }`}
+                      >
+                        <span className="font-medium truncate">{city.displayName || city.name}</span>
+                        <span className={`text-[10.5px] shrink-0 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}>
+                          {city.timezone}
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               )}
 
@@ -933,10 +1038,17 @@ export default function VendingKiosk() {
             {/* Frame & Paper Stock Selectors */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
+                <span
+                  id="kiosk-celestial-frame-label"
+                  className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5"
+                >
                   Celestial Frame
-                </label>
-                <div className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]">
+                </span>
+                <div
+                  role="group"
+                  aria-labelledby="kiosk-celestial-frame-label"
+                  className="grid grid-cols-2 gap-1 p-1 rounded border border-[#c9c6be] bg-[#f3f0ea]"
+                >
                   <button
                     type="button"
                     onClick={() => {
@@ -989,10 +1101,14 @@ export default function VendingKiosk() {
               </div>
 
               <div>
-                <label className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5">
+                <label
+                  htmlFor="kiosk-paper-roll"
+                  className="block text-[10.5px] font-mono text-[#5e606e] uppercase tracking-wider mb-1.5"
+                >
                   Thermal Paper Roll
                 </label>
                 <select
+                  id="kiosk-paper-roll"
                   value={paperStockId}
                   onChange={(e) => setPaperStockId(e.target.value)}
                   className="w-full min-h-[38px] px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-xs font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
@@ -1048,33 +1164,44 @@ export default function VendingKiosk() {
                 </span>
               </div>
 
+              <label htmlFor="kiosk-ai-engine" className="sr-only">
+                AI Engine
+              </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select
+                  id="kiosk-ai-engine"
                   value={aiEnginePreference}
+                  disabled={!aiSynthesisEnabled || isSynthesizingAi}
                   onChange={(e) => {
                     const nextEngine = e.target.value
                     setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine })
+                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
                   }}
-                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer"
+                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <option value="auto">Auto · Gemini 3 Flash</option>
                   <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
-                  <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                  {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
+                    <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                  )}
                 </select>
 
                 <button
                   type="button"
-                  disabled={isSynthesizingAi}
+                  disabled={isSynthesizingAi || !aiSynthesisEnabled}
                   onClick={() => {
                     triggerReceiptFeed()
-                    triggerStage2Alchemy({ bypassCache: true })
+                    triggerStage2Alchemy({ bypassCache: true, manual: true })
                   }}
-                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
-                  title="Generate a brand-new set of improvised metaphors for this chart"
+                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  title={
+                    aiSynthesisEnabled
+                      ? 'Generate a brand-new set of improvised metaphors for this chart'
+                      : 'AI synthesis is disabled until configured for this deployment'
+                  }
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                  <span>{isSynthesizingAi ? 'Improvising…' : 'Re-Improvise Alchemy'}</span>
+                  <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
                 </button>
               </div>
 

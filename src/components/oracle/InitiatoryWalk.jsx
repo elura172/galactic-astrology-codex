@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import { useRovingTabIndex } from '../../hooks/useRovingTabIndex'
 import { GATES } from '../../gates'
 import { zodiacLabel } from '../../sky'
 import { CHAMBER_MAP, playGateWalkTone } from '../../sound-field'
@@ -101,6 +102,19 @@ export default function InitiatoryWalk({ compact = false }) {
   const [pulseSeq, setPulseSeq] = useState(0)
   const walkTimerRef = useRef(null)
 
+  const gateIds = useMemo(() => walkSteps.map(s => `gate:${s.gate}`), [walkSteps])
+  const {
+    focusedId: focusedGateId,
+    registerNode: registerGateNode,
+    getTabIndex: getGateTabIndex,
+    handleFocus: handleGateRovingFocus,
+    handleBlur: handleGateRovingBlur,
+    handleKeyDown: handleGateRovingKeyDown,
+  } = useRovingTabIndex({
+    items: gateIds,
+    activeId: `gate:${activeGateNum}`,
+  })
+
   // Default selection to where the sky first speaks when a chart loads
   useEffect(() => {
     if (hasMeasuredSky && opensAt?.gate) {
@@ -160,25 +174,6 @@ export default function InitiatoryWalk({ compact = false }) {
     setActiveGateNum(step.gate)
     setPulseSeq(seq => seq + 1)
     if (soundingEnabled) playGateWalkTone(step)
-  }
-
-  const handleGateKeyDown = (event, step, idx) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      handleSelectGate(step)
-      return
-    }
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
-      event.preventDefault()
-      const next = walkSteps[(idx + 1) % walkSteps.length]
-      handleSelectGate(next)
-      return
-    }
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
-      event.preventDefault()
-      const prev = walkSteps[(idx - 1 + walkSteps.length) % walkSteps.length]
-      handleSelectGate(prev)
-    }
   }
 
   const selectedGate = walkSteps.find(s => s.gate === activeGateNum) || walkSteps[0]
@@ -350,7 +345,7 @@ export default function InitiatoryWalk({ compact = false }) {
         <div className="mt-5 overflow-x-auto rounded-lg border border-[#c8bfa8] bg-[#f4f0f9]">
           <svg
             viewBox={`0 0 ${W} ${H}`}
-            role="img"
+            role="group"
             aria-label="Ten-Gate Initiatory Walk diagram across Upper and Lower Courses"
             className="w-full min-w-[680px] h-auto block"
           >
@@ -672,7 +667,7 @@ export default function InitiatoryWalk({ compact = false }) {
             )}
 
             {/* The 10 Gate Nodes */}
-            {coords.map(({ step, x, y }, idx) => {
+            {coords.map(({ step, x, y }) => {
               const isSelected = step.gate === activeGateNum
               const isMirror = mirrorGate?.gate === step.gate && !isSelected
               const isSpeaking = !step.silent
@@ -682,54 +677,63 @@ export default function InitiatoryWalk({ compact = false }) {
               const labelOffset = Math.max(29, sealR + 13)
               const labelY = isUpper ? y - labelOffset : y + labelOffset
               const subY = isUpper ? labelY - 13 : labelY + 13
+              const gateId = `gate:${step.gate}`
+              const isFocused = focusedGateId === gateId
+              const courseLabel = isUpper ? 'Upper Course' : 'Lower Course'
+              const statusLabel = isSpeaking
+                ? `${contactCount} speaking ${contactCount === 1 ? 'voice' : 'voices'}`
+                : hasMeasuredSky
+                  ? 'measured silence'
+                  : 'unmeasured threshold'
 
               return (
                 <g
                   key={`gate-node-${step.gate}`}
+                  ref={registerGateNode(gateId)}
                   role="button"
-                  tabIndex={0}
-                  aria-label={`Gate ${step.gate}: ${step.name}, Ring ${step.ring}, ${
-                    isUpper ? 'Upper Course' : 'Lower Course'
-                  }, ${
-                    isSpeaking
-                      ? `${contactCount} ${contactCount === 1 ? 'voice' : 'voices'} speaking`
-                      : hasMeasuredSky
-                        ? 'Measured Silence'
-                        : 'Canonical gate'
-                  }`}
+                  tabIndex={getGateTabIndex(gateId)}
+                  aria-label={`Gate ${step.gate}, ${step.name}, ${courseLabel}, Ring ${step.ring}, ${statusLabel}`}
                   aria-pressed={isSelected}
                   data-gate-node={step.gate}
                   data-gate-state={isSpeaking ? 'speaking' : 'silent'}
-                  className="walk-gate-node cursor-pointer"
+                  className="walk-gate-node svg-focus-node cursor-pointer"
                   onClick={() => handleSelectGate(step)}
-                  onKeyDown={(e) => handleGateKeyDown(e, step, idx)}
+                  onKeyDown={(e) => handleGateRovingKeyDown(e, gateId, () => handleSelectGate(step))}
+                  onFocus={() => {
+                    handleGateRovingFocus(gateId)
+                    setHoveredGateNum(step.gate)
+                  }}
+                  onBlur={() => {
+                    handleGateRovingBlur(gateId)
+                    setHoveredGateNum(prev => (prev === step.gate ? null : prev))
+                  }}
                   onMouseEnter={() => setHoveredGateNum(step.gate)}
-                  onMouseLeave={() => setHoveredGateNum(null)}
-                  onFocus={() => setHoveredGateNum(step.gate)}
-                  onBlur={() => setHoveredGateNum(null)}
+                  onMouseLeave={() => setHoveredGateNum(prev => (prev === step.gate ? null : prev))}
                 >
                   {/* Generous invisible hit target (r=22) */}
                   <circle cx={x} cy={y} r="22" fill="transparent" />
 
-                  {/* Double-rule keyboard focus ring */}
-                  <g className="walk-gate-focus-ring" pointerEvents="none">
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={sealR + 7.5}
-                      fill="none"
-                      stroke="#20201d"
-                      strokeWidth="1.6"
-                    />
-                    <circle
-                      cx={x}
-                      cy={y}
-                      r={sealR + 4.5}
-                      fill="none"
-                      stroke="#b68b3a"
-                      strokeWidth="1.2"
-                    />
-                  </g>
+                  {/* Concentric Double-Rule Keyboard Focus Ring */}
+                  {isFocused && (
+                    <g className="walk-gate-focus-ring svg-focus-ring" pointerEvents="none">
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={sealR + 7.5}
+                        fill="none"
+                        stroke="#20201d"
+                        strokeWidth="1.6"
+                      />
+                      <circle
+                        cx={x}
+                        cy={y}
+                        r={sealR + 4.5}
+                        fill="none"
+                        stroke="#b68b3a"
+                        strokeWidth="1.2"
+                      />
+                    </g>
+                  )}
 
                   {/* Selected Halo Reticle */}
                   {isSelected && (
