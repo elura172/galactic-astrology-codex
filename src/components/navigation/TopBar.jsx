@@ -1,6 +1,7 @@
 import React from 'react'
 import { useCodex } from '../../context/CodexContext'
-import { Compass, Orbit, RotateCcw, Sun } from 'lucide-react'
+import { useAccount } from '../../context/AccountContext'
+import { Compass, KeyRound, Orbit, RotateCcw, Sun } from 'lucide-react'
 
 const lenses = [
   { id: 'mandala', label: 'Rings', number: '01' },
@@ -22,6 +23,7 @@ export default function TopBar() {
     isOfflineFallback,
     retryCalculateSky,
   } = useCodex()
+  const { configured: vaultConfigured, user, credits, openVaultModal } = useAccount()
 
   const isDegraded = !isCalculating && Boolean(ephemerisError || isOfflineFallback)
   const statusLabel = isCalculating
@@ -108,14 +110,27 @@ export default function TopBar() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
-        aria-current={activeTab === 'sky' ? 'page' : undefined}
-        onClick={() => setActiveTab('sky')}
-      >
-        <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
-      </button>
+      <div className="flex items-center gap-2">
+        {vaultConfigured && (
+          <button
+            type="button"
+            className="astrolabe-sky-button"
+            onClick={openVaultModal}
+            title={user ? `Signed in as ${user.email} (${credits} credits)` : 'Sign in to your Celestial Vault'}
+          >
+            <KeyRound size={14} strokeWidth={1.6} />
+            <span>{user ? `Vault · ${credits}` : 'Vault'}</span>
+          </button>
+        )}
+        <button
+          type="button"
+          className={`astrolabe-sky-button ${activeTab === 'sky' ? 'is-active' : ''}`}
+          aria-current={activeTab === 'sky' ? 'page' : undefined}
+          onClick={() => setActiveTab('sky')}
+        >
+          <Sun size={15} strokeWidth={1.6} /> <span>Set the Sky</span>
+        </button>
+      </div>
     </header>
   )
 }
