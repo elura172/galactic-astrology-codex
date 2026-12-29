@@ -136,12 +136,16 @@ export function AccountProvider({ children }) {
     setModalOpen(false)
   }, [])
 
-  const requestOtp = useCallback(async (email) => {
+  const requestOtp = useCallback(async (email, turnstileToken = '') => {
     const res = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ action: 'request-otp', email }),
+      body: JSON.stringify({
+        action: 'request-otp',
+        email,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     })
     const data = await res.json().catch(() => null)
     if (!res.ok || !data?.ok) {
@@ -181,12 +185,16 @@ export function AccountProvider({ children }) {
     setSavedCharts([])
   }, [])
 
-  const startCheckout = useCallback(async ({ sku = 'single', chartKey = null } = {}) => {
+  const startCheckout = useCallback(async ({ sku = 'single', chartKey = null, turnstileToken = '' } = {}) => {
     const res = await fetch('/api/stripe/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ sku, chartKey }),
+      body: JSON.stringify({
+        sku,
+        chartKey,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     })
     const data = await res.json().catch(() => null)
     if (!res.ok || !data?.ok || !data.url) {

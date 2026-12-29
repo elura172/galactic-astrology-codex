@@ -2,6 +2,7 @@ import { isDatabaseConfigured } from '../../server/db.js'
 import { getAuthenticatedUser } from '../../server/auth.js'
 import { getBaseOrigin, isSameOrigin, parseJsonBody, respondJson } from '../../server/http.js'
 import { buildLineItemForSku, getStripeClient, isStripeConfigured, SKUS } from '../../server/stripe.js'
+import { verifyTurnstileToken } from '../../server/turnstile.js'
 
 export default async function handler(request, response) {
   if (request.method !== 'POST') {
@@ -16,6 +17,15 @@ export default async function handler(request, response) {
 
   const body = parseJsonBody(request)
   if (!body) return respondJson(response, 400, { ok: false, error: 'Invalid JSON request body.' })
+
+  const turnstileCheck = await verifyTurnstileToken({
+    token: body.turnstileToken || body['cf-turnstile-response'],
+    expectedAction: 'checkout_start',
+    request,
+  })
+  if (!turnstileCheck.ok) {
+    return respondJson(response, 403, { ok: false, code: 'TURNSTILE_FAILED', error: turnstileCheck.error })
+  }
 
   const skuId = body.sku === 'bundle3' ? 'bundle3' : 'single'
   const sku = SKUS[skuId]

@@ -2,7 +2,7 @@
 
 A **108-seat celestial astrolabe** and **NASA/JPL Horizons ephemeris instrument** built on a unified canonical manuscript, dual-frame (Earth Geocentric & Solar Heliocentric) astronomical calculation, and an empirical 41-chart historical verification atlas.
 
-**Live Instrument:** [galactic-astrology-codex.vercel.app](https://galactic-astrology-codex.vercel.app/)
+**Live Instrument:** [skyglyph.net](https://skyglyph.net/) ([galactic-astrology-codex.vercel.app](https://galactic-astrology-codex.vercel.app/))
 
 ---
 
