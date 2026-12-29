@@ -1,7 +1,10 @@
 import React, { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import { useAccount } from '../../context/AccountContext'
 import { zodiacLabel } from '../../sky'
+import { downloadSpecimenCard } from '../../specimen-card'
 import {
+  Bookmark,
   Sparkles,
   Flame,
   Crown,
@@ -13,17 +16,26 @@ import {
   Check,
   Orbit,
   ArrowUpRight,
+  Link2,
+  Download,
 } from 'lucide-react'
 import TransitTimeline from './TransitTimeline'
+import UnmanifestedGiftsCard from './UnmanifestedGiftsCard'
+import HistoricalResonanceCard from './HistoricalResonanceCard'
+import ChartComparison from './ChartComparison'
+import ChartDialoguePanel from './ChartDialoguePanel'
 
 export default function ReadingFolio() {
   const {
     readingData,
+    historicalResonances,
     skyMode,
     setSkyMode,
     birthParams,
     activeHistoricalSubject,
+    ephemerisSource,
     perspective,
+    getShareUrl,
     setSelectedSeat,
     setActiveTab,
     setActiveHighlight,
@@ -34,6 +46,21 @@ export default function ReadingFolio() {
   } = useCodex()
 
   const [copied, setCopied] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
+  const [downloadingCard, setDownloadingCard] = useState(false)
+  const [savingVault, setSavingVault] = useState(false)
+  const [vaultSaved, setVaultSaved] = useState(false)
+  const {
+    configured: vaultConfigured,
+    user: vaultUser,
+    credits: vaultCredits,
+    getChartUnlock,
+    openPaywallModal,
+    openVaultModal,
+    saveChartToVault,
+    refreshAccount,
+  } = useAccount()
+  const [compareRequestId, setCompareRequestId] = useState(null)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
     courts: true,
@@ -43,6 +70,16 @@ export default function ReadingFolio() {
     exactConjunctions: true,
     cluster: false,
   })
+
+  const handleCompareSubject = (subjectId) => {
+    setCompareRequestId(subjectId)
+    if (typeof document !== 'undefined') {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById('chart-comparison-panel')
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      })
+    }
+  }
 
   const toggleSection = (key) => {
     setOpenSections(prev => ({ ...prev, [key]: !prev[key] }))
@@ -69,10 +106,58 @@ export default function ReadingFolio() {
   } = readingData
 
   const handleCopySummary = () => {
-    const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"`
+    const shareLink = getShareUrl({ tab: 'reading' })
+    const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : activeHistoricalSubject ? activeHistoricalSubject.name : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"\n\nLink: ${shareLink}`
     navigator.clipboard.writeText(text)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
+  }
+
+  const handleCopyLink = () => {
+    const shareLink = getShareUrl({ tab: 'reading' })
+    navigator.clipboard.writeText(shareLink)
+    setLinkCopied(true)
+    setTimeout(() => setLinkCopied(false), 2200)
+  }
+
+  const handleDownloadCard = async () => {
+    setDownloadingCard(true)
+    try {
+      const shareLink = getShareUrl({ tab: 'reading' })
+      const title = activeHistoricalSubject
+        ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan})`
+        : skyMode === 'live'
+          ? 'Live Sky Specimen'
+          : birthParams.city
+            ? `Natal Sky · ${birthParams.city}`
+            : 'Natal Sky Specimen'
+      const subtitle = activeHistoricalSubject
+        ? `${activeHistoricalSubject.birthLocal} · ${activeHistoricalSubject.birthPlace} · ${activeHistoricalSubject.domain}`
+        : skyMode === 'live'
+          ? 'Real-time Celestial Field'
+          : `${birthParams.moment || ''} · ${birthParams.timezone || 'UTC'}`
+      const fileSlug = activeHistoricalSubject
+        ? `codex-${activeHistoricalSubject.id}-${perspective}`
+        : `codex-specimen-${perspective}`
+      await downloadSpecimenCard(
+        {
+          title,
+          subtitle,
+          perspective,
+          roddenRating: activeHistoricalSubject?.roddenRating || null,
+          ephemerisSource,
+          sentence,
+          seedVow: readingData.deepSynthesis?.starlineSeedVow || '',
+          courts: readingData.deepSynthesis?.synthesizedCourts || [],
+          invariants: readingData.deepSynthesis?.crossFrameInvariants || [],
+          resonances: historicalResonances?.matches || [],
+          shareUrl: shareLink,
+        },
+        fileSlug
+      )
+    } finally {
+      setDownloadingCard(false)
+    }
   }
 
   const inspectSeatOnWheel = (seatNumber) => {
@@ -118,20 +203,111 @@ export default function ReadingFolio() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {(() => {
+            const chartUnlock = readingData?.chartKey ? getChartUnlock(readingData.chartKey) : null
+            const isStage2 = readingData.deepSynthesis?.stage === 2
+            const handleAlchemyClick = async () => {
+              if (vaultConfigured && !chartUnlock && (!vaultUser || vaultCredits < 1)) {
+                openPaywallModal(readingData.chartKey)
+                return
+              }
+              const res = await triggerStage2Alchemy({ bypassCache: Boolean(isStage2), manual: true })
+              if (res?.authRequired || res?.paymentRequired) {
+                openPaywallModal(readingData.chartKey)
+              } else if (res?.ok && vaultConfigured) {
+                refreshAccount()
+              }
+            }
+            const label = isSynthesizingAi
+              ? 'Improvising…'
+              : vaultConfigured
+                ? isStage2
+                  ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
+                  : chartUnlock
+                    ? 'Generate Stage-2 Alchemy'
+                    : vaultUser && vaultCredits > 0
+                      ? 'Unlock with 1 Credit'
+                      : 'Unlock Alchemy · $12'
+                : aiSynthesisEnabled
+                  ? 'Re-Improvise Alchemy'
+                  : 'AI synthesis off'
+
+            return (
+              <button
+                type="button"
+                disabled={isSynthesizingAi || (!vaultConfigured && !aiSynthesisEnabled) || (vaultConfigured && isStage2 && (chartUnlock?.reimproviseRemaining ?? 0) <= 0)}
+                onClick={handleAlchemyClick}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                title={
+                  vaultConfigured
+                    ? 'Generate or re-improvise Dual-Mirror Stage-2 Alchemy'
+                    : aiSynthesisEnabled
+                      ? 'Send chart-derived patterns to the configured AI provider for synthesis'
+                      : 'AI synthesis is disabled until configured for this deployment'
+                }
+              >
+                <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
+                <span>{label}</span>
+              </button>
+            )
+          })()}
+
+          {vaultConfigured && (
+            <button
+              type="button"
+              disabled={savingVault}
+              onClick={async () => {
+                if (!vaultUser) {
+                  openVaultModal()
+                  return
+                }
+                setSavingVault(true)
+                try {
+                  const defaultLabel = activeHistoricalSubject
+                    ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan})`
+                    : birthParams?.city
+                      ? `${birthParams.city} (${birthParams.date || 'Natal'})`
+                      : `Chart ${readingData.chartKey.slice(0, 12)}`
+                  await saveChartToVault({
+                    chartKey: readingData.chartKey,
+                    label: defaultLabel,
+                    skyMode,
+                    birthParams: skyMode === 'birth' ? birthParams : null,
+                  })
+                  setVaultSaved(true)
+                  setTimeout(() => setVaultSaved(false), 2500)
+                } finally {
+                  setSavingVault(false)
+                }
+              }}
+              className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+              title="Save this chart to your personal Neon Postgres vault"
+            >
+              {vaultSaved ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Bookmark className="w-3.5 h-3.5 text-[#0037b0]" />}
+              <span>{vaultSaved ? 'Saved to Vault' : 'Save to Vault'}</span>
+            </button>
+          )}
+
           <button
             type="button"
-            disabled={isSynthesizingAi || !aiSynthesisEnabled}
-            onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
-            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            title={
-              aiSynthesisEnabled
-                ? 'Send chart-derived patterns to the configured AI provider for synthesis'
-                : 'AI synthesis is disabled until configured for this deployment'
-            }
+            onClick={handleCopyLink}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            title="Copy direct shareable deep link (astronomical parameters only, no personal names)"
           >
-            <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-            <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
+            {linkCopied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Link2 className="w-3.5 h-3.5 text-[#0037b0]" />}
+            <span>{linkCopied ? 'Link Copied' : 'Share Link'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={downloadingCard}
+            onClick={handleDownloadCard}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#5800c0] hover:text-[#5800c0] hover:bg-white transition-colors cursor-pointer disabled:opacity-50"
+            title="Download archival Specimen Card image (PNG/SVG)"
+          >
+            <Download className="w-3.5 h-3.5 text-[#5800c0]" />
+            <span>{downloadingCard ? 'Saving…' : 'Specimen Card'}</span>
           </button>
 
           <button
@@ -141,7 +317,7 @@ export default function ReadingFolio() {
             title="Copy reading summary"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" />}
-            <span className="hidden sm:inline">{copied ? 'Copied' : 'Copy Summary'}</span>
+            <span>{copied ? 'Copied' : 'Copy Text'}</span>
           </button>
         </div>
 
@@ -244,6 +420,22 @@ export default function ReadingFolio() {
           )}
         </section>
       )}
+
+      {/* Unmanifested Gifts & Dual-Frame Tension (Earth Vessel vs. Solar Root + Quiet Spaces) */}
+      <UnmanifestedGiftsCard onInspectSeat={inspectSeatOnWheel} />
+
+      {/* "Who Shares Your Sky?" — Top 3 Historical Resonances across 40 Verified Horizons Charts */}
+      <HistoricalResonanceCard
+        onInspectSeat={inspectSeatOnWheel}
+        onCompareSubject={handleCompareSubject}
+      />
+
+      {/* Side-by-Side Synastry & Chart Comparison (40 Figures + Custom Second Sky) */}
+      <ChartComparison
+        onInspectSeat={inspectSeatOnWheel}
+        requestedTargetId={compareRequestId}
+        onClearRequest={() => setCompareRequestId(null)}
+      />
 
       {/* Layer I-A: The Populated Planetary Courts */}
       {readingData.deepSynthesis?.synthesizedCourts?.length > 0 && (
@@ -657,6 +849,9 @@ export default function ReadingFolio() {
       )}
       {/* Interactive Life-Year Transit Scrubber & Turning Points */}
       <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
+
+      {/* Persisted Stage-2 Follow-Up Dialogue (Neon Postgres) */}
+      <ChartDialoguePanel chartKey={readingData.chartKey} />
 
       {/* Historical Specimen → Cast Your Own Sky Bridge CTA */}
       {activeHistoricalSubject && (
