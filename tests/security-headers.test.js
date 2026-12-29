@@ -40,16 +40,17 @@ test('vercel.json defines baseline HTTP security headers on document routes with
   assert.ok(headers['permissions-policy'], 'Permissions-Policy header must be set')
 })
 
-test('vercel.json Content-Security-Policy allows app and Google Fonts while blocking framing and injection', () => {
+test('vercel.json Content-Security-Policy allows app, Google Fonts, and Cloudflare Turnstile while blocking framing and injection', () => {
   const headers = getDocumentHeadersMap()
   const csp = parseDirectives(headers['content-security-policy'])
 
   assert.deepEqual(csp.get('default-src'), ["'self'"])
-  assert.deepEqual(csp.get('script-src'), ["'self'"])
+  assert.deepEqual(csp.get('script-src'), ["'self'", 'https://challenges.cloudflare.com'])
   assert.deepEqual(csp.get('style-src'), ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'])
   assert.deepEqual(csp.get('font-src'), ["'self'", 'https://fonts.gstatic.com', 'data:'])
   assert.deepEqual(csp.get('img-src'), ["'self'", 'data:', 'blob:'])
-  assert.deepEqual(csp.get('connect-src'), ["'self'"])
+  assert.deepEqual(csp.get('connect-src'), ["'self'", 'https://challenges.cloudflare.com'])
+  assert.deepEqual(csp.get('frame-src'), ["'self'", 'https://challenges.cloudflare.com'])
   assert.deepEqual(csp.get('base-uri'), ["'self'"])
   assert.deepEqual(csp.get('object-src'), ["'none'"])
   assert.deepEqual(csp.get('frame-ancestors'), ["'self'"])

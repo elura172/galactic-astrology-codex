@@ -2,7 +2,7 @@
   "name": "galactic-astrology-codex",
   "version": "1.0.0",
   "description": "108-seat celestial astrolabe and NASA/JPL Horizons ephemeris instrument with a 41-chart verification atlas, dual-frame Earth/Solar invariants, and synastry.",
-  "homepage": "https://galactic-astrology-codex.vercel.app",
+  "homepage": "https://skyglyph.net",
   "repository": {
     "type": "git",
     "url": "https://github.com/elura172/galactic-astrology-codex.git"

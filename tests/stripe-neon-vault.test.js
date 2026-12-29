@@ -12,6 +12,8 @@ import sessionHandler from '../api/stripe/session.js'
 import { createMemoryStore, setStoreOverride } from '../server/db.js'
 import { setStripeOverride } from '../server/stripe.js'
 import { setAlchemistOverride } from '../server/ai-alchemist.js'
+import { sendAuthEmail } from '../server/auth.js'
+import { setTurnstileOverride, verifyTurnstileToken } from '../server/turnstile.js'
 
 function mockRes() {
   const headers = {}
@@ -372,5 +374,118 @@ test('Stripe checkout (dynamic payment methods), idempotent webhook, guest sessi
     else delete process.env.STRIPE_WEBHOOK_SECRET
     if (prevGeminiKey !== undefined) process.env.GEMINI_API_KEY = prevGeminiKey
     else delete process.env.GEMINI_API_KEY
+  }
+})
+
+test('Cloudflare Email Sending sends both html and text via REST API', async () => {
+  const prevToken = process.env.CLOUDFLARE_EMAIL_TOKEN
+  const prevAccount = process.env.CLOUDFLARE_ACCOUNT_ID
+  const prevFrom = process.env.EMAIL_FROM
+  const prevFetch = globalThis.fetch
+
+  process.env.CLOUDFLARE_EMAIL_TOKEN = 'cf_test_token'
+  process.env.CLOUDFLARE_ACCOUNT_ID = 'acct_123'
+  process.env.EMAIL_FROM = 'Galactic Astrology Codex <oracle@skyglyph.net>'
+
+  let captured = null
+  globalThis.fetch = async (url, init) => {
+    captured = { url, init, body: JSON.parse(init.body) }
+    return {
+      ok: true,
+      status: 200,
+      async json() {
+        return { success: true, result: { message_id: '<msg-1@skyglyph.net>', delivered: ['elura@example.com'] } }
+      },
+    }
+  }
+
+  try {
+    const out = await sendAuthEmail({
+      to: 'elura@example.com',
+      code: '424242',
+      magicUrl: 'https://skyglyph.net/?auth_token=abc',
+    })
+    assert.equal(out.provider, 'cloudflare-email-sending')
+    assert.equal(out.messageId, '<msg-1@skyglyph.net>')
+    assert.equal(captured.url, 'https://api.cloudflare.com/client/v4/accounts/acct_123/email/sending/send')
+    assert.equal(captured.init.headers.Authorization, 'Bearer cf_test_token')
+    assert.equal(captured.body.from, 'Galactic Astrology Codex <oracle@skyglyph.net>')
+    assert.equal(captured.body.to, 'elura@example.com')
+    assert.ok(captured.body.html.includes('424242'))
+    assert.ok(captured.body.text.includes('424242'))
+  } finally {
+    globalThis.fetch = prevFetch
+    if (prevToken !== undefined) process.env.CLOUDFLARE_EMAIL_TOKEN = prevToken
+    else delete process.env.CLOUDFLARE_EMAIL_TOKEN
+    if (prevAccount !== undefined) process.env.CLOUDFLARE_ACCOUNT_ID = prevAccount
+    else delete process.env.CLOUDFLARE_ACCOUNT_ID
+    if (prevFrom !== undefined) process.env.EMAIL_FROM = prevFrom
+    else delete process.env.EMAIL_FROM
+  }
+})
+
+test('Turnstile siteverify enforces success, action, and hostname allowlist, gating OTP and Stripe checkout', async () => {
+  const prevSecret = process.env.TURNSTILE_SECRET
+  const prevHosts = process.env.TURNSTILE_HOSTNAMES
+  const prevFetch = globalThis.fetch
+
+  process.env.TURNSTILE_SECRET = 'ts_secret_test'
+  process.env.TURNSTILE_HOSTNAMES = 'skyglyph.net,www.skyglyph.net'
+
+  let mockResponse = { success: true, action: 'login_otp', hostname: 'skyglyph.net' }
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify')
+    assert.equal(init.method, 'POST')
+    return {
+      ok: true,
+      status: 200,
+      async json() { return mockResponse },
+    }
+  }
+
+  try {
+    // 1. Valid token + matching action + approved hostname succeeds
+    const okRes = await verifyTurnstileToken({
+      token: 'valid-token-123',
+      expectedAction: 'login_otp',
+      request: { headers: { 'cf-connecting-ip': '203.0.113.1' } },
+    })
+    assert.equal(okRes.ok, true)
+
+    // 2. Wrong action fails closed
+    mockResponse = { success: true, action: 'checkout_start', hostname: 'skyglyph.net' }
+    const wrongAction = await verifyTurnstileToken({ token: 'tok', expectedAction: 'login_otp', request: {} })
+    assert.equal(wrongAction.ok, false)
+
+    // 3. Unapproved hostname (e.g. localhost in prod) fails closed
+    mockResponse = { success: true, action: 'login_otp', hostname: 'localhost' }
+    const wrongHost = await verifyTurnstileToken({ token: 'tok', expectedAction: 'login_otp', request: {} })
+    assert.equal(wrongHost.ok, false)
+
+    // 4. Empty token fails closed
+    const missingTok = await verifyTurnstileToken({ token: '', expectedAction: 'login_otp', request: {} })
+    assert.equal(missingTok.ok, false)
+
+    // 5. Endpoint gates return 403 when Turnstile fails
+    const store = createMemoryStore()
+    setStoreOverride(store)
+    setTurnstileOverride(async () => ({ ok: false, error: 'Human verification failed.' }))
+
+    const resOtp = mockRes()
+    await authHandler({
+      method: 'POST',
+      headers: { host: 'skyglyph.net', origin: 'https://skyglyph.net' },
+      body: { action: 'request-otp', email: 'bot@example.com' },
+    }, resOtp)
+    assert.equal(resOtp.statusCode, 403)
+    assert.equal(resOtp.body.code, 'TURNSTILE_FAILED')
+  } finally {
+    setStoreOverride(null)
+    setTurnstileOverride(null)
+    globalThis.fetch = prevFetch
+    if (prevSecret !== undefined) process.env.TURNSTILE_SECRET = prevSecret
+    else delete process.env.TURNSTILE_SECRET
+    if (prevHosts !== undefined) process.env.TURNSTILE_HOSTNAMES = prevHosts
+    else delete process.env.TURNSTILE_HOSTNAMES
   }
 })

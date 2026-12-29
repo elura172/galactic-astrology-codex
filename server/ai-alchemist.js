@@ -248,7 +248,7 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
   if (providerName === 'openrouter') {
-    headers['HTTP-Referer'] = process.env.APP_URL || 'https://galactic-astrology-codex.vercel.app'
+    headers['HTTP-Referer'] = process.env.APP_URL || 'https://skyglyph.net'
     headers['X-Title'] = 'Galactic Astrology Codex'
   }
   const timeoutMs = process.env.VERCEL ? 35000 : 40000
