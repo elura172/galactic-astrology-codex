@@ -12,8 +12,8 @@ export const DEFAULT_CENTER = CENTERS.heliocentric
 
 export function centerFor(frame) {
   if (!frame) return DEFAULT_CENTER
-  if (CENTERS[frame]) return CENTERS[frame]
-  if (Object.values(CENTERS).includes(frame)) return frame
+  if (typeof frame === 'string' && Object.hasOwn(CENTERS, frame)) return CENTERS[frame]
+  if (typeof frame === 'string' && Object.values(CENTERS).includes(frame)) return frame
   throw new TypeError(`Unknown frame "${frame}" — expected heliocentric or geocentric.`)
 }
 

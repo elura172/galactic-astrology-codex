@@ -174,6 +174,23 @@ export function moonLongitude(date) {
 const JD_J2000 = 2451545.0 // 2000-01-01T12:00:00.000Z (Standard J2000.0 Epoch)
 const JD_J2026 = julianDate(new Date('2026-01-01T00:00:00.000Z')) // New Year 2026 UTC
 
+function resolveAnchorEpochKey(jd, perspective = 'geocentric') {
+  const isHelio = perspective === 'heliocentric'
+  if (!isHelio) {
+    if (Math.abs(jd - JD_J2000) < 0.01) return 'j2000'
+    if (Math.abs(jd - JD_J2026) < 0.01) return 'j2026'
+    return null
+  }
+  if (Math.abs(jd - JD_J2000) < 0.01) return 'j2000h'
+  if (Math.abs(jd - JD_J2026) < 0.01) return 'j2026h'
+  return null
+}
+
+function hasAnchorCoords(command, epochKey) {
+  const coords = anchors[command]?.[epochKey]
+  return Array.isArray(coords) && coords.length >= 2 && Number.isFinite(coords[0]) && Number.isFinite(coords[1])
+}
+
 export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   const date = new Date(instantIso)
   const jd = julianDate(date)
@@ -181,13 +198,7 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
 
   // Check if we match an exact JPL Horizons cached standard reference epoch
   const majorBodiesList = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
-  const epochKey = !isHelio
-    ? (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000'
-      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026'
-      : null)
-    : (Math.abs(jd - JD_J2000) < 0.01 ? 'j2000h'
-      : Math.abs(jd - JD_J2026) < 0.01 ? 'j2026h'
-      : null)
+  const epochKey = resolveAnchorEpochKey(jd, perspective)
 
   if (epochKey) {
     const anchoredMajors = majorBodiesList.map(b => {
@@ -242,25 +253,31 @@ export function computeMajorPlanets(instantIso, perspective = 'geocentric') {
   return results
 }
 
+export function hasCompleteHorizonsAnchor({ glyphs, instant, perspective = 'geocentric' } = {}) {
+  if (!Array.isArray(glyphs)) return false
+  const date = new Date(instant)
+  if (!Number.isFinite(date.getTime())) return false
+
+  const epochKey = resolveAnchorEpochKey(julianDate(date), perspective)
+  if (!epochKey) return false
+
+  const isHelio = perspective === 'heliocentric'
+  const majorBodies = isHelio ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
+  const measuredBodies = uniqueMeasuredBodies(glyphs)
+
+  return measuredBodies.every(body => hasAnchorCoords(body.command, epochKey))
+    && majorBodies.every(body => hasAnchorCoords(body.command, epochKey))
+}
+
 export function computeAsteroidPlacement(command, instantIso, perspective = 'geocentric', earthVecOverride = null) {
   const date = new Date(instantIso)
   const jd = julianDate(date)
   const isHelio = perspective === 'heliocentric'
+  const epochKey = resolveAnchorEpochKey(jd, perspective)
 
-  const rec = anchors[command]
-  if (rec) {
-    if (!isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000) {
-      return { longitude: rec.j2000[0], latitude: rec.j2000[1], anchored: true }
-    }
-    if (!isHelio && Math.abs(jd - JD_J2026) < 0.01 && rec.j2026) {
-      return { longitude: rec.j2026[0], latitude: rec.j2026[1], anchored: true }
-    }
-    if (isHelio && Math.abs(jd - JD_J2000) < 0.01 && rec.j2000h) {
-      return { longitude: rec.j2000h[0], latitude: rec.j2000h[1], anchored: true }
-    }
-    if (isHelio && Math.abs(jd - JD_J2026) < 0.01 && rec.j2026h) {
-      return { longitude: rec.j2026h[0], latitude: rec.j2026h[1], anchored: true }
-    }
+  const coords = epochKey ? anchors[command]?.[epochKey] : null
+  if (coords) {
+    return { longitude: coords[0], latitude: coords[1], anchored: true }
   }
 
   const bodyVec = asteroidHelioXYZ(command, jd)
