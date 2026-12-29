@@ -308,6 +308,7 @@ export default function VendingKiosk() {
   const [cityQuery, setCityQuery] = useState(birthParams.city || 'Greenwich, United Kingdom')
   const [citySuggestions, setCitySuggestions] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [activeCityIndex, setActiveCityIndex] = useState(-1)
   const [paperStockId, setPaperStockId] = useState('bone')
   const [soundEffectsMuted, setSoundEffectsMuted] = useState(false)
   const [kioskFullscreen, setKioskFullscreen] = useState(false)
@@ -336,6 +337,9 @@ export default function VendingKiosk() {
   const canvasRef = useRef(null)
   const animFrameRef = useRef(null)
   const dropdownRef = useRef(null)
+  const fullscreenButtonRef = useRef(null)
+
+  const isCityListboxOpen = dropdownOpen && citySuggestions.length > 0
 
   const paperStock = PAPER_STOCKS.find(s => s.id === paperStockId) || PAPER_STOCKS[0]
 
@@ -373,15 +377,20 @@ export default function VendingKiosk() {
   useEffect(() => {
     if (!dropdownOpen || !cityQuery || cityQuery.trim().length < 2) {
       setCitySuggestions([])
+      setActiveCityIndex(-1)
       return
     }
     let cancelled = false
     const trimmed = cityQuery.trim()
     setCitySuggestions(searchOfflineCities(trimmed, { limit: 6 }))
+    setActiveCityIndex(-1)
     const timer = setTimeout(async () => {
       try {
         const results = await searchCities(trimmed, { limit: 6 })
-        if (!cancelled && results?.length) setCitySuggestions(results)
+        if (!cancelled && results?.length) {
+          setCitySuggestions(results)
+          setActiveCityIndex(-1)
+        }
       } catch {
         // Offline suggestions already shown
       }
@@ -396,11 +405,34 @@ export default function VendingKiosk() {
     const handleOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setDropdownOpen(false)
+        setActiveCityIndex(-1)
       }
     }
     document.addEventListener('mousedown', handleOutside)
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [])
+
+  // Dismiss city dropdown first, otherwise exit fullscreen dialog on Escape and restore focus
+  useEffect(() => {
+    if (!kioskFullscreen) return
+    const handleKeyDown = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (isCityListboxOpen) {
+        e.preventDefault()
+        setDropdownOpen(false)
+        setActiveCityIndex(-1)
+        return
+      }
+      setDropdownOpen(false)
+      setActiveCityIndex(-1)
+      setKioskFullscreen(false)
+      requestAnimationFrame(() => {
+        fullscreenButtonRef.current?.focus()
+      })
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [kioskFullscreen, isCityListboxOpen])
 
   // Cleanup audio and animations on unmount
   useEffect(() => {
@@ -682,6 +714,25 @@ export default function VendingKiosk() {
       placeResolved: city,
     }))
     setDropdownOpen(false)
+    setActiveCityIndex(-1)
+  }
+
+  const handleCityKeyDown = (e) => {
+    if (!isCityListboxOpen) return
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setActiveCityIndex(prev => (prev < 0 ? 0 : (prev + 1) % citySuggestions.length))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveCityIndex(prev => (prev <= 0 ? citySuggestions.length - 1 : prev - 1))
+    } else if (e.key === 'Enter' && activeCityIndex >= 0 && citySuggestions[activeCityIndex]) {
+      e.preventDefault()
+      handleSelectCity(citySuggestions[activeCityIndex])
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setDropdownOpen(false)
+      setActiveCityIndex(-1)
+    }
   }
 
   // Toggle live Headphone / Handset Sound Field
@@ -770,6 +821,9 @@ export default function VendingKiosk() {
 
   const kioskContent = (
     <div
+      role={kioskFullscreen ? 'dialog' : undefined}
+      aria-modal={kioskFullscreen ? 'true' : undefined}
+      aria-label={kioskFullscreen ? 'Galactic Ephemeris & Sound Field Dispenser Kiosk' : undefined}
       className={
         kioskFullscreen
           ? 'fixed inset-0 z-[70] overflow-y-auto bg-[#F2F0EA] p-3 sm:p-5 flex justify-center items-start print:static print:p-0 print:bg-white'
@@ -798,6 +852,8 @@ export default function VendingKiosk() {
             <button
               type="button"
               onClick={() => setSoundEffectsMuted(m => !m)}
+              aria-label={soundEffectsMuted ? 'Mech SFX Muted' : 'Mech SFX On'}
+              aria-pressed={!soundEffectsMuted}
               className="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded bg-[#25282D] border border-stone-700 hover:border-stone-500 font-mono text-[10px] text-stone-200 transition-colors cursor-pointer"
               title="Toggle mechanical printer stepper sound"
             >
@@ -807,6 +863,7 @@ export default function VendingKiosk() {
             </button>
 
             <button
+              ref={fullscreenButtonRef}
               type="button"
               onClick={() => setKioskFullscreen(f => !f)}
               className="inline-flex items-center gap-1.5 min-h-[30px] px-2.5 py-1 rounded bg-[#25282D] border border-stone-700 hover:border-stone-500 font-mono text-[10px] text-stone-200 transition-colors cursor-pointer"
@@ -901,29 +958,58 @@ export default function VendingKiosk() {
                       id="kiosk-birthplace-city"
                       type="text"
                       autoComplete="off"
+                      role="combobox"
+                      aria-expanded={isCityListboxOpen}
+                      aria-autocomplete="list"
+                      aria-controls="kiosk-city-listbox"
+                      aria-activedescendant={
+                        isCityListboxOpen && activeCityIndex >= 0
+                          ? `kiosk-city-option-${activeCityIndex}`
+                          : undefined
+                      }
                       value={cityQuery}
                       onFocus={() => cityQuery.trim().length >= 2 && setDropdownOpen(true)}
                       onChange={(e) => {
                         setCityQuery(e.target.value)
                         setDropdownOpen(true)
+                        setActiveCityIndex(-1)
                       }}
+                      onKeyDown={handleCityKeyDown}
                       placeholder="Search city (e.g. Toronto, Kyoto)"
                       className="w-full h-9 px-2.5 text-xs font-mono bg-white border border-[#D4CEC0] rounded text-[#141413] placeholder:text-[#8b8d99] focus:outline-none focus:border-[#0B46C8] focus:ring-2 focus:ring-[#0B46C8]/20 transition-colors"
                     />
 
-                    {dropdownOpen && citySuggestions.length > 0 && (
-                      <div className="absolute left-0 right-0 top-full mt-1 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-48 overflow-y-auto divide-y divide-[#ece8e0]">
-                        {citySuggestions.map((city, idx) => (
-                          <button
-                            key={`${city.name}-${idx}`}
-                            type="button"
-                            onClick={() => handleSelectCity(city)}
-                            className="w-full px-3 py-2 text-left bg-white hover:bg-[#e9eefb] hover:text-[#0037b0] flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer"
-                          >
-                            <span className="text-[#141413] font-medium truncate">{city.displayName || city.name}</span>
-                            <span className="text-[10px] text-[#5e606e] shrink-0">{city.timezone}</span>
-                          </button>
-                        ))}
+                    {isCityListboxOpen && (
+                      <div
+                        id="kiosk-city-listbox"
+                        role="listbox"
+                        aria-label="Birthplace city suggestions"
+                        className="absolute left-0 right-0 top-full mt-1 z-40 rounded border border-[#c9c6be] bg-white shadow-[0_12px_32px_rgba(20,20,19,0.12)] max-h-48 overflow-y-auto divide-y divide-[#ece8e0]"
+                      >
+                        {citySuggestions.map((city, idx) => {
+                          const isActive = idx === activeCityIndex
+                          return (
+                            <button
+                              key={`${city.name}-${idx}`}
+                              id={`kiosk-city-option-${idx}`}
+                              type="button"
+                              role="option"
+                              aria-selected={isActive}
+                              onMouseEnter={() => setActiveCityIndex(idx)}
+                              onClick={() => handleSelectCity(city)}
+                              className={`w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-xs font-mono transition-colors cursor-pointer ${
+                                isActive
+                                  ? 'bg-[#e9eefb] text-[#0037b0]'
+                                  : 'bg-white text-[#141413] hover:bg-[#e9eefb] hover:text-[#0037b0]'
+                              }`}
+                            >
+                              <span className="font-medium truncate">{city.displayName || city.name}</span>
+                              <span className={`text-[10px] shrink-0 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`}>
+                                {city.timezone}
+                              </span>
+                            </button>
+                          )
+                        })}
                       </div>
                     )}
                   </div>
@@ -966,10 +1052,17 @@ export default function VendingKiosk() {
 
                   {/* Celestial Frame Toggle */}
                   <div>
-                    <span className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5">
+                    <span
+                      id="kiosk-celestial-frame-label"
+                      className="block font-mono text-[9px] tracking-wider text-stone-600 uppercase mb-0.5"
+                    >
                       Celestial Frame
                     </span>
-                    <div className="grid grid-cols-2 h-9 bg-[#EAE5D9] p-0.5 rounded border border-[#D4CEC0]">
+                    <div
+                      role="group"
+                      aria-labelledby="kiosk-celestial-frame-label"
+                      className="grid grid-cols-2 h-9 bg-[#EAE5D9] p-0.5 rounded border border-[#D4CEC0]"
+                    >
                       <button
                         type="button"
                         onClick={() => {
@@ -1178,9 +1271,12 @@ export default function VendingKiosk() {
 
               {alchemistOpen && (
                 <div className="px-3 pb-3 pt-2 border-t border-[#D4CEC0] space-y-2">
+                  <label htmlFor="kiosk-ai-engine" className="sr-only">
+                    AI Engine
+                  </label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <select
-                      aria-label="Alchemist AI Engine"
+                      id="kiosk-ai-engine"
                       value={aiEnginePreference}
                       disabled={!aiSynthesisEnabled || isSynthesizingAi}
                       onChange={(e) => {

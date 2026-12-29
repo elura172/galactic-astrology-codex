@@ -25,7 +25,7 @@ import {
 import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gates.js'
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
-import { computeInstantSky } from '../instant-ephemeris.js'
+import { computeInstantSky, hasCompleteHorizonsAnchor } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
@@ -124,6 +124,7 @@ export function CodexProvider({ children }) {
   const [abortController, setAbortController] = useState(null)
   const [activeHistoricalId, setActiveHistoricalId] = useState(null)
   const [activeTurningPointId, setActiveTurningPointId] = useState(() => initialShare.turningPointId || null)
+  const [activeCompareTarget, setActiveCompareTarget] = useState(() => initialShare.compare || null)
   const [companionSkyOverride, setCompanionSkyOverride] = useState(null)
   const activeControllerRef = useRef(null)
   const lastPerspectiveRef = useRef(perspective)
@@ -404,7 +405,9 @@ export function CodexProvider({ children }) {
       const res = await fetch('/api/synthesize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
+          chartKey: targetKey,
           packet,
           preferredEngine: engine,
           bypassCache,
@@ -412,6 +415,15 @@ export function CodexProvider({ children }) {
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.ok) {
+        if (res.status === 401 || res.status === 402) {
+          return {
+            ok: false,
+            authRequired: res.status === 401,
+            paymentRequired: res.status === 402,
+            code: data?.code,
+            error: data?.error,
+          }
+        }
         if (res.status === 404 || res.status === 503) {
           aiServiceUnavailableRef.current = true
         }
@@ -439,15 +451,33 @@ export function CodexProvider({ children }) {
     }
   }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
-  // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
+  // Load any already-purchased Stage-2 reading from Neon Postgres (never auto-spend tokens)
   useEffect(() => {
-    if (!aiSynthesisEnabled) return
     if (isCalculating) return
-    if (aiServiceUnavailableRef.current) return
-    if (!stage1ReadingData?.chartKey) return
-    if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
-    triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+    const targetKey = stage1ReadingData?.chartKey
+    if (!targetKey) return
+    if (stage2Cache?.chartKey === targetKey) return
+
+    let active = true
+    ;(async () => {
+      try {
+        const res = await fetch(
+          `/api/synthesize?chartKey=${encodeURIComponent(targetKey)}&perspective=${encodeURIComponent(perspective)}`,
+          { credentials: 'same-origin' }
+        )
+        const data = await res.json().catch(() => null)
+        if (active && res.ok && data?.ok && data.reading && latestChartKeyRef.current === targetKey) {
+          setStage2Cache({
+            chartKey: targetKey,
+            response: data.reading,
+          })
+        }
+      } catch {
+        // silent: Stage-1 remains visible
+      }
+    })()
+    return () => { active = false }
+  }, [isCalculating, stage1ReadingData?.chartKey, perspective, stage2Cache?.chartKey])
 
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
@@ -614,7 +644,9 @@ export function CodexProvider({ children }) {
         Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
         || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
       )
-      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      const isExactAnchor = isExactStandardEpoch
+        && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+        && hasCompleteHorizonsAnchor({ glyphs, instant, perspective: persp })
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
@@ -921,6 +953,20 @@ export function CodexProvider({ children }) {
         } else {
           url.searchParams.delete('tp')
         }
+        if (
+          activeCompareTarget?.mode === 'historical'
+          && activeCompareTarget.figureId
+          && activeCompareTarget.figureId !== activeHistoricalId
+        ) {
+          url.searchParams.set('compare', activeCompareTarget.figureId)
+          url.searchParams.delete('compareMoment')
+        } else {
+          url.searchParams.delete('compare')
+          const incomingMoment = url.searchParams.get('compareMoment')
+          if (!(activeCompareTarget?.mode === 'custom' && incomingMoment && incomingMoment === activeCompareTarget.moment)) {
+            url.searchParams.delete('compareMoment')
+          }
+        }
         url.searchParams.delete('mode')
         url.searchParams.delete('instant')
         url.searchParams.delete('moment')
@@ -930,15 +976,23 @@ export function CodexProvider({ children }) {
         url.searchParams.delete('city')
         url.searchParams.delete('conf')
         window.history.replaceState(null, '', url.toString())
-      } else if (url.searchParams.has('figure') || url.searchParams.has('tp')) {
+      } else if (
+        url.searchParams.has('figure')
+        || url.searchParams.has('tp')
+        || (!activeCompareTarget && (url.searchParams.has('compare') || url.searchParams.has('compareMoment')))
+      ) {
         url.searchParams.delete('figure')
         url.searchParams.delete('tp')
+        if (!activeCompareTarget) {
+          url.searchParams.delete('compare')
+          url.searchParams.delete('compareMoment')
+        }
         window.history.replaceState(null, '', url.toString())
       }
     } catch {
       // Ignore history API restrictions in sandboxed environments
     }
-  }, [activeHistoricalId, activeTurningPointId, perspective, activeTab])
+  }, [activeHistoricalId, activeTurningPointId, activeCompareTarget, perspective, activeTab])
 
   const getShareUrl = useCallback((overrides = {}) => {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://galactic-astrology-codex.vercel.app'
@@ -953,6 +1007,8 @@ export function CodexProvider({ children }) {
       perspective: overrides.perspective || perspective,
       activeHistoricalId: overrides.activeHistoricalId !== undefined ? overrides.activeHistoricalId : activeHistoricalId,
       turningPointId: overrides.turningPointId !== undefined ? overrides.turningPointId : activeTurningPointId,
+      compareFigureId: overrides.compareFigureId !== undefined ? overrides.compareFigureId : null,
+      compareMoment: overrides.compareMoment !== undefined ? overrides.compareMoment : null,
       skyMode,
       skyTimestamp,
       liveCoords,
@@ -971,6 +1027,10 @@ export function CodexProvider({ children }) {
 
   useEffect(() => {
     if (typeof document === 'undefined') return
+    if (activeTab === 'atlas') {
+      document.title = `${ALL_HISTORICAL_COHORTS.length}-Chart Verification Atlas — Galactic Astrology Codex`
+      return
+    }
     const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
     if (activeHistoricalSubject) {
       document.title = `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${frameTag} — Galactic Astrology Codex`
@@ -979,7 +1039,7 @@ export function CodexProvider({ children }) {
     } else {
       document.title = 'Galactic Astrology Codex — 108-Seat Celestial Instrument'
     }
-  }, [activeHistoricalSubject, perspective, skyMode])
+  }, [activeTab, activeHistoricalSubject, perspective, skyMode])
 
   const value = {
     glyphs,
@@ -1026,6 +1086,8 @@ export function CodexProvider({ children }) {
     activeHistoricalSubject,
     activeTurningPointId,
     setActiveTurningPointId,
+    activeCompareTarget,
+    setActiveCompareTarget,
     loadHistoricalChart,
     getShareUrl,
     isSynthesizingAi,
