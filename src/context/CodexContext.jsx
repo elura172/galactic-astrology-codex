@@ -25,8 +25,9 @@ import {
 import { gateOccupancy, initiatoryWalk, officeBraid, silentGates } from '../gates.js'
 import { chordTransmission, composeTransmission, finalSentence } from '../synthesis.js'
 import { fetchEphemerisInBatches, placementsBySeat, uniqueMeasuredBodies, zodiacLabel } from '../sky.js'
-import { computeInstantSky } from '../instant-ephemeris.js'
+import { computeInstantSky, hasCompleteHorizonsAnchor } from '../instant-ephemeris.js'
 import { buildDeepSynthesis, mergeStage2Synthesis } from '../deep-synthesis.js'
+import { buildTabUrl, readTabFromSearch, resolveTab } from '../navigation/views.js'
 import { ALL_HISTORICAL_COHORTS } from '../backtest-cohort.js'
 import { findHistoricalByTimestamp, resolveHistoricalSky } from '../historical-skies.js'
 import { matchHistoricalResonances } from '../historical-resonance.js'
@@ -102,7 +103,75 @@ export function CodexProvider({ children }) {
   }, [])
 
   // Navigation state
-  const [activeTab, setActiveTab] = useState(() => initialShare.tab || 'mandala') // 'mandala' | 'reading' | 'vending' | 'lineages' | 'codex' | 'orrery'
+  const [activeTab, setActiveTabState] = useState(() => {
+    if (initialShare.tab) {
+      return resolveTab(initialShare.tab)
+    }
+    if (typeof window !== 'undefined') {
+      return readTabFromSearch(window.location.search).tab
+    }
+    return resolveTab(null)
+  })
+  const activeTabRef = useRef(activeTab)
+  activeTabRef.current = activeTab
+
+  // Normalize invalid ?tab= query parameter on initial load
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const { tab, isInvalid } = readTabFromSearch(window.location.search)
+    if (isInvalid) {
+      const normalizedTab = initialShare.tab ? resolveTab(initialShare.tab) : tab
+      window.history.replaceState({ tab: normalizedTab }, '', buildTabUrl(window.location, normalizedTab))
+    }
+  }, [initialShare])
+
+  // Sync browser Back/Forward navigation into activeTab state
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const handlePopState = () => {
+      const { tab, hasTabParam, isInvalid } = readTabFromSearch(window.location.search)
+      const resolvedTab = hasTabParam && !isInvalid
+        ? tab
+        : resolveTab(parseShareParams(window.location.search).tab || tab)
+      if (isInvalid) {
+        window.history.replaceState({ tab: resolvedTab }, '', buildTabUrl(window.location, resolvedTab))
+      }
+      activeTabRef.current = resolvedTab
+      setActiveTabState(resolvedTab)
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  const setActiveTab = useCallback((nextTabOrUpdater, options = {}) => {
+    const prevTab = activeTabRef.current
+    const rawNext = typeof nextTabOrUpdater === 'function'
+      ? nextTabOrUpdater(prevTab)
+      : nextTabOrUpdater
+    const nextTab = resolveTab(rawNext)
+    const { replace = false } = options || {}
+
+    if (typeof window !== 'undefined') {
+      const { tab: urlTab, hasTabParam, isInvalid } = readTabFromSearch(window.location.search)
+      const nextUrl = buildTabUrl(window.location, nextTab)
+
+      if (nextTab === prevTab) {
+        if ((replace || isInvalid) && (!hasTabParam || urlTab !== nextTab || isInvalid)) {
+          window.history.replaceState({ tab: nextTab }, '', nextUrl)
+        }
+        return
+      }
+
+      if (replace) {
+        window.history.replaceState({ tab: nextTab }, '', nextUrl)
+      } else {
+        window.history.pushState({ tab: nextTab }, '', nextUrl)
+      }
+    }
+
+    activeTabRef.current = nextTab
+    setActiveTabState(nextTab)
+  }, [])
   const [perspective, setPerspective] = useState(() => initialShare.frame || 'geocentric') // 'heliocentric' | 'geocentric'
   const [selectedSeat, setSelectedSeat] = useState(1)
   const [selectedLineage, setSelectedLineage] = useState(null)
@@ -405,7 +474,9 @@ export function CodexProvider({ children }) {
       const res = await fetch('/api/synthesize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({
+          chartKey: targetKey,
           packet,
           preferredEngine: engine,
           bypassCache,
@@ -413,6 +484,15 @@ export function CodexProvider({ children }) {
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.ok) {
+        if (res.status === 401 || res.status === 402) {
+          return {
+            ok: false,
+            authRequired: res.status === 401,
+            paymentRequired: res.status === 402,
+            code: data?.code,
+            error: data?.error,
+          }
+        }
         if (res.status === 404 || res.status === 503) {
           aiServiceUnavailableRef.current = true
         }
@@ -440,15 +520,33 @@ export function CodexProvider({ children }) {
     }
   }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
 
-  // Automatically trigger Stage-2 AI Alchemist once a Stage-1 chart settles (never mid-refinement)
+  // Load any already-purchased Stage-2 reading from Neon Postgres (never auto-spend tokens)
   useEffect(() => {
-    if (!aiSynthesisEnabled) return
     if (isCalculating) return
-    if (aiServiceUnavailableRef.current) return
-    if (!stage1ReadingData?.chartKey) return
-    if (stage2Cache?.chartKey === stage1ReadingData.chartKey) return
-    triggerStage2Alchemy({ bypassCache: false })
-  }, [aiSynthesisEnabled, isCalculating, stage1ReadingData?.chartKey, stage2Cache?.chartKey, triggerStage2Alchemy])
+    const targetKey = stage1ReadingData?.chartKey
+    if (!targetKey) return
+    if (stage2Cache?.chartKey === targetKey) return
+
+    let active = true
+    ;(async () => {
+      try {
+        const res = await fetch(
+          `/api/synthesize?chartKey=${encodeURIComponent(targetKey)}&perspective=${encodeURIComponent(perspective)}`,
+          { credentials: 'same-origin' }
+        )
+        const data = await res.json().catch(() => null)
+        if (active && res.ok && data?.ok && data.reading && latestChartKeyRef.current === targetKey) {
+          setStage2Cache({
+            chartKey: targetKey,
+            response: data.reading,
+          })
+        }
+      } catch {
+        // silent: Stage-1 remains visible
+      }
+    })()
+    return () => { active = false }
+  }, [isCalculating, stage1ReadingData?.chartKey, perspective, stage2Cache?.chartKey])
 
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({
@@ -615,7 +713,9 @@ export function CodexProvider({ children }) {
         Math.abs(epochMs - Date.parse('2000-01-01T12:00:00.000Z')) < 1000
         || Math.abs(epochMs - Date.parse('2026-01-01T00:00:00.000Z')) < 1000
       )
-      const isExactAnchor = isExactStandardEpoch && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+      const isExactAnchor = isExactStandardEpoch
+        && instantResult.source === 'NASA/JPL Horizons (Standard Epoch Anchor)'
+        && hasCompleteHorizonsAnchor({ glyphs, instant, perspective: persp })
       if (engine !== 'horizons' || isExactAnchor) {
         if (activeControllerRef.current === controller) {
           activeControllerRef.current = null
@@ -993,22 +1093,6 @@ export function CodexProvider({ children }) {
     if (!activeHistoricalId) return null
     return ALL_HISTORICAL_COHORTS.find(subject => subject.id === activeHistoricalId) || null
   }, [activeHistoricalId])
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return
-    if (activeTab === 'atlas') {
-      document.title = '40-Chart Verification Atlas — Galactic Astrology Codex'
-      return
-    }
-    const frameTag = perspective === 'heliocentric' ? 'Solar Root' : 'Earth Vessel'
-    if (activeHistoricalSubject) {
-      document.title = `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${frameTag} — Galactic Astrology Codex`
-    } else if (skyMode === 'live') {
-      document.title = `Live Sky · ${frameTag} — Galactic Astrology Codex`
-    } else {
-      document.title = 'Galactic Astrology Codex — 108-Seat Celestial Instrument'
-    }
-  }, [activeTab, activeHistoricalSubject, perspective, skyMode])
 
   const value = {
     glyphs,
