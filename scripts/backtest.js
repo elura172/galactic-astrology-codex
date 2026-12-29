@@ -18,6 +18,7 @@ import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from '..
 import {
   HISTORICAL_COHORT,
   HISTORICAL_COHORT_BATCH_2,
+  HISTORICAL_COHORT_BATCH_3,
   ALL_HISTORICAL_COHORTS,
   NULL_CONTROL_COHORT,
 } from '../src/backtest-cohort.js'
@@ -136,9 +137,11 @@ const uniqueGlyphBodies = uniqueMeasuredBodies(glyphs)
 
 const cohortPool = options.cohort === 'batch2'
   ? HISTORICAL_COHORT_BATCH_2
-  : options.cohort === 'all'
-    ? ALL_HISTORICAL_COHORTS
-    : HISTORICAL_COHORT
+  : options.cohort === 'batch3'
+    ? HISTORICAL_COHORT_BATCH_3
+    : options.cohort === 'all'
+      ? ALL_HISTORICAL_COHORTS
+      : HISTORICAL_COHORT
 
 const historicalSubjects = options.only
   ? ALL_HISTORICAL_COHORTS.filter(s => options.only.has(s.id.toLowerCase()))
