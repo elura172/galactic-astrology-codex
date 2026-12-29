@@ -9,7 +9,7 @@ import { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } from './chart.js'
 import { computeMajorPlanets } from './instant-ephemeris.js'
 import { crossChartActivations, planetaryCourts } from './reading.js'
 import { composeActivationTransmission } from './synthesis.js'
-import { HISTORICAL_TURNING_POINTS, OUTER_PLANETS, SLOW_PLANETS } from './transit-backtest.js'
+import { ALL_TURNING_POINTS, OUTER_PLANETS, SLOW_PLANETS } from './transit-backtest.js'
 
 function deriveNatalCourtSeats(glyphs, natalPlacements, natalPlanets, perspective) {
   const majorBodies = perspective === 'heliocentric' ? HELIOCENTRIC_MAJOR_BODIES : MAJOR_BODIES
@@ -180,5 +180,5 @@ export function scanLifeYearTimeline({
  */
 export function turningPointsForSubject(subjectId) {
   if (!subjectId) return []
-  return HISTORICAL_TURNING_POINTS.filter(tp => tp.subjectId === subjectId)
+  return ALL_TURNING_POINTS.filter(tp => tp.subjectId === subjectId)
 }

@@ -27,7 +27,7 @@ test('NAMESAKE_GLYPHS match canonical Codex seats and catalogue commands', () =>
 
 test('auditNamesakeResonances confirms self-resonance for Tesla, Goethe, and Chopin and cross-resonance across the cohort', () => {
   const audit = auditNamesakeResonances(glyphs)
-  assert.equal(audit.cohortSize, 20)
+  assert.equal(audit.cohortSize, 41)
   assert.equal(audit.selfResonance.length, 3)
 
   // All three post-1600 namesake figures activate their own namesake asteroid
