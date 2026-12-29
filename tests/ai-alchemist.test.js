@@ -177,9 +177,10 @@ async function withEnv(vars, fn) {
   }
 }
 
-function computeCacheFilePath(cacheDir, packet, preferredEngine = 'auto') {
+function computeCacheFilePath(cacheDir, packet, preferredEngine = 'auto', paidMode = false) {
   const fingerprintPayload = JSON.stringify({
     engine: preferredEngine,
+    paidMode,
     perspective: packet.perspective,
     courts: (packet.synthesizedCourts || []).map(c => [
       c.planetName,
@@ -388,9 +389,11 @@ test('deduplicates OpenRouter when preferredEngine is openrouter', async () => {
             cacheDir,
             retryDelayMs: 0,
             sleep: async () => {},
-            fetchImpl: async url => {
-              if (url.includes('openrouter.ai')) seenProviders.push('openrouter')
-              else if (url.includes('gemini-3-flash-preview')) seenProviders.push('gemini-3-flash-preview')
+            fetchImpl: async (url, init) => {
+              if (url.includes('openrouter.ai')) {
+                const body = JSON.parse(init?.body || '{}')
+                seenProviders.push(`openrouter:${body.model}`)
+              } else if (url.includes('gemini-3-flash-preview')) seenProviders.push('gemini-3-flash-preview')
               else if (url.includes('gemini-flash-lite-latest')) seenProviders.push('gemini-flash-lite-latest')
               return jsonResponse('bad request', 400)
             },
@@ -398,11 +401,12 @@ test('deduplicates OpenRouter when preferredEngine is openrouter', async () => {
         /All Stage-2 AI engines failed/
       )
 
-      // OpenRouter runs first and exactly once, followed by the two Gemini models
+      // Primary OpenRouter model runs first and exactly once (deduplicated), followed by Gemini models and distinct fallback
       assert.deepEqual(seenProviders, [
-        'openrouter',
+        'openrouter:google/gemini-4-argon',
         'gemini-3-flash-preview',
         'gemini-flash-lite-latest',
+        'openrouter:google/gemini-3.8-flash',
       ])
     }
   )

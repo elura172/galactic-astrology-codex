@@ -304,26 +304,30 @@ async function fetchJsonWithRetry({
   sleep = defaultSleep,
   fetchImpl = fetch,
 }) {
+  const isVercel = Boolean(process.env.VERCEL)
+  const effectiveDeadlineAt = deadlineAt ?? (now() + (isVercel ? VERCEL_DEADLINE_MS : LOCAL_DEADLINE_MS))
+  const effectivePerCallTimeoutMs = perCallTimeoutMs ?? (isVercel ? 16_000 : 28_000)
+  const effectiveRetryDelayMs = retryDelayMs ?? (isVercel ? 600 : 900)
   let lastError = null
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     if (attempt > 0) {
-      const remainingBeforeBackoff = deadlineAt - now()
-      if (remainingBeforeBackoff - retryDelayMs < MIN_REMAINING_MS) {
+      const remainingBeforeBackoff = effectiveDeadlineAt - now()
+      if (remainingBeforeBackoff - effectiveRetryDelayMs < MIN_REMAINING_MS) {
         break
       }
-      if (retryDelayMs > 0) {
-        await sleep(retryDelayMs)
+      if (effectiveRetryDelayMs > 0) {
+        await sleep(effectiveRetryDelayMs)
       }
     }
 
-    const remainingMs = deadlineAt - now()
+    const remainingMs = effectiveDeadlineAt - now()
     if (remainingMs < MIN_REMAINING_MS) {
       lastError = lastError || new Error(`${label} skipped: deadline budget exhausted (${Math.max(0, Math.round(remainingMs))}ms remaining)`)
       break
     }
 
-    const timeoutMs = Math.max(1, Math.floor(Math.min(perCallTimeoutMs, remainingMs)))
+    const timeoutMs = Math.max(1, Math.floor(Math.min(effectivePerCallTimeoutMs, remainingMs)))
     let response
     try {
       response = await fetchImpl(url, {
@@ -356,6 +360,8 @@ async function callGemini({
   apiKey,
   model,
   userPrompt,
+  systemPrompt = SYSTEM_PROMPT,
+  jsonMode = true,
   deadlineAt,
   perCallTimeoutMs,
   retryDelayMs,
@@ -364,6 +370,10 @@ async function callGemini({
   fetchImpl,
 }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+  const generationConfig = {
+    temperature: jsonMode ? 0.75 : 0.72,
+    ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+  }
   const data = await fetchJsonWithRetry({
     url,
     label: `Gemini (${model})`,
@@ -377,18 +387,16 @@ async function callGemini({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.78,
-        },
+        generationConfig,
       }),
     },
   })
 
   const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
   return {
-    parsed: extractJsonObject(text),
+    parsed: jsonMode ? extractJsonObject(text) : text.trim(),
     modelUsed: model,
     provider: 'gemini',
   }
@@ -400,6 +408,8 @@ async function callOpenAiCompatible({
   model,
   userPrompt,
   providerName,
+  systemPrompt = SYSTEM_PROMPT,
+  jsonMode = true,
   deadlineAt,
   perCallTimeoutMs,
   retryDelayMs,
@@ -409,6 +419,10 @@ async function callOpenAiCompatible({
 }) {
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+  if (providerName === 'openrouter') {
+    headers['HTTP-Referer'] = process.env.APP_URL || 'https://galactic-astrology-codex.vercel.app'
+    headers['X-Title'] = 'Galactic Astrology Codex'
+  }
   const data = await fetchJsonWithRetry({
     url: `${baseUrl.replace(/\/$/, '')}/chat/completions`,
     label: `${providerName} (${model})`,
@@ -423,9 +437,10 @@ async function callOpenAiCompatible({
       headers,
       body: JSON.stringify({
         model,
-        temperature: 0.78,
+        temperature: jsonMode ? 0.75 : 0.72,
+        ...(jsonMode && providerName !== 'lm-studio-local' ? { response_format: { type: 'json_object' } } : {}),
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
       }),
@@ -434,16 +449,23 @@ async function callOpenAiCompatible({
 
   const text = data?.choices?.[0]?.message?.content || ''
   return {
-    parsed: extractJsonObject(text),
+    parsed: jsonMode ? extractJsonObject(text) : text.trim(),
     modelUsed: model,
     provider: providerName,
   }
+}
+
+let alchemistOverride = null
+
+export function setAlchemistOverride(override) {
+  alchemistOverride = override || null
 }
 
 export async function runStage2Alchemist({
   packet,
   preferredEngine = 'auto',
   bypassCache = false,
+  paidMode = false,
   cacheDir,
   deadlineMs,
   retryDelayMs,
@@ -451,6 +473,9 @@ export async function runStage2Alchemist({
   sleep = defaultSleep,
   fetchImpl = fetch,
 }) {
+  if (alchemistOverride?.runStage2Alchemist) {
+    return alchemistOverride.runStage2Alchemist({ packet, preferredEngine, bypassCache, paidMode })
+  }
   const isVercel = Boolean(process.env.VERCEL)
   const resolvedCacheDir = getSynthesisCacheDir(cacheDir)
   await mkdir(resolvedCacheDir, { recursive: true })
@@ -458,6 +483,7 @@ export async function runStage2Alchemist({
   // Deterministic cache key from the chart's courts + lattice + perspective + engine
   const fingerprintPayload = JSON.stringify({
     engine: preferredEngine,
+    paidMode,
     perspective: packet.perspective,
     courts: (packet.synthesizedCourts || []).map(c => [
       c.planetName,
@@ -505,7 +531,10 @@ export async function runStage2Alchemist({
     seenAttempts.add(key)
     attempts.push({ provider, model, run })
   }
-  const allowLocalEngine = !isVercel
+  const allowLocalEngine = !isVercel && !paidMode
+  const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-argon'
+  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3.8-flash'
 
   if (preferredEngine === 'lmstudio' && allowLocalEngine) {
     queueAttempt('lm-studio-local', 'gemma-4-e4b-it', () =>
@@ -519,11 +548,11 @@ export async function runStage2Alchemist({
       })
     )
   } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
-    queueAttempt('openrouter', 'openrouter/free', () =>
+    queueAttempt('openrouter', paidOpenRouterModel, () =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
-        model: 'openrouter/free',
+        model: paidOpenRouterModel,
         userPrompt,
         providerName: 'openrouter',
         ...sharedOpts,
@@ -531,8 +560,18 @@ export async function runStage2Alchemist({
     )
   }
 
-  // Default fallback chain: Gemini 3 Flash Preview -> Gemini Flash Lite Latest -> OpenRouter -> Local LM Studio
+  // Primary OpenRouter paid model first when no direct GEMINI_API_KEY is configured, or after Gemini direct
   if (keys.GEMINI_API_KEY) {
+    if (paidMode) {
+      queueAttempt('gemini', paidGeminiPrimary, () =>
+        callGemini({
+          apiKey: keys.GEMINI_API_KEY,
+          model: paidGeminiPrimary,
+          userPrompt,
+          ...sharedOpts,
+        })
+      )
+    }
     queueAttempt('gemini', 'gemini-3-flash-preview', () =>
       callGemini({
         apiKey: keys.GEMINI_API_KEY,
@@ -541,27 +580,41 @@ export async function runStage2Alchemist({
         ...sharedOpts,
       })
     )
-    queueAttempt('gemini', 'gemini-flash-lite-latest', () =>
-      callGemini({
-        apiKey: keys.GEMINI_API_KEY,
-        model: 'gemini-flash-lite-latest',
-        userPrompt,
-        ...sharedOpts,
-      })
-    )
+    if (!paidMode) {
+      queueAttempt('gemini', 'gemini-flash-lite-latest', () =>
+        callGemini({
+          apiKey: keys.GEMINI_API_KEY,
+          model: 'gemini-flash-lite-latest',
+          userPrompt,
+          ...sharedOpts,
+        })
+      )
+    }
   }
 
   if (keys.OPENROUTER_API_KEY) {
-    queueAttempt('openrouter', 'openrouter/free', () =>
+    queueAttempt('openrouter', paidOpenRouterModel, () =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
-        model: 'openrouter/free',
+        model: paidOpenRouterModel,
         userPrompt,
         providerName: 'openrouter',
         ...sharedOpts,
       })
     )
+    if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
+      queueAttempt('openrouter', paidOpenRouterFallback, () =>
+        callOpenAiCompatible({
+          baseUrl: 'https://openrouter.ai/api/v1',
+          apiKey: keys.OPENROUTER_API_KEY,
+          model: paidOpenRouterFallback,
+          userPrompt,
+          providerName: 'openrouter',
+          ...sharedOpts,
+        })
+      )
+    }
   }
 
   if (allowLocalEngine) {
@@ -598,7 +651,7 @@ export async function runStage2Alchemist({
         generatedAt: new Date(now()).toISOString(),
         synthesis: result.parsed,
       }
-      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
+      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 }).catch(() => {})
       return { ...payload, cached: false }
     } catch (err) {
       errors.push(err.message)
@@ -606,4 +659,152 @@ export async function runStage2Alchemist({
   }
 
   throw new Error(`All Stage-2 AI engines failed: ${errors.join(' | ')}`)
+}
+
+const DIALOGUE_SYSTEM_PROMPT = `You are the Galactic Astrology Codex Alchemist speaking in a private, grounded follow-up dialogue about a person's unlocked chart.
+You have their deterministic Stage-1 Evidence Packet (Planetary Courts, Ecliptic Lattice chords, Conjunctions, Cross-Frame Invariants, Star Lineage Braid) and their Stage-2 Alchemical Synthesis.
+
+RULES:
+- Answer the user's exact question directly, referencing the specific planets, minor planets/asteroids, exact orbs, and chords present in their chart.
+- Never invent placements or orbs that are not in the supplied evidence.
+- Keep your response lucid, poetic yet practical, and concise (2–4 focused paragraphs, ~150–260 words).
+- Offer concrete somatic, creative, or relational ways to work with the geometry they asked about.`
+
+export async function runChartDialogueTurn({
+  packet,
+  stage2Synthesis = null,
+  history = [],
+  question,
+  deadlineMs,
+  retryDelayMs,
+  now = Date.now,
+  sleep = defaultSleep,
+  fetchImpl = fetch,
+}) {
+  if (alchemistOverride?.runChartDialogueTurn) {
+    return alchemistOverride.runChartDialogueTurn({ packet, stage2Synthesis, history, question })
+  }
+  const isVercel = Boolean(process.env.VERCEL)
+  const keys = loadLocalEnvKeys()
+  const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-argon'
+  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3.8-flash'
+
+  const priorTurns = (history || [])
+    .slice(-8)
+    .map(m => `${m.role === 'user' ? 'Seeker' : 'Alchemist'}: ${m.content}`)
+    .join('\n\n')
+
+  const synthSummary = stage2Synthesis
+    ? `PRIOR STAGE-2 SYNTHESIS:\n- Thesis: ${stage2Synthesis.richFinalSentence || ''}\n- Crucible: ${stage2Synthesis.alchemicalCrucible || ''}\n- Dual-Mirror: ${stage2Synthesis.dualMirrorBridge || ''}`
+    : ''
+
+  const userPrompt = `${buildUserPrompt(packet)}
+
+${synthSummary}
+
+${priorTurns ? `CONVERSATION SO FAR:\n${priorTurns}\n\n` : ''}NEW QUESTION FROM SEEKER:
+${question}`
+
+  const totalBudgetMs = deadlineMs ?? (isVercel ? VERCEL_DEADLINE_MS : LOCAL_DEADLINE_MS)
+  const deadlineAt = now() + totalBudgetMs
+  const perCallTimeoutMs = isVercel ? 16_000 : 28_000
+  const resolvedRetryDelayMs = retryDelayMs ?? (isVercel ? 600 : 900)
+  const sharedOpts = {
+    deadlineAt,
+    perCallTimeoutMs,
+    retryDelayMs: resolvedRetryDelayMs,
+    now,
+    sleep,
+    fetchImpl,
+  }
+
+  const attempts = []
+  const seenAttempts = new Set()
+  const queueAttempt = (provider, model, run) => {
+    const key = `${provider}:${model}`
+    if (seenAttempts.has(key)) return
+    seenAttempts.add(key)
+    attempts.push({ provider, model, run })
+  }
+
+  if (keys.GEMINI_API_KEY) {
+    queueAttempt('gemini', paidGeminiPrimary, () =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: paidGeminiPrimary,
+        userPrompt,
+        systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+        jsonMode: false,
+        ...sharedOpts,
+      })
+    )
+    queueAttempt('gemini', 'gemini-3-flash-preview', () =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: 'gemini-3-flash-preview',
+        userPrompt,
+        systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+        jsonMode: false,
+        ...sharedOpts,
+      })
+    )
+  }
+  if (keys.OPENROUTER_API_KEY) {
+    queueAttempt('openrouter', paidOpenRouterModel, () =>
+      callOpenAiCompatible({
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: keys.OPENROUTER_API_KEY,
+        model: paidOpenRouterModel,
+        userPrompt,
+        providerName: 'openrouter',
+        systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+        jsonMode: false,
+        ...sharedOpts,
+      })
+    )
+    if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
+      queueAttempt('openrouter', paidOpenRouterFallback, () =>
+        callOpenAiCompatible({
+          baseUrl: 'https://openrouter.ai/api/v1',
+          apiKey: keys.OPENROUTER_API_KEY,
+          model: paidOpenRouterFallback,
+          userPrompt,
+          providerName: 'openrouter',
+          systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+          jsonMode: false,
+          ...sharedOpts,
+        })
+      )
+    }
+  }
+
+  if (!attempts.length) {
+    throw new Error('AI dialogue is not configured for this deployment.')
+  }
+
+  const errors = []
+  for (const attempt of attempts) {
+    const remainingMs = deadlineAt - now()
+    if (remainingMs < MIN_REMAINING_MS) {
+      errors.push(`Deadline budget exhausted before ${attempt.provider} (${attempt.model})`)
+      break
+    }
+    try {
+      const result = await attempt.run()
+      if (!result.parsed || result.parsed.length < 20) {
+        throw new Error('Empty dialogue response.')
+      }
+      return {
+        ok: true,
+        content: result.parsed,
+        provider: result.provider,
+        model: result.modelUsed,
+      }
+    } catch (err) {
+      errors.push(err.message)
+    }
+  }
+
+  throw new Error(`All dialogue engines failed: ${errors.join(' | ')}`)
 }
