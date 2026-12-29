@@ -1,8 +1,10 @@
 import React, { useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import { useAccount } from '../../context/AccountContext'
 import { zodiacLabel } from '../../sky'
 import { downloadSpecimenCard } from '../../specimen-card'
 import {
+  Bookmark,
   Sparkles,
   Share2,
   ChevronDown,
@@ -16,6 +18,7 @@ import TransitTimeline from './TransitTimeline'
 import UnmanifestedGiftsCard from './UnmanifestedGiftsCard'
 import HistoricalResonanceCard from './HistoricalResonanceCard'
 import ChartComparison from './ChartComparison'
+import ChartDialoguePanel from './ChartDialoguePanel'
 
 export default function ReadingFolio() {
   const {
@@ -40,6 +43,18 @@ export default function ReadingFolio() {
   const [copied, setCopied] = useState(false)
   const [linkCopied, setLinkCopied] = useState(false)
   const [downloadingCard, setDownloadingCard] = useState(false)
+  const [savingVault, setSavingVault] = useState(false)
+  const [vaultSaved, setVaultSaved] = useState(false)
+  const {
+    configured: vaultConfigured,
+    user: vaultUser,
+    credits: vaultCredits,
+    getChartUnlock,
+    openPaywallModal,
+    openVaultModal,
+    saveChartToVault,
+    refreshAccount,
+  } = useAccount()
   const [compareRequestId, setCompareRequestId] = useState(null)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
@@ -194,20 +209,90 @@ export default function ReadingFolio() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            disabled={isSynthesizingAi || !aiSynthesisEnabled}
-            onClick={() => triggerStage2Alchemy({ bypassCache: true, manual: true })}
-            className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 border border-[#1c1b18] bg-[#1c1b18] text-[#faf8f2] text-[11px] font-mono uppercase tracking-[0.08em] hover:bg-[#2d2b26] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
-            title={
-              aiSynthesisEnabled
-                ? 'Send chart-derived patterns to the configured AI provider for synthesis'
-                : 'AI synthesis is disabled until configured for this deployment'
+          {(() => {
+            const chartUnlock = readingData?.chartKey ? getChartUnlock(readingData.chartKey) : null
+            const isStage2 = readingData.deepSynthesis?.stage === 2
+            const handleAlchemyClick = async () => {
+              if (vaultConfigured && !chartUnlock && (!vaultUser || vaultCredits < 1)) {
+                openPaywallModal(readingData.chartKey)
+                return
+              }
+              const res = await triggerStage2Alchemy({ bypassCache: Boolean(isStage2), manual: true })
+              if (res?.authRequired || res?.paymentRequired) {
+                openPaywallModal(readingData.chartKey)
+              } else if (res?.ok && vaultConfigured) {
+                refreshAccount()
+              }
             }
-          >
-            <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-            <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI Synthesis Off'}</span>
-          </button>
+            const label = isSynthesizingAi
+              ? 'Improvising…'
+              : vaultConfigured
+                ? isStage2
+                  ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
+                  : chartUnlock
+                    ? 'Generate Stage-2 Alchemy'
+                    : vaultUser && vaultCredits > 0
+                      ? 'Unlock with 1 Credit'
+                      : 'Unlock Alchemy · $12'
+                : aiSynthesisEnabled
+                  ? 'Re-Improvise Alchemy'
+                  : 'AI Synthesis Off'
+
+            return (
+              <button
+                type="button"
+                disabled={isSynthesizingAi || (!vaultConfigured && !aiSynthesisEnabled) || (vaultConfigured && isStage2 && (chartUnlock?.reimproviseRemaining ?? 0) <= 0)}
+                onClick={handleAlchemyClick}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 border border-[#1c1b18] bg-[#1c1b18] text-[#faf8f2] text-[11px] font-mono uppercase tracking-[0.08em] hover:bg-[#2d2b26] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                title={
+                  vaultConfigured
+                    ? 'Generate or re-improvise Dual-Mirror Stage-2 Alchemy'
+                    : aiSynthesisEnabled
+                      ? 'Send chart-derived patterns to the configured AI provider for synthesis'
+                      : 'AI synthesis is disabled until configured for this deployment'
+                }
+              >
+                <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
+                <span>{label}</span>
+              </button>
+            )
+          })()}
+
+          {vaultConfigured && (
+            <button
+              type="button"
+              disabled={savingVault}
+              onClick={async () => {
+                if (!vaultUser) {
+                  openVaultModal()
+                  return
+                }
+                setSavingVault(true)
+                try {
+                  const defaultLabel = activeHistoricalSubject
+                    ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan})`
+                    : birthParams?.city
+                      ? `${birthParams.city} (${birthParams.date || 'Natal'})`
+                      : `Chart ${readingData.chartKey.slice(0, 12)}`
+                  await saveChartToVault({
+                    chartKey: readingData.chartKey,
+                    label: defaultLabel,
+                    skyMode,
+                    birthParams: skyMode === 'birth' ? birthParams : null,
+                  })
+                  setVaultSaved(true)
+                  setTimeout(() => setVaultSaved(false), 2500)
+                } finally {
+                  setSavingVault(false)
+                }
+              }}
+              className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 border border-[rgba(28,27,24,0.28)] bg-[#f7f4ec] text-[11px] font-mono uppercase tracking-[0.08em] text-[#1c1b18] hover:border-[#1c1b18] hover:bg-[#fcfbf7] transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+              title="Save this chart to your personal Neon Postgres vault"
+            >
+              {vaultSaved ? <Check className="w-3.5 h-3.5 text-[#4a6b5d]" /> : <Bookmark className="w-3.5 h-3.5 text-[#5c5850]" />}
+              <span>{vaultSaved ? 'Saved to Vault' : 'Save to Vault'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -877,6 +962,9 @@ export default function ReadingFolio() {
 
       {/* Interactive Life-Year Transit Scrubber & Turning Points */}
       <TransitTimeline onInspectSeat={inspectSeatOnWheel} />
+
+      {/* Persisted Stage-2 Follow-Up Dialogue (Neon Postgres) */}
+      <ChartDialoguePanel chartKey={readingData.chartKey} />
 
       {/* Historical Specimen → Cast Your Own Sky Bridge CTA */}
       {activeHistoricalSubject && (
