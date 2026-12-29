@@ -1,7 +1,7 @@
-// Empirical 40-Chart Corpus & Verification Atlas Analytics Engine.
+// Empirical Chart Corpus & Verification Atlas Analytics Engine.
 // Computes live, deterministic Geo + Helio planetary courts, unique-body cross-frame
 // invariants, Earth-vs-Solar divergence profiles, high-frequency Codex bodies, and the
-// Namesake Glyph Audit directly from the 40 bundled NASA/JPL Horizons nativities (0.0001°),
+// Namesake Glyph Audit directly from the bundled NASA/JPL Horizons nativities (0.0001°),
 // paired with the verified 54-vs-54 retrospective timing study.
 
 import { GROUPS } from './codex.js'
@@ -10,6 +10,7 @@ import { resolveHistoricalSky } from './historical-skies.js'
 import { MAJOR_BODIES, HELIOCENTRIC_MAJOR_BODIES } from './chart.js'
 import { planetaryCourts, populatedCourts } from './reading.js'
 import { auditNamesakeResonances } from './namesake-audit.js'
+import { ALL_TURNING_POINTS } from './transit-backtest.js'
 import { CORPUS_TRANSIT_STUDY } from './corpus-transit-findings.js'
 
 export const ATLAS_DOMAIN_FILTERS = [
@@ -120,14 +121,29 @@ function flattenUniqueCourtContacts(populated) {
 const round2 = v => Number(v.toFixed(2))
 
 /**
- * Computes the complete live 40-Chart Empirical Corpus Atlas model from canonical glyphs
+ * Computes the complete live Empirical Corpus Atlas model from canonical glyphs
  * and bundled NASA/JPL Horizons historical skies.
  */
 export function buildCorpusAtlas(glyphs, cohort = ALL_HISTORICAL_COHORTS) {
+  const studyEventById = new Map(CORPUS_TRANSIT_STUDY.events.map(ev => [ev.id, ev]))
   const eventsBySubject = new Map()
-  for (const ev of CORPUS_TRANSIT_STUDY.events) {
-    if (!eventsBySubject.has(ev.subjectId)) eventsBySubject.set(ev.subjectId, [])
-    eventsBySubject.get(ev.subjectId).push(ev)
+  for (const tp of ALL_TURNING_POINTS) {
+    const studyEv = studyEventById.get(tp.id)
+    const entry = studyEv || {
+      id: tp.id,
+      subjectId: tp.subjectId,
+      date: String(tp.timestamp || '').slice(0, 10),
+      category: tp.category || 'breakthrough',
+      title: tp.title,
+      notes: tp.notes || '',
+      crossFrameOuterHits: [],
+      topGeoOuterHits: [],
+      topHelioOuterHits: [],
+      geoLatticeChords: [],
+      preRegistered: false,
+    }
+    if (!eventsBySubject.has(tp.subjectId)) eventsBySubject.set(tp.subjectId, [])
+    eventsBySubject.get(tp.subjectId).push(entry)
   }
 
   const bodyStats = new Map()
