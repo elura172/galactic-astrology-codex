@@ -117,20 +117,24 @@ function buildUserPrompt(packet) {
   const courtsText = (packet.synthesizedCourts || [])
     .map(c => {
       const members = c.courtiers
-        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier} — ${m.epithet}: ${m.office})`)
+        .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier}${m.cazimi ? ', CAZIMI' : ''} — ${m.epithet}: ${m.office})`)
         .join('; ')
-      return `- ${c.planetName}'s Court (${c.planetSubtitle}): ${members}`
+      const courtTag = c.hasCazimi ? ' [CAZIMI]' : (c.isSolarRootEarth ? ' [SOLAR ROOT EARTH]' : '')
+      return `- ${c.planetName}'s Court${courtTag} (${c.planetSubtitle}): ${members}`
     })
     .join('\n')
 
   const latticeText = (packet.eclipticLattice || [])
     .flatMap(g =>
-      g.aspects.map(a => `- [${g.family} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`)
+      g.aspects.map(a => {
+        const anchorTag = a.planetAnchored ? 'Planet-Anchored' : 'Asteroid Lattice'
+        return `- [${g.family} · ${anchorTag} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`
+      })
     )
     .join('\n')
 
   const tightText = (packet.tightConjunctions || [])
-    .map(c => `- ${c.title} [Seed lore: ${c.prose}]`)
+    .map(c => `- ${c.title}${c.cazimi ? ' [CAZIMI ≤0.26°]' : (c.coreExact ? ' [CORE-EXACT ≤0.25°]' : '')} [Seed lore: ${c.prose}]`)
     .join('\n')
 
   const workingText = (packet.workingConjunctions || [])
@@ -138,17 +142,22 @@ function buildUserPrompt(packet) {
     .join('\n')
 
   const dualText = (packet.dualMirrorSummary || '')
+  const invariantsText = (packet.crossFrameInvariants || [])
+    .slice(0, 6)
+    .map(inv => `${inv.glyphName} ☌ ${inv.planetName} (${inv.primaryOrb.toFixed(2)}° / ${inv.companionOrb.toFixed(2)}° — ${inv.epithet})`)
+    .join('; ')
 
   return `Synthesize this ${packet.perspective || 'geocentric'} chart (${packet.skyMode || 'birth'} mode) into fresh, non-repetitive alchemical metaphors.
 
 STAR LINEAGE BRAID: ${packet.braidLineageName} (Echo: ${packet.echoLineageName})
 SPEAKING GATES: ${packet.speakingGatesSummary || 'Measured across the 10-gate decagon'}
 DUAL-MIRROR COMPANION FRAME: ${dualText || 'Earth Vessel & Solar Soul Root'}
+CROSS-FRAME INVARIANTS (BEDROCK IN BOTH GEO & HELIO): ${invariantsText || 'None measured in both frames'}
 
-1. POPULATED PLANETARY COURTS:
+1. POPULATED PLANETARY COURTS (ORDERED BY PROMINENCE):
 ${courtsText || 'None within 3°'}
 
-2. THE ECLIPTIC LATTICE (ULTRA-TIGHT DECAGONAL GEOMETRY):
+2. THE ECLIPTIC LATTICE (PLANET-ANCHORED GEOMETRY PRIORITIZED):
 ${latticeText || 'None'}
 
 3. TIGHTEST CONJUNCTIONS (< 1°):
@@ -157,7 +166,7 @@ ${tightText || 'None under 1°'}
 4. WORKING CONJUNCTIONS (1° to 2.6°):
 ${workingText || 'None in 1°–2.6° range'}
 
-Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
+Remember: Keep every planetName, family, pairTitle, and conjunction title matching the input list so they map back cleanly, honor Cazimi / Planet-Anchored / Cross-Frame Invariant markers as structural bedrock, and make every focusTitle, headline, narrative, and prose deeply original, specific, and alive.`
 }
 
 function extractJsonObject(rawText) {
@@ -178,32 +187,51 @@ function extractJsonObject(rawText) {
   }
 }
 
-async function callGemini({ apiKey, model, userPrompt }) {
+function validateStage2Synthesis(parsed) {
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Stage-2 synthesis output was not a JSON object.')
+  }
+  const requiredStrings = ['richFinalSentence', 'alchemicalCrucible', 'starlineSeedVow']
+  for (const field of requiredStrings) {
+    if (typeof parsed[field] !== 'string' || parsed[field].trim().length < 12) {
+      throw new Error(`Stage-2 synthesis missing required field: ${field}`)
+    }
+  }
+  if (!Array.isArray(parsed.courts) || !Array.isArray(parsed.lattice)) {
+    throw new Error('Stage-2 synthesis missing courts or lattice arrays.')
+  }
+  return parsed
+}
+
+async function callGemini({ apiKey, model, userPrompt, systemPrompt = SYSTEM_PROMPT, jsonMode = true }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
   let lastError = null
 
   const retryLimit = process.env.VERCEL ? 1 : 2
+  const timeoutMs = process.env.VERCEL ? 35000 : 40000
   for (let attempt = 0; attempt < retryLimit; attempt += 1) {
     if (attempt > 0) {
       await new Promise(r => setTimeout(r, 900))
     }
+    const generationConfig = {
+      temperature: jsonMode ? 0.75 : 0.72,
+      ...(jsonMode ? { responseMimeType: 'application/json' } : {}),
+    }
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
+      signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.78,
-        },
+        generationConfig,
       }),
     })
     if (response.ok) {
       const data = await response.json()
       const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
       return {
-        parsed: extractJsonObject(text),
+        parsed: jsonMode ? validateStage2Synthesis(extractJsonObject(text)) : text.trim(),
         modelUsed: model,
         provider: 'gemini',
       }
@@ -216,18 +244,20 @@ async function callGemini({ apiKey, model, userPrompt }) {
   throw lastError
 }
 
-async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, providerName }) {
+async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, providerName, systemPrompt = SYSTEM_PROMPT, jsonMode = true }) {
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+  const timeoutMs = process.env.VERCEL ? 35000 : 40000
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers,
-    signal: AbortSignal.timeout(process.env.VERCEL ? 16000 : 28000),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model,
-      temperature: 0.78,
+      temperature: jsonMode ? 0.75 : 0.72,
+      ...(jsonMode && providerName !== 'lm-studio-local' ? { response_format: { type: 'json_object' } } : {}),
       messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'system', content: systemPrompt },
         { role: 'user', content: userPrompt },
       ],
     }),
@@ -239,18 +269,28 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
   const data = await response.json()
   const text = data?.choices?.[0]?.message?.content || ''
   return {
-    parsed: extractJsonObject(text),
+    parsed: jsonMode ? validateStage2Synthesis(extractJsonObject(text)) : text.trim(),
     modelUsed: model,
     provider: providerName,
   }
 }
 
-export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false }) {
+let alchemistOverride = null
+
+export function setAlchemistOverride(override) {
+  alchemistOverride = override || null
+}
+
+export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false, paidMode = false }) {
+  if (alchemistOverride?.runStage2Alchemist) {
+    return alchemistOverride.runStage2Alchemist({ packet, preferredEngine, bypassCache, paidMode })
+  }
   await mkdir(synthesisCacheDir, { recursive: true })
 
   // Deterministic cache key from the chart's courts + lattice + perspective + engine
   const fingerprintPayload = JSON.stringify({
     engine: preferredEngine,
+    paidMode,
     perspective: packet.perspective,
     courts: (packet.synthesizedCourts || []).map(c => [
       c.planetName,
@@ -277,7 +317,9 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
   const userPrompt = buildUserPrompt(packet)
 
   const attempts = []
-  const allowLocalEngine = !process.env.VERCEL
+  const allowLocalEngine = !process.env.VERCEL && !paidMode
+  const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'anthropic/claude-sonnet-4'
 
   if (preferredEngine === 'lmstudio' && allowLocalEngine) {
     attempts.push(() =>
@@ -294,21 +336,28 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
-        model: 'openrouter/free',
+        model: paidMode ? paidOpenRouterModel : 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
       })
     )
   }
 
-  // Default fallback chain: Gemini 3 Flash Preview -> Gemini Flash Lite Latest -> OpenRouter -> Local LM Studio
+  // Paid fallback chain: Gemini Paid Primary -> Gemini 3 Flash Preview -> Paid OpenRouter (no free-tier degradation)
   if (keys.GEMINI_API_KEY) {
+    if (paidMode) {
+      attempts.push(() =>
+        callGemini({ apiKey: keys.GEMINI_API_KEY, model: paidGeminiPrimary, userPrompt })
+      )
+    }
     attempts.push(() =>
       callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt })
     )
-    attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
-    )
+    if (!paidMode) {
+      attempts.push(() =>
+        callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
+      )
+    }
   }
 
   if (keys.OPENROUTER_API_KEY) {
@@ -316,7 +365,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
-        model: 'openrouter/free',
+        model: paidMode ? paidOpenRouterModel : 'openrouter/free',
         userPrompt,
         providerName: 'openrouter',
       })
@@ -347,7 +396,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
         generatedAt: new Date().toISOString(),
         synthesis: result.parsed,
       }
-      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 })
+      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 }).catch(() => {})
       return { ...payload, cached: false }
     } catch (err) {
       errors.push(err.message)
@@ -355,4 +404,97 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
   }
 
   throw new Error(`All Stage-2 AI engines failed: ${errors.join(' | ')}`)
+}
+
+const DIALOGUE_SYSTEM_PROMPT = `You are the Galactic Astrology Codex Alchemist speaking in a private, grounded follow-up dialogue about a person's unlocked chart.
+You have their deterministic Stage-1 Evidence Packet (Planetary Courts, Ecliptic Lattice chords, Conjunctions, Cross-Frame Invariants, Star Lineage Braid) and their Stage-2 Alchemical Synthesis.
+
+RULES:
+- Answer the user's exact question directly, referencing the specific planets, minor planets/asteroids, exact orbs, and chords present in their chart.
+- Never invent placements or orbs that are not in the supplied evidence.
+- Keep your response lucid, poetic yet practical, and concise (2–4 focused paragraphs, ~150–260 words).
+- Offer concrete somatic, creative, or relational ways to work with the geometry they asked about.`
+
+export async function runChartDialogueTurn({ packet, stage2Synthesis = null, history = [], question }) {
+  if (alchemistOverride?.runChartDialogueTurn) {
+    return alchemistOverride.runChartDialogueTurn({ packet, stage2Synthesis, history, question })
+  }
+  const keys = loadLocalEnvKeys()
+  const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'anthropic/claude-sonnet-4'
+
+  const priorTurns = (history || [])
+    .slice(-8)
+    .map(m => `${m.role === 'user' ? 'Seeker' : 'Alchemist'}: ${m.content}`)
+    .join('\n\n')
+
+  const synthSummary = stage2Synthesis
+    ? `PRIOR STAGE-2 SYNTHESIS:\n- Thesis: ${stage2Synthesis.richFinalSentence || ''}\n- Crucible: ${stage2Synthesis.alchemicalCrucible || ''}\n- Dual-Mirror: ${stage2Synthesis.dualMirrorBridge || ''}`
+    : ''
+
+  const userPrompt = `${buildUserPrompt(packet)}
+
+${synthSummary}
+
+${priorTurns ? `CONVERSATION SO FAR:\n${priorTurns}\n\n` : ''}NEW QUESTION FROM SEEKER:
+${question}`
+
+  const attempts = []
+  if (keys.GEMINI_API_KEY) {
+    attempts.push(() =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: paidGeminiPrimary,
+        userPrompt,
+        systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+        jsonMode: false,
+      })
+    )
+    attempts.push(() =>
+      callGemini({
+        apiKey: keys.GEMINI_API_KEY,
+        model: 'gemini-3-flash-preview',
+        userPrompt,
+        systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+        jsonMode: false,
+      })
+    )
+  }
+  if (keys.OPENROUTER_API_KEY) {
+    attempts.push(() =>
+      callOpenAiCompatible({
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: keys.OPENROUTER_API_KEY,
+        model: paidOpenRouterModel,
+        userPrompt,
+        providerName: 'openrouter',
+        systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+        jsonMode: false,
+      })
+    )
+  }
+
+  if (!attempts.length) {
+    throw new Error('AI dialogue is not configured for this deployment.')
+  }
+
+  const errors = []
+  for (const attempt of attempts) {
+    try {
+      const result = await attempt()
+      if (!result.parsed || result.parsed.length < 20) {
+        throw new Error('Empty dialogue response.')
+      }
+      return {
+        ok: true,
+        content: result.parsed,
+        provider: result.provider,
+        model: result.modelUsed,
+      }
+    } catch (err) {
+      errors.push(err.message)
+    }
+  }
+
+  throw new Error(`All dialogue engines failed: ${errors.join(' | ')}`)
 }

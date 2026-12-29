@@ -6,6 +6,7 @@
 // 4. ✦ Star Lineage Braid, Dream Trace & Consecrated Vow
 
 import { GROUPS } from './codex.js'
+import { decagonalChord } from './astrology.js'
 import { zodiacLabel } from './sky.js'
 
 export const PLANET_DOMAINS = {
@@ -888,11 +889,31 @@ function synthesizeCourtFocus(planetName, courtiers) {
     ? `Within ${planetName}’s court (${domain.subtitle}), ${profiles[0].name} stands at ${courtiers[0].orb.toFixed(2)}° (${courtiers[0].tier}). ${profiles[0].lore} Under ${planetName}’s rulership, your ${domain.psych} is directly infused with ${profiles[0].epithet.toLowerCase()} — ${profiles[0].blend}.`
     : `A richly populated court (${courtiers.length} active voices). Your ${planetName} (${domain.psych}) directs a specialized council uniting ${courtierClauses.join(', ')}. Rather than operating in isolation, these archetypes fuse under ${planetName}’s command: you channel ${domain.actionNoun} by ${blendClauses}.`
 
+  const tightestOrb = courtiers[0]?.orb ?? 99
+  const exactCount = courtiers.filter(c => c.orb < 1.0).length
+  const workingCount = courtiers.filter(c => c.orb >= 1.0 && c.orb <= 2.0).length
+  const hasCazimi = planetName === 'Sun' && tightestOrb <= 0.26
+  const isSolarRootEarth = planetName === 'Earth'
+  const solarOrEarthExactBonus = (planetName === 'Sun' || planetName === 'Earth') && tightestOrb < 1.0 ? 10 : 0
+  const cazimiBonus = hasCazimi ? 8 : 0
+  const prominenceScore = Number((
+    Math.max(0, 30 - tightestOrb * 12) +
+    Math.min(exactCount, 3) * 10 +
+    Math.min(workingCount, 3) * 2.5 +
+    solarOrEarthExactBonus +
+    cazimiBonus
+  ).toFixed(2))
+
   return {
     planetName,
     planetSymbol: courtiers[0]?.hostSymbol || '✦',
     planetSubtitle: domain.subtitle,
     focusTitle,
+    tightestOrb,
+    exactCount,
+    hasCazimi,
+    isSolarRootEarth,
+    prominenceScore,
     courtiers: courtiers.map((c, i) => ({
       seatNumber: String(c.glyph.number).padStart(3, '0'),
       name: c.glyph.name,
@@ -900,6 +921,7 @@ function synthesizeCourtFocus(planetName, courtiers) {
       orb: c.orb,
       orbLabel: `${c.orb.toFixed(2)}°`,
       tier: c.orb <= 0.65 ? 'Lattice/Exact' : c.tier.charAt(0).toUpperCase() + c.tier.slice(1),
+      cazimi: planetName === 'Sun' && c.orb <= 0.26,
       epithet: profiles[i].epithet,
       office: c.glyph.function,
       mirror: c.glyph.mirror,
@@ -908,12 +930,26 @@ function synthesizeCourtFocus(planetName, courtiers) {
   }
 }
 
+function isPlanetOrAnglePoint(point) {
+  if (!point) return false
+  if (point.kind === 'planet' || point.kind === 'angle') return true
+  return Boolean(PLANET_DOMAINS[point.label])
+}
+
+function isPlanetAnchoredChord(chord) {
+  return isPlanetOrAnglePoint(chord?.first) || isPlanetOrAnglePoint(chord?.second)
+}
+
 // Synthesize an Ecliptic Lattice Aspect Pair (Poësia × Eukrate style!)
 function synthesizeLatticePair(chord, familyName, glyphByName) {
   const firstGlyph = glyphByName.get(chord.first.label)
   const secondGlyph = glyphByName.get(chord.second.label)
   const profA = getArchetypeProfile(chord.first.label, firstGlyph)
   const profB = getArchetypeProfile(chord.second.label, secondGlyph)
+  const planetAnchored = isPlanetAnchoredChord(chord)
+  const anchorTier = planetAnchored
+    ? (chord.tier === 'lattice' ? 'planet-lattice' : 'planet-working')
+    : 'asteroid-lattice'
 
   const verbs = {
     Vow: 'meets',
@@ -944,6 +980,8 @@ function synthesizeLatticePair(chord, familyName, glyphByName) {
     orb: chord.orb,
     orbLabel: `${chord.orb.toFixed(2)}°`,
     tier: chord.tier,
+    planetAnchored,
+    anchorTier,
     headline,
     bodyText,
   }
@@ -953,6 +991,8 @@ function synthesizeLatticePair(chord, familyName, glyphByName) {
 function synthesizeConjunctionItem(contact) {
   const prof = getArchetypeProfile(contact.glyph.name, contact.glyph)
   const planet = PLANET_DOMAINS[contact.hostName] || PLANET_DOMAINS.Sun
+  const cazimi = contact.hostName === 'Sun' && contact.orb <= 0.26
+  const coreExact = contact.orb <= 0.25
 
   return {
     seatNumber: String(contact.glyph.number).padStart(3, '0'),
@@ -963,7 +1003,9 @@ function synthesizeConjunctionItem(contact) {
     orb: contact.orb,
     orbLabel: `${contact.orb.toFixed(2)}°`,
     tier: contact.tier,
-    title: `${contact.glyph.name} (${prof.cat}) conjunct ${contact.hostName} (${contact.orb.toFixed(2)}° Orb)`,
+    cazimi,
+    coreExact,
+    title: `${contact.glyph.name} (${prof.cat}) conjunct ${contact.hostName} (${contact.orb.toFixed(2)}° Orb${cazimi ? ' · Cazimi' : ''})`,
     epithet: prof.epithet,
     mirror: contact.glyph.mirror,
     prose: `${prof.lore} Blending this archetype with ${contact.hostName} — the planetary engine of ${planet.psych} — means your ${planet.actionNoun} operates through ${prof.epithet.toLowerCase()}, ${prof.blend}. The key initiation here is ${prof.challenge}.`,
@@ -1109,11 +1151,89 @@ export const LATTICE_FAMILY_META = {
   },
 }
 
+function computePlanetAnchoredChords({ majorPlacements = [], skyPlacements, chartAngles = null, perspective }) {
+  const byFamily = new Map()
+  const anchors = [
+    ...majorPlacements.map(p => ({ id: `planet:${p.command}`, kind: 'planet', label: p.name, longitude: p.longitude })),
+    ...(perspective !== 'heliocentric' && chartAngles
+      ? [
+          { id: 'angle:Ascendant', kind: 'angle', label: 'Ascendant', longitude: chartAngles.ascendant },
+          { id: 'angle:Midheaven', kind: 'angle', label: 'Midheaven', longitude: chartAngles.midheaven },
+          { id: 'angle:Descendant', kind: 'angle', label: 'Descendant', longitude: chartAngles.descendant },
+          { id: 'angle:Imum Coeli', kind: 'angle', label: 'Imum Coeli', longitude: chartAngles.imumCoeli },
+        ]
+      : []),
+  ]
+  const uniqueGlyphs = []
+  const seenCmds = new Set()
+  skyPlacements?.forEach((p, seat) => {
+    if (seenCmds.has(p.command)) return
+    seenCmds.add(p.command)
+    uniqueGlyphs.push({ id: `glyph:${p.command}`, kind: 'glyph', seat, label: p.name, longitude: p.longitude })
+  })
+
+  const pushChord = (first, second) => {
+    if (first.label === second.label) return
+    if (first.kind === 'angle' && second.kind === 'angle') return
+    const result = decagonalChord(first.longitude, second.longitude)
+    if (!result || result.tier === 'whisper') return
+    const list = byFamily.get(result.aspect) || []
+    list.push({ first, second, ...result })
+    byFamily.set(result.aspect, list)
+  }
+
+  for (let i = 0; i < anchors.length; i += 1) {
+    for (let j = i + 1; j < anchors.length; j += 1) {
+      pushChord(anchors[i], anchors[j])
+    }
+    for (let g = 0; g < uniqueGlyphs.length; g += 1) {
+      pushChord(anchors[i], uniqueGlyphs[g])
+    }
+  }
+  return byFamily
+}
+
+function computeCrossFrameInvariants(primaryPopulated = [], companionPopulated = []) {
+  const companionMap = new Map()
+  companionPopulated.forEach(court => {
+    const seen = new Set()
+    court.contacts.forEach(c => {
+      if (c.glyph.name === court.body.name || seen.has(c.glyph.name)) return
+      seen.add(c.glyph.name)
+      companionMap.set(`${court.body.name}|${c.glyph.name}`, c.orb)
+    })
+  })
+  const invariants = []
+  primaryPopulated.forEach(court => {
+    const seen = new Set()
+    court.contacts.forEach(c => {
+      if (c.glyph.name === court.body.name || seen.has(c.glyph.name)) return
+      seen.add(c.glyph.name)
+      const companionOrb = companionMap.get(`${court.body.name}|${c.glyph.name}`)
+      if (!Number.isFinite(companionOrb)) return
+      const prof = getArchetypeProfile(c.glyph.name, c.glyph)
+      invariants.push({
+        planetName: court.body.name,
+        planetSymbol: court.body.symbol || '✦',
+        glyphName: c.glyph.name,
+        seatNumber: String(c.glyph.number).padStart(3, '0'),
+        primaryOrb: Number(c.orb.toFixed(3)),
+        companionOrb: Number(companionOrb.toFixed(3)),
+        avgOrb: Number(((c.orb + companionOrb) / 2).toFixed(3)),
+        epithet: prof.epithet,
+        mirror: c.glyph.mirror,
+      })
+    })
+  })
+  return invariants.sort((a, b) => a.avgOrb - b.avgOrb)
+}
+
 export function buildDeepSynthesis({
   readingData,
   glyphs = [],
   majorPlacements = [],
   skyPlacements,
+  chartAngles = null,
   perspective,
   companionPopulatedCourts = [],
 }) {
@@ -1125,6 +1245,8 @@ export function buildDeepSynthesis({
   })
 
   // 1. 🏛️ Build Populated Planetary Courts (Deduplicating Seam voices & excluding self-conjunctions)
+  // Ordered by precision-weighted prominence so exact (<1°), Cazimi Sun, and Heliocentric Earth
+  // courts lead the reading instead of loose whisper orbs on earlier planets.
   const synthesizedCourts = (readingData.populatedCourts || [])
     .map(court => {
       const seenNames = new Set()
@@ -1141,6 +1263,7 @@ export function buildDeepSynthesis({
       return synthesizeCourtFocus(court.body.name, cleanContacts)
     })
     .filter(Boolean)
+    .sort((a, b) => b.prominenceScore - a.prominenceScore || a.tightestOrb - b.tightestOrb)
 
   // 2. 🪐 Build Tightest Orbs (<1.0°) & Working Orbs (1.0°–2.6°) Conjunction Breakdown
   const allDistinctConjunctions = []
@@ -1187,21 +1310,47 @@ export function buildDeepSynthesis({
     .slice(0, 6)
     .map(synthesizeConjunctionItem)
 
-  // 3. 🕸️ Build The Ecliptic Lattice (Ultra-Tight Orbs grouped by Vow, Mirror, Step, Spiral, Gift)
+  // 3. 🕸️ Build The Ecliptic Lattice (Prioritizing Planet/Angle-Anchored Chords over Asteroid-Only Noise)
+  // Historical backtesting showed 77–85% of raw ≤0.25° chords are combinatorial asteroid-asteroid pairs.
+  // Computing planet/angle-anchored chords directly guarantees they are never starved by upstream caps.
+  const directPlanetChords = computePlanetAnchoredChords({
+    majorPlacements,
+    skyPlacements,
+    chartAngles,
+    perspective,
+  })
   const familyOrder = ['Vow', 'Mirror', 'Step', 'Spiral', 'Gift']
   const eclipticLattice = familyOrder.map(fam => {
-    const rawList = readingData.chordFamilies?.get(fam) || []
+    const rawList = [
+      ...(directPlanetChords.get(fam) || []),
+      ...(readingData.chordFamilies?.get(fam) || []),
+    ]
     const seenPairs = new Set()
-    const deduped = rawList.filter(ch => {
-      if (ch.first.label === ch.second.label) return false
-      const key = [ch.first.label, ch.second.label].sort().join('×')
-      if (seenPairs.has(key)) return false
-      seenPairs.add(key)
-      return true
-    })
-    // Prefer ultra-tight lattice orbs (<= 0.12°), fallback to top 4 tightest in that family
-    const ultraTight = deduped.filter(ch => ch.orb <= 0.12)
-    const chosen = (ultraTight.length >= 2 ? ultraTight : deduped).slice(0, 4)
+    const deduped = rawList
+      .filter(ch => {
+        if (ch.first.label === ch.second.label) return false
+        const key = [ch.first.label, ch.second.label].sort().join('×')
+        if (seenPairs.has(key)) return false
+        seenPairs.add(key)
+        return true
+      })
+      .sort((a, b) => a.orb - b.orb)
+
+    const planetLattice = deduped.filter(ch => isPlanetAnchoredChord(ch) && ch.tier === 'lattice')
+    const planetWorking = deduped.filter(ch => isPlanetAnchoredChord(ch) && ch.tier === 'working' && ch.orb <= 0.5)
+    const asteroidUltra = deduped.filter(ch => !isPlanetAnchoredChord(ch) && ch.orb <= 0.08)
+
+    let chosen = [...planetLattice]
+    if (chosen.length < 2) {
+      chosen = [...chosen, ...planetWorking.slice(0, 2 - chosen.length)]
+    }
+    if (chosen.length < 2) {
+      chosen = [...chosen, ...asteroidUltra.slice(0, 2 - chosen.length)]
+    }
+    if (!chosen.length) {
+      chosen = deduped.slice(0, 2)
+    }
+    chosen = chosen.slice(0, 4)
 
     return {
       family: fam,
@@ -1224,13 +1373,23 @@ export function buildDeepSynthesis({
 
   const topCourt = synthesizedCourts[0]
   const secondCourt = synthesizedCourts[1]
-  const topVow = eclipticLattice.find(g => g.family === 'Vow')?.aspects?.[0] || eclipticLattice[0]?.aspects?.[0]
+  const allSelectedAspects = eclipticLattice.flatMap(g => g.aspects)
+  const vowAspects = eclipticLattice.find(g => g.family === 'Vow')?.aspects || []
+  const planetAnchoredVow = vowAspects.find(a => a.planetAnchored && a.tier === 'lattice') || vowAspects.find(a => a.planetAnchored)
+  const planetAnchoredAny = allSelectedAspects
+    .filter(a => a.planetAnchored && a.tier === 'lattice')
+    .sort((a, b) => a.orb - b.orb)[0] ||
+    allSelectedAspects.filter(a => a.planetAnchored).sort((a, b) => a.orb - b.orb)[0]
+  const topVow = planetAnchoredVow || planetAnchoredAny || vowAspects[0] || allSelectedAspects[0] || null
+
   const topStepOrGift =
+    eclipticLattice.find(g => g.family === 'Step')?.aspects?.find(a => a.planetAnchored) ||
+    eclipticLattice.find(g => g.family === 'Gift')?.aspects?.find(a => a.planetAnchored) ||
     eclipticLattice.find(g => g.family === 'Step')?.aspects?.[0] ||
     eclipticLattice.find(g => g.family === 'Gift')?.aspects?.[0] ||
     eclipticLattice[1]?.aspects?.[0]
 
-  // Build Dual-Mirror Companion Courts (Earth Vessel <-> Solar Soul Root)
+  // Build Dual-Mirror Companion Courts & Cross-Frame Invariants (Earth Vessel <-> Solar Soul Root)
   const companionFrameLabel = perspective === 'heliocentric'
     ? 'Earth Vessel (Geocentric)'
     : 'Solar Soul Root (Heliocentric)'
@@ -1250,16 +1409,26 @@ export function buildDeepSynthesis({
       return synthesizeCourtFocus(court.body.name, cleanContacts)
     })
     .filter(Boolean)
+    .sort((a, b) => b.prominenceScore - a.prominenceScore || a.tightestOrb - b.tightestOrb)
     .slice(0, 3)
+
+  const crossFrameInvariants = computeCrossFrameInvariants(
+    readingData.populatedCourts || [],
+    companionPopulatedCourts || []
+  )
 
   const compTop = companionCourts[0]
   const dualMirrorSummary = companionCourts
     .map(c => `${c.planetName}'s Court (${c.courtiers.map(m => `${m.name} ${m.orbLabel}`).join(', ')})`)
     .join(' · ')
 
+  const invariantClause = crossFrameInvariants.length
+    ? ` Standing invariant across both frames is ${crossFrameInvariants.slice(0, 2).map(inv => `${inv.glyphName} ☌ ${inv.planetName} (${inv.primaryOrb.toFixed(2)}° / ${inv.companionOrb.toFixed(2)}°)`).join(' and ')} — structural bedrock that holds whether read from Earth or Sun.`
+    : ''
+
   const dualMirrorBridge = compTop && topCourt
-    ? `Across the Dual-Mirror, your ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} is anchored by ${topCourt.planetName}’s Court (${topCourt.focusTitle}), while your ${companionFrameLabel} answers through ${compTop.planetName}’s Court (${compTop.focusTitle}: ${compTop.courtiers.map(m => m.name).join(', ')}). When what you build in the body aligns with what orbits your sun, the two mirrors lock into single-pointed coherence.`
-    : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.`
+    ? `Across the Dual-Mirror, your ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} is anchored by ${topCourt.planetName}’s Court (${topCourt.focusTitle}), while your ${companionFrameLabel} answers through ${compTop.planetName}’s Court (${compTop.focusTitle}: ${compTop.courtiers.map(m => m.name).join(', ')}).${invariantClause} When what you build in the body aligns with what orbits your sun, the two mirrors lock into single-pointed coherence.`
+    : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.${invariantClause}`
 
   const followUpThreads = [
     {
@@ -1291,12 +1460,26 @@ export function buildDeepSynthesis({
   ]
 
   const richFinalSentence = topCourt
-    ? `Anchored by ${topCourt.planetName}’s Court of ${topCourt.focusTitle}${secondCourt ? ` and ${secondCourt.planetName}’s Court of ${secondCourt.focusTitle}` : ''}, your chart’s structural ironwork is sealed at the ${topVow ? `${topVow.pairTitle} (${topVow.orbLabel}) lattice` : `${braidLineageName} braid`}.`
+    ? `Anchored by ${topCourt.planetName}’s Court of ${topCourt.focusTitle}${secondCourt ? ` and ${secondCourt.planetName}’s Court of ${secondCourt.focusTitle}` : ''}, your chart’s structural ironwork is sealed at the ${topVow ? `${topVow.pairTitle} (${topVow.orbLabel}) ${topVow.family.toLowerCase()} lattice` : `${braidLineageName} braid`}.`
     : `Standing in the Braid of ${braidLineageName} and singing in the Echo of ${echoLineageName}, your sky weaves ${braidLineage.essence.toLowerCase()} into living form.`
 
   const starlineSeedVow = topVow
     ? `I am a carrier of ${braidLineageName} (${topCourt?.focusTitle || braidLineage.ringName}) from the stars, and I vow to honor the ${topVow.pairTitle} (${topVow.orbLabel}) contract — where ${topVow.headline.charAt(0).toLowerCase() + topVow.headline.slice(1)}`
     : `I am a carrier of ${braidLineageName} (${braidLineage.ringName}) from the stars. ${braidLineage.mantra}`
+
+  const latticePlanetAnchoredCount = allSelectedAspects.filter(a => a.planetAnchored).length
+  const calibration = {
+    latticeTotalSelected: allSelectedAspects.length,
+    latticePlanetAnchoredCount,
+    latticePlanetAnchoredRatio: allSelectedAspects.length
+      ? Number((latticePlanetAnchoredCount / allSelectedAspects.length).toFixed(3))
+      : 0,
+    seedVowPlanetAnchored: Boolean(topVow?.planetAnchored),
+    topCourtName: topCourt?.planetName || null,
+    topCourtTightestOrb: topCourt ? Number(topCourt.tightestOrb.toFixed(3)) : null,
+    cazimiCount: tightConjunctions.filter(c => c.cazimi).length,
+    crossFrameInvariantCount: crossFrameInvariants.length,
+  }
 
   return {
     stage: 1,
@@ -1304,9 +1487,11 @@ export function buildDeepSynthesis({
     richFinalSentence,
     alchemicalCrucible: null,
     starlineSeedVow,
+    topVow,
     synthesizedCourts,
     companionFrameLabel,
     companionCourts,
+    crossFrameInvariants,
     dualMirrorSummary,
     dualMirrorBridge,
     followUpThreads,
@@ -1317,6 +1502,7 @@ export function buildDeepSynthesis({
     braidLineage,
     echoLineageName,
     echoLineage,
+    calibration,
   }
 }
 

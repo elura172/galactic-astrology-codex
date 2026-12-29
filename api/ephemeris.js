@@ -70,9 +70,16 @@ export default async function handler(request, response) {
   if (request.method === 'GET') return response.status(200).json({ ok: true, service: 'codex-ephemeris', cached: memo.size })
   if (request.method !== 'POST') return response.status(405).json({ error: 'Method not allowed.' })
 
+  let input
   try {
     const body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
-    const input = validate(body)
+    input = validate(body)
+  } catch (error) {
+    response.setHeader('cache-control', 'no-store')
+    return response.status(400).json({ error: error.message || 'Invalid ephemeris request.' })
+  }
+
+  try {
     // Two at a time: Horizons is a shared public service and the client already
     // batches, so this stays polite without making a reading feel slow.
     const placements = await mapConcurrent(input.bodies, 2, item => placement(item, input.timestamp, input.frame))
@@ -83,6 +90,6 @@ export default async function handler(request, response) {
     return response.status(200).json({ timestamp: input.timestamp, frame: input.frame, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
     response.setHeader('cache-control', 'no-store')
-    return response.status(400).json({ error: error.message })
+    return response.status(502).json({ error: error.message || 'Horizons upstream request failed.' })
   }
 }
