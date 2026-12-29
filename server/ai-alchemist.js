@@ -247,6 +247,10 @@ async function callGemini({ apiKey, model, userPrompt, systemPrompt = SYSTEM_PRO
 async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, providerName, systemPrompt = SYSTEM_PROMPT, jsonMode = true }) {
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`
+  if (providerName === 'openrouter') {
+    headers['HTTP-Referer'] = process.env.APP_URL || 'https://galactic-astrology-codex.vercel.app'
+    headers['X-Title'] = 'Galactic Astrology Codex'
+  }
   const timeoutMs = process.env.VERCEL ? 35000 : 40000
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
@@ -319,7 +323,8 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
   const attempts = []
   const allowLocalEngine = !process.env.VERCEL && !paidMode
   const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
-  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'anthropic/claude-sonnet-4'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-argon'
+  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3.8-flash'
 
   if (preferredEngine === 'lmstudio' && allowLocalEngine) {
     attempts.push(() =>
@@ -336,14 +341,14 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
-        model: paidMode ? paidOpenRouterModel : 'openrouter/free',
+        model: paidMode ? paidOpenRouterModel : paidOpenRouterModel,
         userPrompt,
         providerName: 'openrouter',
       })
     )
   }
 
-  // Paid fallback chain: Gemini Paid Primary -> Gemini 3 Flash Preview -> Paid OpenRouter (no free-tier degradation)
+  // Primary OpenRouter paid model first when no direct GEMINI_API_KEY is configured, or after Gemini direct
   if (keys.GEMINI_API_KEY) {
     if (paidMode) {
       attempts.push(() =>
@@ -365,11 +370,22 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
-        model: paidMode ? paidOpenRouterModel : 'openrouter/free',
+        model: paidOpenRouterModel,
         userPrompt,
         providerName: 'openrouter',
       })
     )
+    if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
+      attempts.push(() =>
+        callOpenAiCompatible({
+          baseUrl: 'https://openrouter.ai/api/v1',
+          apiKey: keys.OPENROUTER_API_KEY,
+          model: paidOpenRouterFallback,
+          userPrompt,
+          providerName: 'openrouter',
+        })
+      )
+    }
   }
 
   if (allowLocalEngine) {
@@ -421,7 +437,8 @@ export async function runChartDialogueTurn({ packet, stage2Synthesis = null, his
   }
   const keys = loadLocalEnvKeys()
   const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
-  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'anthropic/claude-sonnet-4'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-argon'
+  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3.8-flash'
 
   const priorTurns = (history || [])
     .slice(-8)
@@ -472,6 +489,19 @@ ${question}`
         jsonMode: false,
       })
     )
+    if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
+      attempts.push(() =>
+        callOpenAiCompatible({
+          baseUrl: 'https://openrouter.ai/api/v1',
+          apiKey: keys.OPENROUTER_API_KEY,
+          model: paidOpenRouterFallback,
+          userPrompt,
+          providerName: 'openrouter',
+          systemPrompt: DIALOGUE_SYSTEM_PROMPT,
+          jsonMode: false,
+        })
+      )
+    }
   }
 
   if (!attempts.length) {
