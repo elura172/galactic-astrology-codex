@@ -1,7 +1,5 @@
 -- Galactic Astrology Codex: Accounts, Credits, Stripe Fulfillment, Saved Charts & Stage-2 Readings
--- Run via: npm run db:migrate
-
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- Run via: npm run db:migrate (gen_random_uuid() is built-in on Postgres 13+/Neon)
 
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
