@@ -15,6 +15,11 @@ import {
   LINEAGE_COLORS,
 } from '../../heliocentric-3d'
 import {
+  createOrreryFrameScheduler,
+  createThrottledPlaybackClock,
+  DEFAULT_PLAYBACK_INTERVAL_MS,
+} from './orrery-scheduler'
+import {
   Play,
   Pause,
   RotateCcw,
@@ -160,14 +165,7 @@ export default function HeliocentricOrrery3D() {
   const [showOrbits, setShowOrbits] = useState(true)
   const [highlightVowCrown, setHighlightVowCrown] = useState(true)
 
-  // 3D Orbit Camera state
-  const [camera, setCamera] = useState({
-    yaw: CAMERA_PRESETS.isometric.yaw,
-    pitch: CAMERA_PRESETS.isometric.pitch,
-    zoom: 1.04,
-    fov: 50,
-    distance: 520,
-  })
+  // 3D Orbit Camera preset & auto-orbit toggle (camera coordinates live exclusively in cameraRef)
   const [activeCameraPreset, setActiveCameraPreset] = useState('isometric')
   const [autoOrbit, setAutoOrbit] = useState(false)
 
@@ -175,7 +173,7 @@ export default function HeliocentricOrrery3D() {
   const [selectedTarget, setSelectedTarget] = useState(null)
   const [hoveredTarget, setHoveredTarget] = useState(null)
 
-  // Refs for high-DPI canvas & smooth animation
+  // Refs for high-DPI canvas, camera coordinates & demand-driven rendering
   const canvasRef = useRef(null)
   const containerRef = useRef(null)
   const dragRef = useRef({
@@ -187,8 +185,20 @@ export default function HeliocentricOrrery3D() {
     startPitch: 0,
   })
   const pulsePhaseRef = useRef(0)
-  const cameraRef = useRef(camera)
-  cameraRef.current = camera
+  const cameraRef = useRef({
+    yaw: CAMERA_PRESETS.isometric.yaw,
+    pitch: CAMERA_PRESETS.isometric.pitch,
+    zoom: 1.04,
+    fov: 50,
+    distance: 520,
+  })
+  const schedulerRef = useRef(null)
+  const playbackClockRef = useRef(null)
+  const renderStateRef = useRef(null)
+
+  const requestCanvasFrame = useCallback(() => {
+    schedulerRef.current?.requestFrame()
+  }, [])
 
   // Build static 12-face sacred Dodecahedron lattice (radius = 212)
   const dodecahedron = useMemo(() => buildDodecahedronLattice(212), [])
@@ -342,38 +352,15 @@ export default function HeliocentricOrrery3D() {
     const p = CAMERA_PRESETS[presetKey]
     if (!p) return
     setActiveCameraPreset(presetKey)
-    setCamera(prev => ({
-      ...prev,
+    cameraRef.current = {
+      ...cameraRef.current,
       yaw: p.yaw,
       pitch: p.pitch,
       zoom: p.zoom,
       fov: p.fov,
-    }))
+    }
+    requestCanvasFrame()
   }
-
-  // Real-time orbital propagation loop when Play is active
-  useEffect(() => {
-    if (!isPlayingTime) return undefined
-    let lastTime = performance.now()
-    let rafId = null
-    const daysPerSec = SPEED_OPTIONS[speedIndex]?.daysPerSec || 7
-
-    const tick = (now) => {
-      const dtSec = Math.min(0.1, (now - lastTime) / 1000)
-      lastTime = now
-      const deltaMs = dtSec * daysPerSec * 86400000
-      setOrreryIso(prev => {
-        const ms = new Date(prev).getTime()
-        return new Date((Number.isFinite(ms) ? ms : Date.now()) + deltaMs).toISOString()
-      })
-      rafId = requestAnimationFrame(tick)
-    }
-
-    rafId = requestAnimationFrame(tick)
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId)
-    }
-  }, [isPlayingTime, speedIndex])
 
   // Filtered Decagonal Chords
   const visibleChords = useMemo(() => {
@@ -382,39 +369,152 @@ export default function HeliocentricOrrery3D() {
     return sceneData.chords.filter(c => c.aspect === chordFamilyFilter)
   }, [showChords, sceneData, chordFamilyFilter])
 
-  // Main 60fps High-DPI 3D Canvas Renderer (with full depth sorting, volumetric glow, and auto-orbit)
+  // Keep latest render-time values in a ref so the canvas effect mounts once
+  renderStateRef.current = {
+    sceneData,
+    dodecahedron,
+    showDodecahedron,
+    dodecaOpacity,
+    showVowNodes,
+    wheelAnchorMode,
+    showChords,
+    visibleChords,
+    showGlyphs,
+    showTethers,
+    showOrbits,
+    highlightVowCrown,
+    autoOrbit,
+    isPlayingTime,
+    speedIndex,
+    resolvedSelectedTarget,
+    hoveredTarget,
+  }
+
+  // Redraw a single frame whenever static display state changes while paused
+  useEffect(() => {
+    schedulerRef.current?.requestFrame()
+  }, [
+    sceneData,
+    dodecahedron,
+    showDodecahedron,
+    dodecaOpacity,
+    showVowNodes,
+    wheelAnchorMode,
+    showChords,
+    visibleChords,
+    showGlyphs,
+    showTethers,
+    showOrbits,
+    highlightVowCrown,
+    resolvedSelectedTarget,
+    hoveredTarget,
+  ])
+
+  // Start or stop continuous animation loop when autoOrbit / playback toggles change
+  useEffect(() => {
+    playbackClockRef.current?.reset()
+    schedulerRef.current?.syncContinuous()
+  }, [autoOrbit, isPlayingTime, speedIndex])
+
+  // Main High-DPI 3D Canvas Renderer (mounts once; demand-driven RAF with ResizeObserver & visibility pause)
   useEffect(() => {
     const canvas = canvasRef.current
     const container = containerRef.current
-    if (!canvas || !container || !sceneData) return undefined
+    if (!canvas || !container) return undefined
 
-    let animationFrameId = null
-    let lastFrameTime = performance.now()
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return undefined
 
-    const renderScene = (now) => {
-      const dt = Math.min(0.1, (now - lastFrameTime) / 1000)
-      lastFrameTime = now
-      pulsePhaseRef.current += dt * 2.2
+    let metrics = { width: 320, height: 420, dpr: 1 }
+    let cachedBgGrad = null
 
-      if (autoOrbit && !dragRef.current.active) {
-        setCamera(prev => ({
-          ...prev,
-          yaw: prev.yaw + dt * 0.22,
-        }))
-      }
-
-      const rect = container.getBoundingClientRect()
-      const width = Math.max(320, Math.floor(rect.width))
-      const height = Math.max(420, Math.floor(rect.height))
+    const updateCanvasMetrics = (rawWidth, rawHeight) => {
+      const width = Math.max(320, Math.floor(rawWidth || 0))
+      const height = Math.max(420, Math.floor(rawHeight || 0))
       const dpr = Math.min(2, window.devicePixelRatio || 1)
+      const sizeChanged =
+        width !== metrics.width ||
+        height !== metrics.height ||
+        dpr !== metrics.dpr ||
+        canvas.width !== width * dpr ||
+        canvas.height !== height * dpr
 
-      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
-        canvas.width = width * dpr
-        canvas.height = height * dpr
+      if (sizeChanged || !cachedBgGrad) {
+        metrics = { width, height, dpr }
+        if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+          canvas.width = width * dpr
+          canvas.height = height * dpr
+        }
+        const grad = ctx.createRadialGradient(
+          width * 0.5,
+          height * 0.5,
+          10,
+          width * 0.5,
+          height * 0.5,
+          Math.max(width, height) * 0.72
+        )
+        grad.addColorStop(0, '#0d121d')
+        grad.addColorStop(0.45, '#07090f')
+        grad.addColorStop(1, '#040507')
+        cachedBgGrad = grad
       }
 
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
+      return sizeChanged
+    }
+
+    updateCanvasMetrics(container.clientWidth, container.clientHeight)
+
+    const playbackClock = createThrottledPlaybackClock({
+      intervalMs: DEFAULT_PLAYBACK_INTERVAL_MS,
+      onAdvance: (elapsedDtSec) => {
+        const current = renderStateRef.current
+        if (!current?.isPlayingTime) return
+        const daysPerSec = SPEED_OPTIONS[current.speedIndex]?.daysPerSec || 7
+        const deltaMs = elapsedDtSec * daysPerSec * 86400000
+        setOrreryIso((prev) => {
+          const ms = new Date(prev).getTime()
+          return new Date((Number.isFinite(ms) ? ms : Date.now()) + deltaMs).toISOString()
+        })
+      },
+    })
+    playbackClockRef.current = playbackClock
+
+    const renderScene = (dt) => {
+      const state = renderStateRef.current
+      if (!state?.sceneData) return
+
+      const {
+        sceneData: curSceneData,
+        dodecahedron: curDodecahedron,
+        showDodecahedron: curShowDodecahedron,
+        dodecaOpacity: curDodecaOpacity,
+        showVowNodes: curShowVowNodes,
+        wheelAnchorMode: curWheelAnchorMode,
+        showChords: curShowChords,
+        visibleChords: curVisibleChords,
+        showGlyphs: curShowGlyphs,
+        showTethers: curShowTethers,
+        showOrbits: curShowOrbits,
+        highlightVowCrown: curHighlightVowCrown,
+        autoOrbit: curAutoOrbit,
+        isPlayingTime: curIsPlayingTime,
+        resolvedSelectedTarget: curSelectedTarget,
+        hoveredTarget: curHoveredTarget,
+      } = state
+
+      if (dt > 0) {
+        pulsePhaseRef.current += dt * 2.2
+      }
+
+      if (curAutoOrbit && !dragRef.current.active && dt > 0) {
+        cameraRef.current.yaw += dt * 0.22
+      }
+
+      if (curIsPlayingTime && dt > 0) {
+        playbackClock.step(dt)
+      }
+
+      const { width, height, dpr } = metrics
 
       ctx.save()
       ctx.scale(dpr, dpr)
@@ -426,19 +526,8 @@ export default function HeliocentricOrrery3D() {
       }
       const pulse = 0.5 + 0.5 * Math.sin(pulsePhaseRef.current)
 
-      // 1. Astral Obsidian Deep Space Background
-      const bgGrad = ctx.createRadialGradient(
-        width * 0.5,
-        height * 0.5,
-        10,
-        width * 0.5,
-        height * 0.5,
-        Math.max(width, height) * 0.72
-      )
-      bgGrad.addColorStop(0, '#0d121d')
-      bgGrad.addColorStop(0.45, '#07090f')
-      bgGrad.addColorStop(1, '#040507')
-      ctx.fillStyle = bgGrad
+      // 1. Astral Obsidian Deep Space Background (cached gradient)
+      ctx.fillStyle = cachedBgGrad
       ctx.fillRect(0, 0, width, height)
 
       // 2. Rotating 3D Deep-Field Starlight
@@ -452,8 +541,8 @@ export default function HeliocentricOrrery3D() {
       }
 
       // Project Dodecahedron Faces & Edges early for back-face / front-face depth sorting
-      const projectedFaces = showDodecahedron
-        ? dodecahedron.faces.map(face => ({
+      const projectedFaces = curShowDodecahedron
+        ? curDodecahedron.faces.map(face => ({
             face,
             poly: projectPolygon3D(face.polygonVertices, cam, face.normal),
             centerProj: project3D(face.center, cam),
@@ -461,16 +550,16 @@ export default function HeliocentricOrrery3D() {
         : []
 
       // 3. Render BACK-FACING Dodecahedral Pentagonal Faces (behind solar system)
-      if (showDodecahedron) {
+      if (curShowDodecahedron) {
         const backFaces = projectedFaces
           .filter(f => f.poly.visible && !f.poly.isFrontFacing)
           .sort((a, b) => b.poly.depth - a.poly.depth)
 
         for (const { face, poly, centerProj } of backFaces) {
           const isSelected =
-            resolvedSelectedTarget?.type === 'face' &&
-            resolvedSelectedTarget?.item?.id === face.id
-          const isVowFace = face.isVowCrown && highlightVowCrown
+            curSelectedTarget?.type === 'face' &&
+            curSelectedTarget?.item?.id === face.id
+          const isVowFace = face.isVowCrown && curHighlightVowCrown
 
           ctx.beginPath()
           poly.points.forEach((pt, idx) => {
@@ -480,10 +569,10 @@ export default function HeliocentricOrrery3D() {
           ctx.closePath()
 
           const fillAlpha = isSelected
-            ? dodecaOpacity * 1.45
+            ? curDodecaOpacity * 1.45
             : isVowFace
-            ? dodecaOpacity * 1.15
-            : dodecaOpacity * 0.45
+            ? curDodecaOpacity * 1.15
+            : curDodecaOpacity * 0.45
           ctx.fillStyle = hexToRgba(face.color, fillAlpha)
           ctx.fill()
 
@@ -505,13 +594,13 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 4. Render 3D Heliocentric Planetary Orbit Rings
-      if (showOrbits) {
-        for (const planet of sceneData.planets) {
+      if (curShowOrbits) {
+        for (const planet of curSceneData.planets) {
           const pts = planet.orbitPoints
           if (!pts || pts.length < 2) continue
           const isPlanetSelected =
-            resolvedSelectedTarget?.type === 'planet' &&
-            resolvedSelectedTarget?.item?.name === planet.name
+            curSelectedTarget?.type === 'planet' &&
+            curSelectedTarget?.item?.name === planet.name
 
           ctx.beginPath()
           let started = false
@@ -534,9 +623,9 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 5. Render Outer 3D Decagonal Vow Ring & Canonical Gate Wheel
-      if (showVowNodes) {
+      if (curShowVowNodes) {
         // Draw Decagonal perimeter circle
-        const ringPts = sceneData.perimeterRingPoints || []
+        const ringPts = curSceneData.perimeterRingPoints || []
         if (ringPts.length > 1) {
           ctx.beginPath()
           let started = false
@@ -556,9 +645,9 @@ export default function HeliocentricOrrery3D() {
         }
 
         // Vow Crown (0° Aries Vega 160.5 Hz) Luminous Axis Beam from Sun
-        if (highlightVowCrown && sceneData.vowCrownNode) {
-          const sunP = project3D(sceneData.sun, cam)
-          const vowP = project3D(sceneData.vowCrownNode, cam)
+        if (curHighlightVowCrown && curSceneData.vowCrownNode) {
+          const sunP = project3D(curSceneData.sun, cam)
+          const vowP = project3D(curSceneData.vowCrownNode, cam)
           if (sunP.visible && vowP.visible) {
             ctx.save()
             const axisGrad = ctx.createLinearGradient(sunP.sx, sunP.sy, vowP.sx, vowP.sy)
@@ -578,12 +667,12 @@ export default function HeliocentricOrrery3D() {
 
         // Also draw 27° Sagittarius Canonical Vow Crown Axis when Canonical or Both is active
         if (
-          highlightVowCrown &&
-          (wheelAnchorMode === 'canonical' || wheelAnchorMode === 'both') &&
-          sceneData.vowCrownGate
+          curHighlightVowCrown &&
+          (curWheelAnchorMode === 'canonical' || curWheelAnchorMode === 'both') &&
+          curSceneData.vowCrownGate
         ) {
-          const sunP = project3D(sceneData.sun, cam)
-          const gateP = project3D(sceneData.vowCrownGate, cam)
+          const sunP = project3D(curSceneData.sun, cam)
+          const gateP = project3D(curSceneData.vowCrownGate, cam)
           if (sunP.visible && gateP.visible) {
             ctx.save()
             ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)'
@@ -599,25 +688,25 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 6. Render 3D Decagonal Chord Beams Across the Solar System
-      if (showChords && visibleChords.length > 0) {
+      if (curShowChords && curVisibleChords.length > 0) {
         ctx.save()
         ctx.globalCompositeOperation = 'screen'
         // Limit visual density to top 28 tightest chords while highlighting any selected chord
-        const drawChords = visibleChords.slice(0, 28)
+        const drawChords = curVisibleChords.slice(0, 28)
         for (const chord of drawChords) {
           const p1 = project3D(chord.first, cam)
           const p2 = project3D(chord.second, cam)
           if (!p1.visible || !p2.visible) continue
 
           const isSelectedChord =
-            (resolvedSelectedTarget?.type === 'chord' &&
-              resolvedSelectedTarget?.item?.id === chord.id) ||
-            (resolvedSelectedTarget?.type === 'planet' &&
-              (chord.first.name === resolvedSelectedTarget.item.name ||
-                chord.second.name === resolvedSelectedTarget.item.name)) ||
-            (resolvedSelectedTarget?.type === 'glyph' &&
-              (chord.first.name === resolvedSelectedTarget.item.name ||
-                chord.second.name === resolvedSelectedTarget.item.name))
+            (curSelectedTarget?.type === 'chord' &&
+              curSelectedTarget?.item?.id === chord.id) ||
+            (curSelectedTarget?.type === 'planet' &&
+              (chord.first.name === curSelectedTarget.item.name ||
+                chord.second.name === curSelectedTarget.item.name)) ||
+            (curSelectedTarget?.type === 'glyph' &&
+              (chord.first.name === curSelectedTarget.item.name ||
+                chord.second.name === curSelectedTarget.item.name))
 
           const vis = CHORD_VISUALS[chord.aspect] || CHORD_VISUALS.Vow
           const isUltra = chord.orb <= 0.08
@@ -651,20 +740,20 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 7. Render Glowing Orbital Tethers for Planet × Glyph Conjunctions (<= 3°)
-      if (showTethers && showGlyphs && sceneData.conjunctions) {
+      if (curShowTethers && curShowGlyphs && curSceneData.conjunctions) {
         ctx.save()
         ctx.globalCompositeOperation = 'screen'
-        for (const conj of sceneData.conjunctions) {
+        for (const conj of curSceneData.conjunctions) {
           const pPlanet = project3D(conj.planetPosition, cam)
           const pGlyph = project3D(conj.glyphPosition, cam)
           if (!pPlanet.visible || !pGlyph.visible) continue
 
           const isTight = conj.orb <= 1.0
           const isHighlighted =
-            (resolvedSelectedTarget?.type === 'planet' &&
-              resolvedSelectedTarget.item.name === conj.planetName) ||
-            (resolvedSelectedTarget?.type === 'glyph' &&
-              resolvedSelectedTarget.item.seat === conj.glyphSeat)
+            (curSelectedTarget?.type === 'planet' &&
+              curSelectedTarget.item.name === conj.planetName) ||
+            (curSelectedTarget?.type === 'glyph' &&
+              curSelectedTarget.item.seat === conj.glyphSeat)
 
           const grad = ctx.createLinearGradient(pPlanet.sx, pPlanet.sy, pGlyph.sx, pGlyph.sy)
           grad.addColorStop(0, hexToRgba(conj.planetColor, isHighlighted ? 0.95 : isTight ? 0.75 : 0.45))
@@ -685,18 +774,18 @@ export default function HeliocentricOrrery3D() {
       const renderQueue = []
 
       // 8A. Sun
-      const sunProj = project3D(sceneData.sun, cam)
+      const sunProj = project3D(curSceneData.sun, cam)
       if (sunProj.visible) {
         renderQueue.push({
           kind: 'sun',
           depth: sunProj.depth,
           proj: sunProj,
-          item: sceneData.sun,
+          item: curSceneData.sun,
         })
       }
 
       // 8B. 9 Heliocentric Planets
-      for (const planet of sceneData.planets) {
+      for (const planet of curSceneData.planets) {
         const proj = project3D(planet, cam)
         if (!proj.visible) continue
         renderQueue.push({
@@ -708,8 +797,8 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 8C. 105 Measured Codex Glyphs
-      if (showGlyphs) {
-        for (const glyph of sceneData.glyphs) {
+      if (curShowGlyphs) {
+        for (const glyph of curSceneData.glyphs) {
           const proj = project3D(glyph, cam)
           if (!proj.visible) continue
           renderQueue.push({
@@ -722,8 +811,8 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 8D. 10 Decagonal Nodes (0° Aries Vow Crown anchor)
-      if (showVowNodes && (wheelAnchorMode === 'decagonal' || wheelAnchorMode === 'both')) {
-        for (const node of sceneData.decagonalNodes) {
+      if (curShowVowNodes && (curWheelAnchorMode === 'decagonal' || curWheelAnchorMode === 'both')) {
+        for (const node of curSceneData.decagonalNodes) {
           const proj = project3D(node, cam)
           if (!proj.visible) continue
           renderQueue.push({
@@ -736,8 +825,8 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 8E. 10 Canonical Gates (27° Sagittarius Vow Crown anchor)
-      if (showVowNodes && (wheelAnchorMode === 'canonical' || wheelAnchorMode === 'both')) {
-        for (const gate of sceneData.canonicalGates) {
+      if (curShowVowNodes && (curWheelAnchorMode === 'canonical' || curWheelAnchorMode === 'both')) {
+        for (const gate of curSceneData.canonicalGates) {
           const proj = project3D(gate, cam)
           if (!proj.visible) continue
           renderQueue.push({
@@ -783,10 +872,10 @@ export default function HeliocentricOrrery3D() {
         } else if (kind === 'planet') {
           const r = Math.max(4.2, item.sphereRadius * proj.scale)
           const isSelected =
-            resolvedSelectedTarget?.type === 'planet' &&
-            resolvedSelectedTarget?.item?.name === item.name
+            curSelectedTarget?.type === 'planet' &&
+            curSelectedTarget?.item?.name === item.name
           const isHovered =
-            hoveredTarget?.type === 'planet' && hoveredTarget?.item?.name === item.name
+            curHoveredTarget?.type === 'planet' && curHoveredTarget?.item?.name === item.name
 
           // 3D Tilted Rings for Saturn & Uranus
           if (item.hasRings) {
@@ -866,13 +955,13 @@ export default function HeliocentricOrrery3D() {
         } else if (kind === 'glyph') {
           const isConjunct = Boolean(item.hostPlanet)
           const isSelected =
-            resolvedSelectedTarget?.type === 'glyph' &&
-            resolvedSelectedTarget?.item?.seat === item.seat
+            curSelectedTarget?.type === 'glyph' &&
+            curSelectedTarget?.item?.seat === item.seat
           const isHovered =
-            hoveredTarget?.type === 'glyph' && hoveredTarget?.item?.seat === item.seat
+            curHoveredTarget?.type === 'glyph' && curHoveredTarget?.item?.seat === item.seat
           const isFaceMember =
-            resolvedSelectedTarget?.type === 'face' &&
-            resolvedSelectedTarget?.item?.groupIndex === item.groupIndex
+            curSelectedTarget?.type === 'face' &&
+            curSelectedTarget?.item?.groupIndex === item.groupIndex
 
           const dotR = isSelected || isHovered
             ? 4.6
@@ -928,21 +1017,21 @@ export default function HeliocentricOrrery3D() {
           const isVow = item.isVowCrown
           const isCanonical = kind === 'gate'
           const isSelected =
-            resolvedSelectedTarget?.type === kind &&
+            curSelectedTarget?.type === kind &&
             (isCanonical
-              ? resolvedSelectedTarget?.item?.gate === item.gate
-              : resolvedSelectedTarget?.item?.index === item.index)
+              ? curSelectedTarget?.item?.gate === item.gate
+              : curSelectedTarget?.item?.index === item.index)
           const isHovered =
-            hoveredTarget?.type === kind &&
+            curHoveredTarget?.type === kind &&
             (isCanonical
-              ? hoveredTarget?.item?.gate === item.gate
-              : hoveredTarget?.item?.index === item.index)
+              ? curHoveredTarget?.item?.gate === item.gate
+              : curHoveredTarget?.item?.index === item.index)
 
           const nodeColor = isVow ? '#64dfdf' : item.color || '#d4af37'
           const r = isVow ? 7.2 + pulse * 1.5 : isSelected || isHovered ? 6.2 : 4.5
 
           // Radiant Vow Crown Halo
-          if (isVow && highlightVowCrown) {
+          if (isVow && curHighlightVowCrown) {
             const vowHaloR = r * (3.6 + pulse * 0.8)
             const vowGrad = ctx.createRadialGradient(proj.sx, proj.sy, r * 0.2, proj.sx, proj.sy, vowHaloR)
             vowGrad.addColorStop(0, 'rgba(100, 223, 223, 0.9)')
@@ -988,18 +1077,18 @@ export default function HeliocentricOrrery3D() {
       }
 
       // 9. Render FRONT-FACING Dodecahedral Pentagonal Faces, 30 Edges & 20 Vertices
-      if (showDodecahedron) {
+      if (curShowDodecahedron) {
         const frontFaces = projectedFaces
           .filter(f => f.poly.visible && f.poly.isFrontFacing)
           .sort((a, b) => b.poly.depth - a.poly.depth)
 
         for (const { face, poly, centerProj } of frontFaces) {
           const isSelected =
-            resolvedSelectedTarget?.type === 'face' &&
-            resolvedSelectedTarget?.item?.id === face.id
+            curSelectedTarget?.type === 'face' &&
+            curSelectedTarget?.item?.id === face.id
           const isHovered =
-            hoveredTarget?.type === 'face' && hoveredTarget?.item?.id === face.id
-          const isVowFace = face.isVowCrown && highlightVowCrown
+            curHoveredTarget?.type === 'face' && curHoveredTarget?.item?.id === face.id
+          const isVowFace = face.isVowCrown && curHighlightVowCrown
 
           ctx.beginPath()
           poly.points.forEach((pt, idx) => {
@@ -1009,12 +1098,12 @@ export default function HeliocentricOrrery3D() {
           ctx.closePath()
 
           const alpha = isSelected
-            ? Math.min(0.42, dodecaOpacity * 2.1)
+            ? Math.min(0.42, curDodecaOpacity * 2.1)
             : isHovered
-            ? Math.min(0.32, dodecaOpacity * 1.6)
+            ? Math.min(0.32, curDodecaOpacity * 1.6)
             : isVowFace
-            ? dodecaOpacity * 1.25
-            : dodecaOpacity * 0.72
+            ? curDodecaOpacity * 1.25
+            : curDodecaOpacity * 0.72
           ctx.fillStyle = hexToRgba(face.color, alpha)
           ctx.fill()
 
@@ -1039,18 +1128,18 @@ export default function HeliocentricOrrery3D() {
         }
 
         // 30 Golden / Cyan Dodecahedral Edges
-        for (const edge of dodecahedron.edges) {
+        for (const edge of curDodecahedron.edges) {
           const p1 = project3D(edge.start, cam)
           const p2 = project3D(edge.end, cam)
           if (!p1.visible || !p2.visible) continue
 
           const touchesSelectedFace =
-            resolvedSelectedTarget?.type === 'face' &&
-            edge.faces.includes(resolvedSelectedTarget.item.ring)
+            curSelectedTarget?.type === 'face' &&
+            edge.faces.includes(curSelectedTarget.item.ring)
 
           ctx.strokeStyle = touchesSelectedFace
             ? '#f5d77f'
-            : edge.touchesVowCrown && highlightVowCrown
+            : edge.touchesVowCrown && curHighlightVowCrown
             ? 'rgba(100, 223, 223, 0.72)'
             : 'rgba(212, 175, 55, 0.36)'
           ctx.lineWidth = touchesSelectedFace ? 2.1 : edge.touchesVowCrown ? 1.5 : 1.0
@@ -1061,11 +1150,11 @@ export default function HeliocentricOrrery3D() {
         }
 
         // 20 Sacred Dodecahedral Vertices
-        for (const v of dodecahedron.vertices) {
+        for (const v of curDodecahedron.vertices) {
           const vp = project3D(v, cam)
           if (!vp.visible) continue
           const touchesVow = v.faces.includes('I')
-          ctx.fillStyle = touchesVow && highlightVowCrown ? '#64dfdf' : '#d4af37'
+          ctx.fillStyle = touchesVow && curHighlightVowCrown ? '#64dfdf' : '#d4af37'
           ctx.beginPath()
           ctx.arc(vp.sx, vp.sy, touchesVow ? 2.6 : 1.9, 0, Math.PI * 2)
           ctx.fill()
@@ -1073,30 +1162,50 @@ export default function HeliocentricOrrery3D() {
       }
 
       ctx.restore()
-      animationFrameId = requestAnimationFrame(renderScene)
     }
 
-    animationFrameId = requestAnimationFrame(renderScene)
-    return () => {
-      if (animationFrameId) cancelAnimationFrame(animationFrameId)
+    const scheduler = createOrreryFrameScheduler({
+      onFrame: renderScene,
+      isContinuous: () =>
+        Boolean(
+          renderStateRef.current?.autoOrbit ||
+            renderStateRef.current?.isPlayingTime ||
+            dragRef.current.active
+        ),
+    })
+    schedulerRef.current = scheduler
+
+    let resizeObserver = null
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        const { width, height } = entry.contentRect
+        if (updateCanvasMetrics(width, height)) {
+          scheduler.requestFrame()
+        }
+      })
+      resizeObserver.observe(container)
     }
-  }, [
-    sceneData,
-    dodecahedron,
-    showDodecahedron,
-    dodecaOpacity,
-    showVowNodes,
-    wheelAnchorMode,
-    showChords,
-    visibleChords,
-    showGlyphs,
-    showTethers,
-    showOrbits,
-    highlightVowCrown,
-    autoOrbit,
-    resolvedSelectedTarget,
-    hoveredTarget,
-  ])
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        playbackClock.reset()
+      }
+      scheduler.handleVisibilityChange()
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
+    scheduler.requestFrame()
+
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      if (resizeObserver) resizeObserver.disconnect()
+      scheduler.dispose()
+      schedulerRef.current = null
+      playbackClockRef.current = null
+    }
+  }, [])
 
   // Mouse & Touch 3D Orbit + Ray-Picking Handlers
   const getCanvasRelativeCoords = (clientX, clientY) => {
@@ -1122,6 +1231,7 @@ export default function HeliocentricOrrery3D() {
       startYaw: cameraRef.current.yaw,
       startPitch: cameraRef.current.pitch,
     }
+    schedulerRef.current?.syncContinuous()
   }
 
   const handlePointerMove = (e) => {
@@ -1134,12 +1244,10 @@ export default function HeliocentricOrrery3D() {
       if (Math.hypot(dx, dy) > 4) {
         dragRef.current.moved = true
       }
-      setActiveCameraPreset('custom')
-      setCamera(prev => ({
-        ...prev,
-        yaw: dragRef.current.startYaw - dx * 0.0075,
-        pitch: Math.max(-1.52, Math.min(1.52, dragRef.current.startPitch + dy * 0.0075)),
-      }))
+      setActiveCameraPreset((prev) => (prev === 'custom' ? prev : 'custom'))
+      cameraRef.current.yaw = dragRef.current.startYaw - dx * 0.0075
+      cameraRef.current.pitch = Math.max(-1.52, Math.min(1.52, dragRef.current.startPitch + dy * 0.0075))
+      requestCanvasFrame()
       return
     }
 
@@ -1163,6 +1271,7 @@ export default function HeliocentricOrrery3D() {
   const handlePointerUp = (e) => {
     const wasMoved = dragRef.current.moved
     dragRef.current.active = false
+    schedulerRef.current?.syncContinuous()
 
     if (!wasMoved && e.changedTouches == null) {
       const { mx, my, width, height } = getCanvasRelativeCoords(e.clientX, e.clientY)
@@ -1190,10 +1299,11 @@ export default function HeliocentricOrrery3D() {
   const handleWheel = (e) => {
     e.preventDefault()
     const factor = e.deltaY < 0 ? 1.09 : 0.92
-    setCamera(prev => ({
-      ...prev,
-      zoom: Math.max(0.45, Math.min(2.8, Number((prev.zoom * factor).toFixed(3)))),
-    }))
+    cameraRef.current.zoom = Math.max(
+      0.45,
+      Math.min(2.8, Number((cameraRef.current.zoom * factor).toFixed(3)))
+    )
+    requestCanvasFrame()
   }
 
   // Helper to inspect a specific Dodecahedral Face or Node from UI buttons
@@ -1375,6 +1485,7 @@ export default function HeliocentricOrrery3D() {
             onMouseUp={handlePointerUp}
             onMouseLeave={() => {
               dragRef.current.active = false
+              schedulerRef.current?.syncContinuous()
               setHoveredTarget(null)
             }}
             onTouchStart={handlePointerDown}
@@ -1429,9 +1540,10 @@ export default function HeliocentricOrrery3D() {
             >
               <button
                 type="button"
-                onClick={() =>
-                  setCamera(prev => ({ ...prev, zoom: Math.min(2.8, prev.zoom + 0.2) }))
-                }
+                onClick={() => {
+                  cameraRef.current.zoom = Math.min(2.8, cameraRef.current.zoom + 0.2)
+                  requestCanvasFrame()
+                }}
                 className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
                 title="Zoom In"
                 aria-label="Zoom in 3D view"
@@ -1440,9 +1552,10 @@ export default function HeliocentricOrrery3D() {
               </button>
               <button
                 type="button"
-                onClick={() =>
-                  setCamera(prev => ({ ...prev, zoom: Math.max(0.45, prev.zoom - 0.2) }))
-                }
+                onClick={() => {
+                  cameraRef.current.zoom = Math.max(0.45, cameraRef.current.zoom - 0.2)
+                  requestCanvasFrame()
+                }}
                 className="p-1.5 rounded hover:bg-white/10 text-[#c8c5bc] hover:text-white transition-colors cursor-pointer"
                 title="Zoom Out"
                 aria-label="Zoom out 3D view"
