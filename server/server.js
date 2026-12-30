@@ -4,7 +4,11 @@ import { join } from 'node:path'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
 import { runStage2Alchemist } from './ai-alchemist.js'
 
-const port = Number(process.env.SKY_PORT || 8787)
+const rawPort = process.env.SKY_PORT
+const port = rawPort !== undefined && rawPort !== '' ? Number(rawPort) : 8787
+if (!Number.isInteger(port) || port < 0 || port > 65535) {
+  throw new RangeError(`Invalid SKY_PORT "${rawPort}". Expected an integer between 0 and 65535.`)
+}
 const cacheDirectory = new URL('../.cache/ephemeris/', import.meta.url)
 const geocodeCacheDirectory = new URL('../.cache/geocode/', import.meta.url)
 await mkdir(cacheDirectory, { recursive: true })
@@ -87,8 +91,10 @@ async function placement(body, timestamp, center = 'geocentric') {
   return result
 }
 
-createServer(async (request, response) => {
-  const parsedUrl = new URL(request.url, `http://127.0.0.1:${port}`)
+const server = createServer(async (request, response) => {
+  const address = server.address()
+  const boundPort = typeof address === 'object' && address ? address.port : port
+  const parsedUrl = new URL(request.url, `http://127.0.0.1:${boundPort}`)
   if (request.method === 'GET' && parsedUrl.pathname === '/health') return json(response, 200, { ok: true, service: 'codex-ephemeris' })
   if (request.method === 'GET' && parsedUrl.pathname === '/api/geocode') {
     const query = (parsedUrl.searchParams.get('q') || parsedUrl.searchParams.get('name') || '').trim()
@@ -122,4 +128,20 @@ createServer(async (request, response) => {
   } catch (error) {
     return json(response, 400, { error: error.message })
   }
-}).listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
+})
+
+server.listen(port, '127.0.0.1', () => {
+  const { port: boundPort } = server.address()
+  console.log(`Codex ephemeris service listening on http://127.0.0.1:${boundPort}`)
+})
+
+let shuttingDown = false
+function shutdown() {
+  if (shuttingDown) return
+  shuttingDown = true
+  server.close(() => process.exit(0))
+  server.closeAllConnections?.()
+}
+
+process.on('SIGTERM', shutdown)
+process.on('SIGINT', shutdown)
