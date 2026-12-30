@@ -15,6 +15,13 @@ import {
   LINEAGE_COLORS,
 } from '../../heliocentric-3d'
 import {
+  computeLabelBox,
+  cullOverlappingLabels,
+  buildCyclableTargets,
+  getTargetKey,
+  formatTargetSummary,
+} from '../../orrery-labels'
+import {
   Play,
   Pause,
   RotateCcw,
@@ -27,7 +34,10 @@ import {
   Hexagon,
   Orbit,
   Radio,
+  ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Calendar,
   Clock,
   MapPin,
@@ -146,6 +156,19 @@ export default function HeliocentricOrrery3D() {
   const [isPlayingTime, setIsPlayingTime] = useState(false)
   const [speedIndex, setSpeedIndex] = useState(1) // 7d/sec default
   const [scrubDaysOffset, setScrubDaysOffset] = useState(0)
+  const [mobileControlsOpen, setMobileControlsOpen] = useState(false)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  })
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = (e) => setPrefersReducedMotion(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   // Layer & Sacred Geometry toggles
   const [showDodecahedron, setShowDodecahedron] = useState(true)
@@ -382,6 +405,119 @@ export default function HeliocentricOrrery3D() {
     return sceneData.chords.filter(c => c.aspect === chordFamilyFilter)
   }, [showChords, sceneData, chordFamilyFilter])
 
+  // Active sky preset metadata for compact mobile summary bar
+  const activePreset = useMemo(
+    () => SKY_PRESETS.find(p => p.id === activePresetId) || null,
+    [activePresetId]
+  )
+
+  // Deterministic ordered list of visible targets for keyboard `[` / `]` and Prev/Next cycling
+  const cyclableTargets = useMemo(
+    () =>
+      buildCyclableTargets(sceneData, dodecahedron, {
+        showVowNodes,
+        wheelAnchorMode,
+        showDodecahedron,
+      }),
+    [sceneData, dodecahedron, showVowNodes, wheelAnchorMode, showDodecahedron]
+  )
+
+  const cycleTarget = useCallback(
+    (delta) => {
+      if (!cyclableTargets.length) return
+      const currentKey = getTargetKey(resolvedSelectedTarget)
+      const currentIdx = cyclableTargets.findIndex(t => getTargetKey(t) === currentKey)
+      const nextIdx =
+        currentIdx === -1
+          ? delta >= 0
+            ? 0
+            : cyclableTargets.length - 1
+          : (currentIdx + delta + cyclableTargets.length) % cyclableTargets.length
+      const nextTarget = cyclableTargets[nextIdx]
+      if (nextTarget) {
+        setSelectedTarget(nextTarget)
+        if (nextTarget.type === 'glyph' && nextTarget.item?.seat) {
+          setSelectedSeat(nextTarget.item.seat)
+        }
+      }
+    },
+    [cyclableTargets, resolvedSelectedTarget, setSelectedSeat]
+  )
+
+  const selectedTargetSummary = useMemo(
+    () => formatTargetSummary(resolvedSelectedTarget),
+    [resolvedSelectedTarget]
+  )
+
+  const handleCanvasKeyDown = useCallback(
+    (e) => {
+      // Do not hijack key events targeting buttons inside the canvas overlays
+      if (e.target !== containerRef.current && e.target !== canvasRef.current) {
+        return
+      }
+      const orbitStep = prefersReducedMotion ? 0.18 : 0.12
+      switch (e.key) {
+        case 'ArrowLeft':
+          e.preventDefault()
+          setActiveCameraPreset('custom')
+          setCamera(prev => ({ ...prev, yaw: prev.yaw + orbitStep }))
+          break
+        case 'ArrowRight':
+          e.preventDefault()
+          setActiveCameraPreset('custom')
+          setCamera(prev => ({ ...prev, yaw: prev.yaw - orbitStep }))
+          break
+        case 'ArrowUp':
+          e.preventDefault()
+          setActiveCameraPreset('custom')
+          setCamera(prev => ({
+            ...prev,
+            pitch: Math.min(1.52, prev.pitch + orbitStep * 0.85),
+          }))
+          break
+        case 'ArrowDown':
+          e.preventDefault()
+          setActiveCameraPreset('custom')
+          setCamera(prev => ({
+            ...prev,
+            pitch: Math.max(-1.52, prev.pitch - orbitStep * 0.85),
+          }))
+          break
+        case '+':
+        case '=':
+          e.preventDefault()
+          setCamera(prev => ({
+            ...prev,
+            zoom: Math.min(2.8, Number((prev.zoom + 0.15).toFixed(3))),
+          }))
+          break
+        case '-':
+        case '_':
+          e.preventDefault()
+          setCamera(prev => ({
+            ...prev,
+            zoom: Math.max(0.45, Number((prev.zoom - 0.15).toFixed(3))),
+          }))
+          break
+        case '0':
+          e.preventDefault()
+          selectCameraPreset('isometric')
+          break
+        case '[':
+          e.preventDefault()
+          cycleTarget(-1)
+          break
+        case ']':
+          e.preventDefault()
+          cycleTarget(1)
+          break
+        default:
+          break
+      }
+    },
+    [cycleTarget, prefersReducedMotion]
+  )
+
   // Main 60fps High-DPI 3D Canvas Renderer (with full depth sorting, volumetric glow, and auto-orbit)
   useEffect(() => {
     const canvas = canvasRef.current
@@ -394,9 +530,11 @@ export default function HeliocentricOrrery3D() {
     const renderScene = (now) => {
       const dt = Math.min(0.1, (now - lastFrameTime) / 1000)
       lastFrameTime = now
-      pulsePhaseRef.current += dt * 2.2
+      if (!prefersReducedMotion) {
+        pulsePhaseRef.current += dt * 2.2
+      }
 
-      if (autoOrbit && !dragRef.current.active) {
+      if (autoOrbit && !prefersReducedMotion && !dragRef.current.active) {
         setCamera(prev => ({
           ...prev,
           yaw: prev.yaw + dt * 0.22,
@@ -405,7 +543,7 @@ export default function HeliocentricOrrery3D() {
 
       const rect = container.getBoundingClientRect()
       const width = Math.max(320, Math.floor(rect.width))
-      const height = Math.max(420, Math.floor(rect.height))
+      const height = Math.max(320, Math.floor(rect.height))
       const dpr = Math.min(2, window.devicePixelRatio || 1)
 
       if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
@@ -424,7 +562,9 @@ export default function HeliocentricOrrery3D() {
         width,
         height,
       }
-      const pulse = 0.5 + 0.5 * Math.sin(pulsePhaseRef.current)
+      const pulse = prefersReducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(pulsePhaseRef.current)
+      const labelCandidates = []
+      const initialLabelBoxes = []
 
       // 1. Astral Obsidian Deep Space Background
       const bgGrad = ctx.createRadialGradient(
@@ -494,12 +634,20 @@ export default function HeliocentricOrrery3D() {
           ctx.lineWidth = isSelected ? 1.6 : 0.8
           ctx.stroke()
 
-          // Subtle back-face watermark label
+          // Queue back-face watermark label for collision-free rendering
           if (centerProj.visible) {
-            ctx.fillStyle = hexToRgba(face.color, isSelected ? 0.85 : 0.35)
-            ctx.font = '600 9px "JetBrains Mono", monospace'
-            ctx.textAlign = 'center'
-            ctx.fillText(`${face.ring} · ${face.lineage.toUpperCase()}`, centerProj.sx, centerProj.sy)
+            labelCandidates.push({
+              text: `${face.ring} · ${face.lineage.toUpperCase()}`,
+              x: centerProj.sx,
+              y: centerProj.sy,
+              font: '600 9px "JetBrains Mono", monospace',
+              fontSize: 9,
+              fillStyle: hexToRgba(face.color, isSelected ? 0.85 : 0.35),
+              textAlign: 'center',
+              textBaseline: 'middle',
+              priority: isSelected ? 100 : 15,
+              depth: centerProj.depth,
+            })
           }
         }
       }
@@ -775,11 +923,24 @@ export default function HeliocentricOrrery3D() {
           ctx.arc(proj.sx, proj.sy, r, 0, Math.PI * 2)
           ctx.fill()
 
+          const sunFontSize = Math.max(10, Math.round(r * 1.05))
           ctx.fillStyle = '#060709'
-          ctx.font = `bold ${Math.max(10, Math.round(r * 1.05))}px system-ui`
+          ctx.font = `bold ${sunFontSize}px system-ui`
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           ctx.fillText('☉', proj.sx, proj.sy + 0.5)
+          initialLabelBoxes.push(
+            computeLabelBox({
+              x: proj.sx,
+              y: proj.sy + 0.5,
+              textWidth: ctx.measureText('☉').width,
+              fontSize: sunFontSize,
+              textAlign: 'center',
+              textBaseline: 'middle',
+              padX: 6,
+              padY: 4,
+            })
+          )
         } else if (kind === 'planet') {
           const r = Math.max(4.2, item.sphereRadius * proj.scale)
           const isSelected =
@@ -846,22 +1007,34 @@ export default function HeliocentricOrrery3D() {
             ctx.stroke()
           }
 
-          // Planet Symbol & Label + Top Conjunct Glyph Badge
-          ctx.fillStyle = isSelected ? '#f5d77f' : '#f1ede2'
-          ctx.font = '600 11px "JetBrains Mono", monospace'
-          ctx.textAlign = 'left'
-          ctx.textBaseline = 'middle'
-          ctx.fillText(`${item.symbol} ${item.name}`, proj.sx + r + 5, proj.sy - 2)
+          // Queue Planet Symbol & Label + Top Conjunct Glyph Badge for collision-free rendering
+          labelCandidates.push({
+            text: `${item.symbol} ${item.name}`,
+            x: proj.sx + r + 5,
+            y: proj.sy - 4,
+            font: '600 11px "JetBrains Mono", monospace',
+            fontSize: 11,
+            fillStyle: isSelected ? '#f5d77f' : '#f1ede2',
+            textAlign: 'left',
+            textBaseline: 'middle',
+            priority: isSelected ? 100 : isHovered ? 90 : 70,
+            depth: proj.depth,
+          })
 
           if (item.contacts && item.contacts.length > 0) {
             const topContact = item.contacts[0]
-            ctx.fillStyle = hexToRgba(item.color, 0.9)
-            ctx.font = '500 9.5px "JetBrains Mono", monospace'
-            ctx.fillText(
-              `× ${topContact.glyphName} ${topContact.orbLabel}`,
-              proj.sx + r + 5,
-              proj.sy + 10
-            )
+            labelCandidates.push({
+              text: `× ${topContact.glyphName} ${topContact.orbLabel}`,
+              x: proj.sx + r + 5,
+              y: proj.sy + 13,
+              font: '500 9.5px "JetBrains Mono", monospace',
+              fontSize: 9.5,
+              fillStyle: hexToRgba(item.color, 0.9),
+              textAlign: 'left',
+              textBaseline: 'middle',
+              priority: isSelected ? 85 : isHovered ? 82 : 60,
+              depth: proj.depth + 0.01,
+            })
           }
         } else if (kind === 'glyph') {
           const isConjunct = Boolean(item.hostPlanet)
@@ -912,17 +1085,20 @@ export default function HeliocentricOrrery3D() {
           ctx.arc(proj.sx, proj.sy, dotR, 0, Math.PI * 2)
           ctx.fill()
 
-          // Show label for conjunct glyphs (orb <= 1.2°), hovered, or selected glyphs
+          // Queue label for conjunct glyphs (orb <= 1.25°), hovered, or selected glyphs
           if (isSelected || isHovered || (isConjunct && item.hostOrb <= 1.25)) {
-            ctx.fillStyle = isSelected ? '#f5d77f' : '#e2ded3'
-            ctx.font = `${isSelected ? '600 10.5px' : '500 9px'} "JetBrains Mono", monospace`
-            ctx.textAlign = 'left'
-            ctx.textBaseline = 'middle'
-            ctx.fillText(
-              `${item.name}${isConjunct ? ` (${item.hostOrbLabel})` : ''}`,
-              proj.sx + dotR + 4,
-              proj.sy
-            )
+            labelCandidates.push({
+              text: `${item.name}${isConjunct ? ` (${item.hostOrbLabel})` : ''}`,
+              x: proj.sx + dotR + 4,
+              y: proj.sy,
+              font: `${isSelected ? '600 10.5px' : '500 9px'} "JetBrains Mono", monospace`,
+              fontSize: isSelected ? 10.5 : 9,
+              fillStyle: isSelected ? '#f5d77f' : '#e2ded3',
+              textAlign: 'left',
+              textBaseline: 'middle',
+              priority: isSelected ? 100 : isHovered ? 90 : 45,
+              depth: proj.depth,
+            })
           }
         } else if (kind === 'node' || kind === 'gate') {
           const isVow = item.isVowCrown
@@ -971,19 +1147,27 @@ export default function HeliocentricOrrery3D() {
           ctx.stroke()
           ctx.restore()
 
-          // Node / Gate Label
+          // Queue Node / Gate Label for collision-free rendering
           const title = isVow
             ? `★ VOW CROWN · VEGA (${isCanonical ? '27° SAG' : '0° ARI'} · 160.5 Hz)`
             : isCanonical
             ? `G${item.gate} ${item.name} (${item.lineage})`
             : `N${item.index} ${item.gate} · ${item.lineage}`
 
-          ctx.fillStyle = isVow ? '#64dfdf' : isSelected ? '#f5d77f' : '#d4af37'
-          ctx.font = `${isVow || isSelected ? '700 10.5px' : '600 9.5px'} "JetBrains Mono", monospace`
-          ctx.textAlign = proj.sx >= width * 0.5 ? 'left' : 'right'
-          ctx.textBaseline = 'middle'
-          const offsetX = proj.sx >= width * 0.5 ? r + 6 : -(r + 6)
-          ctx.fillText(title, proj.sx + offsetX, proj.sy)
+          const alignRight = proj.sx < width * 0.5
+          const offsetX = alignRight ? -(r + 6) : r + 6
+          labelCandidates.push({
+            text: title,
+            x: proj.sx + offsetX,
+            y: proj.sy,
+            font: `${isVow || isSelected ? '700 10.5px' : '600 9.5px'} "JetBrains Mono", monospace`,
+            fontSize: isVow || isSelected ? 10.5 : 9.5,
+            fillStyle: isVow ? '#64dfdf' : isSelected ? '#f5d77f' : '#d4af37',
+            textAlign: alignRight ? 'right' : 'left',
+            textBaseline: 'middle',
+            priority: isSelected ? 100 : isHovered ? 90 : isVow ? 80 : 50,
+            depth: proj.depth,
+          })
         }
       }
 
@@ -1018,7 +1202,7 @@ export default function HeliocentricOrrery3D() {
           ctx.fillStyle = hexToRgba(face.color, alpha)
           ctx.fill()
 
-          // Pentagonal Face Center Emblem & Braided Lineage Label
+          // Queue Pentagonal Face Center Emblem & Braided Lineage Label
           if (centerProj.visible) {
             const labelPrefix =
               face.ring === 'Z'
@@ -1027,14 +1211,21 @@ export default function HeliocentricOrrery3D() {
                 ? 'NADIR · GALACTIC CORE'
                 : `${face.ring}: ${face.lineage.toUpperCase()} · ${face.gate.toUpperCase()}`
 
-            ctx.fillStyle = hexToRgba(
-              face.color,
-              isSelected || isHovered || isVowFace ? 0.96 : 0.72
-            )
-            ctx.font = `${isSelected || isVowFace ? '700 10px' : '600 9px'} "JetBrains Mono", monospace`
-            ctx.textAlign = 'center'
-            ctx.textBaseline = 'middle'
-            ctx.fillText(labelPrefix, centerProj.sx, centerProj.sy)
+            labelCandidates.push({
+              text: labelPrefix,
+              x: centerProj.sx,
+              y: centerProj.sy,
+              font: `${isSelected || isVowFace ? '700 10px' : '600 9px'} "JetBrains Mono", monospace`,
+              fontSize: isSelected || isVowFace ? 10 : 9,
+              fillStyle: hexToRgba(
+                face.color,
+                isSelected || isHovered || isVowFace ? 0.96 : 0.72
+              ),
+              textAlign: 'center',
+              textBaseline: 'middle',
+              priority: isSelected ? 100 : isHovered ? 90 : isVowFace ? 35 : 30,
+              depth: centerProj.depth,
+            })
           }
         }
 
@@ -1072,8 +1263,34 @@ export default function HeliocentricOrrery3D() {
         }
       }
 
+      // 10. Priority-Ranked 2D Bounding-Box Culled Label Pass (0 pairwise collisions)
+      const measuredCandidates = labelCandidates.map(c => {
+        ctx.font = c.font
+        return {
+          ...c,
+          textWidth: ctx.measureText(c.text).width,
+        }
+      })
+      const placedLabels = cullOverlappingLabels(measuredCandidates, {
+        width,
+        height,
+        initialBoxes: initialLabelBoxes,
+        margin: 6,
+        padX: 6,
+        padY: 4,
+      })
+      for (const lbl of placedLabels) {
+        ctx.font = lbl.font
+        ctx.fillStyle = lbl.fillStyle
+        ctx.textAlign = lbl.textAlign
+        ctx.textBaseline = lbl.textBaseline
+        ctx.fillText(lbl.text, lbl.x, lbl.y)
+      }
+
       ctx.restore()
-      animationFrameId = requestAnimationFrame(renderScene)
+      if (!prefersReducedMotion || isPlayingTime || dragRef.current.active) {
+        animationFrameId = requestAnimationFrame(renderScene)
+      }
     }
 
     animationFrameId = requestAnimationFrame(renderScene)
@@ -1094,6 +1311,9 @@ export default function HeliocentricOrrery3D() {
     showOrbits,
     highlightVowCrown,
     autoOrbit,
+    prefersReducedMotion,
+    isPlayingTime,
+    camera,
     resolvedSelectedTarget,
     hoveredTarget,
   ])
@@ -1216,160 +1436,212 @@ export default function HeliocentricOrrery3D() {
   return (
     <section
       aria-label="3D Heliocentric Solar System, Vow Nodes, and Dodecahedral Lattice"
-      className="space-y-5 text-[#141413]"
+      className="space-y-2.5 lg:space-y-5 text-[#141413]"
     >
-      {/* Top Command Deck: Sky Presets + Vow Crown Beacon + Time Scrubber */}
-      <div className="rounded-md border border-[#c9c6be] bg-white p-4 sm:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-[#dfdcd4]">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono uppercase tracking-wider border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
-                <Orbit className="w-3.5 h-3.5 text-[#0037b0]" />
-                Heliocentric 3D Solar System &amp; Dodecahedral Vow Lattice
-              </span>
-              <button
-                type="button"
-                onClick={inspectVowCrown}
-                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono border border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5] font-medium transition-colors cursor-pointer"
-                title="Focus Vow Crown (Vega · Ring I · 160.5 Hz)"
-              >
-                <Radio className="w-3 h-3" />
-                Vow Crown · Vega · Ring I · 160.5 Hz
-              </button>
-            </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-medium text-[#141413] mt-2">
-              Solar Soul Root Orrery &amp; Twelve-Faced Star Lineage Cage
+      {/* Top Command Deck: Compact Collapsible Mobile Bar + Full Desktop Command Deck */}
+      <div
+        data-orrery-command-deck
+        className="rounded-md border border-[#c9c6be] bg-white p-2.5 sm:p-4 lg:p-5 shadow-[0_4px_20px_rgba(20,20,19,0.04)]"
+      >
+        {/* Compact Mobile Summary Header (visible below lg) */}
+        <div className="lg:hidden">
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="font-serif text-[17px] leading-tight font-medium text-[#141413] whitespace-nowrap">
+              Solar Soul Root Orrery
             </h1>
-          </div>
-
-          {/* One-Click Canonical Sky Presets */}
-          <div className="flex flex-wrap items-center gap-2">
-            {SKY_PRESETS.map((preset) => {
-              const isActive = activePresetId === preset.id
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applySkyPreset(preset)}
-                  className={`px-3 py-2 rounded border text-left transition-colors cursor-pointer ${
-                    isActive
-                      ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
-                      : 'border-[#c9c6be] bg-[#faf8f4] text-[#343438] hover:border-[#0037b0] hover:bg-white'
-                  }`}
-                >
-                  <div className="text-xs font-mono font-semibold flex items-center gap-1.5">
-                    <Sparkles className={`w-3.5 h-3.5 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`} />
-                    {preset.label}
-                  </div>
-                  <div className={`text-[10px] font-mono mt-0.5 ${isActive ? 'text-[#0037b0]/85' : 'text-[#5e606e]'}`}>
-                    {preset.badge}
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* Live Orbital Time-Scrubber & Propagation Controls */}
-        <div className="pt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsPlayingTime(p => !p)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
-                isPlayingTime
-                  ? 'border-[#0e7490] bg-[#0e7490] text-white'
-                  : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
-              }`}
+              onClick={() => setMobileControlsOpen(open => !open)}
+              aria-expanded={mobileControlsOpen}
+              aria-controls="orrery-sky-time-controls"
+              className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded border border-[#0037b0]/60 bg-white hover:bg-[#e9eefb] text-[10px] font-mono font-medium text-[#0037b0] transition-colors cursor-pointer"
             >
-              {isPlayingTime ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              {isPlayingTime ? 'Pause Orbit' : 'Animate Orbits'}
+              <span>Sky &amp; Time Controls</span>
+              {mobileControlsOpen ? (
+                <ChevronUp className="w-3 h-3" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-3 h-3" aria-hidden="true" />
+              )}
             </button>
-
-            {/* Speed Selector */}
-            <div className="inline-flex items-center rounded border border-[#c9c6be] bg-[#f3f0ea] p-0.5">
-              {SPEED_OPTIONS.map((opt, idx) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => setSpeedIndex(idx)}
-                  className={`px-2 py-1 rounded-xs text-[10.5px] font-mono transition-colors cursor-pointer ${
-                    speedIndex === idx
-                      ? 'bg-[#0037b0] text-white font-semibold'
-                      : 'text-[#5e606e] hover:text-[#141413]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Step Buttons */}
-            <div className="inline-flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => stepTimeByDays(-30)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
-              >
-                -30d
-              </button>
-              <button
-                type="button"
-                onClick={() => stepTimeByDays(-1)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
-              >
-                -1d
-              </button>
-              <button
-                type="button"
-                onClick={() => stepTimeByDays(1)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
-              >
-                +1d
-              </button>
-              <button
-                type="button"
-                onClick={() => stepTimeByDays(30)}
-                className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
-              >
-                +30d
-              </button>
-            </div>
           </div>
-
-          {/* Continuous Time Scrubber Slider */}
-          <div className="flex-1 max-w-xl flex items-center gap-3">
-            <span className="text-[11px] font-mono text-[#5e606e] whitespace-nowrap flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
-              Scrub Epoch:
-            </span>
-            <input
-              type="range"
-              min="-365"
-              max="365"
-              step="1"
-              value={scrubDaysOffset}
-              onChange={handleScrubberChange}
-              aria-label="Orbital Time Scrubber"
-              className="w-full accent-[#0037b0] cursor-pointer"
-            />
-            <span className="text-xs font-mono text-[#0037b0] font-medium whitespace-nowrap px-2.5 py-1 rounded border border-[#b8c8ef] bg-[#e9eefb]">
-              {formatUtcTimestamp(orreryIso)}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-medium border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0]">
+              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>
+                {activePreset ? activePreset.shortLabel : 'Custom Epoch'} · {formatUtcTimestamp(orreryIso)}
+              </span>
             </span>
           </div>
         </div>
-        <p className="text-[11px] font-mono text-[#5e606e] mt-2.5">
-          Timeline scrubbing shows planets between epochs; minor-body markers appear only at stored JPL anchors. Use Set the Sky for measured positions.
-        </p>
+
+        {/* Collapsible Sky Presets, Playback Controls, and Epoch Scrubber (open by default on lg+) */}
+        <div
+          id="orrery-sky-time-controls"
+          className={
+            mobileControlsOpen
+              ? 'block mt-3 pt-3 border-t border-[#dfdcd4] lg:mt-0 lg:pt-0 lg:border-t-0'
+              : 'hidden lg:block'
+          }
+        >
+          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 lg:gap-4 pb-3 lg:pb-4 border-b border-[#dfdcd4]">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono uppercase tracking-wider border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+                  <Orbit className="w-3.5 h-3.5 text-[#0037b0]" />
+                  Heliocentric 3D Solar System &amp; Dodecahedral Vow Lattice
+                </span>
+                <button
+                  type="button"
+                  onClick={inspectVowCrown}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[10.5px] font-mono border border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] hover:bg-[#daf1f5] font-medium transition-colors cursor-pointer"
+                  title="Focus Vow Crown (Vega · Ring I · 160.5 Hz)"
+                >
+                  <Radio className="w-3 h-3" />
+                  Vow Crown · Vega · Ring I · 160.5 Hz
+                </button>
+              </div>
+              <h1 className="hidden lg:block font-serif text-2xl sm:text-3xl font-medium text-[#141413] mt-2">
+                Solar Soul Root Orrery &amp; Twelve-Faced Star Lineage Cage
+              </h1>
+            </div>
+
+            {/* One-Click Canonical Sky Presets */}
+            <div className="flex flex-wrap items-center gap-2">
+              {SKY_PRESETS.map((preset) => {
+                const isActive = activePresetId === preset.id
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => applySkyPreset(preset)}
+                    className={`px-3 py-2 rounded border text-left transition-colors cursor-pointer ${
+                      isActive
+                        ? 'border-[#0037b0] bg-[#e9eefb] text-[#0037b0]'
+                        : 'border-[#c9c6be] bg-[#faf8f4] text-[#343438] hover:border-[#0037b0] hover:bg-white'
+                    }`}
+                  >
+                    <div className="text-xs font-mono font-semibold flex items-center gap-1.5">
+                      <Sparkles className={`w-3.5 h-3.5 ${isActive ? 'text-[#0037b0]' : 'text-[#5e606e]'}`} />
+                      {preset.label}
+                    </div>
+                    <div className={`text-[10px] font-mono mt-0.5 ${isActive ? 'text-[#0037b0]/85' : 'text-[#5e606e]'}`}>
+                      {preset.badge}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          {/* Live Orbital Time-Scrubber & Propagation Controls */}
+          <div className="pt-3 lg:pt-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 lg:gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPlayingTime(p => !p)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded text-xs font-mono font-medium border transition-colors cursor-pointer ${
+                  isPlayingTime
+                    ? 'border-[#0e7490] bg-[#0e7490] text-white'
+                    : 'border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002b8a]'
+                }`}
+              >
+                {isPlayingTime ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {isPlayingTime ? 'Pause Orbit' : 'Animate Orbits'}
+              </button>
+
+              {/* Speed Selector */}
+              <div className="inline-flex items-center rounded border border-[#c9c6be] bg-[#f3f0ea] p-0.5">
+                {SPEED_OPTIONS.map((opt, idx) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    onClick={() => setSpeedIndex(idx)}
+                    className={`px-2 py-1 rounded-xs text-[10.5px] font-mono transition-colors cursor-pointer ${
+                      speedIndex === idx
+                        ? 'bg-[#0037b0] text-white font-semibold'
+                        : 'text-[#5e606e] hover:text-[#141413]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Step Buttons */}
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => stepTimeByDays(-30)}
+                  className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                >
+                  -30d
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepTimeByDays(-1)}
+                  className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                >
+                  -1d
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepTimeByDays(1)}
+                  className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                >
+                  +1d
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepTimeByDays(30)}
+                  className="px-2.5 py-1.5 rounded border border-[#c9c6be] bg-white hover:border-[#0037b0] hover:text-[#0037b0] text-[10.5px] font-mono text-[#141413] transition-colors cursor-pointer"
+                >
+                  +30d
+                </button>
+              </div>
+            </div>
+
+            {/* Continuous Time Scrubber Slider — stacked full-width below sm, single row on sm+ */}
+            <div className="w-full flex-1 lg:max-w-xl grid grid-cols-[1fr_auto] sm:flex sm:items-center gap-x-2 gap-y-2 sm:gap-3">
+              <label
+                htmlFor="orrery-epoch-scrubber"
+                className="text-[11px] font-mono text-[#5e606e] whitespace-nowrap flex items-center gap-1.5"
+              >
+                <Clock className="w-3.5 h-3.5 text-[#0037b0]" />
+                Scrub Epoch:
+              </label>
+              <span className="justify-self-end sm:order-3 text-[11px] sm:text-xs font-mono text-[#0037b0] font-medium whitespace-nowrap px-2 sm:px-2.5 py-0.5 sm:py-1 rounded border border-[#b8c8ef] bg-[#e9eefb]">
+                {formatUtcTimestamp(orreryIso)}
+              </span>
+              <input
+                id="orrery-epoch-scrubber"
+                type="range"
+                min="-365"
+                max="365"
+                step="1"
+                value={scrubDaysOffset}
+                onChange={handleScrubberChange}
+                aria-label="Orbital Time Scrubber"
+                className="col-span-2 sm:order-2 w-full accent-[#0037b0] cursor-pointer"
+              />
+            </div>
+          </div>
+          <p className="text-[11px] font-mono text-[#5e606e] mt-2.5">
+            Timeline scrubbing shows planets between epochs; minor-body markers appear only at stored JPL anchors. Use Set the Sky for measured positions.
+          </p>
+        </div>
       </div>
 
       {/* Main 3D Viewport + Side Inspector Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
         {/* Left 8 Columns: Dedicated Dark Astronomical Eyepiece Viewport + Light Layer Controls */}
-        <div className="lg:col-span-8 space-y-4">
+        <div className="lg:col-span-8 space-y-2.5 lg:space-y-4">
           {/* 3D Canvas Eyepiece Container — intentionally dark deep-space optical field */}
           <div
             ref={containerRef}
+            tabIndex={0}
+            role="application"
+            aria-label="Interactive 3D heliocentric solar system and dodecahedral vow lattice. Use arrow keys to orbit, plus and minus to zoom, 0 to reset view, and left or right brackets to cycle celestial targets."
+            onKeyDown={handleCanvasKeyDown}
             onMouseDown={handlePointerDown}
             onMouseMove={handlePointerMove}
             onMouseUp={handlePointerUp}
@@ -1381,7 +1653,7 @@ export default function HeliocentricOrrery3D() {
             onTouchMove={handlePointerMove}
             onTouchEnd={handlePointerUp}
             onWheel={handleWheel}
-            className="relative w-full h-[64vh] sm:h-[70vh] min-h-[520px] rounded-md border border-[#1f2433] bg-[#060709] overflow-hidden shadow-[0_12px_36px_rgba(20,20,19,0.16)] select-none cursor-grab active:cursor-grabbing"
+            className="relative w-full min-h-[360px] h-[52vh] sm:h-[70vh] sm:min-h-[520px] rounded-md border border-[#1f2433] bg-[#060709] overflow-hidden shadow-[0_12px_36px_rgba(20,20,19,0.16)] select-none cursor-grab active:cursor-grabbing focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0037b0] focus-visible:ring-offset-2"
           >
             <canvas
               ref={canvasRef}
@@ -1390,7 +1662,7 @@ export default function HeliocentricOrrery3D() {
 
             {/* Top-Left Camera Preset & Auto-Orbit Bar */}
             <div
-              className="absolute top-3.5 left-3.5 right-16 z-20 flex flex-wrap items-center gap-1.5 pointer-events-auto"
+              className="absolute top-2.5 left-2.5 right-14 z-20 flex flex-wrap items-center gap-1 sm:gap-1.5 pointer-events-auto"
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             >
@@ -1399,7 +1671,7 @@ export default function HeliocentricOrrery3D() {
                   key={preset.id}
                   type="button"
                   onClick={() => selectCameraPreset(preset.id)}
-                  className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded text-[10px] sm:text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
                     activeCameraPreset === preset.id
                       ? 'border-[#e0b84c] bg-[#e0b84c]/25 text-[#faf8f4] font-semibold'
                       : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30'
@@ -1411,7 +1683,7 @@ export default function HeliocentricOrrery3D() {
               <button
                 type="button"
                 onClick={() => setAutoOrbit(a => !a)}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
+                className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded text-[10px] sm:text-[11px] font-mono border backdrop-blur-md transition-colors cursor-pointer ${
                   autoOrbit
                     ? 'border-[#64dfdf] bg-[#64dfdf]/20 text-[#8ff0f0] font-semibold'
                     : 'border-white/15 bg-[#0a0d14]/85 text-[#c8c5bc] hover:text-white hover:border-white/30'
@@ -1423,7 +1695,7 @@ export default function HeliocentricOrrery3D() {
 
             {/* Top-Right Zoom Controls */}
             <div
-              className="absolute top-3.5 right-3.5 z-20 flex flex-col gap-1 p-1 rounded border border-white/15 bg-[#0a0d14]/88 backdrop-blur-md"
+              className="absolute top-3 right-3 z-20 flex flex-col gap-1 p-1 rounded border border-white/15 bg-[#0a0d14]/88 backdrop-blur-md"
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             >
@@ -1460,113 +1732,160 @@ export default function HeliocentricOrrery3D() {
               </button>
             </div>
 
-            {/* Bottom Sacred Geometry Layer Toggles */}
-            <div
-              className="absolute bottom-3.5 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-auto"
-              onMouseDown={(e) => e.stopPropagation()}
-              onTouchStart={(e) => e.stopPropagation()}
-            >
-              <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded border border-white/15 bg-[#0a0d14]/88 backdrop-blur-md">
-                <button
-                  type="button"
-                  onClick={() => setShowDodecahedron(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
-                    showDodecahedron
-                      ? 'bg-[#e0b84c]/20 text-[#f6dfa0] border-[#e0b84c]/50'
-                      : 'border-transparent text-[#9c9990] hover:text-white'
-                  }`}
-                >
-                  <Hexagon className="w-3.5 h-3.5" />
-                  12-Face Dodecahedron
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setShowVowNodes(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
-                    showVowNodes
-                      ? 'bg-[#64dfdf]/20 text-[#8ff0f0] border-[#64dfdf]/50'
-                      : 'border-transparent text-[#9c9990] hover:text-white'
-                  }`}
-                >
-                  <Compass className="w-3.5 h-3.5" />
-                  10 Vow Nodes
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setWheelAnchorMode(m =>
-                      m === 'decagonal' ? 'canonical' : m === 'canonical' ? 'both' : 'decagonal'
-                    )
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-mono border border-white/15 bg-white/5 text-[#ece9e0] hover:border-[#e0b84c]/60 transition-colors cursor-pointer"
-                  title="Switch between 0° Aries Decagonal Vow Wheel, 27° Sagittarius Canonical Gate Wheel, or Both"
-                >
-                  Wheel:{' '}
-                  <span className="text-[#f6dfa0] font-semibold">
-                    {wheelAnchorMode === 'decagonal'
-                      ? '0° Aries Decagon'
-                      : wheelAnchorMode === 'canonical'
-                      ? '27° Sag Gates'
-                      : 'Dual Wheel'}
+            {/* Live Hover Telemetry Pill */}
+            {hoveredTarget && (
+              <div className="absolute bottom-3 left-3 z-20 pointer-events-none px-3 py-1.5 rounded border border-[#e0b84c]/50 bg-[#0a0d14]/92 backdrop-blur-md text-xs font-mono text-[#faf8f4] shadow-md">
+                {hoveredTarget.type === 'planet' && (
+                  <span>
+                    {hoveredTarget.item.symbol} <strong>{hoveredTarget.item.name}</strong> ·{' '}
+                    {hoveredTarget.item.zodiacLabel} ({hoveredTarget.item.radiusAU} AU)
                   </span>
-                </button>
+                )}
+                {hoveredTarget.type === 'glyph' && (
+                  <span>
+                    ✦ <strong>{hoveredTarget.item.name}</strong> (Seat #{hoveredTarget.item.seat}) ·{' '}
+                    {hoveredTarget.item.zodiacLabel} · Ring {hoveredTarget.item.ring} ({hoveredTarget.item.lineage})
+                  </span>
+                )}
+                {(hoveredTarget.type === 'node' || hoveredTarget.type === 'gate') && (
+                  <span>
+                    ★ <strong>{hoveredTarget.item.gate || hoveredTarget.item.name}</strong> ·{' '}
+                    {hoveredTarget.item.lineage} · {hoveredTarget.item.zodiacLabel}
+                  </span>
+                )}
+                {hoveredTarget.type === 'face' && (
+                  <span>
+                    ⬠ Face <strong>{hoveredTarget.item.ring}</strong> · {hoveredTarget.item.lineage} ({hoveredTarget.item.gate})
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowChords(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
-                    showChords
-                      ? 'bg-[#38bdf8]/20 text-[#7dd3fc] border-[#38bdf8]/50'
-                      : 'border-transparent text-[#9c9990] hover:text-white'
-                  }`}
-                >
-                  5 Chords ({visibleChords.length})
-                </button>
+          {/* Relocated Light Sacred Geometry Layer Toggles & Keyboard-Accessible Target Stepper */}
+          <div
+            data-orrery-layer-strip
+            aria-label="Sacred Geometry Layers and Target Selection"
+            className="rounded-md border border-[#c9c6be] bg-white p-2 sm:p-4 shadow-[0_4px_20px_rgba(20,20,19,0.04)] space-y-1.5 sm:space-y-2.5 scroll-mb-28"
+          >
+            <div
+              role="group"
+              aria-label="Geometry Layer Toggles"
+              className="flex flex-wrap items-center gap-1 sm:gap-1.5"
+            >
+              <button
+                type="button"
+                aria-pressed={showDodecahedron}
+                onClick={() => setShowDodecahedron(v => !v)}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-mono border transition-colors cursor-pointer ${
+                  showDodecahedron
+                    ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-medium'
+                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
+                }`}
+              >
+                <Hexagon className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+                12-Face Dodecahedron
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => setShowGlyphs(v => !v)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono border transition-colors cursor-pointer ${
-                    showGlyphs
-                      ? 'bg-white/12 text-white border-white/25'
-                      : 'border-transparent text-[#9c9990] hover:text-white'
-                  }`}
-                >
-                  105 Glyphs &amp; Tethers
-                </button>
+              <button
+                type="button"
+                aria-pressed={showVowNodes}
+                onClick={() => setShowVowNodes(v => !v)}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-mono border transition-colors cursor-pointer ${
+                  showVowNodes
+                    ? 'border-[#a5d8e0] bg-[#edf8fa] text-[#0e7490] font-medium'
+                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:border-[#0e7490] hover:text-[#141413]'
+                }`}
+              >
+                <Compass className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+                10 Vow Nodes
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setWheelAnchorMode(m =>
+                    m === 'decagonal' ? 'canonical' : m === 'canonical' ? 'both' : 'decagonal'
+                  )
+                }
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-mono border border-[#dfdcd4] bg-[#faf8f4] text-[#343438] hover:border-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+                title="Switch between 0° Aries Decagonal Vow Wheel, 27° Sagittarius Canonical Gate Wheel, or Both"
+              >
+                Wheel:{' '}
+                <span className="text-[#0037b0] font-semibold">
+                  {wheelAnchorMode === 'decagonal'
+                    ? '0° Aries Decagon'
+                    : wheelAnchorMode === 'canonical'
+                    ? '27° Sag Gates'
+                    : 'Dual Wheel'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={showChords}
+                onClick={() => setShowChords(v => !v)}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-mono border transition-colors cursor-pointer ${
+                  showChords
+                    ? 'border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-medium'
+                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
+                }`}
+              >
+                5 Chords ({visibleChords.length})
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={showGlyphs}
+                onClick={() => setShowGlyphs(v => !v)}
+                className={`inline-flex items-center gap-1 px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[11px] font-mono border transition-colors cursor-pointer ${
+                  showGlyphs
+                    ? 'border-[#c9c6be] bg-[#f3f0ea] text-[#141413] font-medium'
+                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e] hover:border-[#0037b0] hover:text-[#141413]'
+                }`}
+              >
+                105 Glyphs<span className="hidden sm:inline">&nbsp;&amp; Tethers</span>
+              </button>
+            </div>
+
+            {/* Keyboard-Accessible Target Stepper Row + ARIA Live Status */}
+            <div className="pt-1.5 sm:pt-2.5 border-t border-[#dfdcd4] flex items-center justify-between gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => cycleTarget(-1)}
+                className="shrink-0 inline-flex items-center gap-0.5 sm:gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-[10px] sm:text-[11px] font-mono font-medium text-[#141413] transition-colors cursor-pointer"
+                aria-label="Previous celestial target"
+              >
+                <ChevronLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+                <span>Prev</span>
+                <span className="hidden sm:inline">Target</span>
+              </button>
+
+              <div
+                aria-live="polite"
+                aria-atomic="true"
+                data-orrery-live-region
+                className="min-w-0 flex-1 text-center font-mono text-[10px] sm:text-[11px] font-semibold text-[#0037b0] bg-[#e9eefb] border border-[#b8c8ef] px-2 sm:px-2.5 py-1 rounded truncate"
+              >
+                Selected: {selectedTargetSummary.shortLabel}
+                <span className="sr-only"> — {selectedTargetSummary.announcement}</span>
               </div>
 
-              {/* Live Hover Telemetry Pill */}
-              {hoveredTarget && (
-                <div className="px-3 py-1.5 rounded border border-[#e0b84c]/50 bg-[#0a0d14]/92 backdrop-blur-md text-xs font-mono text-[#faf8f4] shadow-md">
-                  {hoveredTarget.type === 'planet' && (
-                    <span>
-                      {hoveredTarget.item.symbol} <strong>{hoveredTarget.item.name}</strong> ·{' '}
-                      {hoveredTarget.item.zodiacLabel} ({hoveredTarget.item.radiusAU} AU)
-                    </span>
-                  )}
-                  {hoveredTarget.type === 'glyph' && (
-                    <span>
-                      ✦ <strong>{hoveredTarget.item.name}</strong> (Seat #{hoveredTarget.item.seat}) ·{' '}
-                      {hoveredTarget.item.zodiacLabel} · Ring {hoveredTarget.item.ring} ({hoveredTarget.item.lineage})
-                    </span>
-                  )}
-                  {(hoveredTarget.type === 'node' || hoveredTarget.type === 'gate') && (
-                    <span>
-                      ★ <strong>{hoveredTarget.item.gate || hoveredTarget.item.name}</strong> ·{' '}
-                      {hoveredTarget.item.lineage} · {hoveredTarget.item.zodiacLabel}
-                    </span>
-                  )}
-                  {hoveredTarget.type === 'face' && (
-                    <span>
-                      ⬠ Face <strong>{hoveredTarget.item.ring}</strong> · {hoveredTarget.item.lineage} ({hoveredTarget.item.gate})
-                    </span>
-                  )}
-                </div>
-              )}
+              <button
+                type="button"
+                onClick={() => cycleTarget(1)}
+                className="shrink-0 inline-flex items-center gap-0.5 sm:gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] hover:border-[#0037b0] hover:bg-white text-[10px] sm:text-[11px] font-mono font-medium text-[#141413] transition-colors cursor-pointer"
+                aria-label="Next celestial target"
+              >
+                <span>Next</span>
+                <span className="hidden sm:inline">Target</span>
+                <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" aria-hidden="true" />
+              </button>
             </div>
+
+            <p className="hidden sm:block text-[10px] font-mono text-[#5e606e]">
+              Keyboard (focus 3D view): Arrows orbit · + / − zoom · 0 reset · [ / ] cycle targets
+            </p>
           </div>
 
           {/* Decagonal Chord Filter Bar + 12 Dodecahedral Face Selector */}
