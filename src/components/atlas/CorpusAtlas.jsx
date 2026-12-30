@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { ATLAS_DOMAIN_FILTERS, buildCorpusAtlas } from '../../corpus-atlas'
+import { REALM_PLATES } from '../../assets/plates'
 import {
   Telescope,
   ShieldCheck,
@@ -190,8 +191,25 @@ export default function CorpusAtlas() {
   return (
     <div id="corpus-atlas-root" className="space-y-6">
       {/* Archival Research Header */}
-      <section className="rounded-md border border-[#c9c6be] bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
-        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+      <section className="rounded-md border border-[#c9c6be] bg-white overflow-hidden shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        <figure className="relative h-36 sm:h-48 bg-[#0c0c0c] border-b border-[#262522] overflow-hidden">
+          <img
+            src={REALM_PLATES.verificationAtlas.src}
+            alt={REALM_PLATES.verificationAtlas.alt}
+            width={REALM_PLATES.verificationAtlas.width}
+            height={REALM_PLATES.verificationAtlas.height}
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-contain object-center block py-2"
+          />
+          <figcaption className="absolute inset-x-0 bottom-0 px-5 py-2 bg-gradient-to-t from-[#0c0c0c]/90 via-[#0c0c0c]/40 to-transparent flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.14em] text-[#e7dfca]/85">
+            <span>Observatory Transit Plate</span>
+            <span>{REALM_PLATES.verificationAtlas.caption}</span>
+          </figcaption>
+        </figure>
+
+        <div className="p-5 sm:p-6">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
           <div className="space-y-2 max-w-3xl">
             <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.12em] text-[#0037b0]">
               <Telescope className="w-3.5 h-3.5 shrink-0" />
@@ -284,6 +302,7 @@ export default function CorpusAtlas() {
               {summary.subjectsWithInvariants}/{summary.totalSubjects} dual-frame locked · {summary.subjectsPureDivergence}/{summary.totalSubjects} pure frame split
             </p>
           </div>
+        </div>
         </div>
       </section>
 

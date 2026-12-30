@@ -4,6 +4,7 @@ import { useRovingTabIndex } from '../../hooks/useRovingTabIndex'
 import { GATES } from '../../gates'
 import { zodiacLabel } from '../../sky'
 import { CHAMBER_MAP, playGateWalkTone } from '../../sound-field'
+import { REALM_PLATES } from '../../assets/plates'
 import {
   Play,
   Square,
@@ -174,6 +175,24 @@ export default function InitiatoryWalk({ compact = false }) {
     >
       {/* Header Plate */}
       <div className="rounded-md border border-[#c9c6be] bg-white p-5 sm:p-6 shadow-[0_4px_20px_rgba(20,20,19,0.04)]">
+        {!compact && (
+          <figure className="mb-5 rounded border border-[#dfdcd4] bg-[#f7f6f1] overflow-hidden">
+            <img
+              src={REALM_PLATES.initiatoryWalk.src}
+              alt={REALM_PLATES.initiatoryWalk.alt}
+              width={REALM_PLATES.initiatoryWalk.width}
+              height={REALM_PLATES.initiatoryWalk.height}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-36 sm:h-44 object-contain object-center block py-1"
+            />
+            <figcaption className="px-3.5 py-1.5 border-t border-[#dfdcd4] bg-[#faf8f4] text-[10px] font-mono uppercase tracking-[0.12em] text-[#5e606e] flex items-center justify-between">
+              <span>{REALM_PLATES.initiatoryWalk.caption}</span>
+              <span>Upper Course ⟷ Lower Course</span>
+            </figcaption>
+          </figure>
+        )}
+
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 border-b border-[#dfdcd4]">
           <div>
             <div className="flex flex-wrap items-center gap-2">

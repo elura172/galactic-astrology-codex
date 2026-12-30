@@ -3,6 +3,7 @@ import { useCodex } from '../../context/CodexContext'
 import { useAccount } from '../../context/AccountContext'
 import { zodiacLabel } from '../../sky'
 import { downloadSpecimenCard } from '../../specimen-card'
+import { getLineagePlateByName, getLineagePlateByIndex } from '../../assets/plates'
 import {
   Bookmark,
   BookOpen,
@@ -114,7 +115,14 @@ export default function ReadingFolio() {
     populatedNodes,
     populatedCourts,
     cluster,
+    braid,
   } = readingData
+
+  const dominantLineagePlate =
+    getLineagePlateByName(braid?.[0]?.lineage) ||
+    getLineagePlateByName(populatedNodes?.[0]?.node?.lineage) ||
+    getLineagePlateByIndex(populatedCourts?.[0]?.contacts?.[0]?.glyph?.groupIndex) ||
+    null
 
   const buildFullReadingMarkdown = () => {
     const shareLink = getShareUrl({ tab: 'reading' })
@@ -275,35 +283,60 @@ export default function ReadingFolio() {
     <div className="space-y-4">
       {/* Folio Banner */}
       <div className="p-5 rounded-md border border-[#c9c6be] bg-white shadow-[0_4px_20px_rgba(20,20,19,0.04)] flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
-              Canonical Synthesis Folio
-            </h2>
-            <span className="text-xs font-mono text-[#5e606e]">
-              {perspective === 'heliocentric' ? 'Heliocentric · Solar Root' : 'Geocentric · Earth Vessel'}
-            </span>
-            <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
-                isSynthesizingAi
-                  ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
-                  : readingData.deepSynthesis?.stage === 2
-                    ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
-                    : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
-              }`}
+        <div className="flex items-center gap-3.5 min-w-0">
+          {dominantLineagePlate && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('lineages')}
+              title={`Dominant Braid: ${dominantLineagePlate.caption} — open Twelve Star Lineages`}
+              className="hidden sm:block w-20 aspect-[4/3] shrink-0 rounded border border-[#dfdcd4] bg-[#f7f6f1] overflow-hidden hover:border-[#0037b0] transition-colors cursor-pointer"
             >
-              {isSynthesizingAi
-                ? 'Stage 2 · AI Improvising…'
-                : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
-            </span>
+              <img
+                src={dominantLineagePlate.src}
+                alt={dominantLineagePlate.alt}
+                width={dominantLineagePlate.width}
+                height={dominantLineagePlate.height}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-contain block"
+              />
+            </button>
+          )}
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-[#0037b0] font-semibold">
+                Canonical Synthesis Folio
+              </h2>
+              <span className="text-xs font-mono text-[#5e606e]">
+                {perspective === 'heliocentric' ? 'Heliocentric · Solar Root' : 'Geocentric · Earth Vessel'}
+              </span>
+              {dominantLineagePlate && (
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+                  Braid · {dominantLineagePlate.lineage}
+                </span>
+              )}
+              <span
+                className={`text-[10px] font-mono px-2 py-0.5 rounded border font-medium ${
+                  isSynthesizingAi
+                    ? 'border-[#e0c389] bg-[#fdf6e7] text-[#8f671e]'
+                    : readingData.deepSynthesis?.stage === 2
+                      ? 'border-[#b9dfc7] bg-[#eef7f1] text-[#166534]'
+                      : 'border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]'
+                }`}
+              >
+                {isSynthesizingAi
+                  ? 'Stage 2 · AI Improvising…'
+                  : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
+              </span>
+            </div>
+            <p className="text-xs font-mono text-[#5e606e] mt-1.5">
+              {skyMode === 'live'
+                ? 'Current sky instant'
+                : activeHistoricalSubject
+                  ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${activeHistoricalSubject.birthLocal} · ${activeHistoricalSubject.birthPlace} · Rodden ${activeHistoricalSubject.roddenRating}`
+                  : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
+            </p>
           </div>
-          <p className="text-xs font-mono text-[#5e606e] mt-1.5">
-            {skyMode === 'live'
-              ? 'Current sky instant'
-              : activeHistoricalSubject
-                ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan}) · ${activeHistoricalSubject.birthLocal} · ${activeHistoricalSubject.birthPlace} · Rodden ${activeHistoricalSubject.roddenRating}`
-                : `Natal chart: ${birthParams.city || 'Calculated coordinates'}`}
-          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
