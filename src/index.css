@@ -54,6 +54,46 @@ body {
   background: rgba(0, 55, 176, 0.42);
 }
 
+/* Desk instrument hardware details for the Vending Kiosk faceplate */
+.kiosk-corner-fastener {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #d8d3c6 0%, #aba495 100%);
+  border: 1px solid #8e8778;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.7), 0 1px 1px rgba(0, 0, 0, 0.14);
+}
+.kiosk-corner-fastener::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  right: 1px;
+  height: 1.5px;
+  background-color: #6b6558;
+  transform: translateY(-50%) rotate(-32deg);
+}
+
+.kiosk-btn-cobalt {
+  background: linear-gradient(180deg, #1354df 0%, #0b46c8 100%);
+  box-shadow:
+    0 3px 0 #072e85,
+    0 4px 8px rgba(11, 70, 200, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+.kiosk-btn-cobalt:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+.kiosk-btn-cobalt:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 #072e85,
+    0 2px 4px rgba(11, 70, 200, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
 /* 80mm Thermal POS Printer stylesheet */
 @media print {
   @page {
@@ -63,6 +103,11 @@ body {
   body {
     background: #ffffff !important;
     color: #000000 !important;
+  }
+  .kiosk-receipt-platen {
+    clip-path: none !important;
+    transform: none !important;
+    overflow: visible !important;
   }
   #galactic-thermal-receipt {
     width: 80mm !important;
