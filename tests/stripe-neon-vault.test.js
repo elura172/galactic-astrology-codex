@@ -281,12 +281,12 @@ test('Stripe checkout (dynamic payment methods), idempotent webhook, guest sessi
     assert.equal(resGeoCached.body.cached, true)
     assert.equal(llmCalls, 1)
 
-    // 6. Companion Solar frame on same unlocked chart costs 0 extra credits
+    // 6. Companion Solar frame on same unlocked chart costs 0 extra credits — even with "|heliocentric|NASA/JPL Horizons" suffix
     const resHelio = mockRes()
     await synthesizeHandler({
       method: 'POST',
       headers: { host: 'codex.test', origin: 'https://codex.test', cookie },
-      body: { chartKey: 'chart_abc_1990', packet: { ...SAMPLE_PACKET, perspective: 'heliocentric' } },
+      body: { chartKey: 'chart_abc_1990|heliocentric|NASA/JPL Horizons', packet: { ...SAMPLE_PACKET, perspective: 'heliocentric' } },
     }, resHelio)
     assert.equal(resHelio.statusCode, 200)
     assert.equal(resHelio.body.credits, 2)
