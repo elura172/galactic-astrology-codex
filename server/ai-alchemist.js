@@ -263,7 +263,7 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
     headers['HTTP-Referer'] = process.env.APP_URL || 'https://skyglyph.net'
     headers['X-Title'] = 'Galactic Astrology Codex'
   }
-  const timeoutMs = customTimeoutMs || (process.env.VERCEL ? 38000 : 45000)
+  const timeoutMs = customTimeoutMs || (process.env.VERCEL ? 165000 : 180000)
   const useLowReasoning = providerName === 'openrouter' && /^google\/gemini-4/i.test(model)
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
@@ -337,8 +337,38 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
   const attempts = []
   const allowLocalEngine = !process.env.VERCEL && !paidMode
   const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
-  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-hydrogen'
-  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3-flash-preview'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-neon'
+  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-4-hydrogen'
+  const openRouterPrimaryTimeoutMs = process.env.VERCEL ? 165000 : 180000
+  const openRouterFallbackTimeoutMs = 55000
+  let queuedOpenRouter = false
+
+  const enqueueOpenRouter = () => {
+    if (queuedOpenRouter || !keys.OPENROUTER_API_KEY) return
+    queuedOpenRouter = true
+    attempts.push(() =>
+      callOpenAiCompatible({
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: keys.OPENROUTER_API_KEY,
+        model: paidOpenRouterModel,
+        userPrompt,
+        providerName: 'openrouter',
+        timeoutMs: openRouterPrimaryTimeoutMs,
+      })
+    )
+    if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
+      attempts.push(() =>
+        callOpenAiCompatible({
+          baseUrl: 'https://openrouter.ai/api/v1',
+          apiKey: keys.OPENROUTER_API_KEY,
+          model: paidOpenRouterFallback,
+          userPrompt,
+          providerName: 'openrouter',
+          timeoutMs: openRouterFallbackTimeoutMs,
+        })
+      )
+    }
+  }
 
   if (preferredEngine === 'lmstudio' && allowLocalEngine) {
     attempts.push(() =>
@@ -351,15 +381,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
       })
     )
   } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
-      callOpenAiCompatible({
-        baseUrl: 'https://openrouter.ai/api/v1',
-        apiKey: keys.OPENROUTER_API_KEY,
-        model: paidMode ? paidOpenRouterModel : paidOpenRouterModel,
-        userPrompt,
-        providerName: 'openrouter',
-      })
-    )
+    enqueueOpenRouter()
   }
 
   // Primary OpenRouter paid model first when no direct GEMINI_API_KEY is configured, or after Gemini direct
@@ -379,29 +401,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
     }
   }
 
-  if (keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
-      callOpenAiCompatible({
-        baseUrl: 'https://openrouter.ai/api/v1',
-        apiKey: keys.OPENROUTER_API_KEY,
-        model: paidOpenRouterModel,
-        userPrompt,
-        providerName: 'openrouter',
-      })
-    )
-    if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
-      attempts.push(() =>
-        callOpenAiCompatible({
-          baseUrl: 'https://openrouter.ai/api/v1',
-          apiKey: keys.OPENROUTER_API_KEY,
-          model: paidOpenRouterFallback,
-          userPrompt,
-          providerName: 'openrouter',
-          timeoutMs: 18000,
-        })
-      )
-    }
-  }
+  enqueueOpenRouter()
 
   if (allowLocalEngine) {
     attempts.push(() =>
@@ -452,8 +452,8 @@ export async function runChartDialogueTurn({ packet, stage2Synthesis = null, his
   }
   const keys = loadLocalEnvKeys()
   const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
-  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-hydrogen'
-  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3-flash-preview'
+  const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-neon'
+  const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-4-hydrogen'
 
   const priorTurns = (history || [])
     .slice(-8)
@@ -502,6 +502,7 @@ ${question}`
         providerName: 'openrouter',
         systemPrompt: DIALOGUE_SYSTEM_PROMPT,
         jsonMode: false,
+        timeoutMs: 65000,
       })
     )
     if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
@@ -514,6 +515,7 @@ ${question}`
           providerName: 'openrouter',
           systemPrompt: DIALOGUE_SYSTEM_PROMPT,
           jsonMode: false,
+          timeoutMs: 35000,
         })
       )
     }

@@ -325,7 +325,7 @@ export default function ReadingFolio() {
                 }`}
               >
                 {isSynthesizingAi
-                  ? 'Stage 2 · AI Improvising…'
+                  ? 'Stage 2 · Alchemizing (~60–90s)…'
                   : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
               </span>
             </div>
@@ -356,7 +356,7 @@ export default function ReadingFolio() {
               }
             }
             const label = isSynthesizingAi
-              ? 'Improvising…'
+              ? 'Alchemizing (~60–90s)…'
               : vaultConfigured
                 ? isStage2
                   ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
