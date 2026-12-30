@@ -115,9 +115,14 @@ export function AccountProvider({ children }) {
     return () => { active = false }
   }, [refreshAccount, refreshSavedCharts])
 
+  const normalizeKey = useCallback((chartKey) => String(chartKey || '').split('|')[0].trim(), [])
+
   const getChartUnlock = useCallback(
-    (chartKey) => unlocks.find(u => u.chartKey === chartKey) || null,
-    [unlocks]
+    (chartKey) => {
+      const normalized = normalizeKey(chartKey)
+      return unlocks.find(u => normalizeKey(u.chartKey) === normalized) || null
+    },
+    [unlocks, normalizeKey]
   )
 
   const openVaultModal = useCallback(() => {

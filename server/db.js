@@ -25,6 +25,13 @@ function normalizeEmail(email) {
   return String(email || '').trim().toLowerCase()
 }
 
+export function normalizeChartKey(chartKey) {
+  const raw = String(chartKey || '').trim()
+  if (!raw) return ''
+  // Strip "|geocentric|NASA/JPL Horizons" suffix so Earth + Solar + ephemeris refinements share one Dual-Mirror unlock
+  return raw.split('|')[0].trim()
+}
+
 function createNeonStore() {
   return {
     async findOrCreateUser(email, stripeCustomerId = null) {
@@ -145,10 +152,11 @@ function createNeonStore() {
     },
 
     async addCredits({ userId, delta, reason, stripeSessionId = null, chartKey = null }) {
+      const normalizedKey = chartKey ? normalizeChartKey(chartKey) : null
       const sql = getSql()
       const rows = await sql`
         INSERT INTO credit_ledger (user_id, delta, reason, stripe_session_id, chart_key)
-        VALUES (${userId}, ${delta}, ${reason}, ${stripeSessionId}, ${chartKey})
+        VALUES (${userId}, ${delta}, ${reason}, ${stripeSessionId}, ${normalizedKey})
         ON CONFLICT (stripe_session_id) WHERE stripe_session_id IS NOT NULL DO NOTHING
         RETURNING id, delta, reason
       `
@@ -156,11 +164,12 @@ function createNeonStore() {
     },
 
     async getChartUnlock(userId, chartKey) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         SELECT id, user_id, chart_key, reimprovise_remaining, followups_remaining, created_at
         FROM chart_unlocks
-        WHERE user_id = ${userId} AND chart_key = ${chartKey}
+        WHERE user_id = ${userId} AND chart_key = ${key}
         LIMIT 1
       `
       return rows[0] || null
@@ -177,7 +186,8 @@ function createNeonStore() {
     },
 
     async unlockChartWithCredit({ userId, chartKey }) {
-      const existing = await this.getChartUnlock(userId, chartKey)
+      const key = normalizeChartKey(chartKey)
+      const existing = await this.getChartUnlock(userId, key)
       if (existing) return { unlock: existing, alreadyUnlocked: true }
 
       const balance = await this.getCreditBalance(userId)
@@ -186,11 +196,11 @@ function createNeonStore() {
       const sql = getSql()
       await sql`
         INSERT INTO credit_ledger (user_id, delta, reason, chart_key)
-        VALUES (${userId}, -1, 'unlock_chart', ${chartKey})
+        VALUES (${userId}, -1, 'unlock_chart', ${key})
       `
       const rows = await sql`
         INSERT INTO chart_unlocks (user_id, chart_key, reimprovise_remaining, followups_remaining)
-        VALUES (${userId}, ${chartKey}, 1, 10)
+        VALUES (${userId}, ${key}, 1, 10)
         ON CONFLICT (user_id, chart_key) DO UPDATE SET chart_key = EXCLUDED.chart_key
         RETURNING id, user_id, chart_key, reimprovise_remaining, followups_remaining, created_at
       `
@@ -198,12 +208,13 @@ function createNeonStore() {
     },
 
     async decrementReimprovise(userId, chartKey) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         UPDATE chart_unlocks
         SET reimprovise_remaining = reimprovise_remaining - 1
         WHERE user_id = ${userId}
-          AND chart_key = ${chartKey}
+          AND chart_key = ${key}
           AND reimprovise_remaining > 0
         RETURNING id, reimprovise_remaining, followups_remaining
       `
@@ -211,12 +222,13 @@ function createNeonStore() {
     },
 
     async decrementFollowups(userId, chartKey) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         UPDATE chart_unlocks
         SET followups_remaining = followups_remaining - 1
         WHERE user_id = ${userId}
-          AND chart_key = ${chartKey}
+          AND chart_key = ${key}
           AND followups_remaining > 0
         RETURNING id, reimprovise_remaining, followups_remaining
       `
@@ -224,21 +236,23 @@ function createNeonStore() {
     },
 
     async getStage2Reading(userId, chartKey, perspective) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         SELECT id, chart_key, perspective, provider, model, synthesis_json, created_at, updated_at
         FROM stage2_readings
-        WHERE user_id = ${userId} AND chart_key = ${chartKey} AND perspective = ${perspective}
+        WHERE user_id = ${userId} AND chart_key = ${key} AND perspective = ${perspective}
         LIMIT 1
       `
       return rows[0] || null
     },
 
     async saveStage2Reading({ userId, chartKey, perspective, provider, model, synthesis }) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         INSERT INTO stage2_readings (user_id, chart_key, perspective, provider, model, synthesis_json)
-        VALUES (${userId}, ${chartKey}, ${perspective}, ${provider}, ${model}, ${JSON.stringify(synthesis)}::jsonb)
+        VALUES (${userId}, ${key}, ${perspective}, ${provider}, ${model}, ${JSON.stringify(synthesis)}::jsonb)
         ON CONFLICT (user_id, chart_key, perspective) DO UPDATE
           SET provider = EXCLUDED.provider,
               model = EXCLUDED.model,
@@ -266,10 +280,11 @@ function createNeonStore() {
     },
 
     async upsertSavedChart({ userId, chartKey, label, skyMode = 'birth', birthParams = null }) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         INSERT INTO saved_charts (user_id, chart_key, label, sky_mode, birth_params_json)
-        VALUES (${userId}, ${chartKey}, ${label}, ${skyMode}, ${birthParams ? JSON.stringify(birthParams) : null}::jsonb)
+        VALUES (${userId}, ${key}, ${label}, ${skyMode}, ${birthParams ? JSON.stringify(birthParams) : null}::jsonb)
         ON CONFLICT (user_id, chart_key) DO UPDATE
           SET label = EXCLUDED.label,
               sky_mode = EXCLUDED.sky_mode,
@@ -291,20 +306,22 @@ function createNeonStore() {
     },
 
     async listDialogues(userId, chartKey) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       return sql`
         SELECT id, role, content, model, created_at
         FROM chart_dialogues
-        WHERE user_id = ${userId} AND chart_key = ${chartKey}
+        WHERE user_id = ${userId} AND chart_key = ${key}
         ORDER BY created_at ASC
       `
     },
 
     async appendDialogue({ userId, chartKey, role, content, model = null }) {
+      const key = normalizeChartKey(chartKey)
       const sql = getSql()
       const rows = await sql`
         INSERT INTO chart_dialogues (user_id, chart_key, role, content, model)
-        VALUES (${userId}, ${chartKey}, ${role}, ${content}, ${model})
+        VALUES (${userId}, ${key}, ${role}, ${content}, ${model})
         RETURNING id, role, content, model, created_at
       `
       return rows[0]
@@ -418,29 +435,30 @@ export function createMemoryStore() {
         delta,
         reason,
         stripe_session_id: stripeSessionId,
-        chart_key: chartKey,
+        chart_key: chartKey ? normalizeChartKey(chartKey) : null,
         created_at: new Date().toISOString(),
       }
       ledger.push(entry)
       return entry
     },
     async getChartUnlock(userId, chartKey) {
-      return unlocks.get(`${userId}|${chartKey}`) || null
+      return unlocks.get(`${userId}|${normalizeChartKey(chartKey)}`) || null
     },
     async listChartUnlocks(userId) {
       return [...unlocks.values()].filter(u => u.user_id === userId)
     },
     async unlockChartWithCredit({ userId, chartKey }) {
-      const key = `${userId}|${chartKey}`
+      const normalizedKey = normalizeChartKey(chartKey)
+      const key = `${userId}|${normalizedKey}`
       const existing = unlocks.get(key)
       if (existing) return { unlock: existing, alreadyUnlocked: true }
       const balance = await this.getCreditBalance(userId)
       if (balance < 1) return { unlock: null, insufficientCredits: true }
-      await this.addCredits({ userId, delta: -1, reason: 'unlock_chart', chartKey })
+      await this.addCredits({ userId, delta: -1, reason: 'unlock_chart', chartKey: normalizedKey })
       const unlock = {
         id: randomUUID(),
         user_id: userId,
-        chart_key: chartKey,
+        chart_key: normalizedKey,
         reimprovise_remaining: 1,
         followups_remaining: 10,
         created_at: new Date().toISOString(),
@@ -449,27 +467,28 @@ export function createMemoryStore() {
       return { unlock, alreadyUnlocked: false }
     },
     async decrementReimprovise(userId, chartKey) {
-      const u = unlocks.get(`${userId}|${chartKey}`)
+      const u = unlocks.get(`${userId}|${normalizeChartKey(chartKey)}`)
       if (!u || u.reimprovise_remaining <= 0) return null
       u.reimprovise_remaining -= 1
       return u
     },
     async decrementFollowups(userId, chartKey) {
-      const u = unlocks.get(`${userId}|${chartKey}`)
+      const u = unlocks.get(`${userId}|${normalizeChartKey(chartKey)}`)
       if (!u || u.followups_remaining <= 0) return null
       u.followups_remaining -= 1
       return u
     },
     async getStage2Reading(userId, chartKey, perspective) {
-      return readings.get(`${userId}|${chartKey}|${perspective}`) || null
+      return readings.get(`${userId}|${normalizeChartKey(chartKey)}|${perspective}`) || null
     },
     async saveStage2Reading({ userId, chartKey, perspective, provider, model, synthesis }) {
-      const key = `${userId}|${chartKey}|${perspective}`
+      const normalizedKey = normalizeChartKey(chartKey)
+      const key = `${userId}|${normalizedKey}|${perspective}`
       const existing = readings.get(key)
       const rec = {
         id: existing?.id || randomUUID(),
         user_id: userId,
-        chart_key: chartKey,
+        chart_key: normalizedKey,
         perspective,
         provider,
         model,
@@ -494,7 +513,8 @@ export function createMemoryStore() {
         })
     },
     async upsertSavedChart({ userId, chartKey, label, skyMode = 'birth', birthParams = null }) {
-      const existing = [...savedCharts.values()].find(c => c.user_id === userId && c.chart_key === chartKey)
+      const normalizedKey = normalizeChartKey(chartKey)
+      const existing = [...savedCharts.values()].find(c => c.user_id === userId && c.chart_key === normalizedKey)
       if (existing) {
         existing.label = label
         existing.sky_mode = skyMode
@@ -505,7 +525,7 @@ export function createMemoryStore() {
       const rec = {
         id: randomUUID(),
         user_id: userId,
-        chart_key: chartKey,
+        chart_key: normalizedKey,
         label,
         sky_mode: skyMode,
         birth_params_json: birthParams,
@@ -522,13 +542,14 @@ export function createMemoryStore() {
       return { id: rec.id, chart_key: rec.chart_key }
     },
     async listDialogues(userId, chartKey) {
-      return dialogues.filter(d => d.user_id === userId && d.chart_key === chartKey)
+      const normalizedKey = normalizeChartKey(chartKey)
+      return dialogues.filter(d => d.user_id === userId && d.chart_key === normalizedKey)
     },
     async appendDialogue({ userId, chartKey, role, content, model = null }) {
       const rec = {
         id: randomUUID(),
         user_id: userId,
-        chart_key: chartKey,
+        chart_key: normalizeChartKey(chartKey),
         role,
         content,
         model,
