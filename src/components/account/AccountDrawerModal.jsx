@@ -2,6 +2,8 @@ import React, { useState } from 'react'
 import { KeyRound, Lock, LogOut, Sparkles, Trash2, X, CheckCircle2, CreditCard, Bookmark } from 'lucide-react'
 import { useAccount } from '../../context/AccountContext'
 import { useCodex } from '../../context/CodexContext'
+import { REALM_PLATES } from '../../assets/plates'
+import TurnstileWidget from './TurnstileWidget'
 
 export default function AccountDrawerModal() {
   const {
@@ -27,20 +29,30 @@ export default function AccountDrawerModal() {
   const [devCodeHint, setDevCodeHint] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
+  const [otpTurnstileToken, setOtpTurnstileToken] = useState('')
+  const [otpResetKey, setOtpResetKey] = useState(0)
+  const [checkoutTurnstileToken, setCheckoutTurnstileToken] = useState('')
+  const [checkoutResetKey, setCheckoutResetKey] = useState(0)
+  const turnstileEnabled = Boolean(import.meta.env.VITE_TURNSTILE_SITEKEY)
 
   if (!modalOpen) return null
 
   const handleRequestOtp = async (e) => {
     e.preventDefault()
+    if (turnstileEnabled && !otpTurnstileToken) {
+      setError('Please complete the verification check below.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      const res = await requestOtp(email)
+      const res = await requestOtp(email, otpTurnstileToken)
       setOtpSent(true)
       setDevCodeHint(res.devCode || null)
     } catch (err) {
       setError(err.message)
     } finally {
+      setOtpResetKey(k => k + 1)
       setBusy(false)
     }
   }
@@ -63,12 +75,17 @@ export default function AccountDrawerModal() {
   }
 
   const handleCheckout = async (sku) => {
+    if (turnstileEnabled && !checkoutTurnstileToken) {
+      setError('Please complete the verification check before checkout.')
+      return
+    }
     setBusy(true)
     setError(null)
     try {
-      await startCheckout({ sku, chartKey: paywallChartKey })
+      await startCheckout({ sku, chartKey: paywallChartKey, turnstileToken: checkoutTurnstileToken })
     } catch (err) {
       setError(err.message)
+      setCheckoutResetKey(k => k + 1)
       setBusy(false)
     }
   }
@@ -132,6 +149,21 @@ export default function AccountDrawerModal() {
           {/* PAYWALL / STRIPE CHECKOUT VIEW */}
           {modalMode === 'paywall' && (
             <div className="space-y-4">
+              <figure className="rounded-md border border-[#dfdcd4] bg-[#f7f6f1] overflow-hidden">
+                <img
+                  src={REALM_PLATES.dualMirror.src}
+                  alt={REALM_PLATES.dualMirror.alt}
+                  width={REALM_PLATES.dualMirror.width}
+                  height={REALM_PLATES.dualMirror.height}
+                  decoding="async"
+                  className="w-full h-36 sm:h-40 object-contain block bg-[#f7f6f1] py-1"
+                />
+                <figcaption className="px-3 py-1.5 border-t border-[#dfdcd4] bg-[#faf8f4] text-[10px] font-mono uppercase tracking-wider text-[#5e606e] flex items-center justify-between">
+                  <span>{REALM_PLATES.dualMirror.caption}</span>
+                  <span>Dual-Mirror Monograph</span>
+                </figcaption>
+              </figure>
+
               <p className="text-sm text-[#3d3f4a] leading-relaxed">
                 Stage-1 ephemeris, courts, and lattice geometry are always free. Unlocking a chart reveals bespoke
                 <strong> Dual-Mirror Stage-2 Alchemy</strong> across both Earth (Geocentric) and Solar (Heliocentric) frames.
@@ -143,10 +175,16 @@ export default function AccountDrawerModal() {
                 <li className="flex items-center gap-2"><CheckCircle2 className="w-3.5 h-3.5 text-[#166534] shrink-0" /> 1 free Re-Improvise pass included per unlocked chart</li>
               </ul>
 
+              <TurnstileWidget
+                action="checkout_start"
+                onToken={setCheckoutTurnstileToken}
+                resetKey={checkoutResetKey}
+              />
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || (turnstileEnabled && !checkoutTurnstileToken)}
                   onClick={() => handleCheckout('single')}
                   className="flex flex-col items-start gap-1 p-4 rounded-md border border-[#0037b0] bg-[#0037b0] text-white hover:bg-[#002a8a] transition-colors cursor-pointer disabled:opacity-60 text-left"
                 >
@@ -157,7 +195,7 @@ export default function AccountDrawerModal() {
 
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || (turnstileEnabled && !checkoutTurnstileToken)}
                   onClick={() => handleCheckout('bundle3')}
                   className="flex flex-col items-start gap-1 p-4 rounded-md border border-[#b8c8ef] bg-white hover:border-[#0037b0] transition-colors cursor-pointer disabled:opacity-60 text-left"
                 >
@@ -204,9 +242,14 @@ export default function AccountDrawerModal() {
                       className="w-full rounded border border-[#c9c6be] bg-white px-3 py-2 text-sm font-mono focus:outline-none focus:border-[#0037b0]"
                     />
                   </label>
+                  <TurnstileWidget
+                    action="login_otp"
+                    onToken={setOtpTurnstileToken}
+                    resetKey={otpResetKey}
+                  />
                   <button
                     type="submit"
-                    disabled={busy}
+                    disabled={busy || (turnstileEnabled && !otpTurnstileToken)}
                     className="w-full min-h-[40px] rounded bg-[#0037b0] text-white text-xs font-mono font-medium hover:bg-[#002a8a] transition-colors cursor-pointer disabled:opacity-60"
                   >
                     {busy ? 'Sending code…' : 'Send 6-Digit Sign-In Code'}

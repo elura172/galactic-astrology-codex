@@ -4,6 +4,7 @@ import { useRovingTabIndex } from '../../hooks/useRovingTabIndex'
 import { GATES } from '../../gates'
 import { zodiacLabel } from '../../sky'
 import { CHAMBER_MAP, playGateWalkTone } from '../../sound-field'
+import { REALM_PLATES } from '../../assets/plates'
 import {
   Play,
   Square,
@@ -269,6 +270,24 @@ export default function InitiatoryWalk({ compact = false }) {
 
       {/* Archival Letterpress Instrument Plate */}
       <div className="walk-archival-plate rounded-xl p-5 sm:p-7">
+        {!compact && (
+          <figure className="mb-5 rounded-md border border-[#d6cbb5] bg-[#f7f2e7] overflow-hidden">
+            <img
+              src={REALM_PLATES.initiatoryWalk.src}
+              alt={REALM_PLATES.initiatoryWalk.alt}
+              width={REALM_PLATES.initiatoryWalk.width}
+              height={REALM_PLATES.initiatoryWalk.height}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-36 sm:h-44 object-contain object-center block py-1"
+            />
+            <figcaption className="px-3.5 py-1.5 border-t border-[#d6cbb5] bg-[#f2ead9] text-[10px] font-mono uppercase tracking-[0.12em] text-[#5a4a35] flex items-center justify-between">
+              <span>{REALM_PLATES.initiatoryWalk.caption}</span>
+              <span>Upper Course ⟷ Lower Course</span>
+            </figcaption>
+          </figure>
+        )}
+
         {/* Header Plate */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[#d6cbb5]">
           <div>

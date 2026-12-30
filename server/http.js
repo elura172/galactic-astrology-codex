@@ -22,7 +22,7 @@ export function getBaseOrigin(request) {
   const configured = process.env.APP_URL || process.env.PUBLIC_APP_URL
   if (configured) return configured.replace(/\/$/, '')
   const proto = String(request.headers?.['x-forwarded-proto'] || 'https').split(',')[0].trim()
-  const host = String(request.headers?.['x-forwarded-host'] || request.headers?.host || 'galactic-astrology-codex.vercel.app')
+  const host = String(request.headers?.['x-forwarded-host'] || request.headers?.host || 'skyglyph.net')
     .split(',')[0]
     .trim()
   return `${proto}://${host}`

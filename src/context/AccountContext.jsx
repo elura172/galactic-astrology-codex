@@ -115,9 +115,14 @@ export function AccountProvider({ children }) {
     return () => { active = false }
   }, [refreshAccount, refreshSavedCharts])
 
+  const normalizeKey = useCallback((chartKey) => String(chartKey || '').split('|')[0].trim(), [])
+
   const getChartUnlock = useCallback(
-    (chartKey) => unlocks.find(u => u.chartKey === chartKey) || null,
-    [unlocks]
+    (chartKey) => {
+      const normalized = normalizeKey(chartKey)
+      return unlocks.find(u => normalizeKey(u.chartKey) === normalized) || null
+    },
+    [unlocks, normalizeKey]
   )
 
   const openVaultModal = useCallback(() => {
@@ -136,12 +141,16 @@ export function AccountProvider({ children }) {
     setModalOpen(false)
   }, [])
 
-  const requestOtp = useCallback(async (email) => {
+  const requestOtp = useCallback(async (email, turnstileToken = '') => {
     const res = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ action: 'request-otp', email }),
+      body: JSON.stringify({
+        action: 'request-otp',
+        email,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     })
     const data = await res.json().catch(() => null)
     if (!res.ok || !data?.ok) {
@@ -181,12 +190,16 @@ export function AccountProvider({ children }) {
     setSavedCharts([])
   }, [])
 
-  const startCheckout = useCallback(async ({ sku = 'single', chartKey = null } = {}) => {
+  const startCheckout = useCallback(async ({ sku = 'single', chartKey = null, turnstileToken = '' } = {}) => {
     const res = await fetch('/api/stripe/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ sku, chartKey }),
+      body: JSON.stringify({
+        sku,
+        chartKey,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      }),
     })
     const data = await res.json().catch(() => null)
     if (!res.ok || !data?.ok || !data.url) {

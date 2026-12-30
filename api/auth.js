@@ -9,6 +9,7 @@ import {
   issueOtpAndMagicLink,
 } from '../server/auth.js'
 import { getBaseOrigin, isSameOrigin, parseJsonBody, respondJson } from '../server/http.js'
+import { verifyTurnstileToken } from '../server/turnstile.js'
 
 const OTP_WINDOW_MS = 10 * 60_000
 const OTP_LIMIT = 6
@@ -73,6 +74,14 @@ export default async function handler(request, response) {
     const email = String(body.email || '').trim().toLowerCase()
     if (!isValidEmail(email)) {
       return respondJson(response, 400, { ok: false, error: 'Please enter a valid email address.' })
+    }
+    const turnstileCheck = await verifyTurnstileToken({
+      token: body.turnstileToken || body['cf-turnstile-response'],
+      expectedAction: 'login_otp',
+      request,
+    })
+    if (!turnstileCheck.ok) {
+      return respondJson(response, 403, { ok: false, code: 'TURNSTILE_FAILED', error: turnstileCheck.error })
     }
     if (otpLimited(request, email)) {
       return respondJson(response, 429, { ok: false, error: 'Too many sign-in codes requested. Please wait a few minutes.' })
