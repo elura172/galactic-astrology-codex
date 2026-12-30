@@ -54,6 +54,57 @@ body {
   background: rgba(0, 55, 176, 0.42);
 }
 
+/* Scoped dark observatory range scrubber & scrollbars for HeliocentricOrrery3D */
+input[type="range"].orrery-scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"].orrery-scrubber::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(212, 168, 83, 0.78) 0%, rgba(148, 163, 184, 0.28) 100%);
+}
+input[type="range"].orrery-scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #f5c469;
+  border: 2px solid #080b12;
+  box-shadow: 0 0 8px rgba(245, 196, 105, 0.65);
+  margin-top: -4.5px;
+  transition: transform 0.15s ease;
+}
+input[type="range"].orrery-scrubber::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+input[type="range"].orrery-scrubber::-moz-range-track {
+  height: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(212, 168, 83, 0.78) 0%, rgba(148, 163, 184, 0.28) 100%);
+}
+input[type="range"].orrery-scrubber::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #f5c469;
+  border: 2px solid #080b12;
+  box-shadow: 0 0 8px rgba(245, 196, 105, 0.65);
+}
+.orrery-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.35);
+}
+.orrery-scroll::-webkit-scrollbar-thumb {
+  background: rgba(212, 168, 83, 0.28);
+  border-radius: 3px;
+}
+.orrery-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 168, 83, 0.5);
+}
+
 /* 80mm Thermal POS Printer stylesheet */
 @media print {
   @page {
