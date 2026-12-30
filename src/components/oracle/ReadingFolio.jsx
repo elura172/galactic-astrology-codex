@@ -42,6 +42,7 @@ export default function ReadingFolio() {
     activeHighlight,
     isSynthesizingAi,
     aiSynthesisEnabled,
+    aiSynthesisError,
     triggerStage2Alchemy,
   } = useCodex()
 
@@ -52,6 +53,7 @@ export default function ReadingFolio() {
   const [downloadingCard, setDownloadingCard] = useState(false)
   const [savingVault, setSavingVault] = useState(false)
   const [vaultSaved, setVaultSaved] = useState(false)
+  const [synthElapsedSec, setSynthElapsedSec] = useState(0)
   const {
     configured: vaultConfigured,
     user: vaultUser,
@@ -72,6 +74,19 @@ export default function ReadingFolio() {
     exactConjunctions: true,
     cluster: false,
   })
+
+  useEffect(() => {
+    if (!isSynthesizingAi) {
+      setSynthElapsedSec(0)
+      return
+    }
+    const startedAt = Date.now()
+    setSynthElapsedSec(0)
+    const timer = setInterval(() => {
+      setSynthElapsedSec(Math.floor((Date.now() - startedAt) / 1000))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [isSynthesizingAi])
 
   useEffect(() => {
     return () => {
@@ -214,7 +229,7 @@ export default function ReadingFolio() {
               }`}
             >
               {isSynthesizingAi
-                ? 'Stage 2 · AI Improvising…'
+                ? `Stage 2 · AI Improvising…${synthElapsedSec > 0 ? ` (${synthElapsedSec}s)` : ''}`
                 : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
             </span>
           </div>
@@ -244,7 +259,7 @@ export default function ReadingFolio() {
               }
             }
             const label = isSynthesizingAi
-              ? 'Improvising…'
+              ? `Improvising…${synthElapsedSec > 0 ? ` ${synthElapsedSec}s` : ''}`
               : vaultConfigured
                 ? isStage2
                   ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
@@ -349,7 +364,22 @@ export default function ReadingFolio() {
           </span>
         </div>
 
-        {aiSynthesisEnabled && (
+        {isSynthesizingAi && (
+          <p className="w-full text-[11px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-3 py-2" role="status" aria-live="polite">
+            Synthesizing bespoke Stage-2 Alchemy across your Planetary Courts &amp; Ecliptic Lattice… usually completes in 15–30s ({synthElapsedSec}s elapsed).
+          </p>
+        )}
+
+        {aiSynthesisError && !isSynthesizingAi && (
+          <div
+            role="alert"
+            className="w-full text-[11px] font-mono text-[#9c503d] bg-[#fdf0ed] border border-[#e7b5ab] rounded px-3 py-2"
+          >
+            <strong>Stage-2 AI synthesis did not complete:</strong> {aiSynthesisError} (Stage-1 Deterministic Seed remains active.)
+          </div>
+        )}
+
+        {aiSynthesisEnabled && !isSynthesizingAi && !aiSynthesisError && (
           <p className="w-full text-[10.5px] font-mono text-[#5e606e]">
             Chart-derived placements and aspect patterns are sent to the configured AI provider.
           </p>

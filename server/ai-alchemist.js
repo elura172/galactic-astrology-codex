@@ -209,12 +209,12 @@ function validateStage2Synthesis(parsed) {
   return parsed
 }
 
-async function callGemini({ apiKey, model, userPrompt, systemPrompt = SYSTEM_PROMPT, jsonMode = true }) {
+async function callGemini({ apiKey, model, userPrompt, systemPrompt = SYSTEM_PROMPT, jsonMode = true, timeoutMs: customTimeoutMs = null }) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
   let lastError = null
 
   const retryLimit = process.env.VERCEL ? 1 : 2
-  const timeoutMs = process.env.VERCEL ? 35000 : 40000
+  const timeoutMs = Math.max(1000, customTimeoutMs || (process.env.VERCEL ? 32000 : 40000))
   for (let attempt = 0; attempt < retryLimit; attempt += 1) {
     if (attempt > 0) {
       await new Promise(r => setTimeout(r, 900))
@@ -235,7 +235,15 @@ async function callGemini({ apiKey, model, userPrompt, systemPrompt = SYSTEM_PRO
     })
     if (response.ok) {
       const data = await response.json()
+      if (data?.error) {
+        const msg = data.error.message || JSON.stringify(data.error).slice(0, 180)
+        throw new Error(`Gemini (${model}) error: ${msg}`)
+      }
       const text = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+      if (!text.trim()) {
+        const reason = data?.candidates?.[0]?.finishReason || 'empty response'
+        throw new Error(`Gemini (${model}) returned no text (${reason}).`)
+      }
       return {
         parsed: jsonMode ? validateStage2Synthesis(extractJsonObject(text)) : text.trim(),
         modelUsed: model,
@@ -257,7 +265,7 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
     headers['HTTP-Referer'] = process.env.APP_URL || 'https://skyglyph.net'
     headers['X-Title'] = 'Galactic Astrology Codex'
   }
-  const timeoutMs = customTimeoutMs || (process.env.VERCEL ? 34000 : 40000)
+  const timeoutMs = Math.max(1000, customTimeoutMs || (process.env.VERCEL ? 32000 : 40000))
   const useLowReasoning = providerName === 'openrouter' && /^google\/gemini-4/i.test(model)
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
@@ -279,12 +287,42 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
     throw new Error(`${providerName} (${model}) HTTP ${response.status}: ${errText.slice(0, 180)}`)
   }
   const data = await response.json()
+  if (data?.error) {
+    const msg = data.error.message || JSON.stringify(data.error).slice(0, 180)
+    throw new Error(`${providerName} (${model}) error: ${msg}`)
+  }
   const text = data?.choices?.[0]?.message?.content || ''
+  if (!text.trim()) {
+    const reason = data?.choices?.[0]?.finish_reason || 'empty response'
+    throw new Error(`${providerName} (${model}) returned no content (${reason}).`)
+  }
   return {
     parsed: jsonMode ? validateStage2Synthesis(extractJsonObject(text)) : text.trim(),
     modelUsed: model,
     provider: providerName,
   }
+}
+
+async function runAttemptsWithinBudget(attempts, totalBudgetMs) {
+  const deadline = Date.now() + totalBudgetMs
+  const minAttemptMs = Math.min(3500, Math.max(250, Math.floor(totalBudgetMs / 3)))
+  const errors = []
+
+  for (const attempt of attempts) {
+    const remainingMs = deadline - Date.now()
+    if (remainingMs < minAttemptMs) {
+      errors.push('Stage-2 time budget exhausted before trying remaining fallback models')
+      break
+    }
+    const perAttemptTimeout = Math.min(attempt.timeoutMs, remainingMs)
+    try {
+      return { result: await attempt.run(perAttemptTimeout), errors }
+    } catch (err) {
+      errors.push(err?.message || String(err))
+    }
+  }
+
+  return { result: null, errors }
 }
 
 let alchemistOverride = null
@@ -293,7 +331,7 @@ export function setAlchemistOverride(override) {
   alchemistOverride = override || null
 }
 
-export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false, paidMode = false }) {
+export async function runStage2Alchemist({ packet, preferredEngine = 'auto', bypassCache = false, paidMode = false, totalBudgetMs = null }) {
   if (alchemistOverride?.runStage2Alchemist) {
     return alchemistOverride.runStage2Alchemist({ packet, preferredEngine, bypassCache, paidMode })
   }
@@ -329,103 +367,106 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
   const userPrompt = buildUserPrompt(packet)
 
   const attempts = []
+  const seenAttemptKeys = new Set()
+  const addAttempt = (key, timeoutMs, run) => {
+    if (seenAttemptKeys.has(key)) return
+    seenAttemptKeys.add(key)
+    attempts.push({ key, timeoutMs, run })
+  }
+
   const allowLocalEngine = !process.env.VERCEL && !paidMode
   const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
   const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-hydrogen'
   const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3-flash-preview'
+  const primaryTimeoutMs = process.env.VERCEL ? 32000 : 40000
+  const fallbackTimeoutMs = process.env.VERCEL ? 18000 : 30000
 
-  if (preferredEngine === 'lmstudio' && allowLocalEngine) {
-    attempts.push(() =>
-      callOpenAiCompatible({
-        baseUrl: keys.LM_STUDIO_URL,
-        apiKey: 'lm-studio',
-        model: 'gemma-4-e4b-it',
-        userPrompt,
-        providerName: 'lm-studio-local',
-      })
-    )
-  } else if (preferredEngine === 'openrouter' && keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
-      callOpenAiCompatible({
-        baseUrl: 'https://openrouter.ai/api/v1',
-        apiKey: keys.OPENROUTER_API_KEY,
-        model: paidMode ? paidOpenRouterModel : paidOpenRouterModel,
-        userPrompt,
-        providerName: 'openrouter',
-      })
-    )
-  }
-
-  // Primary OpenRouter paid model first when no direct GEMINI_API_KEY is configured, or after Gemini direct
-  if (keys.GEMINI_API_KEY) {
-    if (paidMode) {
-      attempts.push(() =>
-        callGemini({ apiKey: keys.GEMINI_API_KEY, model: paidGeminiPrimary, userPrompt })
-      )
-    }
-    attempts.push(() =>
-      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt })
-    )
-    if (!paidMode) {
-      attempts.push(() =>
-        callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt })
-      )
-    }
-  }
-
-  if (keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
+  const addOpenRouterAttempts = () => {
+    if (!keys.OPENROUTER_API_KEY) return
+    addAttempt(`openrouter:${paidOpenRouterModel}`, primaryTimeoutMs, (timeoutMs) =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
         model: paidOpenRouterModel,
         userPrompt,
         providerName: 'openrouter',
+        timeoutMs,
       })
     )
     if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
-      attempts.push(() =>
+      addAttempt(`openrouter:${paidOpenRouterFallback}`, fallbackTimeoutMs, (timeoutMs) =>
         callOpenAiCompatible({
           baseUrl: 'https://openrouter.ai/api/v1',
           apiKey: keys.OPENROUTER_API_KEY,
           model: paidOpenRouterFallback,
           userPrompt,
           providerName: 'openrouter',
-          timeoutMs: 20000,
+          timeoutMs,
         })
       )
     }
   }
 
+  if (preferredEngine === 'lmstudio' && allowLocalEngine) {
+    addAttempt('lm-studio-local:gemma-4-e4b-it', primaryTimeoutMs, (timeoutMs) =>
+      callOpenAiCompatible({
+        baseUrl: keys.LM_STUDIO_URL,
+        apiKey: 'lm-studio',
+        model: 'gemma-4-e4b-it',
+        userPrompt,
+        providerName: 'lm-studio-local',
+        timeoutMs,
+      })
+    )
+  } else if (preferredEngine === 'openrouter') {
+    addOpenRouterAttempts()
+  }
+
+  // Primary OpenRouter paid model first when no direct GEMINI_API_KEY is configured, or after Gemini direct
+  if (keys.GEMINI_API_KEY) {
+    if (paidMode) {
+      addAttempt(`gemini:${paidGeminiPrimary}`, primaryTimeoutMs, (timeoutMs) =>
+        callGemini({ apiKey: keys.GEMINI_API_KEY, model: paidGeminiPrimary, userPrompt, timeoutMs })
+      )
+    }
+    addAttempt('gemini:gemini-3-flash-preview', fallbackTimeoutMs, (timeoutMs) =>
+      callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-3-flash-preview', userPrompt, timeoutMs })
+    )
+    if (!paidMode) {
+      addAttempt('gemini:gemini-flash-lite-latest', fallbackTimeoutMs, (timeoutMs) =>
+        callGemini({ apiKey: keys.GEMINI_API_KEY, model: 'gemini-flash-lite-latest', userPrompt, timeoutMs })
+      )
+    }
+  }
+
+  addOpenRouterAttempts()
+
   if (allowLocalEngine) {
-    attempts.push(() =>
+    addAttempt('lm-studio-local:local-model', primaryTimeoutMs, (timeoutMs) =>
       callOpenAiCompatible({
         baseUrl: keys.LM_STUDIO_URL,
         apiKey: 'lm-studio',
         model: 'local-model',
         userPrompt,
         providerName: 'lm-studio-local',
+        timeoutMs,
       })
     )
   }
 
-  const errors = []
-  for (const attempt of attempts) {
-    try {
-      const result = await attempt()
-      const payload = {
-        ok: true,
-        stage: 2,
-        provider: result.provider,
-        model: result.modelUsed,
-        generatedAt: new Date().toISOString(),
-        synthesis: result.parsed,
-      }
-      await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 }).catch(() => {})
-      return { ...payload, cached: false }
-    } catch (err) {
-      errors.push(err.message)
+  const budgetMs = totalBudgetMs || (process.env.VERCEL ? 50000 : 90000)
+  const { result, errors } = await runAttemptsWithinBudget(attempts, budgetMs)
+  if (result) {
+    const payload = {
+      ok: true,
+      stage: 2,
+      provider: result.provider,
+      model: result.modelUsed,
+      generatedAt: new Date().toISOString(),
+      synthesis: result.parsed,
     }
+    await writeFile(cachePath, JSON.stringify(payload, null, 2), { mode: 0o600 }).catch(() => {})
+    return { ...payload, cached: false }
   }
 
   throw new Error(`All Stage-2 AI engines failed: ${errors.join(' | ')}`)
@@ -440,7 +481,7 @@ RULES:
 - Keep your response lucid, poetic yet practical, and concise (2–4 focused paragraphs, ~150–260 words).
 - Offer concrete somatic, creative, or relational ways to work with the geometry they asked about.`
 
-export async function runChartDialogueTurn({ packet, stage2Synthesis = null, history = [], question }) {
+export async function runChartDialogueTurn({ packet, stage2Synthesis = null, history = [], question, totalBudgetMs = null }) {
   if (alchemistOverride?.runChartDialogueTurn) {
     return alchemistOverride.runChartDialogueTurn({ packet, stage2Synthesis, history, question })
   }
@@ -448,6 +489,8 @@ export async function runChartDialogueTurn({ packet, stage2Synthesis = null, his
   const paidGeminiPrimary = process.env.GEMINI_PAID_MODEL || 'gemini-2.5-pro'
   const paidOpenRouterModel = process.env.OPENROUTER_PAID_MODEL || 'google/gemini-4-hydrogen'
   const paidOpenRouterFallback = process.env.OPENROUTER_FALLBACK_MODEL || 'google/gemini-3-flash-preview'
+  const primaryTimeoutMs = process.env.VERCEL ? 32000 : 40000
+  const fallbackTimeoutMs = process.env.VERCEL ? 18000 : 30000
 
   const priorTurns = (history || [])
     .slice(-8)
@@ -466,28 +509,37 @@ ${priorTurns ? `CONVERSATION SO FAR:\n${priorTurns}\n\n` : ''}NEW QUESTION FROM 
 ${question}`
 
   const attempts = []
+  const seenAttemptKeys = new Set()
+  const addAttempt = (key, timeoutMs, run) => {
+    if (seenAttemptKeys.has(key)) return
+    seenAttemptKeys.add(key)
+    attempts.push({ key, timeoutMs, run })
+  }
+
   if (keys.GEMINI_API_KEY) {
-    attempts.push(() =>
+    addAttempt(`gemini:${paidGeminiPrimary}`, primaryTimeoutMs, (timeoutMs) =>
       callGemini({
         apiKey: keys.GEMINI_API_KEY,
         model: paidGeminiPrimary,
         userPrompt,
         systemPrompt: DIALOGUE_SYSTEM_PROMPT,
         jsonMode: false,
+        timeoutMs,
       })
     )
-    attempts.push(() =>
+    addAttempt('gemini:gemini-3-flash-preview', fallbackTimeoutMs, (timeoutMs) =>
       callGemini({
         apiKey: keys.GEMINI_API_KEY,
         model: 'gemini-3-flash-preview',
         userPrompt,
         systemPrompt: DIALOGUE_SYSTEM_PROMPT,
         jsonMode: false,
+        timeoutMs,
       })
     )
   }
   if (keys.OPENROUTER_API_KEY) {
-    attempts.push(() =>
+    addAttempt(`openrouter:${paidOpenRouterModel}`, primaryTimeoutMs, (timeoutMs) =>
       callOpenAiCompatible({
         baseUrl: 'https://openrouter.ai/api/v1',
         apiKey: keys.OPENROUTER_API_KEY,
@@ -496,10 +548,11 @@ ${question}`
         providerName: 'openrouter',
         systemPrompt: DIALOGUE_SYSTEM_PROMPT,
         jsonMode: false,
+        timeoutMs,
       })
     )
     if (paidOpenRouterFallback && paidOpenRouterFallback !== paidOpenRouterModel) {
-      attempts.push(() =>
+      addAttempt(`openrouter:${paidOpenRouterFallback}`, fallbackTimeoutMs, (timeoutMs) =>
         callOpenAiCompatible({
           baseUrl: 'https://openrouter.ai/api/v1',
           apiKey: keys.OPENROUTER_API_KEY,
@@ -508,6 +561,7 @@ ${question}`
           providerName: 'openrouter',
           systemPrompt: DIALOGUE_SYSTEM_PROMPT,
           jsonMode: false,
+          timeoutMs,
         })
       )
     }
@@ -517,21 +571,27 @@ ${question}`
     throw new Error('AI dialogue is not configured for this deployment.')
   }
 
-  const errors = []
-  for (const attempt of attempts) {
-    try {
-      const result = await attempt()
-      if (!result.parsed || result.parsed.length < 20) {
-        throw new Error('Empty dialogue response.')
-      }
-      return {
-        ok: true,
-        content: result.parsed,
-        provider: result.provider,
-        model: result.modelUsed,
-      }
-    } catch (err) {
-      errors.push(err.message)
+  const budgetMs = totalBudgetMs || (process.env.VERCEL ? 50000 : 90000)
+  const { result, errors } = await runAttemptsWithinBudget(
+    attempts.map(a => ({
+      ...a,
+      run: async (timeoutMs) => {
+        const res = await a.run(timeoutMs)
+        if (!res.parsed || res.parsed.length < 20) {
+          throw new Error('Empty dialogue response.')
+        }
+        return res
+      },
+    })),
+    budgetMs
+  )
+
+  if (result) {
+    return {
+      ok: true,
+      content: result.parsed,
+      provider: result.provider,
+      model: result.modelUsed,
     }
   }
 

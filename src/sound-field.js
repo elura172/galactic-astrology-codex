@@ -393,38 +393,44 @@ export function playCalibrationAttunementTicks({ rootHz = 214, durationMs = 6000
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return () => {}
 
-  const ctx = new AudioCtx()
-  const now = ctx.currentTime
-  const totalSec = durationMs / 1000
+  let ctx
+  try {
+    ctx = new AudioCtx()
+    const now = ctx.currentTime
+    const totalSec = durationMs / 1000
 
-  // Rising golden-ratio overtone swell
-  const swellOsc = ctx.createOscillator()
-  const swellGain = ctx.createGain()
-  swellOsc.type = 'sine'
-  swellOsc.frequency.setValueAtTime(rootHz * 0.5, now)
-  swellOsc.frequency.exponentialRampToValueAtTime(rootHz, now + totalSec)
-  swellGain.gain.setValueAtTime(0.001, now)
-  swellGain.gain.linearRampToValueAtTime(0.045, now + totalSec * 0.8)
-  swellGain.gain.exponentialRampToValueAtTime(0.0001, now + totalSec)
-  swellOsc.connect(swellGain).connect(ctx.destination)
-  swellOsc.start(now)
-  swellOsc.stop(now + totalSec + 0.05)
+    // Rising golden-ratio overtone swell
+    const swellOsc = ctx.createOscillator()
+    const swellGain = ctx.createGain()
+    swellOsc.type = 'sine'
+    swellOsc.frequency.setValueAtTime(rootHz * 0.5, now)
+    swellOsc.frequency.exponentialRampToValueAtTime(rootHz, now + totalSec)
+    swellGain.gain.setValueAtTime(0.001, now)
+    swellGain.gain.linearRampToValueAtTime(0.045, now + totalSec * 0.8)
+    swellGain.gain.exponentialRampToValueAtTime(0.0001, now + totalSec)
+    swellOsc.connect(swellGain).connect(ctx.destination)
+    swellOsc.start(now)
+    swellOsc.stop(now + totalSec + 0.05)
 
-  // Precision astrolabe / relay calibration clicks (108-seat scan)
-  const ratios = [1, 10 / 9, 5 / 4, 4 / 3, 3 / 2, 8 / 5, 2]
-  let idx = 0
-  for (let t = 0.05; t < totalSec - 0.1; t += 0.22) {
-    const tickOsc = ctx.createOscillator()
-    const tickGain = ctx.createGain()
-    tickOsc.type = 'sine'
-    const freq = rootHz * 2 * ratios[idx % ratios.length]
-    idx += 1
-    tickOsc.frequency.setValueAtTime(freq, now + t)
-    tickGain.gain.setValueAtTime(0.022, now + t)
-    tickGain.gain.exponentialRampToValueAtTime(0.0005, now + t + 0.11)
-    tickOsc.connect(tickGain).connect(ctx.destination)
-    tickOsc.start(now + t)
-    tickOsc.stop(now + t + 0.12)
+    // Precision astrolabe / relay calibration clicks (108-seat scan)
+    const ratios = [1, 10 / 9, 5 / 4, 4 / 3, 3 / 2, 8 / 5, 2]
+    let idx = 0
+    for (let t = 0.05; t < totalSec - 0.1; t += 0.22) {
+      const tickOsc = ctx.createOscillator()
+      const tickGain = ctx.createGain()
+      tickOsc.type = 'sine'
+      const freq = rootHz * 2 * ratios[idx % ratios.length]
+      idx += 1
+      tickOsc.frequency.setValueAtTime(freq, now + t)
+      tickGain.gain.setValueAtTime(0.022, now + t)
+      tickGain.gain.exponentialRampToValueAtTime(0.0005, now + t + 0.11)
+      tickOsc.connect(tickGain).connect(ctx.destination)
+      tickOsc.start(now + t)
+      tickOsc.stop(now + t + 0.12)
+    }
+  } catch {
+    ctx?.close?.().catch?.(() => {})
+    return () => {}
   }
 
   const cleanupTimer = setTimeout(() => {
@@ -443,50 +449,56 @@ export function playThermalPrinterSound({ durationMs = 2100, muted = false } = {
   const AudioCtx = window.AudioContext || window.webkitAudioContext
   if (!AudioCtx) return () => {}
 
-  const ctx = new AudioCtx()
-  const now = ctx.currentTime
+  let ctx
+  try {
+    ctx = new AudioCtx()
+    const now = ctx.currentTime
 
-  // 1. Initial brass relay / button clunk
-  const clunkOsc = ctx.createOscillator()
-  const clunkGain = ctx.createGain()
-  clunkOsc.type = 'triangle'
-  clunkOsc.frequency.setValueAtTime(145, now)
-  clunkOsc.frequency.exponentialRampToValueAtTime(42, now + 0.08)
-  clunkGain.gain.setValueAtTime(0.22, now)
-  clunkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
-  clunkOsc.connect(clunkGain).connect(ctx.destination)
-  clunkOsc.start(now)
-  clunkOsc.stop(now + 0.095)
+    // 1. Initial brass relay / button clunk
+    const clunkOsc = ctx.createOscillator()
+    const clunkGain = ctx.createGain()
+    clunkOsc.type = 'triangle'
+    clunkOsc.frequency.setValueAtTime(145, now)
+    clunkOsc.frequency.exponentialRampToValueAtTime(42, now + 0.08)
+    clunkGain.gain.setValueAtTime(0.22, now)
+    clunkGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09)
+    clunkOsc.connect(clunkGain).connect(ctx.destination)
+    clunkOsc.start(now)
+    clunkOsc.stop(now + 0.095)
 
-  // 2. Stepper motor pulse train (thermal line-by-line feed)
-  const totalSec = durationMs / 1000
-  const stepInterval = 0.045
-  for (let t = 0.12; t < totalSec - 0.15; t += stepInterval) {
-    const stepOsc = ctx.createOscillator()
-    const stepGain = ctx.createGain()
-    stepOsc.type = 'sawtooth'
-    // Slight pitch variation as lines print
-    const baseFreq = 520 + ((Math.round(t * 20) % 5) * 35)
-    stepOsc.frequency.setValueAtTime(baseFreq, now + t)
-    stepGain.gain.setValueAtTime(0.025, now + t)
-    stepGain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.028)
-    stepOsc.connect(stepGain).connect(ctx.destination)
-    stepOsc.start(now + t)
-    stepOsc.stop(now + t + 0.03)
+    // 2. Stepper motor pulse train (thermal line-by-line feed)
+    const totalSec = durationMs / 1000
+    const stepInterval = 0.045
+    for (let t = 0.12; t < totalSec - 0.15; t += stepInterval) {
+      const stepOsc = ctx.createOscillator()
+      const stepGain = ctx.createGain()
+      stepOsc.type = 'sawtooth'
+      // Slight pitch variation as lines print
+      const baseFreq = 520 + ((Math.round(t * 20) % 5) * 35)
+      stepOsc.frequency.setValueAtTime(baseFreq, now + t)
+      stepGain.gain.setValueAtTime(0.025, now + t)
+      stepGain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.028)
+      stepOsc.connect(stepGain).connect(ctx.destination)
+      stepOsc.start(now + t)
+      stepOsc.stop(now + t + 0.03)
+    }
+
+    // 3. Final auto-cutter snick + crystal chime
+    const cutTime = now + totalSec - 0.1
+    const chimeOsc = ctx.createOscillator()
+    const chimeGain = ctx.createGain()
+    chimeOsc.type = 'sine'
+    chimeOsc.frequency.setValueAtTime(642, cutTime)
+    chimeOsc.frequency.exponentialRampToValueAtTime(963, cutTime + 0.35)
+    chimeGain.gain.setValueAtTime(0.08, cutTime)
+    chimeGain.gain.exponentialRampToValueAtTime(0.0001, cutTime + 0.55)
+    chimeOsc.connect(chimeGain).connect(ctx.destination)
+    chimeOsc.start(cutTime)
+    chimeOsc.stop(cutTime + 0.6)
+  } catch {
+    ctx?.close?.().catch?.(() => {})
+    return () => {}
   }
-
-  // 3. Final auto-cutter snick + crystal chime
-  const cutTime = now + totalSec - 0.1
-  const chimeOsc = ctx.createOscillator()
-  const chimeGain = ctx.createGain()
-  chimeOsc.type = 'sine'
-  chimeOsc.frequency.setValueAtTime(642, cutTime)
-  chimeOsc.frequency.exponentialRampToValueAtTime(963, cutTime + 0.35)
-  chimeGain.gain.setValueAtTime(0.08, cutTime)
-  chimeGain.gain.exponentialRampToValueAtTime(0.0001, cutTime + 0.55)
-  chimeOsc.connect(chimeGain).connect(ctx.destination)
-  chimeOsc.start(cutTime)
-  chimeOsc.stop(cutTime + 0.6)
 
   setTimeout(() => {
     ctx.close().catch(() => {})
