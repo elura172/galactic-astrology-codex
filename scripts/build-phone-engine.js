@@ -36,7 +36,6 @@ const SOURCES = [
   'src/synthesis-packet.js',
   'src/asteroid-elements.js',
   'src-phone/display.js',
-  'src-phone/places.js',
   'src-phone/keplerian.js',
   'src-phone/lineages.js',
   'src-phone/render.js',
