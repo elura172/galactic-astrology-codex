@@ -3,11 +3,12 @@ import { useCodex } from '../../context/CodexContext'
 import { useAccount } from '../../context/AccountContext'
 import { zodiacLabel } from '../../sky'
 import { downloadSpecimenCard } from '../../specimen-card'
-import { getLineagePlateByName, getLineagePlateByIndex } from '../../assets/plates'
+import { getLineagePlateByName, getLineagePlateByIndex, REALM_PLATES } from '../../assets/plates'
 import {
   Bookmark,
   BookOpen,
   FileText,
+  Lock,
   Sparkles,
   Flame,
   Crown,
@@ -124,6 +125,37 @@ export default function ReadingFolio() {
     getLineagePlateByIndex(populatedCourts?.[0]?.contacts?.[0]?.glyph?.groupIndex) ||
     null
 
+  const chartUnlock = readingData?.chartKey ? getChartUnlock(readingData.chartKey) : null
+  const isStage2 = readingData.deepSynthesis?.stage === 2
+  const highSignalLocked = vaultConfigured && !isStage2
+
+  const handleHighSignalAction = async () => {
+    if (vaultConfigured && !chartUnlock && (!vaultUser || vaultCredits < 1)) {
+      openPaywallModal(readingData.chartKey)
+      return
+    }
+    const res = await triggerStage2Alchemy({ bypassCache: Boolean(isStage2), manual: true })
+    if (res?.authRequired || res?.paymentRequired) {
+      openPaywallModal(readingData.chartKey)
+    } else if (res?.ok && vaultConfigured) {
+      refreshAccount()
+    }
+  }
+
+  const highSignalButtonLabel = isSynthesizingAi
+    ? 'Alchemizing (~60–90s)…'
+    : vaultConfigured
+      ? isStage2
+        ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
+        : chartUnlock
+          ? 'Generate High-Signal Reading'
+          : vaultUser && vaultCredits > 0
+            ? 'Unseal with 1 Credit'
+            : 'Unseal High-Signal Reading · $12'
+      : aiSynthesisEnabled
+        ? 'Re-Improvise Alchemy'
+        : 'AI synthesis off'
+
   const buildFullReadingMarkdown = () => {
     const shareLink = getShareUrl({ tab: 'reading' })
     const ds = readingData.deepSynthesis
@@ -136,33 +168,46 @@ export default function ReadingFolio() {
           : 'Natal Sky'
     const sections = [
       `# Galactic Astrology Codex — ${titleLabel}`,
-      `*Frame: ${perspective === 'heliocentric' ? 'Solar Root (Heliocentric)' : 'Earth Vessel (Geocentric)'} · ${ds?.engineLabel || 'Stage 1'}*`,
+      `*Frame: ${perspective === 'heliocentric' ? 'Solar Root (Heliocentric)' : 'Earth Vessel (Geocentric)'} · ${isStage2 ? (ds?.engineLabel || 'High-Signal Reading') : 'Measured Astronomical Register'}*`,
       '',
-      '## Opening Thesis',
+      '## Measured Field Thesis',
       `> “${sentence}”`,
       '',
     ]
-    if (ds?.alchemicalCrucible) {
-      sections.push('## The Alchemical Crucible', ds.alchemicalCrucible, '')
-    }
-    if (ds?.starlineSeedVow) {
-      sections.push('## The Starline Seed Vow', `> “${ds.starlineSeedVow}”`, '')
-    }
-    if (ds?.dualMirrorBridge) {
-      sections.push('## Dual-Mirror Bridge (Earth Vessel ⟷ Solar Soul Root)', ds.dualMirrorBridge, '')
+    if (!highSignalLocked) {
+      if (ds?.alchemicalCrucible) {
+        sections.push('## The Alchemical Crucible', ds.alchemicalCrucible, '')
+      }
+      if (ds?.starlineSeedVow) {
+        sections.push('## The Starline Seed Vow', `> “${ds.starlineSeedVow}”`, '')
+      }
+      if (ds?.dualMirrorBridge) {
+        sections.push('## Dual-Mirror Bridge (Earth Vessel ⟷ Solar Soul Root)', ds.dualMirrorBridge, '')
+      }
     }
     if (ds?.synthesizedCourts?.length) {
       sections.push('## Populated Planetary Courts')
       for (const court of ds.synthesizedCourts) {
         const courtiersList = court.courtiers.map(c => `${c.name} (${c.orbLabel})`).join(', ')
-        sections.push(`### ${court.planetName}’s Court — ${court.focusTitle}`, `*Courtiers: ${courtiersList}*`, '', court.narrative, '')
+        if (highSignalLocked) {
+          sections.push(`- **${court.planetName}’s Court:** ${courtiersList}`)
+        } else if (!isStage2 || court.aiSynthesized !== false) {
+          sections.push(`### ${court.planetName}’s Court — ${court.focusTitle}`, `*Courtiers: ${courtiersList}*`, '', court.narrative, '')
+        } else {
+          sections.push(`- **${court.planetName}’s Court:** ${courtiersList}`)
+        }
       }
+      sections.push('')
     }
     if (ds?.eclipticLattice?.length) {
       sections.push('## The Ecliptic Lattice')
       for (const grp of ds.eclipticLattice) {
         for (const asp of grp.aspects) {
-          sections.push(`- **${grp.family} · ${asp.pairTitle} (${asp.orbLabel})** — *${asp.headline}* ${asp.bodyText}`)
+          if (highSignalLocked || (isStage2 && asp.aiSynthesized === false)) {
+            sections.push(`- **${grp.family} · ${asp.pairTitle} (${asp.orbLabel})**`)
+          } else {
+            sections.push(`- **${grp.family} · ${asp.pairTitle} (${asp.orbLabel})** — *${asp.headline}* ${asp.bodyText}`)
+          }
         }
       }
       sections.push('')
@@ -170,17 +215,21 @@ export default function ReadingFolio() {
     if (ds?.tightConjunctions?.length || ds?.workingConjunctions?.length) {
       sections.push('## Key Asteroid-Planet Conjunctions')
       for (const c of [...(ds.tightConjunctions || []), ...(ds.workingConjunctions || [])]) {
-        sections.push(`- **${c.title}:** ${c.prose}`)
+        if (highSignalLocked || (isStage2 && c.aiSynthesized === false)) {
+          sections.push(`- **${c.title}**`)
+        } else {
+          sections.push(`- **${c.title}:** ${c.prose}`)
+        }
       }
       sections.push('')
     }
-    if (ds?.followUpThreads?.length) {
+    if (!highSignalLocked && ds?.followUpThreads?.length) {
       sections.push('## Deep Alchemical Inquiry Chapters')
       for (const t of ds.followUpThreads) {
         sections.push(`### ${t.label}`, `*${t.promptQuestion}*`, '', t.transmission, '')
       }
     }
-    if (ds?.stage !== 2 && transmission?.passages?.length) {
+    if (!vaultConfigured && ds?.stage !== 2 && transmission?.passages?.length) {
       sections.push('## Canonical Seed Passages', ...transmission.passages.map(p => `${p}\n`))
     }
     sections.push(`---`, `Share Link: ${shareLink}`)
@@ -325,8 +374,12 @@ export default function ReadingFolio() {
                 }`}
               >
                 {isSynthesizingAi
-                  ? 'Stage 2 · Alchemizing (~60–90s)…'
-                  : readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed'}
+                  ? 'High-Signal · Alchemizing (~60–90s)…'
+                  : isStage2
+                    ? (readingData.deepSynthesis?.engineLabel || 'High-Signal Reading')
+                    : vaultConfigured
+                      ? 'Measured Ephemeris · High-Signal Sealed'
+                      : (readingData.deepSynthesis?.engineLabel || 'Stage 1 · Deterministic Seed')}
               </span>
             </div>
             <p className="text-xs font-mono text-[#5e606e] mt-1.5">
@@ -340,54 +393,22 @@ export default function ReadingFolio() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          {(() => {
-            const chartUnlock = readingData?.chartKey ? getChartUnlock(readingData.chartKey) : null
-            const isStage2 = readingData.deepSynthesis?.stage === 2
-            const handleAlchemyClick = async () => {
-              if (vaultConfigured && !chartUnlock && (!vaultUser || vaultCredits < 1)) {
-                openPaywallModal(readingData.chartKey)
-                return
-              }
-              const res = await triggerStage2Alchemy({ bypassCache: Boolean(isStage2), manual: true })
-              if (res?.authRequired || res?.paymentRequired) {
-                openPaywallModal(readingData.chartKey)
-              } else if (res?.ok && vaultConfigured) {
-                refreshAccount()
-              }
-            }
-            const label = isSynthesizingAi
-              ? 'Alchemizing (~60–90s)…'
-              : vaultConfigured
-                ? isStage2
-                  ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
-                  : chartUnlock
-                    ? 'Generate Stage-2 Alchemy'
-                    : vaultUser && vaultCredits > 0
-                      ? 'Unlock with 1 Credit'
-                      : 'Unlock Alchemy · $12'
+          <button
+            type="button"
+            disabled={isSynthesizingAi || (!vaultConfigured && !aiSynthesisEnabled) || (vaultConfigured && isStage2 && (chartUnlock?.reimproviseRemaining ?? 0) <= 0)}
+            onClick={handleHighSignalAction}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            title={
+              vaultConfigured
+                ? 'Generate or re-improvise a single-shot high-signal Dual-Mirror reading via Gemini 4 Neon'
                 : aiSynthesisEnabled
-                  ? 'Re-Improvise Alchemy'
-                  : 'AI synthesis off'
-
-            return (
-              <button
-                type="button"
-                disabled={isSynthesizingAi || (!vaultConfigured && !aiSynthesisEnabled) || (vaultConfigured && isStage2 && (chartUnlock?.reimproviseRemaining ?? 0) <= 0)}
-                onClick={handleAlchemyClick}
-                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#b8c8ef] bg-[#e9eefb] text-xs font-mono text-[#0037b0] font-medium hover:bg-[#dce5f9] transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                title={
-                  vaultConfigured
-                    ? 'Generate or re-improvise Dual-Mirror Stage-2 Alchemy'
-                    : aiSynthesisEnabled
-                      ? 'Send chart-derived patterns to the configured AI provider for synthesis'
-                      : 'AI synthesis is disabled until configured for this deployment'
-                }
-              >
-                <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                <span>{label}</span>
-              </button>
-            )
-          })()}
+                  ? 'Send chart-derived patterns to the configured AI provider for synthesis'
+                  : 'AI synthesis is disabled until configured for this deployment'
+            }
+          >
+            <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
+            <span>{highSignalButtonLabel}</span>
+          </button>
 
           {vaultConfigured && (
             <button
@@ -508,7 +529,7 @@ export default function ReadingFolio() {
                   “{sentence}”
                 </blockquote>
 
-                {readingData.deepSynthesis?.alchemicalCrucible && (
+                {!highSignalLocked && readingData.deepSynthesis?.alchemicalCrucible && (
                   <div className="p-4 sm:p-5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed space-y-3">
                     {String(readingData.deepSynthesis.alchemicalCrucible)
                       .split(/\n{2,}/)
@@ -518,7 +539,7 @@ export default function ReadingFolio() {
                   </div>
                 )}
 
-                {readingData.deepSynthesis?.starlineSeedVow && (
+                {!highSignalLocked && readingData.deepSynthesis?.starlineSeedVow && (
                   <div className="p-4 rounded border border-[#b8c8ef] bg-[#e9eefb]/60">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                       <div className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
@@ -536,7 +557,7 @@ export default function ReadingFolio() {
                   </div>
                 )}
 
-                {readingData.deepSynthesis?.dualMirrorBridge && (
+                {!highSignalLocked && readingData.deepSynthesis?.dualMirrorBridge && (
                   <div className="p-4 sm:p-5 rounded border border-[#cbb8ef] bg-[#f7f3ff]/75 space-y-1.5">
                     <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#5800c0] font-semibold">
                       <Orbit className="w-3.5 h-3.5" />
@@ -578,20 +599,49 @@ export default function ReadingFolio() {
                   </div>
                 )}
 
-                {readingData.deepSynthesis?.stage === 2 ? (
-                  transmission?.passages?.length > 0 && (
-                    <details className="rounded border border-[#dfdcd4] bg-[#faf8f4] px-4 py-2.5 text-xs font-mono text-[#5e606e]">
-                      <summary className="cursor-pointer hover:text-[#0037b0] select-none">
-                        Stage-1 Canonical Seed Notes ({transmission.passages.length} deterministic passages)
-                      </summary>
-                      <div className="mt-3 pt-3 border-t border-[#dfdcd4] space-y-2.5 font-sans text-xs text-[#4a4c56] leading-relaxed">
-                        {transmission.passages.map((passage, idx) => (
-                          <p key={idx}>{passage}</p>
-                        ))}
+                {highSignalLocked ? (
+                  <div className="high-signal-seal">
+                    <div className="high-signal-seal-plate">
+                      <img
+                        src={REALM_PLATES.dualMirror.src}
+                        alt={REALM_PLATES.dualMirror.alt}
+                        width={REALM_PLATES.dualMirror.width}
+                        height={REALM_PLATES.dualMirror.height}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="high-signal-seal-body">
+                      <div className="high-signal-seal-kicker">
+                        <Lock className="w-3 h-3" aria-hidden="true" />
+                        <span>High-Signal Single-Shot Offering · Gemini 4 Neon</span>
                       </div>
-                    </details>
-                  )
-                ) : (
+                      <h4 className="high-signal-seal-title">
+                        Unseal Your Bespoke Planetary &amp; Glyph Reading
+                      </h4>
+                      <p className="high-signal-seal-copy">
+                        All astronomical placements, exact orbs, planetary courts, and clickable Mandala seats below are open to inspect.
+                        Unsealing composes a single-shot, non-deterministic high-signal monograph (~3,200 words per frame across Earth &amp; Solar) covering your
+                        <strong> {readingData.deepSynthesis?.synthesizedCourts?.length || 0} Planetary Courts</strong>, Ecliptic Lattice chords, Asteroid-Planet fusions,
+                        Starline Seed Vow, 3 Deep Inquiry Chapters, and 10 marginalia dialogue turns — saved permanently in your Celestial Vault.
+                      </p>
+                      <div className="high-signal-seal-actions">
+                        <button
+                          type="button"
+                          disabled={isSynthesizingAi}
+                          onClick={handleHighSignalAction}
+                          className="high-signal-seal-cta"
+                        >
+                          <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} aria-hidden="true" />
+                          <span>{highSignalButtonLabel}</span>
+                        </button>
+                        <span className="high-signal-seal-note">
+                          Zero template filler · Pure single-shot synthesis
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : !isStage2 && (
                   <>
                     <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
                       {transmission?.passages?.map((passage, idx) => (
@@ -697,11 +747,15 @@ export default function ReadingFolio() {
                   ({readingData.deepSynthesis.synthesizedCourts.length} active)
                 </span>
               </h3>
-              {readingData.deepSynthesis?.stage === 2 && (
+              {isStage2 ? (
                 <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
-                  ✦ Stage-2 Alchemy
+                  ✦ High-Signal Reading
                 </span>
-              )}
+              ) : highSignalLocked ? (
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+                  Measured Courts · Reading Sealed
+                </span>
+              ) : null}
             </div>
             {openSections.courts ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
@@ -735,9 +789,11 @@ export default function ReadingFolio() {
                         </span>
                       )}
                     </div>
-                    <span className="text-xs font-mono text-[#0037b0] font-semibold">
-                      {court.focusTitle}
-                    </span>
+                    {(!highSignalLocked && (!isStage2 || court.aiSynthesized !== false)) && (
+                      <span className="text-xs font-mono text-[#0037b0] font-semibold">
+                        {court.focusTitle}
+                      </span>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -768,9 +824,18 @@ export default function ReadingFolio() {
                     ))}
                   </div>
 
-                  <p className="text-sm font-sans text-[#343438] leading-relaxed pt-1">
-                    <strong className="text-[#141413]">{court.focusTitle}:</strong> {court.narrative}
-                  </p>
+                  {highSignalLocked ? (
+                    <div className="high-signal-inline-seal">
+                      <span>High-signal planetary council transmission sealed</span>
+                      <button type="button" onClick={handleHighSignalAction}>
+                        {chartUnlock ? 'Generate reading →' : 'Unseal offering →'}
+                      </button>
+                    </div>
+                  ) : (!isStage2 || court.aiSynthesized !== false) && (
+                    <p className="text-sm font-sans text-[#343438] leading-relaxed pt-1">
+                      <strong className="text-[#141413]">{court.focusTitle}:</strong> {court.narrative}
+                    </p>
+                  )}
                 </div>
               ))}
           </div>
@@ -787,11 +852,20 @@ export default function ReadingFolio() {
             aria-controls="reading-panel-lattice"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <Layers className="w-4 h-4 text-[#5800c0]" />
               <h3 className="font-serif text-xl font-medium text-[#141413]">
                 The Ecliptic Lattice (Structural Geometry)
               </h3>
+              {isStage2 ? (
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
+                  ✦ High-Signal Reading
+                </span>
+              ) : highSignalLocked ? (
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+                  Measured Chords · Reading Sealed
+                </span>
+              ) : null}
             </div>
             {openSections.lattice ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
@@ -820,8 +894,13 @@ export default function ReadingFolio() {
                       <div key={`${group.family}-${idx}`} className="p-3 rounded border border-[#dfdcd4] bg-white">
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <div className="text-xs sm:text-sm font-serif text-[#141413]">
-                            <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel}):</strong>{' '}
-                            <span className="font-semibold">{asp.headline}</span>
+                            <strong className="text-[#0037b0]">{asp.pairTitle} ({asp.orbLabel})</strong>
+                            {(!highSignalLocked && (!isStage2 || asp.aiSynthesized !== false)) && (
+                              <>
+                                <strong className="text-[#0037b0]">:</strong>{' '}
+                                <span className="font-semibold">{asp.headline}</span>
+                              </>
+                            )}
                           </div>
                           {typeof asp.planetAnchored === 'boolean' && (
                             <span
@@ -835,9 +914,11 @@ export default function ReadingFolio() {
                             </span>
                           )}
                         </div>
-                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                          {asp.bodyText}
-                        </p>
+                        {(!highSignalLocked && (!isStage2 || asp.aiSynthesized !== false)) && (
+                          <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                            {asp.bodyText}
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -858,11 +939,20 @@ export default function ReadingFolio() {
             aria-controls="reading-panel-asteroid-conjunctions"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <Orbit className="w-4 h-4 text-[#0037b0]" />
               <h3 className="font-serif text-xl font-medium text-[#141413]">
                 Tightest &amp; Working Asteroid Conjunctions
               </h3>
+              {isStage2 ? (
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
+                  ✦ High-Signal Reading
+                </span>
+              ) : highSignalLocked ? (
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#dfdcd4] bg-[#faf8f4] text-[#5e606e]">
+                  Measured Orbs · Reading Sealed
+                </span>
+              ) : null}
             </div>
             {openSections.asteroidConjunctions ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
@@ -903,9 +993,11 @@ export default function ReadingFolio() {
                             )}
                           </div>
                         </div>
-                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                          {c.prose}
-                        </p>
+                        {(!highSignalLocked && (!isStage2 || c.aiSynthesized !== false)) && (
+                          <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                            {c.prose}
+                          </p>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -926,11 +1018,22 @@ export default function ReadingFolio() {
                         <div className="font-serif text-sm font-semibold text-[#141413]">
                           {c.title}
                         </div>
-                        <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
-                          {c.prose}
-                        </p>
+                        {(!highSignalLocked && (!isStage2 || c.aiSynthesized !== false)) && (
+                          <p className="text-xs sm:text-sm font-sans text-[#343438] mt-1 leading-relaxed">
+                            {c.prose}
+                          </p>
+                        )}
                       </button>
                     ))}
+                  </div>
+                )}
+
+                {highSignalLocked && (
+                  <div className="high-signal-inline-seal">
+                    <span>Single-shot glyph &amp; conjunction interpretations unlock with your High-Signal Reading</span>
+                    <button type="button" onClick={handleHighSignalAction}>
+                      {chartUnlock ? 'Generate reading →' : 'Unseal offering →'}
+                    </button>
                   </div>
                 )}
               </>
