@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { KeyRound, Lock, LogOut, Sparkles, Trash2, X, CheckCircle2, CreditCard, Bookmark } from 'lucide-react'
 import { useAccount } from '../../context/AccountContext'
 import { useCodex } from '../../context/CodexContext'
+import { REALM_PLATES } from '../../assets/plates'
 import TurnstileWidget from './TurnstileWidget'
 
 export default function AccountDrawerModal() {
@@ -148,6 +149,21 @@ export default function AccountDrawerModal() {
           {/* PAYWALL / STRIPE CHECKOUT VIEW */}
           {modalMode === 'paywall' && (
             <div className="space-y-4">
+              <figure className="rounded-md border border-[#dfdcd4] bg-[#f7f6f1] overflow-hidden">
+                <img
+                  src={REALM_PLATES.dualMirror.src}
+                  alt={REALM_PLATES.dualMirror.alt}
+                  width={REALM_PLATES.dualMirror.width}
+                  height={REALM_PLATES.dualMirror.height}
+                  decoding="async"
+                  className="w-full h-36 sm:h-40 object-contain block bg-[#f7f6f1] py-1"
+                />
+                <figcaption className="px-3 py-1.5 border-t border-[#dfdcd4] bg-[#faf8f4] text-[10px] font-mono uppercase tracking-wider text-[#5e606e] flex items-center justify-between">
+                  <span>{REALM_PLATES.dualMirror.caption}</span>
+                  <span>Dual-Mirror Monograph</span>
+                </figcaption>
+              </figure>
+
               <p className="text-sm text-[#3d3f4a] leading-relaxed">
                 Stage-1 ephemeris, courts, and lattice geometry are always free. Unlocking a chart reveals bespoke
                 <strong> Dual-Mirror Stage-2 Alchemy</strong> across both Earth (Geocentric) and Solar (Heliocentric) frames.

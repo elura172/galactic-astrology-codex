@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { MessageSquare, Send, Sparkles, Lock } from 'lucide-react'
 import { useAccount } from '../../context/AccountContext'
 import { useCodex } from '../../context/CodexContext'
+import { REALM_PLATES } from '../../assets/plates'
 
 const SUGGESTED_QUESTIONS = [
   'How do my tightest Planetary Courts work together in daily craft?',
@@ -89,23 +90,37 @@ export default function ChartDialoguePanel({ chartKey }) {
   }
 
   if (!user || !unlock) {
+    const dualMirrorPlate = REALM_PLATES.dualMirror
     return (
-      <section className="rounded-md border border-[#dfdcd4] bg-[#faf8f4] p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] inline-flex items-center gap-1.5">
-            <Lock className="w-3 h-3" /> Deepen Chart Understanding
+      <section className="rounded-md border border-[#dfdcd4] bg-[#faf8f4] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
+          <div className="w-full sm:w-40 aspect-[16/9] shrink-0 rounded border border-[#dfdcd4] bg-[#f7f6f1] overflow-hidden">
+            <img
+              src={dualMirrorPlate.src}
+              alt={dualMirrorPlate.alt}
+              width={dualMirrorPlate.width}
+              height={dualMirrorPlate.height}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-contain block"
+            />
           </div>
-          <h3 className="font-serif text-lg font-medium text-[#141413]">
-            Unlock Dual-Mirror Stage-2 Alchemy &amp; 10-Turn Chart Dialogue
-          </h3>
-          <p className="text-xs font-mono text-[#5e606e]">
-            Generates bespoke prose across Earth &amp; Solar frames, saved permanently to your vault with 10 custom follow-up questions.
-          </p>
+          <div className="space-y-1 min-w-0">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#5e606e] inline-flex items-center gap-1.5">
+              <Lock className="w-3 h-3" /> Deepen Chart Understanding
+            </div>
+            <h3 className="font-serif text-lg font-medium text-[#141413]">
+              Unlock Dual-Mirror Stage-2 Alchemy &amp; 10-Turn Chart Dialogue
+            </h3>
+            <p className="text-xs font-mono text-[#5e606e]">
+              Generates bespoke prose across Earth &amp; Solar frames, saved permanently to your vault with 10 custom follow-up questions.
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={() => openPaywallModal(chartKey)}
-          className="inline-flex items-center gap-1.5 min-h-[40px] px-4 py-2 rounded border border-[#0037b0] bg-[#0037b0] text-white text-xs font-mono font-medium hover:bg-[#002a8a] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded border border-[#0037b0] bg-[#0037b0] text-white text-xs font-mono font-medium hover:bg-[#002a8a] transition-colors cursor-pointer shrink-0"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>Unlock Reading · $12</span>

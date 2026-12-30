@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useCodex } from '../../context/CodexContext'
 import { seamCounterpart } from '../../codex'
 import { seatAcousticProfile, playSeatBell, createChamberDrone } from '../../sound-field'
+import { getLineagePlateByIndex } from '../../assets/plates'
 import { ArrowLeft, ArrowRight, Bookmark, Sparkles, Volume2, Radio, Download, Link2 } from 'lucide-react'
 
 export default function ChamberWorkspace() {
@@ -50,6 +51,7 @@ export default function ChamberWorkspace() {
   if (!selectedGlyph) return null
 
   const face = groups[selectedGlyph.groupIndex]
+  const facePlate = getLineagePlateByIndex(selectedGlyph.groupIndex)
   const previous = glyphs[(selectedGlyph.number + glyphs.length - 2) % glyphs.length]
   const next = glyphs[selectedGlyph.number % glyphs.length]
   const seat = String(selectedGlyph.number).padStart(3, '0')
@@ -119,12 +121,30 @@ export default function ChamberWorkspace() {
         <span>{selectedGlyph.seam ? 'Nine Seam' : face?.lineage || 'Celestial voice'}</span>
       </div>
 
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mt-5">
-        <div>
-          <h2 id="chamber-title" className="m-0 font-serif text-4xl sm:text-6xl font-medium tracking-tight leading-[1.05] text-[#141413]">
-            {selectedGlyph.name}
-          </h2>
-          <p className="chamber-subtitle mt-1.5">{selectedGlyph.catalogue}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mt-5">
+        <div className="flex items-center gap-4 min-w-0">
+          {facePlate && (
+            <figure
+              className="w-24 sm:w-28 aspect-[4/3] shrink-0 rounded border border-[#dfdcd4] bg-[#f7f6f1] overflow-hidden"
+              title={facePlate.caption}
+            >
+              <img
+                src={facePlate.src}
+                alt={facePlate.alt}
+                width={facePlate.width}
+                height={facePlate.height}
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-contain block"
+              />
+            </figure>
+          )}
+          <div className="min-w-0">
+            <h2 id="chamber-title" className="m-0 font-serif text-4xl sm:text-5xl font-medium tracking-tight leading-[1.05] text-[#141413]">
+              {selectedGlyph.name}
+            </h2>
+            <p className="chamber-subtitle mt-1.5">{selectedGlyph.catalogue}</p>
+          </div>
         </div>
 
         {/* Quiet Acoustic Chamber Controls */}
