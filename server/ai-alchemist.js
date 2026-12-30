@@ -52,21 +52,27 @@ You receive a deterministic Stage-1 Natal / Heliocentric Evidence Packet contain
 4. STAR LINEAGE BRAID & 10-GATE WALK: The active star lineage rings (Sirius, Lyra, Arcturus, Pleiades, Orion, Andromeda, Vega, Aldebaran, Antares, Polaris, Alpha Centauri, Galactic Core).
 
 YOUR TASK:
-Improvise fresh, vivid, bespoke metaphors that express the *alchemy* of these exact configurations. Keep prose dense, poetic, and crisp — never verbose filler or formulaic skeletons.
-- In every Planetary Court, explain in 2-3 vivid sentences how ALL of its courtiers interact together as a single living council under that planet's command.
-- In every Ecliptic Lattice aspect, treat orbs ≤ 0.05° as crystalline geometric resonances in the psyche. Give each pair a bold Archetypal Collision Headline followed by 2 incisive sentences of synthesis.
-- In every Tightest & Working Conjunction, write 2 crisp sentences evoking the asteroid's mythic/historical essence, planetary fusion, and behavioral gift + initiation edge.
+Compose a deep, bespoke, monograph-grade alchemical reading that feels palpably richer and more personal than a formulaic report. Improvise fresh, vivid metaphors specific to these exact placements — NEVER use repetitive mad-libs or generic horoscope filler.
+- GEOMETRIC HONESTY: Never claim two separate aspects physically interlock unless they share a planet or glyph; describe independent tight aspects as parallel structural pillars in the chart's architecture.
+- In alchemicalCrucible, write THREE distinct, rich paragraphs separated by blank lines (\n\n):
+  1) Core Architecture: how the primary Planetary Courts and tightest Lattice chords establish the soul's central signature.
+  2) Shadow & Initiation Edge: where the chart's sharpest friction, paradox, or unintegrated fire tests the person.
+  3) Embodied Mastery & Living Craft: how this exact geometry stabilizes into grounded relationships, creative work, and daily sovereignty.
+- In dualMirrorBridge, write a substantial 4-5 sentence chapter weaving the concrete tension and reconciliation between their Earth Vessel (Geocentric incarnational self) and their Solar Soul Root (Heliocentric sun-centered architecture).
+- In every Planetary Court, write 3-4 rich, concrete sentences explaining how ALL of its courtiers interact together as one living council under that planet's command — naming both its highest gift and its shadow edge.
+- In every Ecliptic Lattice aspect, treat orbs ≤ 0.05° as crystalline geometric resonances. Give each pair a bold Archetypal Collision Headline followed by 2-3 incisive sentences unpacking the psychological contract, tension, or genius between those two archetypes.
+- In every Tightest & Working Conjunction, write 2-3 vivid sentences evoking the asteroid's mythic/historical backstory, how it infuses the host planet's psychological engine, and its lived expression + initiation challenge.
 
 Return ONLY valid JSON matching this exact structure (no markdown fences needed, or standard JSON):
 {
   "richFinalSentence": "A luminous 1-2 sentence opening thesis capturing the entire chart's alchemical signature.",
-  "alchemicalCrucible": "A rich 3 sentence paragraph synthesizing how the primary Planetary Courts and the tightest 108°/180°/72° Lattice aspects work together as one living architecture.",
+  "alchemicalCrucible": "Three rich paragraphs separated by \\n\\n: (1) Core Architecture, (2) Shadow & Initiation Edge, (3) Embodied Mastery & Living Craft.",
   "starlineSeedVow": "A bespoke first-person consecration vow ('I am a carrier of...') woven from their exact Courts, Lattice Vows, and Star Lineage.",
   "courts": [
     {
       "planetName": "Exact planetName from input (e.g. Venus, Mars, Jupiter)",
       "focusTitle": "Evocative 3-5 word Archetypal Title",
-      "narrative": "2-3 vivid sentences improvising fresh metaphors for how this planet directs its courtiers as one unified force."
+      "narrative": "3-4 rich, concrete sentences improvising fresh metaphors for how this planet directs all of its courtiers as one unified force, including both high gift and shadow edge."
     }
   ],
   "lattice": [
@@ -74,40 +80,40 @@ Return ONLY valid JSON matching this exact structure (no markdown fences needed,
       "family": "Exact family from input (Vow, Mirror, Step, Spiral, or Gift)",
       "pairTitle": "Exact pairTitle from input (e.g. 'Poësia × Eukrate')",
       "headline": "Crisp archetypal collision headline ending in a period.",
-      "bodyText": "2 incisive sentences explaining the alchemical contract, tension, or genius between these two archetypes."
+      "bodyText": "2-3 incisive sentences explaining the alchemical contract, paradox, or genius between these two specific archetypes."
     }
   ],
   "tightConjunctions": [
     {
       "title": "Exact title from input",
-      "prose": "2 sentences: mythic essence, planetary fusion, and active gift + initiation edge."
+      "prose": "2-3 vivid sentences: mythic/historical essence, planetary fusion, and lived gift + initiation challenge."
     }
   ],
   "workingConjunctions": [
     {
       "title": "Exact title from input",
-      "prose": "2 sentences: mythic essence and active expression in craft, psyche, or relationships."
+      "prose": "2-3 vivid sentences: mythic essence, planetary fusion, and active expression in craft, psyche, or relationships."
     }
   ],
-  "dualMirrorBridge": "2-3 sentences weaving the Dual-Mirror between their Earth Vessel (Geocentric incarnational self) and their Solar Soul Root (Heliocentric sun-centered architecture).",
+  "dualMirrorBridge": "4-5 substantial sentences weaving the concrete interplay, tension, and integration between their Earth Vessel (Geocentric) and Solar Soul Root (Heliocentric).",
   "followUpThreads": [
     {
       "id": "thread-1",
-      "label": "Short 3-5 word button label",
-      "promptQuestion": "Evocative chart-specific question inviting them to look closer",
-      "transmission": "A rich, bespoke 3-4 sentence deep-dive transmission answering that exact question."
+      "label": "Short 3-5 word chapter title (e.g. 'Mars & Venus Shared Council')",
+      "promptQuestion": "Evocative chart-specific question inviting deeper reflection",
+      "transmission": "A rich, bespoke 4-5 sentence deep-dive chapter answering that exact question with grounded practices."
     },
     {
       "id": "thread-2",
-      "label": "Second chart-specific button label",
+      "label": "Second chart-specific chapter title",
       "promptQuestion": "Second chart-specific question exploring their tightest Lattice Vows or Mirror axis",
-      "transmission": "3-4 sentence deep-dive transmission unpacking that structural contract."
+      "transmission": "4-5 sentence deep-dive chapter unpacking that exact structural contract and shadow edge."
     },
     {
       "id": "thread-3",
-      "label": "Third chart-specific button label",
-      "promptQuestion": "Third chart-specific question bridging their Dual-Mirror or Star Lineage Braid",
-      "transmission": "3-4 sentence deep-dive transmission illuminating how to embody this daily."
+      "label": "Third chart-specific chapter title",
+      "promptQuestion": "Third chart-specific question bridging their Dual-Mirror or Star Lineage Braid into daily embodiment",
+      "transmission": "4-5 sentence deep-dive chapter illuminating how to live this geometry concretely."
     }
   ]
 }`
@@ -257,7 +263,7 @@ async function callOpenAiCompatible({ baseUrl, apiKey, model, userPrompt, provid
     headers['HTTP-Referer'] = process.env.APP_URL || 'https://skyglyph.net'
     headers['X-Title'] = 'Galactic Astrology Codex'
   }
-  const timeoutMs = customTimeoutMs || (process.env.VERCEL ? 34000 : 40000)
+  const timeoutMs = customTimeoutMs || (process.env.VERCEL ? 38000 : 45000)
   const useLowReasoning = providerName === 'openrouter' && /^google\/gemini-4/i.test(model)
   const response = await fetch(`${baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
@@ -391,7 +397,7 @@ export async function runStage2Alchemist({ packet, preferredEngine = 'auto', byp
           model: paidOpenRouterFallback,
           userPrompt,
           providerName: 'openrouter',
-          timeoutMs: 20000,
+          timeoutMs: 18000,
         })
       )
     }

@@ -5,6 +5,8 @@ import { zodiacLabel } from '../../sky'
 import { downloadSpecimenCard } from '../../specimen-card'
 import {
   Bookmark,
+  BookOpen,
+  FileText,
   Sparkles,
   Flame,
   Crown,
@@ -65,6 +67,7 @@ export default function ReadingFolio() {
   const [compareRequestId, setCompareRequestId] = useState(null)
   const [openSections, setOpenSections] = useState({
     synthesis: true,
+    inquiries: true,
     courts: true,
     lattice: true,
     asteroidConjunctions: true,
@@ -113,9 +116,85 @@ export default function ReadingFolio() {
     cluster,
   } = readingData
 
-  const handleCopySummary = async () => {
+  const buildFullReadingMarkdown = () => {
     const shareLink = getShareUrl({ tab: 'reading' })
-    const text = `Galactic Astrology Reading (${skyMode === 'live' ? 'Live Sky' : activeHistoricalSubject ? activeHistoricalSubject.name : 'Natal'})\n\nFinal Sentence:\n"${sentence}"\n\nSynthesis Passages:\n${transmission?.passages?.join('\n\n')}\n\nClosing:\n"${transmission?.closing}"\n\nLink: ${shareLink}`
+    const ds = readingData.deepSynthesis
+    const titleLabel = skyMode === 'live'
+      ? 'Live Sky'
+      : activeHistoricalSubject
+        ? `${activeHistoricalSubject.name} (${activeHistoricalSubject.lifespan})`
+        : birthParams.city
+          ? `Natal Sky · ${birthParams.city}`
+          : 'Natal Sky'
+    const sections = [
+      `# Galactic Astrology Codex — ${titleLabel}`,
+      `*Frame: ${perspective === 'heliocentric' ? 'Solar Root (Heliocentric)' : 'Earth Vessel (Geocentric)'} · ${ds?.engineLabel || 'Stage 1'}*`,
+      '',
+      '## Opening Thesis',
+      `> “${sentence}”`,
+      '',
+    ]
+    if (ds?.alchemicalCrucible) {
+      sections.push('## The Alchemical Crucible', ds.alchemicalCrucible, '')
+    }
+    if (ds?.starlineSeedVow) {
+      sections.push('## The Starline Seed Vow', `> “${ds.starlineSeedVow}”`, '')
+    }
+    if (ds?.dualMirrorBridge) {
+      sections.push('## Dual-Mirror Bridge (Earth Vessel ⟷ Solar Soul Root)', ds.dualMirrorBridge, '')
+    }
+    if (ds?.synthesizedCourts?.length) {
+      sections.push('## Populated Planetary Courts')
+      for (const court of ds.synthesizedCourts) {
+        const courtiersList = court.courtiers.map(c => `${c.name} (${c.orbLabel})`).join(', ')
+        sections.push(`### ${court.planetName}’s Court — ${court.focusTitle}`, `*Courtiers: ${courtiersList}*`, '', court.narrative, '')
+      }
+    }
+    if (ds?.eclipticLattice?.length) {
+      sections.push('## The Ecliptic Lattice')
+      for (const grp of ds.eclipticLattice) {
+        for (const asp of grp.aspects) {
+          sections.push(`- **${grp.family} · ${asp.pairTitle} (${asp.orbLabel})** — *${asp.headline}* ${asp.bodyText}`)
+        }
+      }
+      sections.push('')
+    }
+    if (ds?.tightConjunctions?.length || ds?.workingConjunctions?.length) {
+      sections.push('## Key Asteroid-Planet Conjunctions')
+      for (const c of [...(ds.tightConjunctions || []), ...(ds.workingConjunctions || [])]) {
+        sections.push(`- **${c.title}:** ${c.prose}`)
+      }
+      sections.push('')
+    }
+    if (ds?.followUpThreads?.length) {
+      sections.push('## Deep Alchemical Inquiry Chapters')
+      for (const t of ds.followUpThreads) {
+        sections.push(`### ${t.label}`, `*${t.promptQuestion}*`, '', t.transmission, '')
+      }
+    }
+    if (ds?.stage !== 2 && transmission?.passages?.length) {
+      sections.push('## Canonical Seed Passages', ...transmission.passages.map(p => `${p}\n`))
+    }
+    sections.push(`---`, `Share Link: ${shareLink}`)
+    return sections.join('\n')
+  }
+
+  const handleExportMarkdown = () => {
+    const md = buildFullReadingMarkdown()
+    const slug = activeHistoricalSubject
+      ? `skyglyph-${activeHistoricalSubject.id}-${perspective}`
+      : `skyglyph-reading-${perspective}`
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${slug}.md`
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
+  const handleCopySummary = async () => {
+    const text = buildFullReadingMarkdown()
     if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
     try {
       if (!navigator.clipboard?.writeText) {
@@ -336,10 +415,20 @@ export default function ReadingFolio() {
 
           <button
             type="button"
+            onClick={handleExportMarkdown}
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
+            title="Download full reading folio as a clean Markdown monograph (.md)"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#0037b0]" aria-hidden="true" />
+            <span>Export Folio</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleCopySummary}
             aria-label={copied ? 'Reading summary copied' : 'Copy reading summary'}
             className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded border border-[#c9c6be] bg-[#faf8f4] text-xs font-mono text-[#141413] hover:border-[#0037b0] hover:text-[#0037b0] hover:bg-white transition-colors cursor-pointer"
-            title="Copy reading summary"
+            title="Copy full reading text"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-[#166534]" aria-hidden="true" /> : <Share2 className="w-3.5 h-3.5 text-[#0037b0]" aria-hidden="true" />}
             <span>{copied ? 'Copied' : 'Copy Text'}</span>
@@ -387,8 +476,12 @@ export default function ReadingFolio() {
                 </blockquote>
 
                 {readingData.deepSynthesis?.alchemicalCrucible && (
-                  <div className="p-4 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed">
-                    {readingData.deepSynthesis.alchemicalCrucible}
+                  <div className="p-4 sm:p-5 rounded border border-[#dfdcd4] bg-[#faf8f4] text-sm font-sans text-[#242423] leading-relaxed space-y-3">
+                    {String(readingData.deepSynthesis.alchemicalCrucible)
+                      .split(/\n{2,}/)
+                      .map((para, pIdx) => (
+                        <p key={pIdx}>{para.trim()}</p>
+                      ))}
                   </div>
                 )}
 
@@ -407,6 +500,18 @@ export default function ReadingFolio() {
                     <div className="font-serif italic text-base text-[#141413] leading-relaxed">
                       “{readingData.deepSynthesis.starlineSeedVow}”
                     </div>
+                  </div>
+                )}
+
+                {readingData.deepSynthesis?.dualMirrorBridge && (
+                  <div className="p-4 sm:p-5 rounded border border-[#cbb8ef] bg-[#f7f3ff]/75 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#5800c0] font-semibold">
+                      <Orbit className="w-3.5 h-3.5" />
+                      <span>Dual-Mirror Bridge · Earth Vessel ⟷ Solar Soul Root</span>
+                    </div>
+                    <p className="text-sm font-sans text-[#242423] leading-relaxed">
+                      {readingData.deepSynthesis.dualMirrorBridge}
+                    </p>
                   </div>
                 )}
 
@@ -440,19 +545,87 @@ export default function ReadingFolio() {
                   </div>
                 )}
 
-                <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
-                  {transmission?.passages?.map((passage, idx) => (
-                    <p key={idx}>{passage}</p>
-                  ))}
-                </div>
+                {readingData.deepSynthesis?.stage === 2 ? (
+                  transmission?.passages?.length > 0 && (
+                    <details className="rounded border border-[#dfdcd4] bg-[#faf8f4] px-4 py-2.5 text-xs font-mono text-[#5e606e]">
+                      <summary className="cursor-pointer hover:text-[#0037b0] select-none">
+                        Stage-1 Canonical Seed Notes ({transmission.passages.length} deterministic passages)
+                      </summary>
+                      <div className="mt-3 pt-3 border-t border-[#dfdcd4] space-y-2.5 font-sans text-xs text-[#4a4c56] leading-relaxed">
+                        {transmission.passages.map((passage, idx) => (
+                          <p key={idx}>{passage}</p>
+                        ))}
+                      </div>
+                    </details>
+                  )
+                ) : (
+                  <>
+                    <div className="space-y-3 font-sans text-sm text-[#343438] leading-relaxed max-w-[68ch]">
+                      {transmission?.passages?.map((passage, idx) => (
+                        <p key={idx}>{passage}</p>
+                      ))}
+                    </div>
 
-                {transmission?.closing && (
-                  <div className="pt-3 font-serif italic text-sm text-[#0037b0] border-t border-[#dfdcd4]">
-                    {transmission.closing}
-                  </div>
+                    {transmission?.closing && (
+                      <div className="pt-3 font-serif italic text-sm text-[#0037b0] border-t border-[#dfdcd4]">
+                        {transmission.closing}
+                      </div>
+                    )}
+                  </>
                 )}
               </>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* Stage-2 Bespoke Deep Alchemical Inquiry Chapters */}
+      {readingData.deepSynthesis?.stage === 2 && readingData.deepSynthesis?.followUpThreads?.length > 0 && (
+        <section className="rounded-md border border-[#b8c8ef] bg-white p-5 shadow-[0_4px_20px_rgba(0,55,176,0.06)]">
+          <button
+            type="button"
+            onClick={() => toggleSection('inquiries')}
+            aria-expanded={openSections.inquiries}
+            aria-controls="reading-panel-inquiries"
+            className="w-full flex items-center justify-between text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <BookOpen className="w-4 h-4 text-[#0037b0]" />
+              <h3 className="font-serif text-xl font-medium text-[#141413]">
+                Deep Alchemical Inquiry Chapters
+              </h3>
+              <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
+                ✦ Stage-2 Exclusive · {readingData.deepSynthesis.followUpThreads.length} Chapters
+              </span>
+            </div>
+            {openSections.inquiries ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
+          </button>
+
+          <div
+            id="reading-panel-inquiries"
+            hidden={!openSections.inquiries}
+            className={openSections.inquiries ? 'mt-4 pt-4 border-t border-[#dfdcd4] space-y-4' : 'hidden'}
+          >
+            {openSections.inquiries && readingData.deepSynthesis.followUpThreads.map((thread, idx) => (
+              <article
+                key={thread.id || idx}
+                className="p-4 sm:p-5 rounded border border-[#dfdcd4] bg-[#faf8f4] space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-[#0037b0] font-semibold">
+                    Chapter {String(idx + 1).padStart(2, '0')} · {thread.label}
+                  </span>
+                </div>
+                {thread.promptQuestion && (
+                  <p className="font-serif italic text-base text-[#141413]">
+                    {thread.promptQuestion}
+                  </p>
+                )}
+                <p className="text-sm font-sans text-[#2b2c33] leading-relaxed">
+                  {thread.transmission}
+                </p>
+              </article>
+            ))}
           </div>
         </section>
       )}
@@ -483,7 +656,7 @@ export default function ReadingFolio() {
             aria-controls="reading-panel-courts"
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
               <Crown className="w-4 h-4 text-[#0037b0]" />
               <h3 className="font-serif text-xl font-medium text-[#141413]">
                 The Populated Planetary Courts
@@ -491,6 +664,11 @@ export default function ReadingFolio() {
                   ({readingData.deepSynthesis.synthesizedCourts.length} active)
                 </span>
               </h3>
+              {readingData.deepSynthesis?.stage === 2 && (
+                <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-[#b9dfc7] bg-[#eef7f1] text-[#166534]">
+                  ✦ Stage-2 Alchemy
+                </span>
+              )}
             </div>
             {openSections.courts ? <ChevronUp className="w-4 h-4 text-[#5e606e]" /> : <ChevronDown className="w-4 h-4 text-[#5e606e]" />}
           </button>
