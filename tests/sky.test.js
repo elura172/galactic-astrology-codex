@@ -52,6 +52,104 @@ test('honors cancellation before requesting another batch', async () => {
   }), error => error.name === 'AbortError')
 })
 
+test('sends standardized frame payload and retries transient 503, 429, and 408 responses', async () => {
+  const payloads = []
+  let attempts = 0
+  const fetcher = async (_url, options) => {
+    attempts += 1
+    const request = JSON.parse(options.body)
+    payloads.push(request)
+    if (attempts === 1) return { ok: false, status: 503, json: async () => ({ error: 'service busy' }) }
+    if (attempts === 2) return { ok: false, status: 429, json: async () => ({ error: 'rate limited' }) }
+    if (attempts === 3) return { ok: false, status: 408, json: async () => ({ error: 'request timeout' }) }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ placements: request.bodies.map(body => ({ ...body, longitude: 42, latitude: 0 })) }),
+    }
+  }
+  const result = await fetchEphemerisInBatches({
+    timestamp: '2026-06-21T12:00:00.000Z',
+    bodies: [{ command: '1;' }],
+    center: 'heliocentric',
+    fetcher,
+    attempts: 4,
+    retryDelayMs: 1,
+  })
+  assert.equal(attempts, 4)
+  assert.equal(payloads[0].frame, 'heliocentric')
+  assert.equal(result.frame, 'heliocentric')
+  assert.equal(result.center, 'heliocentric')
+  assert.equal(result.placements.length, 1)
+})
+
+test('stops immediately on HTTP 400 and safely handles non-JSON error bodies', async () => {
+  let calls = 0
+  const fetcher = async () => {
+    calls += 1
+    return {
+      ok: false,
+      status: 400,
+      json: async () => { throw new SyntaxError('Unexpected token < in JSON') },
+    }
+  }
+  await assert.rejects(
+    fetchEphemerisInBatches({
+      timestamp: '2026-06-21T12:00:00.000Z',
+      bodies: [{ command: '1;' }],
+      fetcher,
+      attempts: 3,
+      retryDelayMs: 1,
+    }),
+    /HTTP 400/,
+  )
+  assert.equal(calls, 1)
+})
+
+test('does not retry caller-aborted AbortError during an in-flight batch', async () => {
+  const controller = new AbortController()
+  let calls = 0
+  const fetcher = async () => {
+    calls += 1
+    controller.abort()
+    throw new DOMException('Aborted by caller', 'AbortError')
+  }
+  await assert.rejects(
+    fetchEphemerisInBatches({
+      timestamp: '2026-06-21T12:00:00.000Z',
+      bodies: [{ command: '1;' }],
+      signal: controller.signal,
+      fetcher,
+      attempts: 3,
+      retryDelayMs: 1,
+    }),
+    error => error.name === 'AbortError',
+  )
+  assert.equal(calls, 1)
+})
+
+test('enforces configurable per-batch timeout', async () => {
+  let calls = 0
+  const fetcher = async (_url, options) => {
+    calls += 1
+    return new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(options.signal.reason), { once: true })
+    })
+  }
+  await assert.rejects(
+    fetchEphemerisInBatches({
+      timestamp: '2026-06-21T12:00:00.000Z',
+      bodies: [{ command: '1;' }],
+      fetcher,
+      attempts: 2,
+      timeoutMs: 15,
+      retryDelayMs: 1,
+    }),
+    error => error.name === 'TimeoutError',
+  )
+  assert.equal(calls, 2)
+})
+
 test('builds an explicit technical record without birthplace or reader identity', () => {
   const record = technicalRecord({
     timestamp: '2000-01-01T12:00:00Z', mode: 'birth',
