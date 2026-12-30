@@ -1,10 +1,19 @@
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
+import {
+  cacheKey,
+  dedupeInFlight,
+  fetchHorizonsWithRetry,
+  horizonsUrl,
+  mapConcurrent,
+  parseHorizonsPlacement,
+  resolveHorizonsConcurrency,
+} from './horizons.js'
 import { runStage2Alchemist } from './ai-alchemist.js'
 
 const port = Number(process.env.SKY_PORT || 8787)
+const inFlight = new Map()
 const cacheDirectory = new URL('../.cache/ephemeris/', import.meta.url)
 const geocodeCacheDirectory = new URL('../.cache/geocode/', import.meta.url)
 await mkdir(cacheDirectory, { recursive: true })
@@ -72,19 +81,28 @@ function validate(body) {
 async function placement(body, timestamp, center = 'geocentric') {
   const path = join(cacheDirectory.pathname, `${cacheKey(body.command, timestamp, center)}.json`)
   try {
-    return JSON.parse(await readFile(path, 'utf8'))
+    const cached = JSON.parse(await readFile(path, 'utf8'))
+    return { ...cached, seat: body.seat ?? null, name: body.name ?? null }
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  const response = await fetch(horizonsUrl(body.command, timestamp, center), { signal: AbortSignal.timeout(30000) })
-  if (!response.ok) throw new Error(`Horizons request failed with HTTP ${response.status}.`)
-  const position = parseHorizonsPlacement(await response.json())
-  const result = {
-    command: body.command, seat: body.seat ?? null, name: body.name ?? null, ...position, timestamp,
-    center, frame: center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
-  }
-  await writeFile(path, JSON.stringify(result), { mode: 0o600 })
-  return result
+  const key = `${body.command}|${timestamp}|${center}`
+  const result = await dedupeInFlight(inFlight, key, async () => {
+    try {
+      return JSON.parse(await readFile(path, 'utf8'))
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+    const payload = await fetchHorizonsWithRetry(horizonsUrl(body.command, timestamp, center), { timeoutMs: 30000 })
+    const position = parseHorizonsPlacement(payload)
+    const computed = {
+      command: body.command, seat: body.seat ?? null, name: body.name ?? null, ...position, timestamp,
+      center, frame: center === 'heliocentric' ? 'heliocentric ecliptic-of-date' : 'apparent ecliptic-of-date', source: 'NASA/JPL Horizons',
+    }
+    await writeFile(path, JSON.stringify(computed), { mode: 0o600 })
+    return computed
+  })
+  return { ...result, seat: body.seat ?? null, name: body.name ?? null }
 }
 
 createServer(async (request, response) => {
@@ -117,7 +135,8 @@ createServer(async (request, response) => {
   if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
   try {
     const input = validate(await requestBody(request))
-    const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
+    const concurrency = resolveHorizonsConcurrency()
+    const placements = await mapConcurrent(input.bodies, concurrency, body => placement(body, input.timestamp, input.center))
     return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
     return json(response, 400, { error: error.message })
