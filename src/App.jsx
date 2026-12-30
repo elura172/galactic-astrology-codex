@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import { CodexProvider, useCodex } from './context/CodexContext'
 import { AccountProvider, useAccount } from './context/AccountContext'
 import CelestialBackground from './components/background/CelestialBackground'
@@ -151,19 +152,36 @@ function MainContent() {
 }
 
 function CheckoutBanner() {
-  const { checkoutBanner, setCheckoutBanner } = useAccount()
+  const { checkoutBanner, setCheckoutBanner, openVaultModal } = useAccount()
   if (!checkoutBanner) return null
   return (
-    <div className="relative z-20 max-w-4xl mx-auto px-4 pt-3">
-      <div className="flex items-center justify-between gap-3 rounded-md border border-[#b9dfc7] bg-[#eef7f1] px-4 py-2.5 text-xs font-mono text-[#166534]">
-        <span>{checkoutBanner}</span>
-        <button
-          type="button"
-          onClick={() => setCheckoutBanner(null)}
-          className="text-[#166534] hover:underline cursor-pointer"
-        >
-          Dismiss
-        </button>
+    <div className="checkout-seal-wrap" role="status" aria-live="polite">
+      <div className="checkout-seal-banner">
+        <div className="checkout-seal-copy">
+          <span className="checkout-seal-sigil" aria-hidden="true">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+          </span>
+          <span>{checkoutBanner}</span>
+        </div>
+        <div className="checkout-seal-actions">
+          <button
+            type="button"
+            onClick={() => {
+              setCheckoutBanner(null)
+              openVaultModal()
+            }}
+            className="checkout-seal-btn"
+          >
+            Open Vault
+          </button>
+          <button
+            type="button"
+            onClick={() => setCheckoutBanner(null)}
+            className="checkout-seal-dismiss"
+          >
+            Dismiss
+          </button>
+        </div>
       </div>
     </div>
   )

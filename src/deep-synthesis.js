@@ -1524,13 +1524,14 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
     (ai.workingConjunctions || []).map(w => [String(w.title || '').toLowerCase(), w])
   )
 
-  const synthesizedCourts = stage1.synthesizedCourts.map((court, idx) => {
-    const match = courtMap.get(court.planetName.toLowerCase()) || ai.courts?.[idx]
-    if (!match) return court
+  const synthesizedCourts = stage1.synthesizedCourts.map((court) => {
+    const match = courtMap.get(court.planetName.toLowerCase())
+    if (!match) return { ...court, aiSynthesized: false }
     return {
       ...court,
       focusTitle: match.focusTitle || court.focusTitle,
       narrative: match.narrative || court.narrative,
+      aiSynthesized: true,
     }
   })
 
@@ -1541,31 +1542,36 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
       const match =
         latticeMap.get(key) ||
         (ai.lattice || []).find(l => String(l.pairTitle || '').toLowerCase() === asp.pairTitle.toLowerCase())
-      if (!match) return asp
+      if (!match) return { ...asp, aiSynthesized: false }
       return {
         ...asp,
         headline: match.headline || asp.headline,
         bodyText: match.bodyText || asp.bodyText,
+        aiSynthesized: true,
       }
     }),
   }))
 
-  const tightConjunctions = stage1.tightConjunctions.map((c, idx) => {
+  const tightConjunctions = stage1.tightConjunctions.map((c) => {
     const match =
       tightMap.get(c.title.toLowerCase()) ||
-      (ai.tightConjunctions || []).find(t => String(t.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
-      ai.tightConjunctions?.[idx]
-    if (!match?.prose) return c
-    return { ...c, prose: match.prose }
+      (ai.tightConjunctions || []).find(t => {
+        const tLower = String(t.title || '').toLowerCase()
+        return tLower.includes(c.glyphName.toLowerCase()) && tLower.includes(String(c.hostName || '').toLowerCase())
+      })
+    if (!match?.prose) return { ...c, aiSynthesized: false }
+    return { ...c, prose: match.prose, aiSynthesized: true }
   })
 
-  const workingConjunctions = stage1.workingConjunctions.map((c, idx) => {
+  const workingConjunctions = stage1.workingConjunctions.map((c) => {
     const match =
       workMap.get(c.title.toLowerCase()) ||
-      (ai.workingConjunctions || []).find(w => String(w.title || '').toLowerCase().includes(c.glyphName.toLowerCase())) ||
-      ai.workingConjunctions?.[idx]
-    if (!match?.prose) return c
-    return { ...c, prose: match.prose }
+      (ai.workingConjunctions || []).find(w => {
+        const wLower = String(w.title || '').toLowerCase()
+        return wLower.includes(c.glyphName.toLowerCase()) && wLower.includes(String(c.hostName || '').toLowerCase())
+      })
+    if (!match?.prose) return { ...c, aiSynthesized: false }
+    return { ...c, prose: match.prose, aiSynthesized: true }
   })
 
   const followUpThreads = Array.isArray(ai.followUpThreads) && ai.followUpThreads.length > 0
@@ -1580,9 +1586,9 @@ export function mergeStage2Synthesis(stage1, aiResponse) {
   return {
     ...stage1,
     stage: 2,
-    engineLabel: `Stage 2 · Live AI Alchemy (${aiResponse.model || 'Gemini 3'})`,
-    aiModel: aiResponse.model || 'gemini-3-flash-preview',
-    aiProvider: aiResponse.provider || 'gemini',
+    engineLabel: `High-Signal Reading · ${aiResponse.model || 'Gemini 4 Neon'}`,
+    aiModel: aiResponse.model || 'google/gemini-4-neon',
+    aiProvider: aiResponse.provider || 'openrouter',
     aiCached: Boolean(aiResponse.cached),
     richFinalSentence: ai.richFinalSentence || stage1.richFinalSentence,
     alchemicalCrucible: ai.alchemicalCrucible || stage1.alchemicalCrucible,

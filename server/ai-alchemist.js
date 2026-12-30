@@ -52,7 +52,7 @@ You receive a deterministic Stage-1 Natal / Heliocentric Evidence Packet contain
 4. STAR LINEAGE BRAID & 10-GATE WALK: The active star lineage rings (Sirius, Lyra, Arcturus, Pleiades, Orion, Andromeda, Vega, Aldebaran, Antares, Polaris, Alpha Centauri, Galactic Core).
 
 YOUR TASK:
-Compose a deep, bespoke, monograph-grade alchemical reading that feels palpably richer and more personal than a formulaic report. Improvise fresh, vivid metaphors specific to these exact placements — NEVER use repetitive mad-libs or generic horoscope filler.
+Compose a deep, bespoke, single-shot "high-signal" monograph-grade alchemical reading that feels palpably richer, sharper, and more personal than any formulaic report. Synthesize EVERY Planetary Court, Ecliptic Lattice chord, and Asteroid-Planet Conjunction supplied in the input in one unified, non-deterministic transmission — NEVER skip supplied placements and NEVER use repetitive mad-libs or generic horoscope filler.
 - GEOMETRIC HONESTY: Never claim two separate aspects physically interlock unless they share a planet or glyph; describe independent tight aspects as parallel structural pillars in the chart's architecture.
 - In alchemicalCrucible, write THREE distinct, rich paragraphs separated by blank lines (\n\n):
   1) Core Architecture: how the primary Planetary Courts and tightest Lattice chords establish the soul's central signature.
@@ -119,13 +119,14 @@ Return ONLY valid JSON matching this exact structure (no markdown fences needed,
 }`
 
 function buildUserPrompt(packet) {
-  // Right-size to highest-signal geometry so Stage-2 finishes crisply in ~15-25s
-  // (mergeStage2Synthesis seamlessly retains Stage-1 canonical prose for any remaining items).
+  // Single-shot high-signal coverage: include every populated Planetary Court (up to 10),
+  // top 12 Ecliptic Lattice chords, all Tightest (<1°) conjunctions (up to 10), and up to 6
+  // Working conjunctions so paid Gemini 4 Neon readings cover the whole chart in one pass.
   const courtsText = (packet.synthesizedCourts || [])
-    .slice(0, 6)
+    .slice(0, 10)
     .map(c => {
       const members = c.courtiers
-        .slice(0, 5)
+        .slice(0, 6)
         .map(m => `${m.name} (#${m.cat}, ${m.orbLabel}, ${m.tier}${m.cazimi ? ', CAZIMI' : ''} — ${m.epithet})`)
         .join('; ')
       const courtTag = c.hasCazimi ? ' [CAZIMI]' : (c.isSolarRootEarth ? ' [SOLAR ROOT EARTH]' : '')
@@ -135,21 +136,21 @@ function buildUserPrompt(packet) {
 
   const latticeText = (packet.eclipticLattice || [])
     .flatMap(g =>
-      g.aspects.slice(0, 2).map(a => {
+      g.aspects.slice(0, 3).map(a => {
         const anchorTag = a.planetAnchored ? 'Planet-Anchored' : 'Asteroid Lattice'
         return `- [${g.family} · ${anchorTag} · ${g.title}] ${a.pairTitle} (${a.orbLabel}): ${a.headline}`
       })
     )
-    .slice(0, 8)
+    .slice(0, 12)
     .join('\n')
 
   const tightText = (packet.tightConjunctions || [])
-    .slice(0, 5)
+    .slice(0, 10)
     .map(c => `- ${c.title}${c.cazimi ? ' [CAZIMI ≤0.26°]' : (c.coreExact ? ' [CORE-EXACT ≤0.25°]' : '')}`)
     .join('\n')
 
   const workingText = (packet.workingConjunctions || [])
-    .slice(0, 4)
+    .slice(0, 6)
     .map(c => `- ${c.title}`)
     .join('\n')
 
