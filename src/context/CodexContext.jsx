@@ -430,10 +430,20 @@ export function CodexProvider({ children }) {
     })
   }, [glyphs, skyPlacements, majorPlacements, stage1ReadingData, perspective, activeHistoricalId])
 
+  // Normalize Stage-2 key to timestamp|perspective so background JPL Horizons
+  // ephemerisSource upgrades never discard an in-flight or cached Stage-2 reading.
+  const normalizeStage2Key = useCallback((chartKey) => {
+    if (!chartKey) return ''
+    const [ts = '', persp = ''] = String(chartKey).split('|')
+    return `${ts.trim()}|${persp.trim()}`
+  }, [])
+
+  const currentStage2Key = normalizeStage2Key(stage1ReadingData?.chartKey)
+
   // Merge Stage-1 deterministic seed + Stage-2 live AI alchemy when ready
   const readingData = useMemo(() => {
     if (!stage1ReadingData) return null
-    if (stage2Cache && stage2Cache.chartKey === stage1ReadingData.chartKey && stage2Cache.response) {
+    if (stage2Cache && stage2Cache.cacheKey === currentStage2Key && stage2Cache.response) {
       const mergedDeep = mergeStage2Synthesis(stage1ReadingData.deepSynthesis, stage2Cache.response)
       return {
         ...stage1ReadingData,
@@ -442,18 +452,34 @@ export function CodexProvider({ children }) {
       }
     }
     return stage1ReadingData
-  }, [stage1ReadingData, stage2Cache])
+  }, [stage1ReadingData, stage2Cache, currentStage2Key])
 
-  const latestChartKeyRef = useRef(null)
-  latestChartKeyRef.current = stage1ReadingData?.chartKey || null
+  const latestStage2KeyRef = useRef('')
+  latestStage2KeyRef.current = currentStage2Key
   const aiServiceUnavailableRef = useRef(false)
+  const activeAiControllerRef = useRef(null)
+  const activeAiRequestIdRef = useRef(0)
 
   // Stage-2 Live AI Alchemist trigger
   const triggerStage2Alchemy = useCallback(async ({ bypassCache = false, engineOverride = null, manual = false } = {}) => {
     if (!stage1ReadingData?.deepSynthesis) return null
     if (!manual && aiServiceUnavailableRef.current) return null
     const targetKey = stage1ReadingData.chartKey
+    const targetCacheKey = normalizeStage2Key(targetKey)
     const engine = engineOverride || aiEnginePreference
+
+    if (activeAiControllerRef.current) {
+      activeAiControllerRef.current.abort('superseded')
+    }
+    const controller = new AbortController()
+    activeAiControllerRef.current = controller
+    const requestId = activeAiRequestIdRef.current + 1
+    activeAiRequestIdRef.current = requestId
+    let timedOut = false
+    const timeoutHandle = setTimeout(() => {
+      timedOut = true
+      controller.abort('timeout')
+    }, 65_000)
 
     setIsSynthesizingAi(true)
     setAiSynthesisError(null)
@@ -475,6 +501,7 @@ export function CodexProvider({ children }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
+        signal: controller.signal,
         body: JSON.stringify({
           chartKey: targetKey,
           packet,
@@ -497,35 +524,57 @@ export function CodexProvider({ children }) {
           aiServiceUnavailableRef.current = true
         }
         const message = data?.error || (
-          res.status === 404 || res.status === 503
-            ? 'AI synthesis is not configured for this deployment.'
-            : `AI synthesis unavailable (HTTP ${res.status}).`
+          res.status === 504
+            ? 'AI synthesis timed out on the server (HTTP 504). No credit was charged — please try again.'
+            : res.status === 404 || res.status === 503
+              ? 'AI synthesis is not configured for this deployment.'
+              : `AI synthesis unavailable (HTTP ${res.status}).`
         )
         throw new Error(message)
       }
       aiServiceUnavailableRef.current = false
-      if (latestChartKeyRef.current !== targetKey) return null
+      if (latestStage2KeyRef.current !== targetCacheKey) return null
       setStage2Cache({
+        cacheKey: targetCacheKey,
         chartKey: targetKey,
         response: data,
       })
       return data
     } catch (err) {
-      if (latestChartKeyRef.current === targetKey) {
-        setAiSynthesisError(err.message || 'AI synthesis unavailable.')
+      if (err?.name === 'AbortError' && !timedOut) {
+        return null
+      }
+      if (latestStage2KeyRef.current === targetCacheKey) {
+        setAiSynthesisError(
+          timedOut
+            ? 'AI synthesis timed out waiting for the server. No credit was charged — please try again.'
+            : (err?.message || 'AI synthesis unavailable.')
+        )
       }
       return null
     } finally {
-      setIsSynthesizingAi(false)
+      clearTimeout(timeoutHandle)
+      if (activeAiControllerRef.current === controller) {
+        activeAiControllerRef.current = null
+      }
+      if (activeAiRequestIdRef.current === requestId) {
+        setIsSynthesizingAi(false)
+      }
     }
-  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode])
+  }, [stage1ReadingData, aiEnginePreference, perspective, skyMode, normalizeStage2Key])
+
+  // Clear stale synthesis errors only when switching to a different chart instant or frame
+  useEffect(() => {
+    setAiSynthesisError(null)
+  }, [currentStage2Key])
 
   // Load any already-purchased Stage-2 reading from Neon Postgres (never auto-spend tokens)
   useEffect(() => {
     if (isCalculating) return
     const targetKey = stage1ReadingData?.chartKey
-    if (!targetKey) return
-    if (stage2Cache?.chartKey === targetKey) return
+    const targetCacheKey = currentStage2Key
+    if (!targetKey || !targetCacheKey) return
+    if (stage2Cache?.cacheKey === targetCacheKey) return
 
     let active = true
     ;(async () => {
@@ -535,8 +584,9 @@ export function CodexProvider({ children }) {
           { credentials: 'same-origin' }
         )
         const data = await res.json().catch(() => null)
-        if (active && res.ok && data?.ok && data.reading && latestChartKeyRef.current === targetKey) {
+        if (active && res.ok && data?.ok && data.reading && latestStage2KeyRef.current === targetCacheKey) {
           setStage2Cache({
+            cacheKey: targetCacheKey,
             chartKey: targetKey,
             response: data.reading,
           })
@@ -546,7 +596,7 @@ export function CodexProvider({ children }) {
       }
     })()
     return () => { active = false }
-  }, [isCalculating, stage1ReadingData?.chartKey, perspective, stage2Cache?.chartKey])
+  }, [isCalculating, stage1ReadingData?.chartKey, currentStage2Key, perspective, stage2Cache?.cacheKey])
 
   // Calculation dispatcher (Instant-First: <1ms offline Keplerian + quiet background Horizons refinement)
   const calculateSky = useCallback(async ({

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import { useCodex } from '../../context/CodexContext'
+import { useAccount } from '../../context/AccountContext'
 import { searchCities, searchOfflineCities } from '../../cities'
 import { buildReceiptData, formatPlainTextReceipt } from '../../receipt-formatter'
 import {
@@ -302,6 +303,15 @@ export default function VendingKiosk() {
     triggerStage2Alchemy,
   } = useCodex()
 
+  const {
+    configured: vaultConfigured,
+    user: vaultUser,
+    credits: vaultCredits,
+    getChartUnlock,
+    openPaywallModal,
+    refreshAccount,
+  } = useAccount()
+
   // Form state
   const [seekerName, setSeekerName] = useState(birthParams.name || 'GREENWICH J2000')
   const [momentDate, setMomentDate] = useState(() => (birthParams.moment || '2000-01-01T12:00').slice(0, 10))
@@ -327,6 +337,11 @@ export default function VendingKiosk() {
   const [printerStatusMsg, setPrinterStatusMsg] = useState('')
   const pendingPrintAfterAiRef = useRef(false)
   const stopCalibrationTicksRef = useRef(null)
+  const isSynthesizingAiRef = useRef(isSynthesizingAi)
+  isSynthesizingAiRef.current = isSynthesizingAi
+  const feedRafRef = useRef(null)
+  const feedFallbackTimerRef = useRef(null)
+  const holdReleaseTimerRef = useRef(null)
 
   // Headphone / Sound Field state
   const [isListening, setIsListening] = useState(false)
@@ -432,7 +447,7 @@ export default function VendingKiosk() {
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [kioskFullscreen, isCityListboxOpen])
 
-  // Cleanup audio on unmount
+  // Cleanup audio and feed animation timers on unmount
   useEffect(() => {
     return () => {
       if (playerRef.current) {
@@ -443,6 +458,15 @@ export default function VendingKiosk() {
       }
       if (animFrameRef.current) {
         cancelAnimationFrame(animFrameRef.current)
+      }
+      if (feedRafRef.current) {
+        cancelAnimationFrame(feedRafRef.current)
+      }
+      if (feedFallbackTimerRef.current) {
+        clearTimeout(feedFallbackTimerRef.current)
+      }
+      if (holdReleaseTimerRef.current) {
+        clearTimeout(holdReleaseTimerRef.current)
       }
     }
   }, [])
@@ -492,27 +516,59 @@ export default function VendingKiosk() {
       stopCalibrationTicksRef.current()
       stopCalibrationTicksRef.current = null
     }
+    if (holdReleaseTimerRef.current) {
+      clearTimeout(holdReleaseTimerRef.current)
+      holdReleaseTimerRef.current = null
+    }
+    if (feedRafRef.current) {
+      cancelAnimationFrame(feedRafRef.current)
+      feedRafRef.current = null
+    }
+    if (feedFallbackTimerRef.current) {
+      clearTimeout(feedFallbackTimerRef.current)
+      feedFallbackTimerRef.current = null
+    }
+
     setIsCalibratingHold(false)
     setIsPrintingReceipt(true)
     setPrintProgress(6)
-    playThermalPrinterSound({ durationMs: 2100, muted: soundEffectsMuted })
+    try {
+      playThermalPrinterSound({ durationMs: 2100, muted: soundEffectsMuted })
+    } catch {
+      // Never allow Web Audio restrictions to freeze Phase 2 receipt feed
+    }
 
     const start = performance.now()
     const duration = 2050
+    const finishFeed = () => {
+      if (feedRafRef.current) {
+        cancelAnimationFrame(feedRafRef.current)
+        feedRafRef.current = null
+      }
+      if (feedFallbackTimerRef.current) {
+        clearTimeout(feedFallbackTimerRef.current)
+        feedFallbackTimerRef.current = null
+      }
+      setPrintProgress(100)
+      setIsPrintingReceipt(false)
+    }
+
     const step = (now) => {
       const elapsed = now - start
       const pct = Math.min(100, Math.round((elapsed / duration) * 100))
       setPrintProgress(pct)
       if (pct < 100) {
-        requestAnimationFrame(step)
+        feedRafRef.current = requestAnimationFrame(step)
       } else {
-        setIsPrintingReceipt(false)
+        finishFeed()
       }
     }
-    requestAnimationFrame(step)
+    feedRafRef.current = requestAnimationFrame(step)
+    // Guarantee completion even if requestAnimationFrame is throttled in a background tab
+    feedFallbackTimerRef.current = setTimeout(finishFeed, duration + 250)
   }
 
-  // Choreograph Phase 1 (6-8s Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
+  // Choreograph Phase 1 (Sound Field Attunement while Stage-2 AI improvises) -> Phase 2 (Single Dramatic Receipt Roll)
   useEffect(() => {
     if (!pendingPrintAfterAiRef.current) return
     if (isSynthesizingAi) return
@@ -525,7 +581,12 @@ export default function VendingKiosk() {
       playerRef.current.stop()
       playerRef.current = null
     }
-    const player = createSoundFieldPlayer(receipt.soundPrescription)
+    let player
+    try {
+      player = createSoundFieldPlayer(receipt.soundPrescription)
+    } catch {
+      return
+    }
     playerRef.current = player
     setIsListening(true)
 
@@ -564,20 +625,29 @@ export default function VendingKiosk() {
     setIsCalibratingHold(true)
     setPrintProgress(4)
     pendingPrintAfterAiRef.current = true
+    if (holdReleaseTimerRef.current) {
+      clearTimeout(holdReleaseTimerRef.current)
+      holdReleaseTimerRef.current = null
+    }
     if (!soundEffectsMuted) {
       startSoundFieldInHeadphones()
     }
     if (stopCalibrationTicksRef.current) {
       stopCalibrationTicksRef.current()
     }
-    stopCalibrationTicksRef.current = playCalibrationAttunementTicks({
-      rootHz: receipt.soundPrescription.rootHz,
-      durationMs: 6500,
-      muted: soundEffectsMuted,
-    })
+    try {
+      stopCalibrationTicksRef.current = playCalibrationAttunementTicks({
+        rootHz: receipt.soundPrescription.rootHz,
+        durationMs: 6500,
+        muted: soundEffectsMuted,
+      })
+    } catch {
+      stopCalibrationTicksRef.current = null
+    }
     // Safety release if Stage 2 was already cached or finishes in <500ms
-    setTimeout(() => {
-      if (pendingPrintAfterAiRef.current && !isSynthesizingAi) {
+    holdReleaseTimerRef.current = setTimeout(() => {
+      holdReleaseTimerRef.current = null
+      if (pendingPrintAfterAiRef.current && !isSynthesizingAiRef.current) {
         pendingPrintAfterAiRef.current = false
         triggerReceiptFeed()
       }
@@ -1164,50 +1234,90 @@ export default function VendingKiosk() {
                 </span>
               </div>
 
-              <label htmlFor="kiosk-ai-engine" className="sr-only">
-                AI Engine
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <select
-                  id="kiosk-ai-engine"
-                  value={aiEnginePreference}
-                  disabled={!aiSynthesisEnabled || isSynthesizingAi}
-                  onChange={(e) => {
-                    const nextEngine = e.target.value
-                    setAiEnginePreference(nextEngine)
-                    triggerStage2Alchemy({ bypassCache: false, engineOverride: nextEngine, manual: true })
-                  }}
-                  className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <option value="auto">Auto · Gemini 3 Flash</option>
-                  <option value="openrouter">OpenRouter (Nemotron Ultra)</option>
-                  {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
-                    <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
-                  )}
-                </select>
-
-                <button
-                  type="button"
-                  disabled={isSynthesizingAi || !aiSynthesisEnabled}
-                  onClick={() => {
-                    triggerReceiptFeed()
-                    triggerStage2Alchemy({ bypassCache: true, manual: true })
-                  }}
-                  className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                  title={
-                    aiSynthesisEnabled
-                      ? 'Generate a brand-new set of improvised metaphors for this chart'
-                      : 'AI synthesis is disabled until configured for this deployment'
+              {(() => {
+                const chartUnlock = readingData?.chartKey ? getChartUnlock(readingData.chartKey) : null
+                const isStage2 = receipt.deepSynthesis?.stage === 2
+                const aiAvailable = vaultConfigured || aiSynthesisEnabled
+                const runKioskAlchemy = async ({ bypassCache = false, engineOverride = null } = {}) => {
+                  if (vaultConfigured && !chartUnlock && (!vaultUser || vaultCredits < 1)) {
+                    openPaywallModal(readingData?.chartKey)
+                    return
                   }
-                >
-                  <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
-                  <span>{isSynthesizingAi ? 'Improvising…' : aiSynthesisEnabled ? 'Re-Improvise Alchemy' : 'AI synthesis off'}</span>
-                </button>
-              </div>
+                  const res = await triggerStage2Alchemy({ bypassCache, engineOverride, manual: true })
+                  if (res?.authRequired || res?.paymentRequired) {
+                    openPaywallModal(readingData?.chartKey)
+                  } else if (res?.ok) {
+                    if (vaultConfigured) refreshAccount()
+                    triggerReceiptFeed()
+                  }
+                }
+                const buttonLabel = isSynthesizingAi
+                  ? 'Improvising…'
+                  : vaultConfigured
+                    ? isStage2
+                      ? `Re-Improvise (${chartUnlock?.reimproviseRemaining ?? 0} left)`
+                      : chartUnlock
+                        ? 'Generate Stage-2 Alchemy'
+                        : vaultUser && vaultCredits > 0
+                          ? 'Unlock with 1 Credit'
+                          : 'Unlock Alchemy · $12'
+                    : aiSynthesisEnabled
+                      ? 'Re-Improvise Alchemy'
+                      : 'AI synthesis off'
+
+                return (
+                  <>
+                    <label htmlFor="kiosk-ai-engine" className="sr-only">
+                      AI Engine
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <select
+                        id="kiosk-ai-engine"
+                        value={aiEnginePreference}
+                        disabled={!aiAvailable || isSynthesizingAi}
+                        onChange={(e) => {
+                          const nextEngine = e.target.value
+                          setAiEnginePreference(nextEngine)
+                          if (!vaultConfigured || chartUnlock) {
+                            runKioskAlchemy({ bypassCache: false, engineOverride: nextEngine })
+                          }
+                        }}
+                        className="px-2.5 py-2 rounded border border-[#c9c6be] bg-white text-[11px] font-mono text-[#141413] focus:outline-none focus:border-[#0037b0] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <option value="auto">Auto · Primary Alchemist</option>
+                        <option value="openrouter">OpenRouter (Gemini 4 Hydrogen)</option>
+                        {typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && (
+                          <option value="lmstudio">Local LM Studio (127.0.0.1:1234)</option>
+                        )}
+                      </select>
+
+                      <button
+                        type="button"
+                        disabled={isSynthesizingAi || !aiAvailable || (vaultConfigured && isStage2 && (chartUnlock?.reimproviseRemaining ?? 0) <= 0)}
+                        onClick={() => runKioskAlchemy({ bypassCache: Boolean(isStage2) })}
+                        className="px-3 py-2 rounded border border-[#b8c8ef] bg-[#e9eefb] hover:bg-[#dce5f9] text-[11px] font-mono text-[#0037b0] font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        title={
+                          vaultConfigured
+                            ? 'Generate or re-improvise Dual-Mirror Stage-2 Alchemy'
+                            : aiSynthesisEnabled
+                              ? 'Generate a brand-new set of improvised metaphors for this chart'
+                              : 'AI synthesis is disabled until configured for this deployment'
+                        }
+                      >
+                        <Sparkles className={`w-3.5 h-3.5 ${isSynthesizingAi ? 'animate-spin' : ''}`} />
+                        <span>{buttonLabel}</span>
+                      </button>
+                    </div>
+                  </>
+                )
+              })()}
 
               {aiSynthesisError && (
-                <div className="text-[10.5px] font-mono text-[#8f671e] bg-[#fdf6e7] border border-[#e0c389] rounded px-2.5 py-1.5">
-                  Stage-1 Deterministic Seed active ({aiSynthesisError.slice(0, 90)})
+                <div
+                  role="alert"
+                  className="text-[10.5px] font-mono text-[#9c503d] bg-[#fdf0ed] border border-[#e7b5ab] rounded px-2.5 py-1.5"
+                >
+                  Stage-1 Deterministic Seed active — {aiSynthesisError}
                 </div>
               )}
             </div>
