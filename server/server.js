@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { cacheKey, horizonsUrl, mapConcurrent, parseHorizonsPlacement } from './horizons.js'
 import { runStage2Alchemist } from './ai-alchemist.js'
+import { MAX_BODY_BYTES, readJsonBody, validateLocalPostRequest } from './local-request-guard.js'
 
 const port = Number(process.env.SKY_PORT || 8787)
 const cacheDirectory = new URL('../.cache/ephemeris/', import.meta.url)
@@ -48,14 +49,7 @@ async function geocodeCity(query) {
 }
 
 async function requestBody(request) {
-  const chunks = []
-  let length = 0
-  for await (const chunk of request) {
-    length += chunk.length
-    if (length > 250000) throw new Error('Request body is too large.')
-    chunks.push(chunk)
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  return readJsonBody(request, { maxBytes: MAX_BODY_BYTES })
 }
 
 function validate(body) {
@@ -102,6 +96,8 @@ createServer(async (request, response) => {
     }
   }
   if (request.method === 'POST' && parsedUrl.pathname === '/api/synthesize') {
+    const guard = validateLocalPostRequest(request)
+    if (!guard.ok) return json(response, guard.status, { ok: false, error: guard.error })
     try {
       const body = await requestBody(request)
       const result = await runStage2Alchemist({
@@ -111,15 +107,17 @@ createServer(async (request, response) => {
       })
       return json(response, 200, result)
     } catch (error) {
-      return json(response, 500, { ok: false, error: error.message })
+      return json(response, error.status || 500, { ok: false, error: error.message })
     }
   }
   if (request.method !== 'POST' || parsedUrl.pathname !== '/api/ephemeris') return json(response, 404, { error: 'Not found.' })
+  const guard = validateLocalPostRequest(request)
+  if (!guard.ok) return json(response, guard.status, { error: guard.error })
   try {
     const input = validate(await requestBody(request))
     const placements = await mapConcurrent(input.bodies, 2, body => placement(body, input.timestamp, input.center))
     return json(response, 200, { timestamp: input.timestamp, center: input.center, placements, source: 'NASA/JPL Horizons' })
   } catch (error) {
-    return json(response, 400, { error: error.message })
+    return json(response, error.status || 400, { error: error.message })
   }
 }).listen(port, '127.0.0.1', () => console.log(`Codex ephemeris service listening on http://127.0.0.1:${port}`))
