@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "fluid": true,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
@@ -7,10 +8,10 @@
       "maxDuration": 30
     },
     "api/synthesize.js": {
-      "maxDuration": 60
+      "maxDuration": 240
     },
     "api/dialogue.js": {
-      "maxDuration": 60
+      "maxDuration": 120
     }
   },
   "redirects": [

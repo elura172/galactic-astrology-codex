@@ -23,10 +23,12 @@ function cacheControlValues(pathname) {
 }
 
 test('vercel.json preserves build, function, and redirect settings without a catch-all header rule', () => {
+  assert.equal(vercelConfig.fluid, true)
   assert.equal(vercelConfig.buildCommand, 'npm run build')
   assert.equal(vercelConfig.outputDirectory, 'dist')
   assert.equal(vercelConfig.functions?.['api/ephemeris.js']?.maxDuration, 30)
-  assert.equal(vercelConfig.functions?.['api/synthesize.js']?.maxDuration, 60)
+  assert.equal(vercelConfig.functions?.['api/synthesize.js']?.maxDuration, 240)
+  assert.equal(vercelConfig.functions?.['api/dialogue.js']?.maxDuration, 120)
   assert.ok(Array.isArray(vercelConfig.redirects) && vercelConfig.redirects.length >= 1)
   assert.equal(
     vercelConfig.headers.some(rule => rule.source === '/(.*)'),
