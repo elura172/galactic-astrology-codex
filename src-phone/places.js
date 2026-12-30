@@ -389,6 +389,8 @@ export function resolveBirthplace(input) {
 
 /**
  * Asynchronously resolve a birthplace with Open-Meteo fallback when offline match is missing.
+ * Returns a resolved place, `{ ambiguous: [...] }`, `{ error: { code, message } }` on timeout
+ * or network failure, or `null` when the city is genuinely not found.
  */
 export async function resolveBirthplaceAsync(input, options = {}) {
   const syncMatch = resolveBirthplace(input)
@@ -396,7 +398,7 @@ export async function resolveBirthplaceAsync(input, options = {}) {
 
   if (typeof searchCities === 'function') {
     try {
-      const results = await searchCities(input, options)
+      const results = await searchCities(input, { ...options, throwOnError: true })
       if (results && results.length > 0) {
         const top = results[0]
         return {
@@ -410,7 +412,16 @@ export async function resolveBirthplaceAsync(input, options = {}) {
           source: 'remote-geocoding',
         }
       }
-    } catch {}
+    } catch (err) {
+      const isTimeout = err?.name === 'TimeoutError' || err?.code === 'GEOCODE_TIMEOUT'
+      const isAborted = !isTimeout && err?.name === 'AbortError'
+      return {
+        error: {
+          code: isTimeout ? 'TIMEOUT' : isAborted ? 'ABORTED' : 'NETWORK_ERROR',
+          message: err?.message || 'Unable to reach geocoding service.',
+        },
+      }
+    }
   }
 
   return null

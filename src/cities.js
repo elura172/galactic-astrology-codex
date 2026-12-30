@@ -155,15 +155,60 @@ export function searchOfflineCities(rawQuery, limit = 8) {
   return matches.sort((a, b) => b.score - a.score || a.displayName.localeCompare(b.displayName)).slice(0, limit)
 }
 
-export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geocode', fetcher = fetch, limit = 8 } = {}) {
+export const DEFAULT_GEOCODE_TIMEOUT_MS = 8000
+
+export async function searchCities(
+  rawQuery,
+  {
+    signal,
+    apiEndpoint = '/api/geocode',
+    fetcher = fetch,
+    limit = 8,
+    timeoutMs = DEFAULT_GEOCODE_TIMEOUT_MS,
+    throwOnError = false,
+  } = {}
+) {
   const query = rawQuery.trim()
   if (query.length < 2) return []
 
   const offline = searchOfflineCities(query, limit)
 
+  const controller = new AbortController()
+  let timedOut = false
+  let timeoutId = null
+  const onCallerAbort = () => controller.abort(signal?.reason)
+
+  if (signal) {
+    if (signal.aborted) {
+      const abortErr = signal.reason instanceof Error
+        ? signal.reason
+        : Object.assign(new Error('Geocode request aborted'), { name: 'AbortError' })
+      throw abortErr
+    }
+    signal.addEventListener('abort', onCallerAbort, { once: true })
+  }
+
+  let timeoutPromise = null
+  if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    timeoutPromise = new Promise((_, reject) => {
+      timeoutId = setTimeout(() => {
+        timedOut = true
+        const timeoutErr = new Error(`Geocode request timed out after ${timeoutMs}ms`)
+        timeoutErr.name = 'TimeoutError'
+        timeoutErr.code = 'GEOCODE_TIMEOUT'
+        controller.abort(timeoutErr)
+        reject(timeoutErr)
+      }, timeoutMs)
+    })
+  }
+
   try {
     const url = `${apiEndpoint}?q=${encodeURIComponent(query)}`
-    const response = await fetcher(url, { signal })
+    const fetchPromise = Promise.resolve().then(() => fetcher(url, { signal: controller.signal }))
+    const response = timeoutPromise
+      ? await Promise.race([fetchPromise, timeoutPromise])
+      : await fetchPromise
+
     if (response.ok) {
       const data = await response.json()
       if (Array.isArray(data.results) && data.results.length) {
@@ -190,10 +235,25 @@ export async function searchCities(rawQuery, { signal, apiEndpoint = '/api/geoco
         }
         return merged
       }
+    } else if (throwOnError) {
+      const httpErr = new Error(`Geocoding service failed (HTTP ${response.status})`)
+      httpErr.code = 'GEOCODE_HTTP_ERROR'
+      httpErr.status = response.status
+      throw httpErr
     }
   } catch (error) {
-    if (error.name === 'AbortError') throw error
+    if (timedOut || error?.name === 'TimeoutError' || error?.code === 'GEOCODE_TIMEOUT') {
+      const timeoutErr = error instanceof Error ? error : new Error(`Geocode request timed out after ${timeoutMs}ms`)
+      timeoutErr.name = 'TimeoutError'
+      timeoutErr.code = 'GEOCODE_TIMEOUT'
+      throw timeoutErr
+    }
+    if (error?.name === 'AbortError') throw error
+    if (throwOnError) throw error
     // Graceful offline fallback
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId)
+    if (signal) signal.removeEventListener('abort', onCallerAbort)
   }
 
   return offline

@@ -11,6 +11,7 @@ export default function CastingForm({ embedded = false }) {
     setBirthParams,
     isCalculating,
     progressMsg,
+    inputError,
     calculateSky,
     perspective,
     switchPerspective,
@@ -417,6 +418,16 @@ export default function CastingForm({ embedded = false }) {
               </p>
             )}
           </div>
+        </div>
+      )}
+
+      {inputError && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="rounded-md border border-[#b51d04]/40 bg-[#fdf2f0] px-3 py-2 text-xs font-mono text-[#961703]"
+        >
+          {inputError}
         </div>
       )}
 

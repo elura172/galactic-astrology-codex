@@ -1236,6 +1236,7 @@ export function buildDeepSynthesis({
   chartAngles = null,
   perspective,
   companionPopulatedCourts = [],
+  companionCoverage = null,
 }) {
   if (!readingData || !skyPlacements?.size) return null
 
@@ -1418,6 +1419,15 @@ export function buildDeepSynthesis({
   )
 
   const compTop = companionCourts[0]
+  const companionDegraded = Boolean(
+    companionCoverage &&
+    (companionCoverage.matchedGlyphCount === 0 ||
+      (companionCoverage.totalGlyphCount > 0 && companionCoverage.matchedGlyphCount < companionCoverage.totalGlyphCount))
+  )
+  const companionCoverageNotice = companionDegraded
+    ? `${companionFrameLabel} minor-planet courts are unavailable for this date (${companionCoverage.matchedGlyphCount}/${companionCoverage.totalGlyphCount} glyph bodies matched). Companion minor-planet courts require a cached JPL Horizons anchor epoch.`
+    : null
+
   const dualMirrorSummary = companionCourts
     .map(c => `${c.planetName}'s Court (${c.courtiers.map(m => `${m.name} ${m.orbLabel}`).join(', ')})`)
     .join(' · ')
@@ -1428,7 +1438,9 @@ export function buildDeepSynthesis({
 
   const dualMirrorBridge = compTop && topCourt
     ? `Across the Dual-Mirror, your ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} is anchored by ${topCourt.planetName}’s Court (${topCourt.focusTitle}), while your ${companionFrameLabel} answers through ${compTop.planetName}’s Court (${compTop.focusTitle}: ${compTop.courtiers.map(m => m.name).join(', ')}).${invariantClause} When what you build in the body aligns with what orbits your sun, the two mirrors lock into single-pointed coherence.`
-    : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.${invariantClause}`
+    : companionDegraded
+      ? `${companionFrameLabel} minor-planet courts are unavailable for this date because instant companion lookups require a cached JPL Horizons anchor epoch. Your primary ${perspective === 'heliocentric' ? 'Solar Soul Root' : 'Earth Vessel'} chart remains complete.`
+      : `Your Earth Vessel and Solar Soul Root mirror one another across the 10-gate decagon, translating ${braidLineageName} frequency into embodied daily action.${invariantClause}`
 
   const followUpThreads = [
     {
@@ -1491,6 +1503,9 @@ export function buildDeepSynthesis({
     synthesizedCourts,
     companionFrameLabel,
     companionCourts,
+    companionCoverage,
+    companionDegraded,
+    companionCoverageNotice,
     crossFrameInvariants,
     dualMirrorSummary,
     dualMirrorBridge,
